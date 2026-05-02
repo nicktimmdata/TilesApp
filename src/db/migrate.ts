@@ -1,0 +1,49 @@
+import { Asset } from 'expo-asset';
+import { getDatabase } from './db';
+
+interface Migration {
+  name: string;
+  asset: number;
+}
+
+// Append-only. Never edit a migration after it has run on a device — add a new
+// numbered file (002, 003, ...) and a new entry below.
+const MIGRATIONS: Migration[] = [
+  { name: '001_init', asset: require('../../migrations/sqlite/migration_001_init.sql') },
+];
+
+async function loadSql(assetModule: number): Promise<string> {
+  const asset = Asset.fromModule(assetModule);
+  await asset.downloadAsync();
+  if (!asset.localUri) {
+    throw new Error('Migration asset has no localUri after download');
+  }
+  const res = await fetch(asset.localUri);
+  return await res.text();
+}
+
+export async function runMigrations(): Promise<void> {
+  const db = await getDatabase();
+
+  await db.execAsync(
+    'CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL);'
+  );
+
+  const appliedRows = await db.getAllAsync<{ name: string }>(
+    'SELECT name FROM _migrations'
+  );
+  const applied = new Set(appliedRows.map((r) => r.name));
+
+  for (const migration of MIGRATIONS) {
+    if (applied.has(migration.name)) continue;
+    const sql = await loadSql(migration.asset);
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(sql);
+      await db.runAsync(
+        'INSERT INTO _migrations (name, applied_at) VALUES (?, ?)',
+        migration.name,
+        new Date().toISOString()
+      );
+    });
+  }
+}
