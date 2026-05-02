@@ -430,48 +430,9 @@ The philosophy: **each session is small enough to fit in one Claude Code convers
 - CLAUDE.md and CONTEXT.md in place
 - Project scaffolded with Expo (TypeScript)
 
-### Sprint 1 — Local scaffolding + migration runner + item model (3-5 days)
+### M1 session plan
 
-| Session | Goal | Touches |
-|---|---|---|
-| **S1** | `migration_001_init.sql` + migration runner. App starts, opens DB, runs migration, shows "DB ready" on screen. | `migrations/sqlite/migration_001_init.sql`, `src/db/db.ts`, `src/db/migrate.ts` |
-| **S2** | Items DAO — create/read/update/delete operations against SQLite. | `src/db/itemsDao.ts` |
-| **S3** | Items list UI + create item form. Item appears on dashboard with name and behavior selection. | `src/screens/Dashboard.tsx`, `src/screens/CreateItem.tsx` |
-
-### Sprint 2 — action_logs + tap-to-log + behavior_types (3-5 days)
-
-| Session | Goal | Touches |
-|---|---|---|
-| **S4** | Tap-to-log. Tapping an item card writes a row to `action_logs`. **Before implementing, confirm the gesture model with the user — the design (`docs/design/`, see CLAUDE.md "Design > Interaction model") proposes double-tap=log, long-press=flip, single-tap=detail. Single-tap behavior is not yet finalized.** | `src/lib/actions.ts`, update `Dashboard.tsx` |
-| **S5** | `behavior_types` seed data + merge helper. Seed `recurring_habit` and `list` types. Implement config merging (defaults + per-item overrides). | `migrations/sqlite/` (seed data), `src/lib/behavior.ts` |
-| **S6** | Item detail screen + action history. Show `action_logs` history for an item and derive status (last actioned, progress) from the log. | `src/screens/ItemDetail.tsx` |
-
-### Sprint 3 — NFC (3-6 days)
-
-| Session | Goal | Touches |
-|---|---|---|
-| **S7** | NFC register flow. UI on item detail to register an NFC tag -> item mapping in `nfc_tags`. | `src/screens/ItemDetail.tsx` (NFC section) |
-| **S8** | NFC scan handler (foreground). Scan a tag -> look up item -> call `logAction` with `source: 'nfc'`. | `src/lib/nfc.ts` |
-| **S9** | NFC background intent wiring. Android Intent handler for background tag scans. If managed workflow can't support it, outline dev-client build steps. | Expo config or `android/` manifest |
-
-### Sprint 4 — Lists, labels, goals, and export (4-7 days)
-
-| Session | Goal | Touches |
-|---|---|---|
-| **S10** | Lists. Create an item with `behaviors: ['list']`. Add other items to it via `item_memberships`. Open the list to see its members. Cycle-detection guard for nested lists (BFS up the parent chain). | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts`, list-detail screen |
-| **S11** | Labels. Three-layer system end-to-end: create label types, create labels, assign to items, render colored chips. | `src/db/labelsDao.ts`, label management screen, chip component |
-| **S12** | Goals. Add/edit goals on items. Dashboard card shows progress (e.g. `2 / 3`) for today. Active-goal resolution query (highest if `direction='higher'`, lowest if `'lower'`, among rows whose date window includes `now()`). | `src/db/goalsDao.ts`, progress query, goals UI |
-| **S13** | Export/Import. JSON snapshot of all tables to device file. Share-sheet integration. | `src/lib/export.ts` |
-
-### Sprint 5 — Notifications, tests, and polish (2-4 days)
-
-| Session | Goal | Touches |
-|---|---|---|
-| **S14** | Local notifications. When an `alertable` item passes its `threshold_hours`, fire a local notification via `expo-notifications`. | `src/lib/notifications.ts` |
-| **S15** | Unit tests for DAOs and core logic (active-goal resolution, behavior merging, display-config waterfall, cycle detection). | Jest config, test files |
-| **S16** | Polish pass. UX fixes from dogfooding, document migration steps to Postgres. | Various |
-
-**Total: 2-4 weeks depending on intensity.**
+The active session ordering lives in **CLAUDE.md → Milestone Plan (M1 Sessions)**. It supersedes the original 5-sprint breakdown that previously lived here, which got out of sync as priorities reordered (notably: NFC moved earlier to ship a second input source before list/label/goal layers depend on it). When the two ever drift again, **CLAUDE.md wins.**
 
 **Stop. Use the app for a week.** Notice what's annoying. Those notes become M2.
 

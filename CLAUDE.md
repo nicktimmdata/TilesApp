@@ -96,17 +96,22 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 10. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON until a real query proves it's needed.
 
 ## Milestone Plan (M1 Sessions)
-| Session | Goal |
-|---|---|
-| **M1-S1** | Project skeleton + SQLite migration runner. Show "DB ready" on screen. |
-| **M1-S2** | Seed behaviors + create-item form. Item appears on dashboard. |
-| **M1-S3** | Tap-to-log. Write to `action_logs`, update card visually. |
-| **M1-S4** | NFC. Register tag, scan-to-log (second input channel before adding org layers). |
-| **M1-S5** | Lists. Items with `list` behavior, memberships, cycle detection. |
-| **M1-S6** | Labels. Three-layer system end-to-end. |
-| **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. |
-| **M1-S8** | Local notifications for `alertable` items. |
-| **M1-S9** | JSON export of all tables. |
+
+This is the single source of truth for session ordering. NFC was moved up from its original sprint position so a second input source ships before list/label/goal layers depend on it.
+
+| Session | Goal | Touches |
+|---|---|---|
+| **M1-S1** | Project skeleton + SQLite migration runner. Show "DB ready" on screen. | `migrations/sqlite/migration_001_init.sql`, `src/db/db.ts`, `src/db/migrate.ts` |
+| **M1-S2** | Items DAO + create-item form + `behavior_types` seed. Item appears on dashboard. | `src/db/itemsDao.ts`, `src/screens/Dashboard.tsx`, `src/screens/CreateItem.tsx`, `migrations/sqlite/migration_002_seed_behavior_types.sql`, `src/lib/behavior.ts` |
+| **M1-S3** | Tap-to-log. Write to `action_logs`, update card visually. | `src/db/actionLogsDao.ts`, `src/components/ItemRow.tsx`, `src/screens/Dashboard.tsx` |
+| **M1-S4** | NFC. Register tag, scan-to-log (second input channel before adding org layers). Background-intent wiring may spill to a half-session. | `src/lib/nfc.ts`, NFC register UI, Expo config or `android/` manifest |
+| **M1-S5** | Lists. Items with `list` behavior, memberships, cycle detection. | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts`, list-detail screen |
+| **M1-S6** | Labels. Three-layer system end-to-end. | `src/db/labelsDao.ts`, label management screen, chip component |
+| **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. | `src/db/goalsDao.ts`, progress query, goals UI |
+| **M1-S8** | Local notifications for `alertable` items. | `src/lib/notifications.ts` |
+| **M1-S9** | JSON export of all tables. | `src/lib/export.ts` |
+
+**Tests are per-session** (Critical Rule #9), not a separate milestone row. After M1-S9 ships, **stop and use the app for a week** — dogfooding notes drive M2 (see `CONTEXT.md` §8 closer + Milestone 2 sketch).
 
 ## Design
 
