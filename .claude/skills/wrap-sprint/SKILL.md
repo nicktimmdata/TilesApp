@@ -1,0 +1,159 @@
+---
+name: wrap-sprint
+description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in CLAUDE.md, and wants to hand off cleanly to a fresh chat. Runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The doc-review step is the highest-value part — without it, decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
+---
+
+# wrap-sprint
+
+End-of-sprint routine for TilesApp. The user has finished a session's worth of work and wants to: ship it, persist what was learned, and hand off cleanly to a new chat.
+
+## Why this skill exists
+
+A development session in TilesApp produces three kinds of artifact:
+1. **Code** — the visible deliverable, gets committed.
+2. **Decisions and conventions** — gesture models, naming rules, architectural notes, edge cases identified. These live only in conversation context unless deliberately persisted to `CLAUDE.md` / `CONTEXT.md`. When the chat closes, they're lost.
+3. **Forward-looking notes** — deferred decisions, open questions, gotchas the next session needs to know. Without these, the next chat starts cold and re-litigates settled questions.
+
+This skill closes all three loops in one pass. The doc-review step is non-skippable — it's the only chance to capture (2) before context is gone.
+
+## Project conventions you'll lean on
+
+These live in `CLAUDE.md` — read it once at the start of the routine. Highlights:
+- Sessions are numbered `S1, S2, ...` and committed with messages prefixed `S{N}: <title>`. Session numbers and milestone numbers (`M1-S1, M1-S2, ...`) can diverge — e.g. session S4 may deliver milestone M1-S3.
+- The `Milestone Plan` table in `CLAUDE.md` maps milestones to goals.
+- The `Current Status` block in `CLAUDE.md` lists what's complete and what's next; it tends to go stale.
+- `CONTEXT.md` §11 is "Open Questions for Future-You" — the natural home for items to reconsider and edge cases not yet handled.
+- Critical Rule #1: read `CLAUDE.md` and `CONTEXT.md` every session. Critical Rule #8: one working feature per session.
+- Tech stack: React Native + Expo, TypeScript. Typecheck via `npx tsc --noEmit`. Jest is deferred (the project doesn't have it yet — skip the test step gracefully).
+
+## The routine
+
+Five steps, executed in order. Pause for user confirmation between steps when noted.
+
+### Step 1 — Detect state
+
+Read `CLAUDE.md` (extract the Milestone Plan table, Current Status block, Critical Rules) and run `git log --oneline -10` to see recent commits.
+
+Compute:
+- **Just-finished session** — highest `S{N}:` in `git log` if working tree is clean, else `N+1` (the in-progress one matches uncommitted changes).
+- **Next session** — the next row in the Milestone Plan after the highest-shipped one. Be careful with the S{N} ↔ M1-S{N} mapping; both numbers may be needed in output.
+
+Surface compactly to the user, then pause:
+```
+Wrapping S{N} ('<title from commit msg or working-tree inference>')
+→ next is S{N+1} ('<goal from milestone table>').
+Proceed?
+```
+
+If the user is wrapping a session that doesn't match any milestone (e.g., tooling, refactor), ask them what session label to use rather than guessing.
+
+### Step 2 — Preflight checks
+
+Run in parallel where possible. Don't auto-fix — surface results compactly.
+
+- `git status` — list uncommitted modifications and untracked files. Distinguish "expected for this sprint" (matches the work just discussed) from "stragglers" (unrelated files).
+- `npx tsc --noEmit` — must exit 0.
+- If `package.json` has a `test` script, run it. If not, skip silently. Do not introduce a test runner here.
+- Compare the `Current Status` block in `CLAUDE.md` against actual git state. Flag if stale (e.g., it says "Next: M1-S1" but S3 is committed) — this is fixed in Step 3 as a doc edit.
+
+If anything fails, surface the failure and pause. Let the user decide whether to fix in this turn or proceed.
+
+### Step 3 — Doc & arch review (highest-value step — never skip)
+
+Walk the **current conversation context** for things that should be persisted in docs but haven't been. This step is why the skill exists: it captures the artifact (2) above before it's gone.
+
+Look for, specifically:
+
+**a) Decisions made or refined this session** — gesture models, naming conventions, behavior rules, schema interpretations, render strategies, animation values, gesture-destination mappings. Cross-reference each against the current `CLAUDE.md` and `CONTEXT.md`. If a doc still describes the *old* version of a decision, propose a specific edit (file + line range + new text).
+
+**b) Conventions or invariants newly established** — e.g., "the primary behavior of an item is the first non-`countable` behavior, fallback `behaviors[0]`". Propose where they belong (Critical Rules, `CONTEXT.md` §7 implementation conventions, `CONTEXT.md` §4 schema notes).
+
+**c) Items to reconsider later** — distinct from open questions. These are *prior* decisions where new evidence from this session suggests they may not survive contact with later milestones. Propose additions to `CONTEXT.md` §11 with a `Reconsider:` prefix and an explicit trigger condition (e.g., "revisit when the third caller of primaryBehavior lands"). The trigger condition is what makes a "reconsider" actionable — without it, it's just doubt.
+
+**d) Newly-identified edge cases not handled this session** — propose `CONTEXT.md` §11 additions. Always include the *why* (what breaks if we don't handle it) alongside the *what*.
+
+**e) Stale references** — if a doc still mentions removed/renamed code, function, or design that's gone, flag it.
+
+**Output as a structured numbered list:**
+```
+Doc review for S{N}:
+1. UPDATE <file>:<lines> — <reason in one phrase>
+   diff:
+     - <old line>
+     + <new line>
+2. ADD CONTEXT.md §11 — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
+3. ADD CONTEXT.md §<n> — <new convention/note>
+4. NO CHANGE — <category>: <one phrase explaining why this checked out>
+```
+
+Pause for user. They approve, skip, or edit each line individually. Apply approved edits to the working tree before Step 4 — they ride along in the same commit.
+
+If you find yourself with no proposed edits, double-check: did the user really make zero decisions or surface zero gotchas this session? A "no doc changes needed" outcome is suspicious for any non-trivial session and worth flagging back to the user as "I didn't surface anything — does that match your sense of the session?"
+
+### Step 4 — Commit
+
+- **Stage explicitly named files only.** Never `git add -A` or `git add .`. List both code files and any approved doc updates from Step 3. Sensitive files (`.env`, credentials) must never be staged.
+- **Draft message** in `S{N}: <short title>` style. Body bullets cover the *why* and the major surfaces touched. Match the tone of prior `S{N}` commits — read `git log -5` if unsure of the style.
+- Append the trailer:
+  ```
+  Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+  ```
+- Show the full message to the user, pause for approval or edits.
+- Use a HEREDOC to commit (preserves formatting):
+  ```bash
+  git commit -m "$(cat <<'EOF'
+  S{N}: <title>
+
+  <body>
+
+  Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+  EOF
+  )"
+  ```
+- Run `git status` after. The working tree should be clean.
+
+**Hard constraints in this step:**
+- Never push to remote.
+- Never amend a prior commit (`--amend`). If a hook fails, fix the underlying issue and create a *new* commit.
+- Never bypass hooks (`--no-verify`).
+- Never use any destructive git operation (`reset --hard`, `push --force`, `clean -f`, etc.).
+
+### Step 5 — Generate next-sprint startup prompt
+
+The next chat won't see this conversation. The prompt has to stand alone.
+
+Include, in this order:
+1. **Session label** — e.g., "S5 / M1-S4 (NFC)". Pull both numbers if they diverge.
+2. **Read-docs reminder** — `CLAUDE.md` (call out the most relevant subsection — e.g., Design > Interaction model) and `CONTEXT.md` (call out the relevant section number).
+3. **Recommended approach** — if a strategy was discussed (e.g., "stub-first" for NFC, "TDD" for goals), state it explicitly with the *why* in one sentence.
+4. **Open decisions** — explicit list of things the next agent should confirm with the user before writing code. Each item should be answerable in 1–2 sentences from the user.
+5. **Notes that don't need decisions** — useful context the agent should know (schema already in place, function already supports X, library locked in stack, etc.).
+6. **Critical rules to enforce** — at minimum #1 (read docs) and #8 (one feature). Add others if relevant.
+7. **Closing line** — `Don't start implementing until I confirm the decisions above.`
+
+Output as a single fenced code block so the user can copy-paste it without further editing.
+
+## Output style
+
+- **Match the user's discipline.** This user runs `npx tsc --noEmit` voluntarily and pushes back on overcomplication. The skill should feel like a checklist runner — terse, structured, low-noise.
+- **Surface checks as compact lists**, not prose paragraphs.
+- **Make each pause-for-approval crystal clear**: file + line range + diff for doc edits; full message for commits. Never ask "approve?" without showing exactly what's being approved.
+- **Don't restate the obvious.** If `npx tsc --noEmit` returns clean, "Typecheck: ✓" is enough — don't write a paragraph.
+
+## Hard constraints (do not violate)
+
+- Never auto-commit without showing the full message first.
+- Never push to remote.
+- Never use `git add -A`, `git add .`, `git commit --amend`, `git push --force`, `git reset --hard`, or any other destructive git operation.
+- Never skip Step 3 (doc review) — even if the user is impatient, surface findings even if brief. Skipping it defeats the purpose of the skill.
+- Never fabricate session numbers — always derive from `git log` and the `Milestone Plan` table.
+- Never modify migrations after they've been committed (project Critical Rule #5).
+
+## When this skill should NOT trigger
+
+- The user is mid-implementation and hasn't yet finished a session's worth of work.
+- The user wants only a commit (use a plain commit flow) or only a status check (use `git status`).
+- The user is starting a new sprint, not ending one.
+- The repo isn't in a state where a milestone has just landed (e.g., they're on `main` with no working changes and no recent `S{N}` commit).
+
+If the trigger phrasing is ambiguous, ask before running the full routine — the routine has multiple pause points, but launching it inappropriately wastes the user's first turn.
