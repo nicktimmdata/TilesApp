@@ -1,0 +1,138 @@
+// Shared TypeScript types for TilesApp.
+// Mirrors the SQLite schema in migrations/001_init.sql and the design in CONTEXT.md §4.
+
+export type ID = string;
+
+export type BehaviorName =
+  | 'list'
+  | 'recurring_habit'
+  | 'checklist'
+  | 'alertable'
+  | 'scheduled'
+  | 'countable';
+
+export type SourceName = 'manual' | 'nfc' | 'widget' | 'webhook' | 'email' | 'api';
+export type EntityType = 'item' | 'goal' | 'view';
+export type GoalDirection = 'higher' | 'lower';
+export type GoalPeriod = 'day' | 'week' | 'month' | 'custom';
+
+// Generic JSON object — TEXT columns in SQLite, parsed at the DAO boundary.
+export type JSONValue = string | number | boolean | null | JSONObject | JSONArray;
+export interface JSONObject { [k: string]: JSONValue }
+export interface JSONArray extends Array<JSONValue> {}
+
+// Central item entity.
+export interface Item {
+  id: ID;
+  user_id: ID;
+  name: string;
+  notes?: string | null;
+  behaviors: BehaviorName[];
+  behavior_config: JSONObject;
+  is_archived: boolean;
+  created_at: string;
+}
+
+// Behavior type metadata stored centrally.
+export interface BehaviorType {
+  id: ID;
+  name: BehaviorName;
+  description?: string | null;
+  default_config: JSONObject;
+  schema?: JSONObject;
+  ui_schema?: JSONObject;
+  created_at: string;
+}
+
+// Item membership (graph edge). parent_id must be an item with 'list' behavior.
+export interface ItemMembership {
+  id: ID;
+  parent_id: ID;
+  child_id: ID;
+  sort_order: number;
+  display_config?: JSONObject;
+  added_at: string;
+}
+
+// Goals: one row per goal, many per item allowed.
+export interface Goal {
+  id: ID;
+  item_id: ID;
+  user_id: ID;
+  name?: string | null;
+  period: GoalPeriod;
+  target: number;
+  direction: GoalDirection;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  is_default: boolean;
+  created_at: string;
+}
+
+// Immutable domain event.
+export interface ActionLog {
+  id: ID;
+  item_id: ID;
+  user_id: ID;
+  actioned_at: string;
+  behavior: BehaviorName;
+  source: SourceName;
+  source_list_id?: ID | null;
+  note?: string | null;
+  metadata?: JSONObject;
+}
+
+// Labels: three-layer pattern (type -> instance -> assignment).
+export interface LabelType {
+  id: ID;
+  user_id: ID;
+  name: string;
+  allows_multiple: boolean;
+  applies_to: EntityType[];
+  display_context: string[];
+  is_system: boolean;
+  created_at: string;
+}
+
+export interface Label {
+  id: ID;
+  user_id: ID;
+  label_type_id: ID;
+  name: string;
+  color?: string | null;
+  icon?: string | null;
+  sort_order?: number;
+  created_at: string;
+}
+
+export interface LabelAssignment {
+  label_id: ID;
+  entity_id: ID;
+  entity_type: EntityType;
+  assigned_at: string;
+}
+
+// Saved views (filters + display config).
+export interface ViewRecord {
+  id: ID;
+  user_id: ID;
+  name: string;
+  scope_type: 'global' | 'list' | 'label';
+  scope_id?: ID | null;
+  filter_config: JSONObject;
+  display_config: JSONObject;
+  is_system: boolean;
+  is_pinned: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
+// NFC tags.
+export interface NFCTag {
+  id: ID;
+  tag_uid: string;
+  item_id?: ID | null;
+  user_id: ID;
+  label?: string | null;
+  created_at: string;
+}
