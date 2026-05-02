@@ -435,7 +435,7 @@ The philosophy: **each session is small enough to fit in one Claude Code convers
 
 | Session | Goal | Touches |
 |---|---|---|
-| **S4** | Tap-to-log. Tapping an item card writes a row to `action_logs`. | `src/lib/actions.ts`, update `Dashboard.tsx` |
+| **S4** | Tap-to-log. Tapping an item card writes a row to `action_logs`. **Before implementing, confirm the gesture model with the user — the design (`docs/design/`, see CLAUDE.md "Design > Interaction model") proposes double-tap=log, long-press=flip, single-tap=detail. Single-tap behavior is not yet finalized.** | `src/lib/actions.ts`, update `Dashboard.tsx` |
 | **S5** | `behavior_types` seed data + merge helper. Seed `recurring_habit` and `list` types. Implement config merging (defaults + per-item overrides). | `migrations/sqlite/` (seed data), `src/lib/behavior.ts` |
 | **S6** | Item detail screen + action history. Show `action_logs` history for an item and derive status (last actioned, progress) from the log. | `src/screens/ItemDetail.tsx` |
 

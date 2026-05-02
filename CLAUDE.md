@@ -107,3 +107,33 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 | **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. |
 | **M1-S8** | Local notifications for `alertable` items. |
 | **M1-S9** | JSON export of all tables. |
+
+## Design
+
+The visual design lives in `docs/design/` — a Claude Design handoff bundle from 2026-05-02. The agreed direction is **dense rows** as the primary layout, with **D3 (mixed board)** ideas reserved for widgets and featured surfaces.
+
+### Source of truth
+- `docs/design/README.md` — handoff instructions from Claude Design
+- `docs/design/chats/chat1.md` — design conversation; **read this for the rationale behind each decision**
+- `docs/design/project/tokens.js` — canonical token spec (web/CSS form)
+- `src/theme/tokens.ts` — RN-compatible port of the tokens; **import from here in code**
+- `docs/design/project/tiles-components.jsx`, `screens-v2.jsx` — web prototypes; reference for *visual* output only, not for structure
+
+### System decisions (all locked)
+- Cool slate-on-paper neutrals; both light and dark modes ship as tokens
+- 6 behavior hues mapped 1:1 to `behavior_types`: teal=recurring_habit, indigo=list, amber=alertable, plum=scheduled, olive=countable, slate=checklist
+- Type pairing: Inter Tight (UI) + JetBrains Mono (timers/counts/timestamps). Not yet bundled via `expo-font` — components fall back to system fonts until loaded
+- 8pt grid for spacing, 8pt radii (gentle 8px corners on tiles)
+- Family-ready: separate 5-color people palette kept distinct from behavior hues
+
+### Interaction model — NOT YET FINAL (resolve before S4 / M1-S3)
+- **Double-tap on tile** = log (writes to `action_logs`) — supersedes "tap-to-log" wording in CONTEXT.md
+- **Long-press on tile** = flip to back-side stats
+- **Single-tap** = open question; the design assumed "navigate to detail" but you didn't explicitly confirm
+
+**At the start of S4 / M1-S3, confirm the single-tap behavior with the user before implementing.**
+
+### Working with designs
+- Don't copy the prototype's HTML/CSS/JSX structure verbatim — match the visual output, rebuild as RN components
+- Token values (colors, type, spacing, radii, shadows) are canonical; reference them via `src/theme/tokens.ts`
+- The `docs/design/project/screens-v2.jsx` file is the v2 (dense rows) screens — Dashboard, Item Detail, Goal Editor, Create form, widget surfaces. Use it as the visual target for S3 and beyond.
