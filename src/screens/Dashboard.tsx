@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -9,10 +10,14 @@ import {
   View,
 } from 'react-native';
 import { ItemRow } from '../components/ItemRow';
+import {
+  getLatestActionByItemIds,
+  logAction,
+} from '../db/actionLogsDao';
 import { listItems } from '../db/itemsDao';
 import { DEFAULT_USER_ID } from '../lib/user';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
-import type { Item } from '../types';
+import type { ActionLog, BehaviorName, ID, Item } from '../types';
 
 interface Props {
   onAddItem: () => void;
@@ -22,30 +27,121 @@ interface Props {
 const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+const ARMED_TIMEOUT_MS = 3000;
+
+function primaryBehavior(item: Item): BehaviorName | undefined {
+  return item.behaviors.find((b) => b !== 'countable') ?? item.behaviors[0];
+}
 
 export function Dashboard({ onAddItem, refreshKey }: Props) {
   const [items, setItems] = useState<Item[] | null>(null);
+  const [latestActions, setLatestActions] = useState<Map<ID, ActionLog>>(
+    new Map()
+  );
+  const [armedId, setArmedId] = useState<ID | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const armedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearArmedTimer = useCallback(() => {
+    if (armedTimerRef.current) {
+      clearTimeout(armedTimerRef.current);
+      armedTimerRef.current = null;
+    }
+  }, []);
+
+  const disarm = useCallback(() => {
+    clearArmedTimer();
+    setArmedId(null);
+  }, [clearArmedTimer]);
+
+  const armRow = useCallback(
+    (id: ID) => {
+      clearArmedTimer();
+      setArmedId(id);
+      armedTimerRef.current = setTimeout(() => {
+        setArmedId((current) => (current === id ? null : current));
+        armedTimerRef.current = null;
+      }, ARMED_TIMEOUT_MS);
+    },
+    [clearArmedTimer]
+  );
+
+  useEffect(() => {
+    return () => clearArmedTimer();
+  }, [clearArmedTimer]);
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    listItems({ user_id: DEFAULT_USER_ID })
-      .then((rows) => {
-        if (!cancelled) setItems(rows);
-      })
-      .catch((err: unknown) => {
+    (async () => {
+      try {
+        const rows = await listItems({ user_id: DEFAULT_USER_ID });
+        if (cancelled) return;
+        const latest = await getLatestActionByItemIds(rows.map((r) => r.id));
+        if (cancelled) return;
+        setItems(rows);
+        setLatestActions(latest);
+      } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
         }
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
   }, [refreshKey]);
 
+  const handleLog = useCallback(
+    async (item: Item) => {
+      const behavior = primaryBehavior(item);
+      if (!behavior) return;
+      try {
+        const log = await logAction({
+          item_id: item.id,
+          user_id: item.user_id,
+          behavior,
+          source: 'manual',
+        });
+        setLatestActions((prev) => {
+          const next = new Map(prev);
+          next.set(item.id, log);
+          return next;
+        });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        Alert.alert('Log failed', msg);
+      } finally {
+        disarm();
+      }
+    },
+    [disarm]
+  );
+
+  const handleQuickDetails = useCallback(
+    (item: Item) => {
+      // Stub — quick-stats surface is per-behavior and lands in a later session.
+      Alert.alert('Quick details', `Stats for "${item.name}" coming soon.`);
+      disarm();
+    },
+    [disarm]
+  );
+
+  const handleDetail = useCallback(
+    (item: Item) => {
+      // Stub — full detail / dashboard is per-behavior and lands in a later session.
+      Alert.alert('Full detail', `Detail screen for "${item.name}" coming soon.`);
+      disarm();
+    },
+    [disarm]
+  );
+
   return (
-    <View style={styles.screen}>
+    <Pressable
+      onPress={disarm}
+      style={styles.screen}
+      android_disableSound
+    >
       <View style={styles.header}>
         <View>
           <Text style={[typeStyles.title, { color: T.fg }]}>Items</Text>
@@ -90,10 +186,21 @@ export function Dashboard({ onAddItem, refreshKey }: Props) {
         <FlatList
           data={items}
           keyExtractor={(it) => it.id}
-          renderItem={({ item }) => <ItemRow item={item} />}
+          onScrollBeginDrag={disarm}
+          renderItem={({ item }) => (
+            <ItemRow
+              item={item}
+              lastActionAt={latestActions.get(item.id)?.actioned_at ?? null}
+              armed={armedId === item.id}
+              onArm={() => armRow(item.id)}
+              onLog={() => handleLog(item)}
+              onDetail={() => handleDetail(item)}
+              onLongPress={() => handleQuickDetails(item)}
+            />
+          )}
         />
       )}
-    </View>
+    </Pressable>
   );
 }
 

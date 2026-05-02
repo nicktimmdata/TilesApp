@@ -167,6 +167,13 @@ behavior_types (
 
 **Behavior merging:** when creating or displaying an item, merge `default_config` from the item's `behavior_types` entries with the item's per-instance `behavior_config`. Per-item values override defaults.
 
+**Per-behavior UI surfaces.** Beyond `ui_schema` (which drives config forms), each behavior eventually contributes two render fragments tied to the gesture model (CLAUDE.md → Design → Interaction model):
+
+1. **Quick details (back-side of a row/tile)** — shown via long-press. `recurring_habit` shows streak/period count; `scheduled` (date-timer) shows time-remaining; `alertable` shows next-fire + last ack; `countable` shows running totals; etc.
+2. **Full detail / dashboard view** — shown via the left-half tap. The item's full screen, with reporting and editing surfaces shaped by the behavior (a habit's calendar heatmap vs. a date-timer's countdown UI vs. a checklist's child status grid).
+
+These don't live in the schema — they belong in a per-behavior render registry (TBD, likely keyed on `behavior_types.name` with composable fragments when an item has multiple behaviors). The gesture wiring lands in S4 with stubbed destinations; per-behavior surfaces fill in across later milestones.
+
 **When (not) to normalize behaviors into their own table.** Today, per-item behavior data lives in `items.behavior_config` JSON. Promote to a dedicated `item_behaviors` table only when concrete pressure forces it:
 
 - A query that filters or sorts on a behavior key is on a hot path and an expression/GIN index isn't enough.

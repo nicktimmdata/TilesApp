@@ -72,9 +72,9 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONTEXT.md` for the full design rationale, data schema, and milestone plan.
 
 ## Current Status
-- **Setup is complete** (2026-05-01) — all toolchain installed and verified
-- **Next step: M1-S1** — Project skeleton + SQLite migration runner
-- No code has been written yet beyond the default Expo template
+- **Setup complete** (2026-05-01) — toolchain installed and verified
+- **M1-S1 → M1-S3 complete** (2026-05-02) — SQLite migrations + 001_init schema; items DAO + design tokens; dashboard + create-item form; tap-to-log with two-tap interaction model and `action_logs` write path
+- **Next: M1-S4 (NFC)** — register tag, scan-to-log (second input channel before list/label/goal layers)
 
 ## Tech Stack
 - React Native + Expo (managed workflow, TypeScript)
@@ -126,12 +126,17 @@ The visual design lives in `docs/design/` — a Claude Design handoff bundle fro
 - 8pt grid for spacing, 8pt radii (gentle 8px corners on tiles)
 - Family-ready: separate 5-color people palette kept distinct from behavior hues
 
-### Interaction model — NOT YET FINAL (resolve before S4 / M1-S3)
-- **Double-tap on tile** = log (writes to `action_logs`) — supersedes "tap-to-log" wording in CONTEXT.md
-- **Long-press on tile** = flip to back-side stats
-- **Single-tap** = open question; the design assumed "navigate to detail" but you didn't explicitly confirm
+### Interaction model — settled (2026-05-02)
+Two-tap-to-act, with a visible armed state. No accidental writes.
 
-**At the start of S4 / M1-S3, confirm the single-tap behavior with the user before implementing.**
+- **Tap 1** (anywhere on a row/tile) — *arms* the row. An overlay appears showing two affordances: `(i)` on the left half, `(+)` on the right.
+- **Tap 2 on left half** — open *full detail / dashboard view* for the item.
+- **Tap 2 on right half** — log entry; row pulses with a soft-green success wash and the "Xm ago" label refreshes.
+- **Long-press** (any state) — *quick details* peek (back-side stats).
+- Armed state disarms on a 3s timeout, on a tap-elsewhere (another row or blank space), and is mutually exclusive across rows (arming row B disarms row A).
+- NFC scans funnel through the same `logAction` as a right-half tap (S5).
+
+**Destination surfaces are behavior-typed.** Both *quick details* (long-press) and *full detail* (left-half tap) render content shaped by the item's behaviors — a `recurring_habit` shows streak/frequency, a `scheduled` (date-timer) shows time-remaining, an `alertable` shows next-fire + ack history, etc. Each behavior contributes its own quick-stats and dashboard fragments. See `CONTEXT.md` §4 (`behavior_types`) — *Per-behavior UI surfaces*. Both surfaces are stubbed in S4 (Alert placeholder) and filled in per-behavior in later sessions.
 
 ### Working with designs
 - Don't copy the prototype's HTML/CSS/JSX structure verbatim — match the visual output, rebuild as RN components

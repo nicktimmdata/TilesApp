@@ -1,24 +1,96 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  Animated,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { Item } from '../types';
 import { behaviorHue, colors, spacing, type as typeStyles } from '../theme/tokens';
 import { BehaviorChip } from './BehaviorChip';
 
 interface Props {
   item: Item;
+  lastActionAt: string | null;
+  armed: boolean;
+  onArm: () => void;
+  onLog: () => void;
+  onDetail: () => void;
+  onLongPress: () => void;
 }
 
 // Dense row: 4px hue bar | name + chips | meta line.
-// First non-countable behavior drives the hue (matches design's itemHue rule).
-export function ItemRow({ item }: Props) {
+// Two-tap interaction (CLAUDE.md > Design > Interaction model):
+//  tap-1 arms → tap-2 left half = full detail, right half = log.
+//  Long-press (any state) → quick details (back-side peek).
+export function ItemRow({
+  item,
+  lastActionAt,
+  armed,
+  onArm,
+  onLog,
+  onDetail,
+  onLongPress,
+}: Props) {
   const T = colors.light;
+  const widthRef = useRef(0);
+  const flashAnim = useRef(new Animated.Value(0)).current;
+  const prevLastActionAtRef = useRef<string | null>(lastActionAt);
+
   const primaryBehavior =
     item.behaviors.find((b) => b !== 'countable') ?? item.behaviors[0];
   const hue = primaryBehavior ? T[behaviorHue[primaryBehavior]] : T.slate;
-
   const chips = item.behaviors.slice(0, 2);
 
+  // Soft-green success wash when a fresh log lands. Snap on, fade out over 1s.
+  // The recency guard keeps the initial dashboard fetch (null → historical
+  // timestamp) from firing it.
+  useEffect(() => {
+    const prev = prevLastActionAtRef.current;
+    prevLastActionAtRef.current = lastActionAt;
+    if (
+      prev !== lastActionAt &&
+      lastActionAt !== null &&
+      Date.now() - new Date(lastActionAt).getTime() < 1500
+    ) {
+      flashAnim.setValue(1);
+      Animated.timing(flashAnim, {
+        toValue: 0,
+        duration: 1000,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [lastActionAt, flashAnim]);
+
+  function handleLayout(e: LayoutChangeEvent) {
+    widthRef.current = e.nativeEvent.layout.width;
+  }
+
+  function handlePress(e: GestureResponderEvent) {
+    if (!armed) {
+      onArm();
+      return;
+    }
+    const x = e.nativeEvent.locationX;
+    const w = widthRef.current || 1;
+    if (x < w / 2) onDetail();
+    else onLog();
+  }
+
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={handlePress}
+      onLongPress={onLongPress}
+      onLayout={handleLayout}
+      android_disableSound
+      style={({ pressed }) => [
+        styles.row,
+        pressed && !armed && { backgroundColor: T.surface2 },
+      ]}
+    >
       <View style={[styles.hueBar, { backgroundColor: hue }]} />
       <View style={styles.body}>
         <View style={styles.titleLine}>
@@ -30,16 +102,42 @@ export function ItemRow({ item }: Props) {
           ))}
         </View>
         <Text style={[typeStyles.mono, { color: T.fgSubtle }]}>
-          {fmtCreated(item.created_at)}
+          {fmtLastAction(lastActionAt)}
         </Text>
       </View>
-    </View>
+
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.successFlash, { opacity: flashAnim }]}
+      />
+
+      {armed && (
+        <View pointerEvents="none" style={styles.overlay}>
+          <View style={styles.overlayHalf}>
+            <Text style={[styles.overlayIcon, { color: T.fgMuted }]}>(i)</Text>
+            <Text style={[styles.overlayLabel, { color: T.fgSubtle }]}>
+              details
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.overlayHalf,
+              styles.overlayHalfRight,
+              { borderLeftColor: T.borderStrong },
+            ]}
+          >
+            <Text style={[styles.overlayIcon, { color: T.teal }]}>+</Text>
+            <Text style={[styles.overlayLabel, { color: T.fgSubtle }]}>log</Text>
+          </View>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
-function fmtCreated(iso: string): string {
-  const created = new Date(iso).getTime();
-  const ms = Date.now() - created;
+function fmtLastAction(iso: string | null): string {
+  if (!iso) return 'never';
+  const ms = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(ms / 60_000);
   if (minutes < 1) return 'just now';
   if (minutes < 60) return `${minutes}m ago`;
@@ -77,5 +175,41 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    backgroundColor: colors.light.surface,
+  },
+  successFlash: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.light.tealSoft,
+  },
+  overlayHalf: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+  },
+  overlayHalfRight: {
+    borderLeftWidth: 1,
+  },
+  overlayIcon: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  overlayLabel: {
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });
