@@ -84,7 +84,7 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 - Dev loop: Expo Go on physical Android phone over Wi-Fi
 
 ## Critical Rules
-1. **Read `CONTEXT.md` at the start of every session.** It has the schema (section 4), architectural principles (section 3), and milestone plan (section 7).
+1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev plan (§8).
 2. **Items are universal** — no separate tables for lists, habits, tasks. Everything is an `items` row with `behaviors[]`.
 3. **Behaviors drive logic, labels drive display.** Never mix these.
 4. **Everything is event-sourced through `action_logs`.** Current state is derived from the log, never by mutating a field.
@@ -101,9 +101,9 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 | **M1-S1** | Project skeleton + SQLite migration runner. Show "DB ready" on screen. |
 | **M1-S2** | Seed behaviors + create-item form. Item appears on dashboard. |
 | **M1-S3** | Tap-to-log. Write to `action_logs`, update card visually. |
-| **M1-S4** | Goals. Daily goal on items, progress display. |
+| **M1-S4** | NFC. Register tag, scan-to-log (second input channel before adding org layers). |
 | **M1-S5** | Lists. Items with `list` behavior, memberships, cycle detection. |
 | **M1-S6** | Labels. Three-layer system end-to-end. |
-| **M1-S7** | NFC. Register tag, scan-to-log. |
+| **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. |
 | **M1-S8** | Local notifications for `alertable` items. |
 | **M1-S9** | JSON export of all tables. |

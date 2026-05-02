@@ -1,7 +1,7 @@
 # TilesApp — Project Context
 
-> Consolidated from the design conversation in `AndroidAppDevelopment.pdf`.
-> Working name in this document: **TilesApp** (PDF used "recurr" as a placeholder).
+> Consolidated source of truth for design rationale, schema, and dev plan. Pairs with `src/types/index.ts` (canonical TypeScript types) and `CLAUDE.md` (behavioral rules). The original design transcript is preserved under `docs/archive/` for reference.
+> Working name: **TilesApp**.
 > Phase-1 platform: **Android, fully local, no cloud, no web**.
 
 ---
@@ -35,13 +35,15 @@ This single rule is what makes everything else possible: history, undo, analytic
 - Android-only Expo app (single self-contained project)
 - **SQLite** for all persistence (`expo-sqlite`) — no Supabase, no Postgres, no API server
 - Item CRUD with the **behaviors** model (recurring habit, checklist, scheduled, etc.)
+- **`behavior_types` table** for centralized behavior metadata, defaults, JSON Schema validation, and UI hints
 - Tap-to-log on item cards
 - **NFC tag registration + scan-to-log** (`react-native-nfc-manager`)
 - Local push notifications (no server scheduler)
 - Lists (which are themselves items — see §4)
 - Labels (tags / folders / priority — all driven by the same three-table system)
 - Goals (daily / weekly / custom-period targets with date-bounded overrides)
-- A **JSON export** function so the local DB can later be uploaded to the cloud version
+- Views (saved filter/display configurations)
+- A **JSON export/import** function so the local DB can be snapshot and later uploaded to the cloud version
 
 ### Explicitly out of scope for Phase 1
 - Web app, iOS, monorepo, shared packages
@@ -53,7 +55,10 @@ This single rule is what makes everything else possible: history, undo, analytic
 - Smart-home anything
 
 ### Why local-first
-The schema and behavior model are the genuinely novel parts of this app, and they're going to evolve as you actually use it. Iterating against SQLite means schema changes are a single file edit, not a remote migration. Cloud comes later, *after* the local version has earned its design.
+- The schema and behavior model are the genuinely novel parts of this app, and they're going to evolve as you actually use it. Iterating against SQLite means schema changes are a single file edit, not a remote migration.
+- NFC testing requires a physical device. Building the Android app first lets you iterate on NFC workflows, tap-to-log UX, and behavior shapes without the overhead of a web UI and cloud infra.
+- SQLite is lightweight, fast, and easy to iterate on. It supports migrations and is straightforward to later map to Postgres schema.
+- Cloud comes later, *after* the local version has earned its design.
 
 ### The NFC-as-integration-simulator trick
 Once an NFC scan writes to `action_logs` with `source = 'nfc'`, you can stick a tag labeled "Tell Alexa" on something and tap it as a stand-in for any future voice/automation integration. Every future trigger source — Alexa, IFTTT, HomeAssistant, widget — ends up calling the same function the NFC handler calls. **Build NFC in Phase 1 and you've simulated half of Phase 4.**
@@ -67,23 +72,25 @@ These are the calls worth getting right before any code is written. Everything e
 | # | Principle | Why it matters |
 |---|---|---|
 | 1 | **Items are universal** — there is no separate `lists` table. A list is just an item with a `list` behavior. Habits, tasks, lists, containers — all one table. | Removes a whole category of edge cases. An item can both be a list *and* be tappable as a habit ("did I review my meds list today?"). |
-| 2 | **Behaviors drive logic, labels drive display.** `behaviors[]` on an item is a composable trait array (`['recurring_habit', 'alertable']`). Labels (tags, folders, priority) carry no logic — they only affect appearance and grouping. | The clean test: changing a behavior changes how the app *functions*; changing a label changes how it *looks*. Mixing the two is what makes most schemas painful to refactor. |
-| 3 | **Memberships are a graph, not a tree.** An item exists once. Lists are *lenses* that observe items, not containers that own them. Amoxicillin can appear under "Medications", "Everyday", *and* "Priority" — same row, three edges. | Tapping it from any context fires the same event on the same item. State never diverges between "copies." |
-| 4 | **Everything is event-sourced through `action_logs`.** Every tap writes an immutable row. Current state (`period_count`, "last actioned") is derived by querying the log, never by mutating a field. | Free history, free analytics, undo is trivial, and any future trigger source plugs into a system that already exists. |
-| 5 | **The three-layer pattern: type → instance → assignment.** Used for labels (`label_types` → `labels` → `label_assignments`). Each layer exists when the thing to its right is *shared* by many things to its left. | Renaming a label updates one row, not 40. Same pattern is available for goals/behaviors *if and when* sharing emerges — but goals don't need it today (each goal is owned by one item). |
-| 6 | **Constraints in code, not the database.** Behavior-combination rules ("a checklist can't also be countable at the same level") and label-type rules (`allows_multiple = false`) live in TypeScript validation functions. The DB just stores the data. | These rules will change. Migrations are painful; editing a function is not. |
+| 2 | **Behaviors: hybrid approach.** Per-item `behavior_config` JSON for instance-specific settings, plus a central `behavior_types` table for canonical metadata, defaults, JSON Schema validation, and UI hints. Labels carry no logic — they only affect appearance and grouping. | Centralized behavior definitions give validation and consistent defaults without normalizing per-item behavior instances into their own table. The clean test: changing a behavior changes how the app *functions*; changing a label changes how it *looks*. |
+| 3 | **Memberships are a graph, not a tree.** An item exists once. Lists are *lenses* that observe items, not containers that own them. Amoxicillin can appear under "Medications", "Everyday", *and* "Priority" — same row, three edges in `item_memberships`. Cycle detection (BFS up the parent chain) runs in the DAO before any list-to-list edge is written. | Tapping it from any context fires the same event on the same item. State never diverges between "copies." |
+| 4 | **Everything is event-sourced through `action_logs`.** Every tap writes an immutable row. Current state ("period count," "last actioned") is derived by querying the log, never by mutating a field. Domain events (`action_logs`) and system events (entity creation/edits) are different streams — when an audit trail is needed, it goes in a separate `audit_log`, never mixed in. | Free history, free analytics, undo is trivial, and any future trigger source (NFC, widget, webhook, voice) plugs into a system that already exists. |
+| 5 | **The three-layer pattern: type → instance → assignment.** Used for labels (`label_types` → `labels` → `label_assignments`). Each layer exists when the thing to its right is *shared* by many things to its left. Goals deliberately do *not* use this pattern — each goal is owned by exactly one item, so the join would be waste. | Renaming a label updates one row, not 40. The corollary keeps the schema honest: don't apply this pattern by analogy when nothing is actually shared. |
+| 6 | **Constraints in code, not the database.** Behavior-combination rules ("a checklist can't also be countable at the same level"), label-type rules (`allows_multiple = false`), and cycle detection on list memberships all live in TypeScript validation functions. The DB just stores the data. | These rules will change. Migrations are painful; editing a function is not. |
+| 7 | **Display config resolves through a waterfall.** When an item is rendered inside a list, its visible config is composed from most-specific to least-specific: `item_memberships.display_config` → parent list's `behavior_config.list` → the item's own `behavior_config` → behavior-type defaults. The canonical state lives on the item; lists override only what they need. | One item can look different in every list it appears in, while every tap still hits the same canonical row. Display variation never causes state divergence. |
 
 ---
 
-## 4. The Data Schema (final form)
+## 4. The Data Schema
 
-**Nine tables.** Two (`views`, `attachments`) are purely additive and don't need to exist for the first milestone.
+**Ten tables** in the initial migration. `attachments` is purely additive and doesn't need to exist for the first milestone.
 
 ### Core state
 ```
 items                  -- everything: habits, tasks, lists, goals-containers
                        -- behaviors[] is what makes it act like one or another
 item_memberships       -- directed graph edges (parent_id must have 'list' behavior)
+behavior_types         -- canonical behavior metadata, defaults, validation schemas
 goals                  -- success criteria attached to items via item_id directly
                        -- (no junction table — each goal is owned by one item)
 ```
@@ -91,75 +98,245 @@ goals                  -- success criteria attached to items via item_id directl
 ### Events
 ```
 action_logs            -- immutable record of "I did a thing in my life"
-                       -- has source ('manual', 'nfc', 'widget', future: 'alexa')
-                       -- has behavior (which behavior was triggered)
+                       -- has source ('manual'|'nfc'|'widget'|'webhook'|'email'|'api')
+                       -- has behavior (which behavior was triggered, since items
+                       --   can have multiple)
+                       -- has optional source_list_id (which lens was open at log time)
 ```
 
 ### Labels (the three-layer pattern)
 ```
 label_types            -- "folder is single-select", "tag allows multiple"
+                       -- carries applies_to[], display_context[], is_system
 labels                 -- "Health" (green), "Work" (blue), "Critical" (red)
-label_assignments      -- entity_id + entity_type → label_id
-                       -- entity_type lets the same table tag items, lists, anything
+label_assignments      -- entity_id + entity_type -> label_id
+                       -- entity_type ∈ {'item','goal','view'} (lists are items)
+```
+
+### NFC
+```
+nfc_tags               -- maps NFC tag UIDs to items for scan-to-log
+```
+
+### Views
+```
+views                  -- saved filter trees + display configs (smart lists)
 ```
 
 ### Add when needed
 ```
-views                  -- saved filter trees + display configs (smart lists)
 attachments            -- files/photos/audio hanging off any entity
 ```
 
-### The `items` row, in detail
+### The `items` row
 
-```ts
-type Item = {
-  id: string;
-  user_id: string;          // single-user in Phase 1, but keep the column
-  name: string;
-  notes?: string;
-  behaviors: string[];      // e.g. ['recurring_habit', 'alertable']
-  behavior_config: Record<string, unknown>; // keyed by behavior name
-  created_at: string;
-  is_archived: boolean;
-}
+```sql
+items (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,      -- single-user in Phase 1, kept for forward compat
+  name TEXT NOT NULL,
+  notes TEXT,
+  behaviors TEXT,             -- JSON array stored as TEXT, e.g. '["recurring_habit","alertable"]'
+  behavior_config TEXT,       -- JSON object stored as TEXT, keyed by behavior name
+  is_archived INTEGER DEFAULT 0,
+  created_at TEXT
+)
 ```
 
 `behavior_config` example for a 3x/day habit:
 ```json
 {
-  "recurring_habit": { "last_actioned_at": "2026-05-01T08:00:00Z", "action_unit": "dose", "increment": 1 },
+  "recurring_habit": { "action_unit": "dose", "increment": 1 },
   "alertable":       { "threshold_hours": 20, "channels": ["push"] }
 }
 ```
+
+### The `behavior_types` row
+
+```sql
+behavior_types (
+  id TEXT PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL,  -- 'list' | 'recurring_habit' | 'checklist' | 'alertable' | 'scheduled' | 'countable'
+  description TEXT,
+  default_config TEXT,        -- JSON: default behavior_config values for this type
+  schema TEXT,                -- JSON Schema as TEXT for validating behavior_config
+  ui_schema TEXT,             -- JSON: UI hints for rendering config forms
+  created_at TEXT
+)
+```
+
+**Behavior merging:** when creating or displaying an item, merge `default_config` from the item's `behavior_types` entries with the item's per-instance `behavior_config`. Per-item values override defaults.
+
+**When (not) to normalize behaviors into their own table.** Today, per-item behavior data lives in `items.behavior_config` JSON. Promote to a dedicated `item_behaviors` table only when concrete pressure forces it:
+
+- A query that filters or sorts on a behavior key is on a hot path and an expression/GIN index isn't enough.
+- Behavior instances need their own lifecycle (audit, permissions, sharing across items).
+- `behavior_config` JSON is large enough to cause TOAST/WAL pressure on frequent updates.
+- Validation rules require row-level constraints the JSON can't express.
+
+Until one of those is true, the JSON column wins on iteration speed. The migration path is non-disruptive when the time comes: add `item_behaviors(item_id, behavior_name, config)`, backfill from existing `behavior_config` keys, write to both tables during a transition window, then deprecate the JSON keys. No data loss, no downtime.
+
+### The `item_memberships` row
+
+```sql
+item_memberships (
+  id TEXT PRIMARY KEY,
+  parent_id TEXT NOT NULL,    -- references items.id; parent must have 'list' behavior
+  child_id TEXT NOT NULL,
+  sort_order INTEGER DEFAULT 0,
+  display_config TEXT,        -- JSON stored as TEXT, overrides for this list context
+  added_at TEXT
+)
+```
+
+**Cycle detection (app-layer).** Because lists can contain other lists (Everyday → Medications → Amoxicillin), adding a membership edge where the child is itself a `list` item must run a cycle check first: walk up from `parent_id` through existing memberships and reject the write if `child_id` appears in the ancestry. This is BFS up the parent chain, runs on writes only, and lives in the DAO/validation layer — not the database.
+
+**Display-config resolution waterfall.** When an item is rendered inside a list, its visible config is resolved from most-specific to least-specific:
+
+1. `item_memberships.display_config` — overrides for this item *in this list context*
+2. parent list item's `behavior_config.list` — defaults for items shown in this list
+3. child item's own `behavior_config` — the canonical config on the item
+4. behavior-type defaults — fallback from `behavior_types.default_config`
+
+This is what lets the same Amoxicillin item show "compact, count only" inside Everyday but "full card with notes" inside Medications, while a single tap from any context still writes one row to `action_logs` for the same item.
 
 ### The `goals` row
 
 ```sql
 goals (
-  id, item_id, name,
-  period text,            -- 'day', 'week', 'month', 'custom'
-  target numeric,         -- 8, 40, 12
-  direction text,         -- 'higher' = more is better, 'lower' = less is better
-  starts_at, ends_at,     -- null = active forever; bounded = temporary override
-  is_default boolean
+  id TEXT PRIMARY KEY,
+  item_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT,
+  period TEXT NOT NULL,       -- 'day', 'week', 'month', 'custom'
+  target REAL NOT NULL,       -- 8, 40, 12
+  direction TEXT NOT NULL,    -- 'higher' = more is better, 'lower' = less is better
+  starts_at TEXT,
+  ends_at TEXT,               -- null = active forever; bounded = temporary override
+  is_default INTEGER DEFAULT 0,
+  created_at TEXT
 )
 ```
 
-**Active-goal resolution** happens in SQL at *read* time — for a given period, return the goal whose `direction` favors it (highest if `higher`, lowest if `lower`) among rows whose date window includes `now()`. The "Disney goal" naturally falls out when its `ends_at` passes. Nothing to clean up.
+**No junction table.** Goals attach to items via `item_id` directly. Each goal is owned by exactly one item — there's no shared "goal definition" to protect against update anomalies, so the three-layer pattern that earned its keep on labels would be waste here.
+
+**Active-goal resolution** happens in code at *read* time — for a given period, return the goal whose `direction` favors it (highest if `higher`, lowest if `lower`) among rows whose date window includes `now()`. The "Disney goal" naturally falls out when its `ends_at` passes. Nothing to clean up.
+
+**Multiple goals per item, per period.** Water can have a daily goal of 8, a weekly goal of 40, and a date-bounded "Disney trip" daily goal of 12 — all rows in this table. Resolution per (item, period) picks one winner, but the others remain queryable for analytics ("did I hit my Disney goal on March 28?" is computable months later because the bounds are preserved).
 
 ### The `action_logs` row
 
 ```sql
 action_logs (
-  id, item_id, user_id,
-  actioned_at,
-  behavior text,          -- which behavior fired ('recurring_habit', 'checklist')
-  source text,            -- 'manual' | 'nfc' | 'widget' | future: 'alexa'|'ifttt'
-  source_list_id,         -- optional: which list view was open (analytics)
-  note text,
-  metadata jsonb          -- e.g. { count: 1, dose: 'morning' }
+  id TEXT PRIMARY KEY,
+  item_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  actioned_at TEXT,
+  behavior TEXT NOT NULL,     -- which behavior fired ('recurring_habit', 'checklist', 'countable', ...)
+  source TEXT NOT NULL,       -- 'manual' | 'nfc' | 'widget' | 'webhook' | 'email' | 'api'
+  source_list_id TEXT,        -- which list view was open when logged (analytics only, optional)
+  note TEXT,
+  metadata TEXT               -- JSON stored as TEXT, e.g. { "count": 1, "dose": "morning" }
 )
 ```
+
+**Why `behavior` is on every log row.** An item can have multiple behaviors (e.g. `['recurring_habit', 'alertable']`). The log row records *which* behavior triggered, so a tap on a `recurring_habit` and a checklist completion on the same item are distinguishable in history and analytics.
+
+**Why `source_list_id` is optional.** It's the lens (list) the user was viewing when they tapped — useful for "do I take my meds more reliably from Everyday or from Priority?" Pure analytics, never affects correctness, never required by the write path.
+
+### The `nfc_tags` row
+
+```sql
+nfc_tags (
+  id TEXT PRIMARY KEY,
+  tag_uid TEXT UNIQUE,
+  item_id TEXT,               -- references items.id
+  user_id TEXT NOT NULL,
+  label TEXT,
+  created_at TEXT
+)
+```
+
+### The `views` row
+
+```sql
+views (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  scope_type TEXT NOT NULL,   -- 'global' | 'list' | 'label'
+  scope_id TEXT,              -- null if global; list_id or label_id otherwise
+  filter_config TEXT,         -- JSON stored as TEXT — recursive AND/OR condition tree
+  display_config TEXT,        -- JSON stored as TEXT — layout, group_by, sort, visible_fields
+  is_system INTEGER DEFAULT 0,
+  is_pinned INTEGER DEFAULT 0,
+  sort_order INTEGER DEFAULT 0,
+  created_at TEXT
+)
+```
+
+**`filter_config` is a recursive condition tree, not a flat list.** Filters compose with AND/OR, so the structure has to nest:
+
+```jsonc
+{
+  "operator": "AND",
+  "conditions": [
+    { "field": "behaviors", "op": "contains", "value": "recurring_habit" },
+    { "field": "is_archived", "op": "eq", "value": false },
+    {
+      "operator": "OR",
+      "conditions": [
+        { "field": "label", "label_type": "tag", "op": "includes_any", "value": ["health"] },
+        { "field": "goal_status", "op": "eq", "value": "overdue" }
+      ]
+    }
+  ]
+}
+```
+
+Each node is either a *condition* (leaf with `field` / `op` / `value`) or a *group* (`operator` + `conditions[]` of nested nodes). The DAO compiles this tree into SQL at read time. `display_config` is independent — it controls layout, grouping, sort, density, visible fields — and never affects the query.
+
+**Lists vs. views.** A list (item with `list` behavior) is a *static* collection — explicit membership via `item_memberships`. A view is a *dynamic* collection — implicit membership via filter conditions. Both surface in the same UI; the difference is whether membership is hand-curated (playlist) or rule-driven (smart playlist). Internally a list query is just `WHERE id IN (SELECT child_id FROM item_memberships WHERE parent_id = ?)`; a view query compiles `filter_config` to whatever WHERE clause it expresses.
+
+### Label tables
+
+```sql
+label_types (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,           -- 'folder' | 'tag' | 'filter' | 'priority' | 'status' | ...
+  allows_multiple INTEGER DEFAULT 1,
+  applies_to TEXT,              -- JSON array, e.g. '["item","goal","view"]'
+  display_context TEXT,         -- JSON array, e.g. '["card","sidebar","widget","filter_bar"]'
+  is_system INTEGER DEFAULT 0,  -- 1 = app-shipped (priority, status); 0 = user-created
+  created_at TEXT
+)
+
+labels (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  label_type_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  color TEXT,
+  icon TEXT,
+  sort_order INTEGER DEFAULT 0,
+  created_at TEXT
+)
+
+label_assignments (
+  label_id TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  entity_type TEXT NOT NULL,    -- 'item' | 'goal' | 'view'  (lists are items, so no separate value)
+  assigned_at TEXT,
+  PRIMARY KEY (label_id, entity_id, entity_type)
+)
+```
+
+**How the layers earn their existence.** Each table to the right is shared by many things to the left, so the join lets one row drive many places: rename a `labels` row from "Health" → "Wellness" and every assignment instantly reads the new name; flip a `label_types` row's `display_context` from `['card']` to `['card','widget']` and every label of that type starts surfacing on widgets. If the middle layer didn't exist, the same change would touch dozens of rows.
+
+**Why `display_context` is data, not a code branch.** "Folder shows in the sidebar; tag shows on cards; priority shows on widgets" is not three special cases in the UI — it's the same render code asking each label type "do you show here?" via its `display_context`. New label-type behavior is a row insert, not a UI change.
+
+**`allows_multiple` enforced in code.** Setting `allows_multiple = false` on a `label_types` row (e.g. `priority`, `folder`) is enforced by the DAO when assigning a label, not by a database constraint. This is the same "constraints in code" rule from §3 — these rules will evolve, and editing a validation function is cheaper than running a migration.
 
 ### Audit / system events
 **Don't build yet.** When you eventually need "why did this item get a weird recurrence setting?", add a separate `audit_log` table for *system* events (creating a list, renaming an item, changing a goal target). Domain events (`action_logs`) and system events (`audit_log`) are different streams and should stay separate.
@@ -176,7 +353,9 @@ action_logs (
 | NFC | `react-native-nfc-manager` |
 | Notifications | `expo-notifications` (local-only in Phase 1) |
 | Test loop | Expo Go on a physical Android phone (QR scan, hot reload over Wi-Fi) |
+| Testing | jest + @testing-library/react-native |
 | Editor | VS Code with Expo Tools, ESLint, Prettier extensions |
+| DAO layer | Handwritten TypeScript to isolate SQL and ease future Postgres porting |
 
 **Anti-stack** (don't add yet): Turborepo, Supabase client, Next.js, Redis, BullMQ, any auth library beyond what Expo gives.
 
@@ -184,7 +363,7 @@ action_logs (
 
 ## 6. Pre-Code Setup — COMPLETE (2026-05-01)
 
-All toolchain setup is finished. Verified end-to-end: Expo dev server → QR code → Expo Go on phone → hot reload.
+All toolchain setup is finished. Verified end-to-end: Expo dev server -> QR code -> Expo Go on phone -> hot reload.
 
 - Volta + Node 22.22.2 LTS
 - npm, Git, VS Code
@@ -198,75 +377,152 @@ All toolchain setup is finished. Verified end-to-end: Expo dev server → QR cod
 
 ---
 
-## 7. Vibe-Coding Plan — Milestones Broken into Claude Code Sessions
+## 7. Migration Strategy & Implementation Conventions
+
+### Migration strategy
+- Keep SQL migration files under `migrations/sqlite/`. Start with `migration_001_init.sql` to create all 10 tables in SQLite-compatible SQL.
+- Build a TypeScript migration runner (`src/db/migrate.ts`) that runs pending migrations against the local SQLite DB using `expo-sqlite`. Track applied migrations in a `_migrations` table (`name TEXT PRIMARY KEY, applied_at TEXT`).
+- Migrations are **append-only** — never edit a migration after it's run on your device. Add new numbered files (`migration_002_*.sql`, `migration_003_*.sql`).
+- When ready to move to Postgres, write Postgres-compatible migration files under `migrations/postgres/`. Many SQL statements are identical; handle differences (data types, JSON functions) in dedicated migration steps.
+
+### Implementation conventions
+
+These are the choices `migration_001_init.sql` and the DAO layer should commit to upfront. They're easy to follow from session 1 and painful to retrofit later.
+
+**Foreign keys.** Run `PRAGMA foreign_keys = ON;` as the very first statement after every `openDb()` — SQLite ships with FKs *off* by default and silently allows orphan rows otherwise. Re-enable on every connection (it's per-connection state, not per-database). Then declare real `REFERENCES` clauses in the DDL: `parent_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE`, etc. The cycle-detection logic from §3 is still app-layer because FKs can't express acyclicity.
+
+**ID generation.** Use `expo-crypto`'s `Crypto.randomUUID()` (UUID v4) for every primary key. Centralize in `src/lib/id.ts` so future-you can swap implementations in one place. Don't roll your own, don't use timestamps, don't use auto-increment integers — UUIDs survive the eventual JSON export → Postgres import without collision.
+
+**Timestamps.** ISO 8601 UTC strings everywhere: `new Date().toISOString()` produces them, they sort lexically (so `ORDER BY actioned_at DESC` works), and they survive timezone changes. Convert to local time only at display. Never store unix epoch numbers or local-time strings.
+
+**JSON in SQLite = `TEXT` columns.** `JSON.stringify` on write, `JSON.parse` on read — both at the DAO boundary, never in screens. Keep payloads modest. Promote a hot field to a real column if a query starts hurting.
+
+**Index strategy for `migration_001_init.sql`.** Create only the indexes the M1 query patterns actually need:
+
+```sql
+CREATE INDEX idx_action_logs_item_actioned    ON action_logs(item_id, actioned_at DESC);
+CREATE INDEX idx_item_memberships_parent      ON item_memberships(parent_id, sort_order);
+CREATE INDEX idx_item_memberships_child       ON item_memberships(child_id);
+CREATE INDEX idx_goals_item_period            ON goals(item_id, period);
+CREATE INDEX idx_label_assignments_entity     ON label_assignments(entity_id, entity_type);
+```
+
+`nfc_tags.tag_uid` is `UNIQUE` already (implicit index). Anything else waits until a real query proves it's needed.
+
+**Seed data lives in numbered migrations.** `migration_002_seed_behavior_types.sql` (and similar) holds `INSERT INTO behavior_types ...` rows for the six canonical behaviors (`list`, `recurring_habit`, `checklist`, `alertable`, `scheduled`, `countable`). The migration runner applies seeds exactly once, version-controls them with the schema, and ports cleanly to Postgres. Don't seed at runtime on first launch — it bypasses migration tracking and creates drift between dev and prod.
+
+---
+
+## 8. Dev Plan — Sprints and Claude Code Sessions
 
 The philosophy: **each session is small enough to fit in one Claude Code conversation, ends with a working app on the phone, and can be tested before the next session starts.** Don't queue up multiple sessions before testing.
 
-Drop a copy of the **types** (`§4` schema as TypeScript interfaces) and the **architectural principles** (`§3`) into every session's first prompt. That's the shared context Claude Code needs to make consistent decisions.
+### Sprint 0 — Prep — COMPLETE (2026-05-01)
+- Toolchain installed (Node LTS, Expo CLI, Android Studio, VS Code)
+- NFC tags on hand, test Android device ready
+- CLAUDE.md and CONTEXT.md in place
+- Project scaffolded with Expo (TypeScript)
 
-### Milestone 1 — "I can tap a tile and it logs an event"
-
-> Definition of done: you've used the app on your phone for a week, tapped real tiles for real things in your life, and have opinions about what's wrong.
+### Sprint 1 — Local scaffolding + migration runner + item model (3-5 days)
 
 | Session | Goal | Touches |
 |---|---|---|
-| **M1-S1** | Project skeleton + SQLite migration runner. App starts, opens DB, runs `001_init.sql`, shows "DB ready" on screen. | `src/db/db.ts`, `src/db/migrate.ts`, `migrations/001_init.sql` (the 9-table schema, minus `views` and `attachments`) |
-| **M1-S2** | Seed `behavior_types` + create-item form. Can create an item with a name and one behavior. Item appears in a list on the dashboard. | `src/db/seeds/`, `src/screens/Dashboard.tsx`, `src/screens/CreateItem.tsx`, `src/db/itemsDao.ts` |
-| **M1-S3** | Tap-to-log. Tapping an item card writes a row to `action_logs` and visually updates the card's "last actioned" / "X / target" indicator. | `src/lib/actions.ts` (`logAction`), update `Dashboard.tsx`, derive status from `action_logs` not from a stored field |
-| **M1-S4** | Goals. Add/edit a daily goal on an item. Dashboard card shows progress (e.g. `2 / 3`) for today. Active-goal resolution query in `goalsDao.ts`. | `src/db/goalsDao.ts`, `src/screens/ItemDetail.tsx`, progress query SQL |
-| **M1-S5** | Lists. Create an item with `behaviors: ['list']`. Add other items to it via `item_memberships`. Open the list to see its members. | `src/db/membershipsDao.ts`, list-detail screen, the cycle-detection guard for nested lists |
-| **M1-S6** | Labels. The three-layer system end-to-end: create a label type ("tag"), create labels ("Health", "Work"), assign to items, render colored chips on cards. | All three label DAOs, label-management screen, chip component |
-| **M1-S7** | NFC. Register a tag → item mapping (`nfc_tags` table — add via migration `002_nfc.sql`). Scan a tag → look up item → call the same `logAction` from M1-S3 with `source: 'nfc'`. | `src/lib/nfc.ts`, register-tag flow on `ItemDetail`, scan handler |
-| **M1-S8** | Local notifications. When an `alertable` item passes its `threshold_hours`, fire a local notification. Use Expo's `expo-notifications` scheduling, no server. | `src/lib/notifications.ts`, hook into item updates |
-| **M1-S9** | Export. A button that dumps every table to a single JSON file in the device's documents folder. This is your future "import to Supabase" payload. | `src/lib/export.ts`, share-sheet integration |
+| **S1** | `migration_001_init.sql` + migration runner. App starts, opens DB, runs migration, shows "DB ready" on screen. | `migrations/sqlite/migration_001_init.sql`, `src/db/db.ts`, `src/db/migrate.ts` |
+| **S2** | Items DAO — create/read/update/delete operations against SQLite. | `src/db/itemsDao.ts` |
+| **S3** | Items list UI + create item form. Item appears on dashboard with name and behavior selection. | `src/screens/Dashboard.tsx`, `src/screens/CreateItem.tsx` |
+
+### Sprint 2 — action_logs + tap-to-log + behavior_types (3-5 days)
+
+| Session | Goal | Touches |
+|---|---|---|
+| **S4** | Tap-to-log. Tapping an item card writes a row to `action_logs`. | `src/lib/actions.ts`, update `Dashboard.tsx` |
+| **S5** | `behavior_types` seed data + merge helper. Seed `recurring_habit` and `list` types. Implement config merging (defaults + per-item overrides). | `migrations/sqlite/` (seed data), `src/lib/behavior.ts` |
+| **S6** | Item detail screen + action history. Show `action_logs` history for an item and derive status (last actioned, progress) from the log. | `src/screens/ItemDetail.tsx` |
+
+### Sprint 3 — NFC (3-6 days)
+
+| Session | Goal | Touches |
+|---|---|---|
+| **S7** | NFC register flow. UI on item detail to register an NFC tag -> item mapping in `nfc_tags`. | `src/screens/ItemDetail.tsx` (NFC section) |
+| **S8** | NFC scan handler (foreground). Scan a tag -> look up item -> call `logAction` with `source: 'nfc'`. | `src/lib/nfc.ts` |
+| **S9** | NFC background intent wiring. Android Intent handler for background tag scans. If managed workflow can't support it, outline dev-client build steps. | Expo config or `android/` manifest |
+
+### Sprint 4 — Lists, labels, goals, and export (4-7 days)
+
+| Session | Goal | Touches |
+|---|---|---|
+| **S10** | Lists. Create an item with `behaviors: ['list']`. Add other items to it via `item_memberships`. Open the list to see its members. Cycle-detection guard for nested lists (BFS up the parent chain). | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts`, list-detail screen |
+| **S11** | Labels. Three-layer system end-to-end: create label types, create labels, assign to items, render colored chips. | `src/db/labelsDao.ts`, label management screen, chip component |
+| **S12** | Goals. Add/edit goals on items. Dashboard card shows progress (e.g. `2 / 3`) for today. Active-goal resolution query (highest if `direction='higher'`, lowest if `'lower'`, among rows whose date window includes `now()`). | `src/db/goalsDao.ts`, progress query, goals UI |
+| **S13** | Export/Import. JSON snapshot of all tables to device file. Share-sheet integration. | `src/lib/export.ts` |
+
+### Sprint 5 — Notifications, tests, and polish (2-4 days)
+
+| Session | Goal | Touches |
+|---|---|---|
+| **S14** | Local notifications. When an `alertable` item passes its `threshold_hours`, fire a local notification via `expo-notifications`. | `src/lib/notifications.ts` |
+| **S15** | Unit tests for DAOs and core logic (active-goal resolution, behavior merging, display-config waterfall, cycle detection). | Jest config, test files |
+| **S16** | Polish pass. UX fixes from dogfooding, document migration steps to Postgres. | Various |
+
+**Total: 2-4 weeks depending on intensity.**
 
 **Stop. Use the app for a week.** Notice what's annoying. Those notes become M2.
 
 ### Milestone 2 — "Now I know what I actually want"
 
 Don't plan this in detail yet. After a week of real use, M2 might be:
-- Saved views / smart lists (the `views` table from §4)
+- Saved views / smart lists (the `views` table filtering — `filter_config` + `display_config` already designed in §4)
 - Widgets (Android home-screen tiles)
 - Attachments (photos on items or on individual log entries)
 - A different card layout you didn't know you needed
 - Backfill: log an action with a past timestamp ("I forgot to tap when I took it")
+- Quiet hours for `alertable` notifications
+- Promoting hot `behavior_config` keys to columns or splitting into `item_behaviors` (only if real query metrics demand it — see §4)
 
 **Reality writes the M2 backlog. Not planning.**
 
 ### Milestone 3+ — "Cloud, multi-device, integrations"
 
 Only meaningful after M1 and M2 are done. The order is roughly:
-1. Stand up Supabase locally via the Supabase CLI; port `001_init.sql` to Postgres dialect; import the JSON export from M1-S9.
+1. Stand up Supabase locally via the Supabase CLI; port migrations to Postgres dialect; import the JSON export.
 2. Add Supabase auth + Row Level Security.
 3. Build a Next.js web app pointed at the same Supabase backend.
 4. Webhooks endpoint that mimics what NFC already does (so IFTTT / HomeAssistant / Alexa-via-IFTTT all work).
-5. Native integrations: Google Home action, Alexa skill, HomeKit-via-HomeAssistant. Each takes 2–4 weeks of approval, run them in parallel.
+5. Native integrations: Google Home action, Alexa skill, HomeKit-via-HomeAssistant.
 
 ---
 
-## 8. Working Effectively With Claude Code on This Project
+## 9. Migration Path to Supabase/Postgres
 
-A few session-shape rules that will make vibe coding feel less chaotic:
+When ready to sync to cloud:
+1. Run tests and export JSON snapshot from local app.
+2. Create Supabase project and apply Postgres migrations (under `migrations/postgres/`).
+3. Import snapshot via an import script that maps SQLite TEXT JSON fields to Postgres JSONB columns.
+4. Turn on RLS and move scheduled jobs (pg_cron) or Edge Functions.
 
-1. **Start each session by pasting the schema (§4) and the principles (§3).** Claude Code starts with no project memory; the schema is the shared vocabulary.
+---
+
+## 10. Working Effectively With Claude Code on This Project
+
+1. **Start each session by reading `CONTEXT.md`.** It has the schema (section 4), architectural principles (section 3), and dev plan (section 8).
 2. **One session = one working feature on the phone.** If a session is dragging on, the scope was too big — cut it, ship what works, retry the rest fresh.
-3. **Tests before integrations.** When you build `goalsDao.getActiveGoal(itemId, period)`, ask Claude Code to write a Jest test against an in-memory SQLite DB *first*. The active-goal resolution query is the kind of thing that's easy to get subtly wrong.
-4. **Migrations are append-only.** Never edit `001_init.sql` after it's run on your device. Add `002_*.sql`, `003_*.sql`. The migration runner just executes any new files in order.
-5. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON. Only split when a real query proves it's needed (see PDF page 65 for the decision criteria).
-6. **JSON in SQLite = `TEXT` columns.** `JSON.stringify` on write, `JSON.parse` on read. Keep payloads modest. Promote a hot field to a real column if a query starts hurting.
+3. **Tests for critical logic.** Write Jest tests for DAOs and core logic, especially goal resolution and behavior merging.
+4. **Migrations are append-only.** Never edit a migration after it's run on your device. Add new numbered files.
+5. **JSON in SQLite = `TEXT` columns.** `JSON.stringify` on write, `JSON.parse` on read.
+6. **Stay inside Expo's managed workflow.** Only suggest ejecting or dev clients when a feature genuinely requires native code Expo Go can't run.
 7. **Cite this file.** Every Claude Code session can be told "see `CONTEXT.md` in this folder for the full design rationale."
 
 ---
 
-## 9. Open Questions for Future-You
+## 11. Open Questions for Future-You
 
 Worth being honest about — these aren't blockers, but they'll come up:
 
-- **Status rollup for nested items.** If a parent list is `recurring_habit` and its 3 children are too, what does the parent's status mean? Tap parent → tap all children? Complete all children → parent auto-resets? **Decide in M1-S5 based on what feels right.**
+- **Status rollup for nested items.** If a parent list is `recurring_habit` and its 3 children are too, what does the parent's status mean? Tap parent -> tap all children? Complete all children -> parent auto-resets? **Decide based on what feels right when building lists.**
 - **Multi-period display.** When water has a daily goal of 8 and a weekly goal of 40, show one or both? Stacked progress bars or just the most-granular? **Display question, not schema question — pick what looks right and change it later.**
 - **Notification quiet hours.** `alertable` config has `quiet_start` / `quiet_end` placeholders, but Phase 1 might not need them. **Defer to M2.**
 - **When to introduce `audit_log`.** The first time you find yourself wondering "why is this item's recurrence set to 14 days?" — that's the trigger. Until then, don't build it.
 
 ---
 
-*This document is the consolidated source of truth from the design conversation. Update it when major decisions change. Keep it under version control once the project is in git.*
+*This document is the consolidated source of truth from the design conversation and dev plan. Update it when major decisions change. Keep it under version control.*

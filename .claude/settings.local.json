@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p docs/archive)",
+      "Bash(mv dev-session.txt docs/archive/)",
+      "Bash(mv dev-plan.md docs/archive/)",
+      "Bash(rm CONTEXT.md)",
+      "Bash(mv CONTEXT-merged.md CONTEXT.md)"
+    ]
+  }
+}
