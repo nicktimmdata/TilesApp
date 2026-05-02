@@ -2,65 +2,94 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { runMigrations } from './src/db/migrate';
+import { Dashboard } from './src/screens/Dashboard';
+import { CreateItem } from './src/screens/CreateItem';
+import { colors, spacing, type as typeStyles } from './src/theme/tokens';
 
-type DbStatus =
+type AppState =
   | { kind: 'loading' }
-  | { kind: 'ready' }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string }
+  | { kind: 'dashboard' }
+  | { kind: 'create-item' };
+
+const T = colors.light;
 
 export default function App() {
-  const [status, setStatus] = useState<DbStatus>({ kind: 'loading' });
+  const [state, setState] = useState<AppState>({ kind: 'loading' });
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     runMigrations()
-      .then(() => setStatus({ kind: 'ready' }))
+      .then(() => setState({ kind: 'dashboard' }))
       .catch((err: unknown) => {
         const message = err instanceof Error ? err.message : String(err);
-        setStatus({ kind: 'error', message });
+        setState({ kind: 'error', message });
       });
   }, []);
 
+  if (state.kind === 'loading') {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+        <Text style={[typeStyles.body, styles.text, { color: T.fgMuted }]}>
+          Initializing database…
+        </Text>
+        <StatusBar style="auto" />
+      </View>
+    );
+  }
+
+  if (state.kind === 'error') {
+    return (
+      <View style={styles.center}>
+        <Text style={[typeStyles.h2, { color: T.danger }]}>DB init failed</Text>
+        <Text style={[typeStyles.bodyR, styles.errorBody, { color: T.fgMuted }]}>
+          {state.message}
+        </Text>
+        <StatusBar style="auto" />
+      </View>
+    );
+  }
+
+  if (state.kind === 'create-item') {
+    return (
+      <>
+        <CreateItem
+          onCancel={() => setState({ kind: 'dashboard' })}
+          onCreated={() => {
+            setRefreshKey((k) => k + 1);
+            setState({ kind: 'dashboard' });
+          }}
+        />
+        <StatusBar style="auto" />
+      </>
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      {status.kind === 'loading' && (
-        <>
-          <ActivityIndicator />
-          <Text style={styles.text}>Initializing database…</Text>
-        </>
-      )}
-      {status.kind === 'ready' && <Text style={styles.text}>DB ready</Text>}
-      {status.kind === 'error' && (
-        <>
-          <Text style={styles.errorTitle}>DB init failed</Text>
-          <Text style={styles.errorBody}>{status.message}</Text>
-        </>
-      )}
+    <>
+      <Dashboard
+        refreshKey={refreshKey}
+        onAddItem={() => setState({ kind: 'create-item' })}
+      />
       <StatusBar style="auto" />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  center: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: T.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing[6],
   },
   text: {
-    marginTop: 12,
-    fontSize: 16,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#b00020',
-    marginBottom: 8,
+    marginTop: spacing[3],
   },
   errorBody: {
-    fontSize: 14,
-    color: '#333',
+    marginTop: spacing[2],
     textAlign: 'center',
   },
 });

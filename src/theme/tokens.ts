@@ -176,6 +176,38 @@ export const behaviorHue: Record<BehaviorName, ColorKey> = {
   checklist:       'slate',
 };
 
+export const behaviorSoftHue: Record<BehaviorName, ColorKey> = {
+  recurring_habit: 'tealSoft',
+  list:            'indigoSoft',
+  alertable:       'amberSoft',
+  scheduled:       'plumSoft',
+  countable:       'oliveSoft',
+  checklist:       'slateSoft',
+};
+
+export interface BehaviorMeta {
+  label: string;
+  glyph: string;
+}
+
+export const behaviorMeta: Record<BehaviorName, BehaviorMeta> = {
+  recurring_habit: { label: 'Habit',     glyph: '↻' },
+  list:            { label: 'List',      glyph: '☰' },
+  alertable:       { label: 'Alert',     glyph: '!' },
+  scheduled:       { label: 'Scheduled', glyph: '◷' },
+  countable:       { label: 'Count',     glyph: '#' },
+  checklist:       { label: 'Checklist', glyph: '✓' },
+};
+
+export const ALL_BEHAVIORS: readonly BehaviorName[] = [
+  'recurring_habit',
+  'list',
+  'checklist',
+  'alertable',
+  'scheduled',
+  'countable',
+] as const;
+
 // ── Person palette (multi-user / family layer; kept distinct from behavior hues)
 
 export const people = {
