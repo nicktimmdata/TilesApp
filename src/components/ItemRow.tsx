@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { primaryBehavior } from '../lib/behavior';
 import type { Item } from '../types';
 import { behaviorHue, colors, spacing, type as typeStyles } from '../theme/tokens';
 import { BehaviorChip } from './BehaviorChip';
@@ -40,9 +41,8 @@ export function ItemRow({
   const flashAnim = useRef(new Animated.Value(0)).current;
   const prevLastActionAtRef = useRef<string | null>(lastActionAt);
 
-  const primaryBehavior =
-    item.behaviors.find((b) => b !== 'countable') ?? item.behaviors[0];
-  const hue = primaryBehavior ? T[behaviorHue[primaryBehavior]] : T.slate;
+  const primary = primaryBehavior(item);
+  const hue = primary ? T[behaviorHue[primary]] : T.slate;
   const chips = item.behaviors.slice(0, 2);
 
   // Soft-green success wash when a fresh log lands. Snap on, fade out over 1s.

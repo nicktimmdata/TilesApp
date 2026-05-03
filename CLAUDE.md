@@ -74,7 +74,8 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 ## Current Status
 - **Setup complete** (2026-05-01) — toolchain installed and verified
 - **M1-S1 → M1-S3 complete** (2026-05-02) — SQLite migrations + 001_init schema; items DAO + design tokens; dashboard + create-item form; tap-to-log with two-tap interaction model and `action_logs` write path
-- **Next: M1-S4 (NFC)** — register tag, scan-to-log (second input channel before list/label/goal layers)
+- **M1-S4 + M1-S4.5 complete** (2026-05-03) — NFC stub (register/scan via dev "Simulate scan", `nfc_tags` DAO with insert-or-rebind, `handleScan` discriminated `ScanResult`, `primaryBehavior` extracted to `src/lib/behavior.ts`); navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB, `Route[]` history stack with Android back), Manage NFC tags screen
+- **Next: M1-S4.6 (Live NFC)** — `expo-dev-client` + `react-native-nfc-manager`, drops Expo Go
 
 ## Tech Stack
 - React Native + Expo (managed workflow, TypeScript)
@@ -104,7 +105,9 @@ This is the single source of truth for session ordering. NFC was moved up from i
 | **M1-S1** | Project skeleton + SQLite migration runner. Show "DB ready" on screen. | `migrations/sqlite/migration_001_init.sql`, `src/db/db.ts`, `src/db/migrate.ts` |
 | **M1-S2** | Items DAO + create-item form + `behavior_types` seed. Item appears on dashboard. | `src/db/itemsDao.ts`, `src/screens/Dashboard.tsx`, `src/screens/CreateItem.tsx`, `migrations/sqlite/migration_002_seed_behavior_types.sql`, `src/lib/behavior.ts` |
 | **M1-S3** | Tap-to-log. Write to `action_logs`, update card visually. | `src/db/actionLogsDao.ts`, `src/components/ItemRow.tsx`, `src/screens/Dashboard.tsx` |
-| **M1-S4** | NFC. Register tag, scan-to-log (second input channel before adding org layers). Background-intent wiring may spill to a half-session. | `src/lib/nfc.ts`, NFC register UI, Expo config or `android/` manifest |
+| **M1-S4**   | NFC stub. Register tag screen, scan-to-log via dev "Simulate scan" trigger. Live NFC integration deferred to S4.6. | `src/lib/nfc.ts`, `src/db/nfcTagsDao.ts`, `src/screens/RegisterTag.tsx`, `src/lib/behavior.ts` |
+| **M1-S4.5** | Navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB) + Manage NFC tags screen + finish verifying register/scan/delete tag flows end-to-end. Per `docs/design/` v3 (Direction C). | `src/components/nav/*`, `src/screens/GlobalSettings.tsx`, `src/screens/ManageNFCTags.tsx`, App.tsx routing |
+| **M1-S4.6** | Live NFC. `expo-dev-client` + `react-native-nfc-manager`, background-intent wiring. Drops Expo Go. | `src/lib/nfc.ts` (real read path), Expo config or `android/` manifest, dev client build |
 | **M1-S5** | Lists. Items with `list` behavior, memberships, cycle detection. | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts`, list-detail screen |
 | **M1-S6** | Labels. Three-layer system end-to-end. | `src/db/labelsDao.ts`, label management screen, chip component |
 | **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. | `src/db/goalsDao.ts`, progress query, goals UI |
@@ -115,14 +118,17 @@ This is the single source of truth for session ordering. NFC was moved up from i
 
 ## Design
 
-The visual design lives in `docs/design/` — a Claude Design handoff bundle from 2026-05-02. The agreed direction is **dense rows** as the primary layout, with **D3 (mixed board)** ideas reserved for widgets and featured surfaces.
+The visual design lives in `docs/design/` — Claude Design handoff bundles. The agreed layout direction is **dense rows** (v1+v2, 2026-05-02), with **D3 (mixed board)** ideas reserved for widgets and featured surfaces. Navigation is **Direction C — drawer + module-led nav** (v3, 2026-05-03).
 
 ### Source of truth
 - `docs/design/README.md` — handoff instructions from Claude Design
-- `docs/design/chats/chat1.md` — design conversation; **read this for the rationale behind each decision**
+- `docs/design/chats/chat1.md` — theming/dense-rows rationale; **read for layout decisions**
+- `docs/design/chats/chat2.md` — navigation (Direction C) rationale; **read for nav decisions**
 - `docs/design/project/tokens.js` — canonical token spec (web/CSS form)
 - `src/theme/tokens.ts` — RN-compatible port of the tokens; **import from here in code**
-- `docs/design/project/tiles-components.jsx`, `screens-v2.jsx` — web prototypes; reference for *visual* output only, not for structure
+- `docs/design/project/tiles-components.jsx`, `screens-v2.jsx` — web prototypes for layout; reference for *visual* output only, not for structure
+- `docs/design/project/nav.jsx`, `menu-shared.jsx`, `menu-surfaces.jsx` — v3 nav prototypes (Drawer, ContextMenu, GlobalMenu, BottomSheet primitives)
+- `docs/design/project/TilesApp Theming.html` — current canvas (v3, dense rows + nav). Archives: `v1.html`, `v2.html`, `TilesApp Menus (archive).html`
 
 ### System decisions (all locked)
 - Cool slate-on-paper neutrals; both light and dark modes ship as tokens

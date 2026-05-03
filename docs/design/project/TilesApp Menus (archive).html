@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TilesApp · Menu architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="nav-directions (archive).jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+function Card({ children }) { return <div style={{ height: '100%', overflow: 'hidden' }}>{children}</div>; }
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [mode, setMode] = useState('light');
+  const T = TOKENS[mode];
+  const dark = mode === 'dark';
+
+  return (
+    <>
+      <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 1000,
+        display: 'flex', gap: 4, padding: 4, background: '#fff',
+        borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+        fontFamily: '"Inter Tight", system-ui, sans-serif' }}>
+        {['light','dark'].map(m => (
+          <button key={m} onClick={() => setMode(m)} style={{
+            padding: '6px 14px', border: 'none', borderRadius: 6, cursor: 'pointer',
+            fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+            background: mode === m ? '#0e1a26' : 'transparent',
+            color: mode === m ? '#fff' : '#3a4a5c',
+          }}>{m}</button>
+        ))}
+      </div>
+
+      <DesignCanvas>
+        <DCSection id="primitives" title="Menu primitives" subtitle="Three reusable surfaces. Each direction below presents these differently — internals are the same.">
+          <DCArtboard id="prims" label="View picker · Global · Context" width={ART_W} height={ART_H}>
+            <Card><MenuPrimitivesRef T={T} /></Card>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="dirA" title="Direction A · Header dropdown" subtitle="Tap the view name to switch. Gear ⚙ for global, ⋯ for context. Classic, low chrome.">
+          <DCArtboard id="A-today" label="Default · Today" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirA T={T} initial="today" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="A-views" label="Views dropdown open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirAOpen T={T} pane="views" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="A-global" label="Global ⚙ open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirAOpen T={T} pane="global" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="A-context" label="Context ⋯ open · today" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirAOpen T={T} pane="context" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="A-module" label="Inside Meal Planning module" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirA T={T} initial="meals" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="A-module-ctx" label="Module · context ⋯ open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirAOpen T={T} pane="context" view="meals" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="dirB" title="Direction B · Chip strip" subtitle="Pinned views as horizontal chips — switching is one tap. + More opens a sheet for the rest.">
+          <DCArtboard id="B-today" label="Default · Today" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirB T={T} initial="today" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="B-meds" label="Switched to Medications" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirB T={T} initial="meds" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="B-more" label="+ More sheet open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirBOpen T={T} pane="morechips" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="B-global" label="Global ⚙ open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirBOpen T={T} pane="global" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="B-context" label="Context ⋯ open · meds" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirBOpen T={T} pane="context" view="meds" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="dirC" title="Direction C · Drawer" subtitle="Hamburger / left-edge swipe → drawer with views grouped by Module. Global settings live in the drawer; ⌕ search and ⋯ context stay in the header.">
+          <DCArtboard id="C-today" label="Default · Today" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirC T={T} initial="today" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="C-drawer" label="Drawer open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="drawer" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="C-module" label="Inside Meal Planning" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirC T={T} initial="meals" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="C-context" label="Module · context ⋯" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="context" view="meals" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="C-context-settings" label="Module · ⋯ → ⚙ module settings" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="context-settings" view="meals" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={120} rotate={-3} width={230}>
+          ⚙ global lives in the drawer / header. ⋯ on a module shows view + module actions, plus a small ⚙ in its header that drills into that module's slice of Global Settings (with a back chevron + breadcrumb).
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+// Pre-opened variants for stable artboards (don't depend on click state).
+function DirAOpen({ T, pane, view='today' }) {
+  return (
+    <div style={{ position: 'relative', height: '100%' }}>
+      <DirA T={T} initial={view} />
+      <Forced T={T} pane={pane} view={view} variant="A" />
+    </div>
+  );
+}
+function DirBOpen({ T, pane, view='today' }) {
+  return (
+    <div style={{ position: 'relative', height: '100%' }}>
+      <DirB T={T} initial={view} />
+      <Forced T={T} pane={pane} view={view} variant="B" />
+    </div>
+  );
+}
+function DirCOpen({ T, pane, view='today' }) {
+  return (
+    <div style={{ position: 'relative', height: '100%' }}>
+      <DirC T={T} initial={view} />
+      <Forced T={T} pane={pane} view={view} variant="C" />
+    </div>
+  );
+}
+
+function Forced({ T, pane, view, variant }) {
+  if (pane === 'views')   return <Popover T={T} anchor="top-left" width={300}><ViewPicker T={T} active={view} /></Popover>;
+  if (pane === 'global')  return <Popover T={T} anchor="top-right" width={280}><GlobalMenu T={T} /></Popover>;
+  if (pane === 'context') return <Popover T={T} anchor="top-right" width={280}><ContextMenu T={T} ctx={view} /></Popover>;
+  if (pane === 'context-settings') {
+    const menu = CONTEXT_MENUS[view] || CONTEXT_MENUS.today;
+    return <ContextSettingsPane T={T} menu={menu} />;
+  }
+  if (pane === 'morechips') return <BottomSheet T={T} title="All views"><ViewPicker T={T} active={view} /></BottomSheet>;
+  if (pane === 'drawer') return (
+    <Drawer T={T}>
+      <div style={{ padding: '20px 16px 12px', borderBottom: `1px solid ${T.border}`,
+        display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ ...TYPE.title, fontFamily: FONT, color: T.fg, fontSize: 20 }}>TilesApp</div>
+          <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle }}>local · v0.1</div>
+        </div>
+        <div style={{ width: 36, height: 36, borderRadius: 999,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: T.fgSubtle, fontSize: 18 }}>⚙</div>
+      </div>
+      <div style={{ flex: 1, overflow: 'auto' }}>
+        <MenuLabel T={T}>Modules</MenuLabel>
+        <ModuleNav T={T} active={view} />
+      </div>
+      <div style={{ borderTop: `1px solid ${T.border}`, padding: '8px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px' }}>
+          <span style={{ color: T.fgSubtle, fontSize: 16, width: 22, textAlign: 'center' }}>＋</span>
+          <span style={{ fontFamily: FONT, color: T.fg, fontSize: 14, flex: 1 }}>Browse modules</span>
+          <span style={{ color: T.fgFaint, fontSize: 18 }}>›</span>
+        </div>
+      </div>
+    </Drawer>
+  );
+  return null;
+}
+
+function ViewRowStatic({ T, v, active }) {
+  const hue = T[v.hue] || T.slate;
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 12,
+      padding: '11px 16px',
+      background: active ? T.surface2 : 'transparent',
+    }}>
+      <div style={{ width: 22, height: 22, borderRadius: R.sm,
+        background: hue + '22', color: hue,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 13, fontWeight: 500, flexShrink: 0 }}>{v.glyph}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14,
+          fontWeight: active ? 600 : 500 }}>{v.name}</div>
+        {v.hint && <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle, fontSize: 12 }}>{v.hint}</div>}
+      </div>
+      {v.isModule && <span style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgFaint }}>MODULE</span>}
+      {active && <div style={{ width: 6, height: 6, borderRadius: 3, background: hue }} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

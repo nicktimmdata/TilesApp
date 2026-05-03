@@ -28,6 +28,9 @@
 <script type="text/babel" src="directions.jsx"></script>
 <script type="text/babel" src="foundations.jsx"></script>
 <script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
 
 <script type="text/babel" data-presets="env,react">
 const { useState } = React;
@@ -67,6 +70,24 @@ function App() {
       </div>
 
       <DesignCanvas>
+        <DCSection id="nav" title="Navigation · Drawer" subtitle="Hamburger / left-edge swipe → drawer with views grouped by Module. Global ⚙ in drawer header; ⌕ search and ⋯ context in app header.">
+          <DCArtboard id="nav-today" label="Default · Today" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirC T={T} initial="today" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="nav-drawer" label="Drawer open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="drawer" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="nav-module" label="Inside Meal Planning" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirC T={T} initial="meals" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="nav-context" label="Module · context ⋯" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="context" view="meals" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="nav-context-settings" label="Module · ⋯ → ⚙ module settings" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="context-settings" view="meals" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
         <DCSection id="primary" title="Primary direction · Dense Rows" subtitle="The main view. Configurable density + group-by, subtle 4px hue bar, mono numbers.">
           <DCArtboard id="dash" label="Dashboard" width={ART_W} height={ART_H}>
             <Phone dark={dark}><D2Dashboard T={T} /></Phone>
@@ -112,8 +133,8 @@ function App() {
           </DCArtboard>
         </DCSection>
 
-        <DCPostIt top={20} right={120} rotate={-3} width={210}>
-          v2 — dense rows are primary. v1 archived as TilesApp Theming v1.html.
+        <DCPostIt top={20} right={120} rotate={-3} width={230}>
+          v2 — dense rows + drawer nav. Menu A/B explorations archived as TilesApp Menus (archive).html.
         </DCPostIt>
       </DesignCanvas>
     </>
