@@ -76,7 +76,7 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 - **M1-S1 → M1-S3 complete** (2026-05-02) — SQLite migrations + 001_init schema; items DAO + design tokens; dashboard + create-item form; tap-to-log with two-tap interaction model and `action_logs` write path
 - **M1-S4 + M1-S4.5 complete** (2026-05-03) — NFC stub (register/scan via dev "Simulate scan", `nfc_tags` DAO with insert-or-rebind, `handleScan` discriminated `ScanResult`, `primaryBehavior` extracted to `src/lib/behavior.ts`); navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB, `Route[]` history stack with Android back), Manage NFC tags screen
 - **M1-S4.6 complete** (2026-05-03) — Live NFC via dev client + EAS Build (escalated from local Gradle after silent NDK-install failure). App-level scan funnel: `runScan` lifted to App.tsx with 5s same-UID confirm + alert flow for unbound/archived/orphan/no-behavior; `onTagDetected` dispatcher routes to `runScan` or RegisterTag prefilled-UID overwrite based on active route. Drawer-relocated `__DEV__` sim (4 UID rows under MODULES). `react-native-nfc-manager` foreground listener + cold-start `getLaunchTagEvent`. RegisterTag: edit-existing prefill (loads item + label via `getTagByUid`), scan-while-open conflict prompt, post-save toast. Custom Expo config plugin `plugins/withNfcIntentFilter.js` for NFC `TAG_DISCOVERED` intent filter (Expo's `intentFilters` shorthand mangles non-`android.intent.*` actions — verified via `dumpsys`). Cold-start build awaiting install + verification.
-- **Next: M1-S4.7 (NFC polish)** OR **M1-S5 (Lists)** — pick at session start. S4.7 covers: cold-start verify (Samsung NFC default-handler chooser), multi-binding redesign (split `nfc_tags` into tags + bindings, lock UID on edit, ManageNFCTags row reshape), scan-conflict re-prompt fix.
+- **Next: M1-S5 (Lists)** — items with `list` behavior, memberships, cycle detection. NFC works for daily use (foreground + dev sim verified); cold-start + multi-binding redesign moved to deferred backlog as **M1-S4.7**. Revisit S4.7 when list/label/goal pressure on the binding model emerges, or when ready to dig into Samsung NFC default-handler defaults. Build #3 APK with the cold-start intent filter is up but uninstalled — link in S4.7 row.
 
 ## Tech Stack
 - React Native + Expo (managed workflow, TypeScript)
@@ -110,7 +110,6 @@ This is the single source of truth for session ordering. NFC was moved up from i
 | **M1-S4**   | NFC stub. Register tag screen, scan-to-log via dev "Simulate scan" trigger. Live NFC integration deferred to S4.6. | `src/lib/nfc.ts`, `src/db/nfcTagsDao.ts`, `src/screens/RegisterTag.tsx`, `src/lib/behavior.ts` |
 | **M1-S4.5** | Navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB) + Manage NFC tags screen + finish verifying register/scan/delete tag flows end-to-end. Per `docs/design/` v3 (Direction C). | `src/components/nav/*`, `src/screens/GlobalSettings.tsx`, `src/screens/ManageNFCTags.tsx`, App.tsx routing |
 | **M1-S4.6** ✓ | Live NFC. `expo-dev-client` + `react-native-nfc-manager`, foreground + cold-start dispatch. Drops Expo Go. | `App.tsx`, `src/screens/RegisterTag.tsx`, `src/components/nav/Drawer.tsx`, `plugins/withNfcIntentFilter.js`, `app.json`, `eas.json` |
-| **M1-S4.7** | NFC polish: cold-start verification (Samsung default-handler chooser), multi-binding redesign (split `nfc_tags` → `nfc_tags` + `nfc_tag_bindings`, lock UID on edit, ManageNFCTags row = one tag with N targets), fix scan-conflict re-prompt (string-equal prefilledUid skip). | `migrations/sqlite/migration_003_*`, `src/db/nfcTagsDao.ts` (split), `src/screens/RegisterTag.tsx`, `src/screens/ManageNFCTags.tsx`, `src/lib/nfc.ts` |
 | **M1-S5** | Lists. Items with `list` behavior, memberships, cycle detection. | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts`, list-detail screen |
 | **M1-S6** | Labels. Three-layer system end-to-end. | `src/db/labelsDao.ts`, label management screen, chip component |
 | **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. | `src/db/goalsDao.ts`, progress query, goals UI |
@@ -118,6 +117,14 @@ This is the single source of truth for session ordering. NFC was moved up from i
 | **M1-S9** | JSON export of all tables. | `src/lib/export.ts` |
 
 **Tests are per-session** (Critical Rule #9), not a separate milestone row. After M1-S9 ships, **stop and use the app for a week** — dogfooding notes drive M2 (see `CONTEXT.md` §8 closer + Milestone 2 sketch).
+
+### Deferred / on-demand sessions
+
+Not on the critical path; pull off the shelf when a trigger condition fires.
+
+| Session | Goal | Trigger |
+|---|---|---|
+| **M1-S4.7** | NFC polish: install build #3 APK ([link](https://expo.dev/accounts/nicktimmdata/projects/TilesApp/builds/67832cdd-715b-4a9b-b1d0-1909c3e188d2)) and verify cold-start dispatch (Samsung NFC default-handler chooser may need user action); multi-binding redesign (split `nfc_tags` → `nfc_tags(id, tag_uid UNIQUE, label)` + `nfc_tag_bindings(id, tag_id, item_id, started_at, ended_at)`, lock UID on edit, ManageNFCTags row = one tag with N targets, RegisterTag becomes multi-select picker, `handleScan` loops over bindings); fix scan-conflict re-prompt (string-equal `prefilledUid` skip in RegisterTag's useEffect). | Cold-start: when ready to debug Samsung defaults. Multi-binding: when list/label/goal layers stress the 1:1 binding model, OR when user wants "one sticker triggers N items" UX. See CONTEXT.md §11 entries for full detail. |
 
 ### Dev-client build mode (M1-S4.6 onward)
 
