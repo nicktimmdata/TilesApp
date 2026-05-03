@@ -21,13 +21,25 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.NFC"
+      ],
+      "package": "com.anonymous.TilesApp"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-asset"
-    ]
+      "expo-asset",
+      "react-native-nfc-manager",
+      "./plugins/withNfcIntentFilter"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "40e603c6-d6ef-4dec-ac5f-aba70101294c"
+      }
+    },
+    "owner": "nicktimmdata"
   }
 }

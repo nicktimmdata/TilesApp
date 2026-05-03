@@ -75,14 +75,16 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 - **Setup complete** (2026-05-01) — toolchain installed and verified
 - **M1-S1 → M1-S3 complete** (2026-05-02) — SQLite migrations + 001_init schema; items DAO + design tokens; dashboard + create-item form; tap-to-log with two-tap interaction model and `action_logs` write path
 - **M1-S4 + M1-S4.5 complete** (2026-05-03) — NFC stub (register/scan via dev "Simulate scan", `nfc_tags` DAO with insert-or-rebind, `handleScan` discriminated `ScanResult`, `primaryBehavior` extracted to `src/lib/behavior.ts`); navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB, `Route[]` history stack with Android back), Manage NFC tags screen
-- **Next: M1-S4.6 (Live NFC)** — `expo-dev-client` + `react-native-nfc-manager`, drops Expo Go
+- **M1-S4.6 complete** (2026-05-03) — Live NFC via dev client + EAS Build (escalated from local Gradle after silent NDK-install failure). App-level scan funnel: `runScan` lifted to App.tsx with 5s same-UID confirm + alert flow for unbound/archived/orphan/no-behavior; `onTagDetected` dispatcher routes to `runScan` or RegisterTag prefilled-UID overwrite based on active route. Drawer-relocated `__DEV__` sim (4 UID rows under MODULES). `react-native-nfc-manager` foreground listener + cold-start `getLaunchTagEvent`. RegisterTag: edit-existing prefill (loads item + label via `getTagByUid`), scan-while-open conflict prompt, post-save toast. Custom Expo config plugin `plugins/withNfcIntentFilter.js` for NFC `TAG_DISCOVERED` intent filter (Expo's `intentFilters` shorthand mangles non-`android.intent.*` actions — verified via `dumpsys`). Cold-start build awaiting install + verification.
+- **Next: M1-S4.7 (NFC polish)** OR **M1-S5 (Lists)** — pick at session start. S4.7 covers: cold-start verify (Samsung NFC default-handler chooser), multi-binding redesign (split `nfc_tags` into tags + bindings, lock UID on edit, ManageNFCTags row reshape), scan-conflict re-prompt fix.
 
 ## Tech Stack
 - React Native + Expo (managed workflow, TypeScript)
 - SQLite via `expo-sqlite` (no cloud, no Supabase in Phase 1)
-- NFC via `react-native-nfc-manager`
+- NFC via `react-native-nfc-manager` + custom config plugin `plugins/withNfcIntentFilter.js`
 - Local notifications via `expo-notifications`
-- Dev loop: Expo Go on physical Android phone over Wi-Fi
+- Dev client: `expo-dev-client` (replaces Expo Go from M1-S4.6)
+- Dev loop: dev-client APK on phone, Metro hot-reload over Wi-Fi (`npx expo start --dev-client`); EAS Build for APK rebuilds (escalation per CLAUDE.md)
 
 ## Critical Rules
 1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev plan (§8).
@@ -107,7 +109,8 @@ This is the single source of truth for session ordering. NFC was moved up from i
 | **M1-S3** | Tap-to-log. Write to `action_logs`, update card visually. | `src/db/actionLogsDao.ts`, `src/components/ItemRow.tsx`, `src/screens/Dashboard.tsx` |
 | **M1-S4**   | NFC stub. Register tag screen, scan-to-log via dev "Simulate scan" trigger. Live NFC integration deferred to S4.6. | `src/lib/nfc.ts`, `src/db/nfcTagsDao.ts`, `src/screens/RegisterTag.tsx`, `src/lib/behavior.ts` |
 | **M1-S4.5** | Navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB) + Manage NFC tags screen + finish verifying register/scan/delete tag flows end-to-end. Per `docs/design/` v3 (Direction C). | `src/components/nav/*`, `src/screens/GlobalSettings.tsx`, `src/screens/ManageNFCTags.tsx`, App.tsx routing |
-| **M1-S4.6** | Live NFC. `expo-dev-client` + `react-native-nfc-manager`, background-intent wiring. Drops Expo Go. | `src/lib/nfc.ts` (real read path), Expo config or `android/` manifest, dev client build |
+| **M1-S4.6** ✓ | Live NFC. `expo-dev-client` + `react-native-nfc-manager`, foreground + cold-start dispatch. Drops Expo Go. | `App.tsx`, `src/screens/RegisterTag.tsx`, `src/components/nav/Drawer.tsx`, `plugins/withNfcIntentFilter.js`, `app.json`, `eas.json` |
+| **M1-S4.7** | NFC polish: cold-start verification (Samsung default-handler chooser), multi-binding redesign (split `nfc_tags` → `nfc_tags` + `nfc_tag_bindings`, lock UID on edit, ManageNFCTags row = one tag with N targets), fix scan-conflict re-prompt (string-equal prefilledUid skip). | `migrations/sqlite/migration_003_*`, `src/db/nfcTagsDao.ts` (split), `src/screens/RegisterTag.tsx`, `src/screens/ManageNFCTags.tsx`, `src/lib/nfc.ts` |
 | **M1-S5** | Lists. Items with `list` behavior, memberships, cycle detection. | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts`, list-detail screen |
 | **M1-S6** | Labels. Three-layer system end-to-end. | `src/db/labelsDao.ts`, label management screen, chip component |
 | **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. | `src/db/goalsDao.ts`, progress query, goals UI |
@@ -115,6 +118,12 @@ This is the single source of truth for session ordering. NFC was moved up from i
 | **M1-S9** | JSON export of all tables. | `src/lib/export.ts` |
 
 **Tests are per-session** (Critical Rule #9), not a separate milestone row. After M1-S9 ships, **stop and use the app for a week** — dogfooding notes drive M2 (see `CONTEXT.md` §8 closer + Milestone 2 sketch).
+
+### Dev-client build mode (M1-S4.6 onward)
+
+S4.6 drops Expo Go for a local dev client (`npx expo run:android`). Subsequent sessions hot-reload JS; only native dep changes trigger rebuilds.
+
+**Escalation trigger** (surface this at the start of every M1 session from S4.6 on, so the user remembers to watch for it): if local `expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to EAS Build (`eas build --profile development --platform android`) rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral.
 
 ## Design
 

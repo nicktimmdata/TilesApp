@@ -33,6 +33,10 @@ interface Props {
   fab?: FabConfig;
   onPickView: (id: ViewId) => void;
   onOpenGlobalSettings: () => void;
+  // App-level scan funnel — forwarded to the drawer's __DEV__ "Simulate
+  // scan" entry. Optional so future home screens that don't want sim
+  // exposure can omit it; the drawer renders the section only when set.
+  onSimScan?: (uid: string) => void;
   children: ReactNode;
 }
 
@@ -51,6 +55,7 @@ export function NavShell({
   fab,
   onPickView,
   onOpenGlobalSettings,
+  onSimScan,
   children,
 }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -80,6 +85,7 @@ export function NavShell({
         onClose={() => setDrawerOpen(false)}
         onPickView={onPickView}
         onOpenGlobalSettings={onOpenGlobalSettings}
+        onSimScan={onSimScan}
       />
 
       {contextMenu && (

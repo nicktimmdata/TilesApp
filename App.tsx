@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  BackHandler,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import NfcManager, { NfcEvents, type TagEvent } from 'react-native-nfc-manager';
 import { runMigrations } from './src/db/migrate';
+import { handleScan } from './src/lib/nfc';
 import { Dashboard } from './src/screens/Dashboard';
 import { CreateItem } from './src/screens/CreateItem';
 import { RegisterTag } from './src/screens/RegisterTag';
@@ -25,6 +34,9 @@ type AppState =
 
 const T = colors.light;
 const ROOT_ROUTE: Route = { kind: 'dashboard' };
+// Same UID inside this window prompts a confirm before logging again.
+// Tunable in testing per the S6 prompt.
+const SCAN_DEDUP_WINDOW_MS = 5000;
 
 export default function App() {
   const [boot, setBoot] = useState<AppState>({ kind: 'loading' });
@@ -37,6 +49,11 @@ export default function App() {
   // can read the current depth synchronously without re-subscribing.
   const stackRef = useRef(stack);
   stackRef.current = stack;
+
+  // Per-UID timestamp of the last scan attempt (any outcome, including
+  // cancels). Lives in a ref so updates don't re-render and so the value
+  // stays stable across the runScan call's awaits.
+  const lastScanRef = useRef(new Map<string, number>());
 
   useEffect(() => {
     runMigrations()
@@ -71,6 +88,165 @@ export default function App() {
   function resetToRoot() {
     setStack([ROOT_ROUTE]);
   }
+
+  // App-level scan funnel. CONTEXT.md §2 — every trigger source (live NFC,
+  // dev sim button, future webhooks) lands here so the alert flow + dedup
+  // are consistent regardless of which screen is mounted. handleScan() does
+  // the lookup; this wraps it with UI: the 5s same-UID confirm, the alerts
+  // for unbound/archived/orphan/no-behavior, and the refreshKey bump that
+  // makes the Dashboard re-fetch when next mounted.
+  const runScan = useCallback(async (uid: string) => {
+    const now = Date.now();
+    const lastScan = lastScanRef.current.get(uid);
+
+    if (lastScan !== undefined && now - lastScan < SCAN_DEDUP_WINDOW_MS) {
+      const secondsAgo = Math.max(1, Math.round((now - lastScan) / 1000));
+      const confirmed = await new Promise<boolean>((resolve) => {
+        Alert.alert(
+          `Same tag ${secondsAgo}s ago`,
+          'Log this scan too?',
+          [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Log again', onPress: () => resolve(true) },
+          ],
+          { cancelable: true, onDismiss: () => resolve(false) }
+        );
+      });
+      // Slide the window forward on every attempt (confirm or cancel) so
+      // rapid repeat-tapping keeps the prompt up rather than escaping it.
+      lastScanRef.current.set(uid, Date.now());
+      if (!confirmed) return;
+    } else {
+      lastScanRef.current.set(uid, now);
+    }
+
+    try {
+      const result = await handleScan(uid);
+      switch (result.kind) {
+        case 'logged':
+          setRefreshKey((k) => k + 1);
+          return;
+        case 'unbound':
+          Alert.alert(
+            'Tag not registered',
+            `UID ${uid} isn't bound to any item. Register it now?`,
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Register',
+                onPress: () => push({ kind: 'register-tag', prefilledUid: uid }),
+              },
+            ]
+          );
+          return;
+        case 'archived':
+          Alert.alert(
+            'Item archived',
+            `"${result.item.name}" is archived. Unarchive it before logging.`
+          );
+          return;
+        case 'orphan':
+          Alert.alert(
+            'Orphaned tag',
+            'This tag points to an item that no longer exists. Re-register it.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Re-register',
+                onPress: () => push({ kind: 'register-tag', prefilledUid: uid }),
+              },
+            ]
+          );
+          return;
+        case 'no-behavior':
+          Alert.alert(
+            'No behavior',
+            `"${result.item.name}" has no behaviors set. Edit the item first.`
+          );
+          return;
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      Alert.alert('Scan failed', msg);
+    }
+  }, []);
+
+  // Single dispatcher for any tag-detected source (live NFC foreground, cold-
+  // start, dev sim button). Routes the UID based on the active screen:
+  //   - register-tag open → replace the route's prefilledUid (RegisterTag's
+  //     prefilledUid useEffect will sync the input + show "Tag UID updated")
+  //   - anywhere else → runScan (the alert-driven log path)
+  // Both live NFC and the dev sim funnel through here so they're behaviorally
+  // identical — that's the A/B parity from the S6 prompt.
+  const onTagDetected = useCallback(
+    (uid: string) => {
+      const top = stackRef.current[stackRef.current.length - 1];
+      if (top.kind === 'register-tag') {
+        setStack((s) => {
+          const next = [...s];
+          next[next.length - 1] = { kind: 'register-tag', prefilledUid: uid };
+          return next;
+        });
+        return;
+      }
+      runScan(uid);
+    },
+    [runScan]
+  );
+
+  // Mirror onTagDetected into a ref so the NFC event listener (registered
+  // once on boot=ready) always calls the latest version without needing
+  // unregister/re-register on every callback identity change.
+  const onTagDetectedRef = useRef(onTagDetected);
+  onTagDetectedRef.current = onTagDetected;
+
+  // Live NFC. CONTEXT.md §2 — every trigger source funnels into the same
+  // path. Foreground listener handles taps while the app is open; cold-start
+  // path handles the case where the OS launched us via NFC intent (the Expo
+  // plugin set up the AndroidManifest intent filters at prebuild time).
+  useEffect(() => {
+    if (boot.kind !== 'ready') return;
+    let active = true;
+
+    (async () => {
+      try {
+        const supported = await NfcManager.isSupported();
+        if (!supported || !active) return;
+
+        await NfcManager.start();
+        if (!active) return;
+
+        // Listener first so we don't miss an event between register and the
+        // listener being installed.
+        NfcManager.setEventListener(
+          NfcEvents.DiscoverTag,
+          (tag: TagEvent | null) => {
+            if (tag?.id) onTagDetectedRef.current(String(tag.id));
+          }
+        );
+        await NfcManager.registerTagEvent();
+
+        // Cold-start: app was launched by tapping a tag with the app closed.
+        const launchTag = await NfcManager.getLaunchTagEvent();
+        if (active && launchTag?.id) {
+          onTagDetectedRef.current(String(launchTag.id));
+        }
+      } catch (err: unknown) {
+        // NFC disabled / not supported / permission missing — log and
+        // continue. Sim scan still works; live just won't fire.
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn('[NFC] init failed:', msg);
+      }
+    })();
+
+    return () => {
+      active = false;
+      NfcManager.setEventListener(NfcEvents.DiscoverTag, null);
+      NfcManager.unregisterTagEvent().catch(() => {
+        // Was never registered (NFC unsupported / disabled) — ignore.
+      });
+    };
+  }, [boot.kind]);
 
   if (boot.kind === 'loading') {
     return (
@@ -108,7 +284,7 @@ export default function App() {
           onRegisterTag={(prefilledUid) =>
             push({ kind: 'register-tag', prefilledUid })
           }
-          onScanLogged={() => setRefreshKey((k) => k + 1)}
+          onSimScan={onTagDetected}
           onOpenGlobalSettings={() => push({ kind: 'global-settings' })}
         />
       );

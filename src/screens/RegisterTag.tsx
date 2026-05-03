@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -10,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { listItems } from '../db/itemsDao';
-import { registerTag } from '../db/nfcTagsDao';
+import { getTagByUid, registerTag } from '../db/nfcTagsDao';
 import { primaryBehavior } from '../lib/behavior';
 import { DEFAULT_USER_ID } from '../lib/user';
 import {
@@ -41,6 +42,12 @@ export function RegisterTag({ onCancel, onRegistered, prefilledUid }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Mirror items so the prefilledUid effect's promise callback can read the
+  // latest list (the closure captured `items` at effect-run time, which may
+  // have been null if scan-while-load).
+  const itemsRef = useRef<Item[] | null>(null);
+  itemsRef.current = items;
+
   useEffect(() => {
     let cancelled = false;
     listItems({ user_id: DEFAULT_USER_ID })
@@ -57,6 +64,77 @@ export function RegisterTag({ onCancel, onRegistered, prefilledUid }: Props) {
     };
   }, []);
 
+  // prefilledUid handling — three distinct cases:
+  //   1. Initial mount with prefilledUid: explicit edit-from-Manage-NFC tap.
+  //      Load the existing binding directly so the form is editable.
+  //   2. Scan-while-open, new UID has NO existing binding: sync the input
+  //      and show "Tag UID updated" feedback.
+  //   3. Scan-while-open, new UID has an existing binding: PROMPT before
+  //      mutating form state. User chose to scan a different tag, but that
+  //      tag is already registered — silent overwrite would (a) clobber the
+  //      current form's in-progress edits and (b) make Save look like a
+  //      no-op when it actually upserts the scanned tag's existing data.
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    const isInitial = isFirstRender.current;
+    isFirstRender.current = false;
+
+    if (!prefilledUid) return;
+
+    let cancelled = false;
+    getTagByUid(prefilledUid)
+      .then((existing) => {
+        if (cancelled) return;
+
+        if (isInitial) {
+          // Case 1: edit flow. Load whatever binding the DB has.
+          setTagUid(prefilledUid);
+          if (existing?.item_id) setSelectedItemId(existing.item_id);
+          if (existing?.label) setLabel(existing.label);
+          return;
+        }
+
+        if (!existing) {
+          // Case 2: scanned a fresh tag while open. Sync + feedback.
+          setTagUid(prefilledUid);
+          Alert.alert('Tag UID updated', `New: ${prefilledUid}`);
+          return;
+        }
+
+        // Case 3: scanned a tag that's already registered. Prompt.
+        const boundItem = itemsRef.current?.find(
+          (i) => i.id === existing.item_id
+        );
+        const itemDesc = boundItem ? `"${boundItem.name}"` : 'an item';
+        const labelDesc = existing.label
+          ? `\nLabel: "${existing.label}"`
+          : '';
+        Alert.alert(
+          'Tag already registered',
+          `${prefilledUid} is bound to ${itemDesc}.${labelDesc}\n\nSwitch to editing it? (Cancel keeps your current edits.)`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Switch',
+              onPress: () => {
+                setTagUid(prefilledUid);
+                if (existing.item_id) setSelectedItemId(existing.item_id);
+                setLabel(existing.label ?? '');
+              },
+            },
+          ]
+        );
+      })
+      .catch(() => {
+        // Lookup failed — fall back to the simple sync so the user can keep
+        // working manually.
+        if (!cancelled && !isInitial) setTagUid(prefilledUid);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [prefilledUid]);
+
   const trimmedUid = tagUid.trim();
   const trimmedLabel = label.trim();
   const canSave = trimmedUid.length > 0 && selectedItemId !== null && !saving;
@@ -72,7 +150,17 @@ export function RegisterTag({ onCancel, onRegistered, prefilledUid }: Props) {
         user_id: DEFAULT_USER_ID,
         label: trimmedLabel || null,
       });
-      onRegistered();
+      // Explicit save feedback. Without this, edit flows look like a no-op
+      // (no toast, no visible diff in Manage NFC if the saved data matched
+      // what was already there). User dismisses → navigate back.
+      const boundItem = itemsRef.current?.find((i) => i.id === selectedItemId);
+      const itemDesc = boundItem ? `"${boundItem.name}"` : 'item';
+      const labelDesc = trimmedLabel ? `\nLabel: "${trimmedLabel}"` : '';
+      Alert.alert(
+        'Saved',
+        `Tag ${trimmedUid} → ${itemDesc}${labelDesc}`,
+        [{ text: 'OK', onPress: onRegistered }]
+      );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
       setSaving(false);
@@ -118,7 +206,8 @@ export function RegisterTag({ onCancel, onRegistered, prefilledUid }: Props) {
           autoFocus={!prefilledUid}
         />
         <Text style={[typeStyles.caption, { color: T.fgFaint, marginTop: spacing[1] }]}>
-          Phase 1 stub: live NFC scan ships at end of session. Use the dev "Simulate scan" dropdown on the dashboard to generate UIDs.
+          Tap a tag to fill its UID here, or paste/type one manually.
+          Drawer › DEV — SIMULATE SCAN supplies stub UIDs in dev builds.
         </Text>
 
         <Text
