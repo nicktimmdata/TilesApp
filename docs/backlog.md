@@ -1,0 +1,205 @@
+# TilesApp — Backlog
+
+Carried-forward concerns: open design decisions, edge cases to watch,
+tunables, and build-when triggers.
+
+**When to scan this file:** at the start of each sprint. Each entry has
+a **Trigger** line that says when it becomes relevant. If a sprint is
+about to touch a topic listed here, surface the entry in the sprint plan.
+
+**When to escalate to a decision:** if an entry's trigger fires and the
+choice has clear options + north-star tension (NS-1..NS-6 in
+`docs/NORTHSTAR.md`), run `/decision` and link the resulting ADR back here.
+
+---
+
+## Open design decisions
+
+### NFC tag binding cardinality & mutability
+
+**Trigger:** Already on the docket as M1-S4.7 (see CLAUDE.md Deferred
+sessions). Pull when list/label/goal layers stress the 1:1 binding
+model, OR when "one sticker triggers N items" UX is wanted.
+
+**Today:** `nfc_tags.tag_uid` is `UNIQUE`; one tag = one item; rebind
+silently overwrites.
+
+**Migration path:** split into `nfc_tags(id, tag_uid UNIQUE, label)` +
+`nfc_tag_bindings(id, tag_id, item_id, started_at, ended_at)` — same
+date-bounded shape as `goals` (CONTEXT.md §4). Solves the original
+history-loss concern for free.
+
+**UX after split:** ManageNFCTags row = one tag (UID + label); tap to
+"Edit bindings" screen with multi-select item picker; UID is
+non-editable (physical sticker ID). New UIDs only at "Register new".
+`handleScan(uid)` loops over `nfc_tag_bindings WHERE tag_id = ?` and
+writes one `action_log` per binding.
+
+### Alert.alert for the "+ New" picker
+
+**Trigger:** When the picker grows past 3 options (Android `AlertDialog`
+hard-caps at 3), or when the back-button quirk recurs.
+
+**Today:** Dashboard FAB opens a native Android `AlertDialog` ("New
+item / Register NFC tag / Cancel"). Works, but native dialogs have
+inconsistent back-button behavior (had to add explicit `cancelable: true`
+in M1-S4.5).
+
+**Migration path:** Modal-based bottom sheet; design's `BottomSheet`
+primitive (`docs/design/project/menu-surfaces.jsx`) is the spec.
+
+### Custom route stack vs. `react-navigation`
+
+**Trigger:** Any of these land — deep linking, real slide transitions,
+shared headers across stacked screens, modal-as-stack semantics.
+
+**Today:** `App.tsx` runs a `Route[]` stack with `push` / `back` /
+`resetToRoot` helpers and an Android `BackHandler`. Fine for the current
+5-route graph.
+
+### Right-tap on a list: log-only vs. cascade-children
+
+**Trigger:** Dogfooding decides if cascade is wanted at all, and how it
+interacts with multi-behavior children.
+
+**Today:** Right-half tap on a `list`-behavior item logs against the
+list itself (`behavior: 'list'`). Eventually may be configurable per list
+— two modes: (a) mark-only (current behavior), (b) cascade — log against
+every direct child too. Lives in `behavior_config.list` when built.
+
+### Lists as a top-level module
+
+**Trigger:** Once the drawer grows past one module, "Lists" becomes a
+candidate top-level surface (or an Explore-style index of all
+`list`-behavior items). Punt until there's a second module to compare
+against.
+
+**Today:** Lists live entirely behind the dashboard's left-half-tap.
+
+### Status rollup for nested items
+
+**Trigger:** Building lists where parent and children both have
+`recurring_habit`.
+
+**Today:** Undefined. If a parent list is `recurring_habit` and its 3
+children are too, what does the parent's status mean? Tap parent → tap
+all children? Complete all children → parent auto-resets? Decide based
+on what feels right when building lists.
+
+### Multi-period goal display
+
+**Trigger:** When water-style items have both daily (8) and weekly (40)
+goals.
+
+**Today:** Display question, not schema question — pick what looks right
+and change it later. Stacked progress bars or just the most-granular?
+
+---
+
+## Build-when items
+
+### `audit_log` table
+
+**Trigger:** First time you wonder "why is this item's recurrence set
+to 14 days?" Until then, don't build it.
+
+**Notes:** Domain events (`action_logs`) and system events (`audit_log`)
+are different streams (CONTEXT.md §4 — "Audit / system events").
+
+### Threading `source_list_id` from every surface
+
+**Trigger:** As surfaces evolve. Backfill from each surface so the
+analytics question "where do I tap from?" is answerable.
+
+**Today:** `action_logs.source_list_id` is set from inside `ListDetail`
+only. NFC scans, dashboard taps, and item-detail taps leave it null.
+
+### Display-config waterfall
+
+**Trigger:** Same session that adds a UI to set step #1 or #2. Building
+the resolver before that produces a function whose only job is to
+delegate to step #3, which is what `ItemRow` already does today.
+
+**Today:** CONTEXT.md §3 #7 + §4 spell out the four-layer resolution
+(`item_memberships.display_config` → parent's `behavior_config.list` →
+child's `behavior_config` → behavior-type defaults). M1-S5 ships only
+step #3.
+
+### Item archive/unarchive UI
+
+**Trigger:** When user wants to retire a tracked item without losing log
+history. Lands wherever item-management UI thickens — likely M2
+dogfooding.
+
+**Today:** `itemsDao.archiveItem` / `unarchiveItem` exist and are
+honored everywhere (Dashboard list, list-detail join, NFC scan archived
+branch). No screen surfaces them yet.
+
+### Notification quiet hours
+
+**Trigger:** M2 (dogfooding). Phase 1 may not need them.
+
+**Today:** `alertable` config has `quiet_start` / `quiet_end`
+placeholders.
+
+---
+
+## Edge cases to watch
+
+### Race on push→pop transitions
+
+**Trigger:** If the symptom recurs — grab the actual stack trace.
+
+**Symptom:** During M1-S4.5 testing, a one-time error appeared after
+navigating ManageNFCTags → "+ New" → RegisterTag → back. Did not
+reproduce.
+
+**Suspected cause:** A pending DB fetch in ManageNFCTags resolving on
+a stale closure during the unmount/remount cycle. The `cancelled` flag
+in the `useEffect` should prevent state updates, so the visible error is
+unexpected.
+
+### Expo `intentFilters` shorthand for non-`android.intent.*` actions
+
+**Trigger:** When Expo SDK ships a fix, or when a second non-standard
+intent filter is needed (extend the plugin, don't fight `intentFilters`).
+
+**Symptom:** Setting `{action: "android.nfc.action.TAG_DISCOVERED"}`
+in `app.json` produces a registered action of
+`android.intent.action.android.nfc.action.TAG_DISCOVERED` (verified via
+`adb shell dumpsys package <pkg>`) — Expo prepends the
+`android.intent.action.` prefix unconditionally.
+
+**Workaround in tree:** custom config plugin
+`plugins/withNfcIntentFilter.js` writes the manifest XML directly.
+
+### Scan-while-RegisterTag conflict prompt doesn't re-fire on identical re-scan
+
+**Trigger:** Will be fixed with the multi-binding redesign (form shape
+changes anyway).
+
+**Symptom:** If user cancels the "Tag already registered" prompt and
+immediately re-scans the same tag, RegisterTag's `prefilledUid`
+`useEffect` skips (string equality on prop). Workaround today: scan a
+different tag, or back out and re-enter Manage NFC.
+
+### Post-EAS-build APK install can wipe user data
+
+**Trigger:** Worth a one-time dialog before EAS-build install, or accept
+the risk and document.
+
+**Symptom:** Same package name should default Android to "Update"
+(preserves SQLite); occasionally Android offers "Install" (wipes data).
+No in-app warning today.
+
+---
+
+## Tunables
+
+### 5s same-UID scan dedup window
+
+**Setting:** `SCAN_DEDUP_WINDOW_MS` in `App.tsx`. Currently 5000ms with
+confirm-on-conflict (per M1-S6 user spec, "we can watch in testing").
+
+**Trigger:** Reassess after a week of dogfooding. Too short = nuisance
+prompts on slow re-taps; too long = duplicate-log risk feels real.
