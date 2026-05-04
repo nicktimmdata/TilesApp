@@ -1,6 +1,6 @@
 ---
 name: start-sprint
-description: Use when the user is starting a new development sprint and either says some variant of "start sprint", "begin S{N}", "kick off the next session", "/start-sprint", OR is starting a fresh chat where the natural next step (per CLAUDE.md Milestone Plan) is the next sprint and they want to walk through it before any code lands. Walks the user through detecting the sprint, loading context (incl. NORTHSTAR.md), resolving open decisions (with triage — confirm / discuss / defer), sketching a code plan, resolving plan-spawned decisions, then exits with a final plan and a literal "go" gate before implementation begins. Do NOT trigger when the user is mid-implementation, asks for help with a specific file, is wrapping a sprint, or explicitly wants implementation without planning.
+description: Use when the user is starting a new development sprint and either says some variant of "start sprint", "begin S{N}", "kick off the next session", "/start-sprint", OR is starting a fresh chat where the natural next step (per `docs/milestone-plan.md`) is the next sprint and they want to walk through it before any code lands. Walks the user through detecting the sprint, loading context (incl. NORTHSTAR.md), creating a prep-doc stub if needed, resolving open decisions (with triage — confirm / discuss / defer), sketching a code plan, resolving plan-spawned decisions, then exits with a final plan and a literal "go" gate before implementation begins. Do NOT trigger when the user is mid-implementation, asks for help with a specific file, is wrapping a sprint, or explicitly wants implementation without planning.
 ---
 
 # /start-sprint
@@ -28,28 +28,58 @@ Six steps. Pause for user confirmation between each.
 
 ### Step 0 — Detect sprint
 
-Read `git log --oneline -10` and `CLAUDE.md` (Milestone Plan, Current
-Status). Compute the next sprint.
+Read `git log --oneline -10`, `CLAUDE.md` (Current Status), and
+`docs/milestone-plan.md`. Compute the next sprint.
 
 Surface compactly:
 
 ```
 Last shipped: M{X}-S{Y-1} (commit <sha>).
-Next per Milestone Plan: M{X}-S{Y} (<feature>).
+Next per milestone-plan.md: M{X}-S{Y} (<feature>).
 Start M{X}-S{Y}? [or specify a different sprint]
 ```
 
 If the user wants a different sprint (e.g. picking up an in-flight one),
 accept it and proceed with that.
 
+**Ensure prep doc exists.** If `docs/sessions/M{X}-S{Y}-prep.md` doesn't
+exist for the chosen sprint, create a stub before Step 1:
+
+```markdown
+# M{X}-S{Y} ({feature}) — sprint prep
+
+Sprint goal (from milestone-plan.md): {goal text}.
+
+## Resolved decisions
+
+(none yet — fill in via /decision triage in Step 2)
+
+## Open decisions (resolve via /decision before implementing)
+
+(to be surfaced during Step 2 / Step 3)
+
+## Files expected to change
+
+(to be filled in during Step 3 plan)
+
+## Re-read at start of implementation chat
+
+- Standard: `CLAUDE.md`, `CONTEXT.md`, `docs/NORTHSTAR.md`
+- This file
+- Any decisions referenced above
+```
+
+Per Critical Rule #12, announce the file creation in chat so the user
+can object.
+
 ### Step 1 — Load context
 
 Read in parallel:
 
 - `CLAUDE.md`, `CONTEXT.md`, `docs/NORTHSTAR.md`
-- `docs/sessions/M{X}-S{Y}-prep.md` if it exists (may have been lazily
-  created during a prior sprint via forward-plan notes — see CLAUDE.md
-  Critical Rule #12).
+- `docs/sessions/M{X}-S{Y}-prep.md` (Step 0 ensured this file exists; may
+  contain forward-plan notes from prior sprints, light decisions logged
+  via /decision, working proposals, or just the stub).
 - All files in `docs/decisions/` with `status: open` (regardless of
   sprint — the triage step in Step 2 handles relevance).
 
@@ -169,6 +199,15 @@ Plan locked. Implementation begins.
 Skill exits. Normal implementation rules apply (Critical Rules in
 CLAUDE.md, north stars on suggestions). The TodoWrite list is the source
 of truth for what's left.
+
+**After implementation, before `/wrap-sprint`:** the workflow gate is
+on-device testing — Critical Rule #8 ("one working feature *on the
+phone*"). `tsc` and Jest cover types and pure logic; user-facing
+behavior is verified manually on the dev-client APK. `/wrap-sprint`
+enforces this gate as its first step: it generates a focused test
+checklist from the diff, pauses for the user to run it, and only
+proceeds to commit once testing is confirmed. Failures during testing
+loop back through fix-or-`/decision` before re-invoking `/wrap-sprint`.
 
 ## Hard constraints
 

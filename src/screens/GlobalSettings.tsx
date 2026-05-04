@@ -18,6 +18,8 @@ import {
 interface Props {
   onBack: () => void;
   onOpenManageTags: () => void;
+  // typeName matches label_types.name ('tag' | 'priority' | 'status').
+  onOpenManageLabels: (typeName: string) => void;
 }
 
 const T = colors.light;
@@ -40,7 +42,11 @@ interface Group {
 // Per docs/design/ Direction C — fullscreen page with grouped sections.
 // Most rows are stubs for now (Appearance, Notifications, etc.). Manage NFC
 // tags is the only real route in S4.5; more wire up as their features land.
-export function GlobalSettings({ onBack, onOpenManageTags }: Props) {
+export function GlobalSettings({
+  onBack,
+  onOpenManageTags,
+  onOpenManageLabels,
+}: Props) {
   const groups: Group[] = [
     {
       label: 'App',
@@ -60,7 +66,30 @@ export function GlobalSettings({ onBack, onOpenManageTags }: Props) {
           glyph: '◉',
           onPress: onOpenManageTags,
         },
-        { id: 'tags', name: 'Tags & labels', hint: 'Folders, priority', glyph: '#' },
+        // Decision 0001 — three user-visible features ("Tags", "Priority",
+        // "Status") sharing one code-side labels system. Never the word "label"
+        // here.
+        {
+          id: 'tags',
+          name: 'Tags',
+          hint: 'Vocabulary you assign to items',
+          glyph: '#',
+          onPress: () => onOpenManageLabels('tag'),
+        },
+        {
+          id: 'priority',
+          name: 'Priority',
+          hint: 'Low / Medium / High',
+          glyph: '!',
+          onPress: () => onOpenManageLabels('priority'),
+        },
+        {
+          id: 'status',
+          name: 'Status',
+          hint: 'Open / Done',
+          glyph: '◷',
+          onPress: () => onOpenManageLabels('status'),
+        },
         { id: 'export', name: 'Import / export', hint: 'JSON snapshot', glyph: '↗' },
       ],
     },

@@ -369,22 +369,6 @@ label_assignments (
 
 ---
 
-## 6. Pre-Code Setup — COMPLETE (2026-05-01)
-
-All toolchain setup is finished. Verified end-to-end: Expo dev server -> QR code -> Expo Go on phone -> hot reload.
-
-- Volta + Node 22.22.2 LTS
-- npm, Git, VS Code
-- JDK 17 (Microsoft OpenJDK 17.0.18)
-- Android Studio + SDK Platform 35, build tools, platform-tools, emulator
-- `ANDROID_HOME` set, `platform-tools` and `emulator` on PATH
-- Expo Go on Android phone
-- EAS CLI installed globally
-- NFC stickers on hand
-- Project scaffolded with `create-expo-app@3.5.3` (blank-typescript template)
-
----
-
 ## 7. Migration Strategy & Implementation Conventions
 
 ### Migration strategy
@@ -425,15 +409,7 @@ CREATE INDEX idx_label_assignments_entity     ON label_assignments(entity_id, en
 
 The philosophy: **each session is small enough to fit in one Claude Code conversation, ends with a working app on the phone, and can be tested before the next session starts.** Don't queue up multiple sessions before testing.
 
-### Sprint 0 — Prep — COMPLETE (2026-05-01)
-- Toolchain installed (Node LTS, Expo CLI, Android Studio, VS Code)
-- NFC tags on hand, test Android device ready
-- CLAUDE.md and CONTEXT.md in place
-- Project scaffolded with Expo (TypeScript)
-
-### M1 session plan
-
-The active session ordering lives in **CLAUDE.md → Milestone Plan (M1 Sessions)**. It supersedes the original 5-sprint breakdown that previously lived here, which got out of sync as priorities reordered (notably: NFC moved earlier to ship a second input source before list/label/goal layers depend on it). When the two ever drift again, **CLAUDE.md wins.**
+The active session ordering lives in **[docs/milestone-plan.md](docs/milestone-plan.md)**. Per-sprint detail lives in `docs/sessions/M{X}-S{Y}-prep.md`. NFC moved earlier than originally planned so a second input source ships before list/label/goal layers depend on it.
 
 **Stop. Use the app for a week.** Notice what's annoying. Those notes become M2.
 
@@ -471,40 +447,6 @@ When ready to sync to cloud:
 
 ---
 
-## 10. Working Effectively With Claude Code on This Project
-
-1. **Start each session by reading `CONTEXT.md`.** It has the schema (section 4), architectural principles (section 3), and dev plan (section 8).
-2. **One session = one working feature on the phone.** If a session is dragging on, the scope was too big — cut it, ship what works, retry the rest fresh.
-3. **Tests for critical logic.** Write Jest tests for DAOs and core logic, especially goal resolution and behavior merging.
-4. **Migrations are append-only.** Never edit a migration after it's run on your device. Add new numbered files.
-5. **JSON in SQLite = `TEXT` columns.** `JSON.stringify` on write, `JSON.parse` on read.
-6. **Stay inside Expo's managed workflow.** Only suggest ejecting or dev clients when a feature genuinely requires native code Expo Go can't run.
-7. **Cite this file.** Every Claude Code session can be told "see `CONTEXT.md` in this folder for the full design rationale."
-
----
-
-## 11. Open Questions for Future-You
-
-Worth being honest about — these aren't blockers, but they'll come up:
-
-- **Status rollup for nested items.** If a parent list is `recurring_habit` and its 3 children are too, what does the parent's status mean? Tap parent -> tap all children? Complete all children -> parent auto-resets? **Decide based on what feels right when building lists.**
-- **Multi-period display.** When water has a daily goal of 8 and a weekly goal of 40, show one or both? Stacked progress bars or just the most-granular? **Display question, not schema question — pick what looks right and change it later.**
-- **Notification quiet hours.** `alertable` config has `quiet_start` / `quiet_end` placeholders, but Phase 1 might not need them. **Defer to M2.**
-- **When to introduce `audit_log`.** The first time you find yourself wondering "why is this item's recurrence set to 14 days?" — that's the trigger. Until then, don't build it.
-- **Reconsider: NFC tag binding cardinality + mutability.** `nfc_tags.tag_uid` is `UNIQUE`; one tag = one item; rebind silently overwrites. **Triggers (now active, deferred to S4.7):** S6 surfaced both — (a) user wanted multi-target ("tap one sticker, log multiple items"), (b) edit-tag UX is genuinely confusing because the form represents *one binding* but the screen looks like it represents *the physical tag*. **Migration path:** split into `nfc_tags(id, tag_uid UNIQUE, label)` + `nfc_tag_bindings(id, tag_id, item_id, started_at, ended_at)` — same date-bounded shape as `goals` (§4). Solves the original history-loss concern for free. **UX after split:** ManageNFCTags row = one tag (UID + label); tap to "Edit bindings" screen with multi-select item picker; UID is non-editable (physical sticker ID). New UIDs only at "Register new". `handleScan(uid)` loops over `nfc_tag_bindings WHERE tag_id = ?` and writes one `action_log` per binding.
-- **Reconsider: `Alert.alert` for the "+ New" picker.** The dashboard FAB opens a native Android `AlertDialog` ("New item / Register NFC tag / Cancel"). Works, but native dialogs have inconsistent back-button behavior across RN versions (had to add explicit `cancelable: true` in S4.5). **Trigger to revisit:** when the picker grows past 3 options (Android `AlertDialog` is hard-capped at 3), or when the back-button quirk recurs. **Migration path:** small Modal-based bottom sheet — the design's `BottomSheet` primitive (`docs/design/project/menu-surfaces.jsx`) is the spec.
-- **Reconsider: custom route stack vs. `react-navigation`.** App.tsx currently runs a `Route[]` stack with `push` / `back` / `resetToRoot` helpers and an Android `BackHandler`. Fine for the current 5-route graph; will hurt once any of these lands on the table: deep-linking, real slide transitions, shared headers across stacked screens, or modal-as-stack semantics.
-- **Edge case to watch: race on push→pop transitions.** During S4.5 testing, a one-time error appeared after navigating ManageNFCTags → "+ New" → RegisterTag → back. Did not reproduce. Suspected: a pending DB fetch in ManageNFCTags resolving on a stale closure during the unmount/remount cycle. The `cancelled` flag in the `useEffect` should prevent state updates, so the visible error is unexpected. **Worth grabbing the actual stack trace if it returns.**
-- **Reconsider: Expo `intentFilters` shorthand for non-`android.intent.*` actions.** Setting `{action: "android.nfc.action.TAG_DISCOVERED"}` in `app.json` produces a registered action of `android.intent.action.android.nfc.action.TAG_DISCOVERED` (verified via `adb shell dumpsys package <pkg>`) — Expo prepends the `android.intent.action.` prefix unconditionally. Real NFC dispatches never match the mangled action, so cold-start tag-tap fell through to the OS default tag info screen. **Workaround in tree:** custom config plugin `plugins/withNfcIntentFilter.js` writes the manifest XML directly. **Trigger to revisit:** when Expo SDK ships a fix, or when a second non-standard intent filter is needed (extend the plugin, don't fight `intentFilters`).
-- **Edge case: scan-while-RegisterTag conflict prompt doesn't re-fire on identical re-scan.** If user cancels the "Tag already registered" prompt and immediately re-scans the same tag, `RegisterTag`'s `prefilledUid` `useEffect` skips (string equality on prop). Workaround today: scan a different tag, or back out and re-enter Manage NFC. Fix lands with the multi-binding redesign (form shape changes anyway).
-- **Edge case: post-EAS-build APK install can wipe user data.** Same package name should default Android to "Update" (preserves SQLite); occasionally Android offers "Install" (wipes data). No in-app warning today. Worth a one-time dialog before EAS-build install, or accept the risk and document.
-- **Tunable: 5s same-UID scan dedup window** (`SCAN_DEDUP_WINDOW_MS` in `App.tsx`). Currently 5000ms with confirm-on-conflict (per S6 user spec, "we can watch in testing"). Too short = nuisance prompts on slow re-taps; too long = duplicate-log risk feels real. Reassess after a week of dogfooding.
-- **Right-tap on a list: log-only vs. cascade-children.** Today, right-half tap on a `list`-behavior item from the dashboard logs against the list itself (`behavior: 'list'`, no descent into children). Eventually this should be configurable per list — two modes: (a) mark-only (current behavior), (b) cascade — log against every direct child too. Underdeveloped on purpose; needs dogfooding to decide if cascade is wanted at all, and how it interacts with multi-behavior children. Lives in `behavior_config.list` when built.
-- **Lists as a module.** Long-term framing — lists feel like they want their own drawer module rather than living entirely behind the dashboard's left-half-tap. Once the drawer grows past one module, "Lists" becomes a candidate top-level surface (or an Explore-style index of all `list`-behavior items). Punt until there's a second module to compare against.
-- **Threading `source_list_id` from every surface.** `action_logs.source_list_id` is "the lens that was open when this log fired" — analytics-only, never affects correctness. Today it's set from inside `ListDetail` only. NFC scans, dashboard taps, and item-detail taps all currently leave it null. Worth backfilling from each surface as those screens evolve so the analytics question "where do I tap from?" is answerable.
-- **Display-config waterfall: not built yet.** §3 #7 + §4 spell out the four-layer resolution (`item_memberships.display_config` → parent's `behavior_config.list` → child's `behavior_config` → behavior-type defaults). S5 ships only step #3 (rows in list-detail render via the child's own config). The resolver should land in the same session that adds a UI to set step #1 or #2 — building the resolver before that produces a function whose only job is to delegate to step #3, which is what `ItemRow` already does today.
-- **Edge case: no UI for item archive/unarchive.** `itemsDao.archiveItem` and `unarchiveItem` exist and are honored everywhere (Dashboard list, list-detail join, NFC scan archived branch). No screen surfaces them yet, so archived items can only be created via DAO call. Trigger to build: when the user wants to retire a tracked item without losing its log history (the current alternative is hard-delete via dev console). Lands wherever item-management UI thickens — likely M2 dogfooding.
-
----
-
 *This document is the consolidated source of truth from the design conversation and dev plan. Update it when major decisions change. Keep it under version control.*
+
+*Carried-forward concerns (open decisions, edge cases, tunables, build-when items) live in [docs/backlog.md](docs/backlog.md). Past architectural decisions live in [docs/decisions/](docs/decisions/), queryable by `sprint:` frontmatter. Behavioral rules and milestone plan live in [CLAUDE.md](CLAUDE.md).*

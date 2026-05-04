@@ -1,6 +1,6 @@
 ---
 name: wrap-sprint
-description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in CLAUDE.md, and wants to hand off cleanly to a fresh chat. Runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The doc-review step is the highest-value part — without it, decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
+description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in `docs/milestone-plan.md`, and wants to hand off cleanly to a fresh chat. Enforces the test gate (Critical Rule #8 — one working feature *on the phone*) by generating an on-device test checklist before commit, runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The test gate and doc-review steps are the highest-value parts — without them, broken features ship and decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
 ---
 
 # wrap-sprint
@@ -20,23 +20,23 @@ This skill closes all three loops in one pass. The doc-review step is non-skippa
 
 These live in `CLAUDE.md` — read it once at the start of the routine. Highlights:
 - Sessions are numbered `S1, S2, ...` and committed with messages prefixed `S{N}: <title>`. Session numbers and milestone numbers (`M1-S1, M1-S2, ...`) can diverge — e.g. session S4 may deliver milestone M1-S3.
-- The `Milestone Plan` table in `CLAUDE.md` maps milestones to goals.
+- Sprint ordering and status live in `docs/milestone-plan.md` (single source of truth). Per-sprint detail lives in `docs/sessions/M{X}-S{Y}-prep.md`.
 - The `Current Status` block in `CLAUDE.md` lists what's complete and what's next; it tends to go stale.
-- `CONTEXT.md` §11 is "Open Questions for Future-You" — the natural home for items to reconsider and edge cases not yet handled.
+- `docs/backlog.md` is the natural home for items to reconsider (open design decisions), edge cases to watch, build-when items, and tunables. Each entry has a **Trigger** line that says when it becomes relevant.
 - Critical Rule #1: read `CLAUDE.md` and `CONTEXT.md` every session. Critical Rule #8: one working feature per session.
 - Tech stack: React Native + Expo, TypeScript. Typecheck via `npx tsc --noEmit`. Jest is deferred (the project doesn't have it yet — skip the test step gracefully).
 
 ## The routine
 
-Five steps, executed in order. Pause for user confirmation between steps when noted.
+Six steps (1, 1.5, 2, 3, 4, 5), executed in order. Pause for user confirmation between steps when noted.
 
 ### Step 1 — Detect state
 
-Read `CLAUDE.md` (extract the Milestone Plan table, Current Status block, Critical Rules) and run `git log --oneline -10` to see recent commits.
+Read `CLAUDE.md` (Current Status block, Critical Rules), `docs/milestone-plan.md`, and run `git log --oneline -10` to see recent commits.
 
 Compute:
 - **Just-finished session** — highest `S{N}:` in `git log` if working tree is clean, else `N+1` (the in-progress one matches uncommitted changes).
-- **Next session** — the next row in the Milestone Plan after the highest-shipped one. Be careful with the S{N} ↔ M1-S{N} mapping; both numbers may be needed in output.
+- **Next session** — the next bullet in `docs/milestone-plan.md` after the highest-shipped one. Be careful with the S{N} ↔ M1-S{N} mapping; both numbers may be needed in output.
 
 Surface compactly to the user, then pause:
 ```
@@ -46,6 +46,33 @@ Proceed?
 ```
 
 If the user is wrapping a session that doesn't match any milestone (e.g., tooling, refactor), ask them what session label to use rather than guessing.
+
+### Step 1.5 — Test gate (on-device verification)
+
+`tsc` and Jest cover types and pure logic. User-facing behavior is verified manually on the dev-client APK — Critical Rule #8 ("one working feature *on the phone*"). This step is the workflow gate between implementation and commit.
+
+**First**, decide whether the gate applies:
+- **Tooling-only sprint** — diff touches only `.claude/`, `docs/`, scripts, package.json/lockfile, or test files. No runtime behavior changed. Skip the gate, note in chat: "Tooling-only — no on-device test plan." Proceed to Step 2.
+- **Substantive sprint** — diff touches `src/`, `migrations/`, `App.tsx`, `app.json`, native plugins, or anything that affects what the user sees. Gate applies.
+
+**When the gate applies**, generate a focused test checklist from the diff. Group as:
+
+- **Golden path** — the headline user flow this sprint shipped. Should map 1:1 to the sprint goal in `docs/milestone-plan.md` or the prep doc.
+- **Edge cases** — non-default conditions that the new code branches on (empty states, allows_multiple variants, cycle/duplicate rejection, etc.). Pull from the diff itself, not from imagined scenarios.
+- **Regressions** — earlier-sprint flows the diff might have brushed against. Any file that was *modified* (not created) this sprint is a candidate; flag the user-facing flows it owns.
+
+Each checklist item is a one-line action with a `[ ]` checkbox so the user can copy it elsewhere if useful.
+
+Surface the checklist and pause. The user may:
+- **Run it now** — work through manually on the phone, report back outcomes.
+- **Already done** — confirm; proceed to Step 2.
+- **Skip** — explicit override (rare; only with reason). Note the waiver in the eventual commit body.
+
+**If the user reports failures**, do *not* proceed to Step 2:
+- *Bug* — fix in code, re-run typecheck, then re-invoke `/wrap-sprint`. The skill restarts from Step 1 and the test gate re-fires with an updated checklist.
+- *Design surprise* — invoke `/decision` to record the divergence (per the user's intended workflow loop). Then decide whether to fix this sprint, defer to backlog, or open a follow-up sprint. Either way, re-test before re-invoking.
+
+The test gate is the difference between "code compiled" and "feature shipped." Don't let speed compress it.
 
 ### Step 2 — Preflight checks
 
@@ -68,22 +95,30 @@ Look for, specifically:
 
 **b) Conventions or invariants newly established** — e.g., "the primary behavior of an item is the first non-`countable` behavior, fallback `behaviors[0]`". Propose where they belong (Critical Rules, `CONTEXT.md` §7 implementation conventions, `CONTEXT.md` §4 schema notes).
 
-**c) Items to reconsider later** — distinct from open questions. These are *prior* decisions where new evidence from this session suggests they may not survive contact with later milestones. Propose additions to `CONTEXT.md` §11 with a `Reconsider:` prefix and an explicit trigger condition (e.g., "revisit when the third caller of primaryBehavior lands"). The trigger condition is what makes a "reconsider" actionable — without it, it's just doubt.
+**c) Items to reconsider later** — distinct from open questions. These are *prior* decisions where new evidence from this session suggests they may not survive contact with later milestones. Propose additions to `docs/backlog.md` under "Open design decisions" with a `Reconsider:` prefix and an explicit trigger condition (e.g., "revisit when the third caller of primaryBehavior lands"). The trigger condition is what makes a "reconsider" actionable — without it, it's just doubt.
 
-**d) Newly-identified edge cases not handled this session** — propose `CONTEXT.md` §11 additions. Always include the *why* (what breaks if we don't handle it) alongside the *what*.
+**d) Newly-identified edge cases not handled this session** — propose additions to `docs/backlog.md` under "Edge cases to watch" (or "Build-when items" if it's a feature gap rather than a bug class). Always include the *why* (what breaks if we don't handle it) alongside the *what*.
 
 **e) Stale references** — if a doc still mentions removed/renamed code, function, or design that's gone, flag it.
 
-**Output as a structured numbered list:**
+**f) Structural-doc drift — schema, screens, navigation.** If any of these changed this sprint, propose updates to the matching doc:
+
+- **`migrations/sqlite/`** → `docs/data-model.md` (Mermaid ER diagram + entity blurb). Index- or column-only changes usually don't move the diagram, but the blurb may still need a sentence if the change shifts what the entity *represents*.
+- **`src/screens/` added, removed, or renamed**, OR a new navigation edge between existing screens → `docs/ui-map.md` (Mermaid flowchart + screen inventory). New components, bottom sheets, or per-behavior body variants inside an existing screen are NOT screen-level changes — only fullscreen destinations move the diagram.
+- **Cross-check**: when the change is informed by an accepted decision in `docs/decisions/` (especially one that sets terminology, like 0001), make sure the doc's wording matches the decision. An accepted decision wins over an older milestone-plan line.
+
+**Output as a structured numbered list. The first two items are always present (CLAUDE.md Current Status bump + milestone-plan.md ✓ bump for the just-finished sprint); subsequent items are findings from the walk above:**
 ```
 Doc review for S{N}:
-1. UPDATE <file>:<lines> — <reason in one phrase>
+1. UPDATE CLAUDE.md Current Status — mark M{X}-S{Y} as just-finished; point Next at M{X}-S{Y+1} per milestone-plan.md.
+2. UPDATE docs/milestone-plan.md — flip ✓ marker on M{X}-S{Y}.
+3. UPDATE <file>:<lines> — <reason in one phrase>
    diff:
      - <old line>
      + <new line>
-2. ADD CONTEXT.md §11 — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
-3. ADD CONTEXT.md §<n> — <new convention/note>
-4. NO CHANGE — <category>: <one phrase explaining why this checked out>
+4. ADD docs/backlog.md (Open design decisions) — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
+5. ADD docs/backlog.md (Edge cases to watch) — <symptom + trigger>, OR ADD CONTEXT.md §<n> — <new convention/note>
+6. NO CHANGE — <category>: <one phrase explaining why this checked out>
 ```
 
 Pause for user. They approve, skip, or edit each line individually. Apply approved edits to the working tree before Step 4 — they ride along in the same commit.
@@ -211,8 +246,9 @@ itself.
 - Never auto-commit without showing the full message first.
 - Never push to remote.
 - Never use `git add -A`, `git add .`, `git commit --amend`, `git push --force`, `git reset --hard`, or any other destructive git operation.
+- Never skip Step 1.5 (test gate) when the diff is substantive (touches `src/`, `migrations/`, `App.tsx`, native plugins). Tooling-only diffs can skip it with an explicit chat note.
 - Never skip Step 3 (doc review) — even if the user is impatient, surface findings even if brief. Skipping it defeats the purpose of the skill.
-- Never fabricate session numbers — always derive from `git log` and the `Milestone Plan` table.
+- Never fabricate session numbers — always derive from `git log` and `docs/milestone-plan.md`.
 - Never modify migrations after they've been committed (project Critical Rule #5).
 
 ## When this skill should NOT trigger

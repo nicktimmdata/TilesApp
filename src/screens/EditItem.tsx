@@ -1,0 +1,657 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { LabelChip } from '../components/LabelChip';
+import {
+  applyAssignmentToggle,
+  getAssignedLabels,
+  listLabelTypes,
+  listLabelsByType,
+} from '../db/labelsDao';
+import { getItemById, listItems, updateItem } from '../db/itemsDao';
+import {
+  MembershipError,
+  addMembership,
+  listParents,
+  removeMembershipByPair,
+} from '../db/membershipsDao';
+import { primaryBehavior } from '../lib/behavior';
+import { DEFAULT_USER_ID } from '../lib/user';
+import {
+  behaviorHue,
+  colors,
+  radius,
+  spacing,
+  type as typeStyles,
+} from '../theme/tokens';
+import type { ID, Item, Label, LabelType } from '../types';
+
+interface Props {
+  itemId: ID;
+  onBack: () => void;
+  onSaved: () => void;
+}
+
+const T = colors.light;
+const STATUS_BAR_HEIGHT =
+  Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+
+// Maps internal label_type names → user-facing section headers (decision 0001).
+const SECTION_TITLES: Record<string, string> = {
+  tag: 'TAGS',
+  priority: 'PRIORITY',
+  status: 'STATUS',
+};
+
+interface LoadedTypeData {
+  type: LabelType;
+  options: Label[];
+}
+
+// Layer-2 unified edit (decision 0006). Lets the user rename, set Tags,
+// Priority, Status, and lists membership in one place. The dirty-flag pattern
+// mirrors a form: edits stage in local state, Save commits sequentially,
+// Cancel discards.
+export function EditItem({ itemId, onBack, onSaved }: Props) {
+  const [item, setItem] = useState<Item | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [name, setName] = useState('');
+  const [origName, setOrigName] = useState('');
+
+  // labelTypeId → Set of selected label_ids
+  const [selected, setSelected] = useState<Map<ID, Set<ID>>>(new Map());
+  const [original, setOriginal] = useState<Map<ID, Set<ID>>>(new Map());
+  const [typeData, setTypeData] = useState<LoadedTypeData[]>([]);
+
+  const [parentIds, setParentIds] = useState<Set<ID>>(new Set());
+  const [origParentIds, setOrigParentIds] = useState<Set<ID>>(new Set());
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [allParentLookup, setAllParentLookup] = useState<Map<ID, Item>>(
+    new Map()
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadError(null);
+    (async () => {
+      try {
+        const it = await getItemById(itemId);
+        if (cancelled) return;
+        if (!it) {
+          setLoadError('Item not found.');
+          return;
+        }
+        const types = await listLabelTypes(DEFAULT_USER_ID);
+        const optionsByType = await Promise.all(
+          types.map(async (t) => ({ type: t, options: await listLabelsByType(t.id) }))
+        );
+        const assigned = await getAssignedLabels(itemId, 'item');
+        const parents = await listParents(itemId);
+
+        // Build initial selected map from assigned + types — every type gets
+        // an entry so the rendering loop doesn't need null checks.
+        const initialSelected = new Map<ID, Set<ID>>();
+        for (const t of types) initialSelected.set(t.id, new Set());
+        for (const a of assigned) {
+          initialSelected.get(a.label_type_id)?.add(a.id);
+        }
+        const initialSelectedClone = new Map<ID, Set<ID>>();
+        for (const [k, v] of initialSelected) initialSelectedClone.set(k, new Set(v));
+
+        const parentSet = new Set(parents.map((p) => p.id));
+        const parentMap = new Map<ID, Item>();
+        for (const p of parents) parentMap.set(p.id, p);
+
+        if (cancelled) return;
+        setItem(it);
+        setName(it.name);
+        setOrigName(it.name);
+        setTypeData(optionsByType);
+        setSelected(initialSelected);
+        setOriginal(initialSelectedClone);
+        setParentIds(parentSet);
+        setOrigParentIds(new Set(parentSet));
+        setAllParentLookup(parentMap);
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : String(err));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [itemId]);
+
+  const orderedTypeData = useMemo(() => {
+    // Render order: priority, status, tags, then any user-added types.
+    const priority = ['priority', 'status', 'tag'];
+    const score = (t: LabelType) => {
+      const i = priority.indexOf(t.name);
+      return i === -1 ? priority.length : i;
+    };
+    return [...typeData].sort((a, b) => score(a.type) - score(b.type));
+  }, [typeData]);
+
+  const dirty = useMemo(() => {
+    if (name.trim() !== origName) return true;
+    for (const [typeId, set] of selected) {
+      const orig = original.get(typeId) ?? new Set<ID>();
+      if (set.size !== orig.size) return true;
+      for (const id of set) if (!orig.has(id)) return true;
+    }
+    if (parentIds.size !== origParentIds.size) return true;
+    for (const id of parentIds) if (!origParentIds.has(id)) return true;
+    return false;
+  }, [name, origName, selected, original, parentIds, origParentIds]);
+
+  function toggleLabel(typeId: ID, labelId: ID, allowsMultiple: boolean) {
+    setSelected((prev) => {
+      const next = new Map<ID, Set<ID>>();
+      for (const [k, v] of prev) next.set(k, new Set(v));
+      const set = next.get(typeId) ?? new Set();
+      if (set.has(labelId)) {
+        set.delete(labelId);
+      } else {
+        if (!allowsMultiple) set.clear();
+        set.add(labelId);
+      }
+      next.set(typeId, set);
+      return next;
+    });
+  }
+
+  function removeParent(parentId: ID) {
+    setParentIds((prev) => {
+      const next = new Set(prev);
+      next.delete(parentId);
+      return next;
+    });
+  }
+
+  function addParent(parent: Item) {
+    setParentIds((prev) => {
+      const next = new Set(prev);
+      next.add(parent.id);
+      return next;
+    });
+    setAllParentLookup((prev) => {
+      if (prev.has(parent.id)) return prev;
+      const next = new Map(prev);
+      next.set(parent.id, parent);
+      return next;
+    });
+    setPickerOpen(false);
+  }
+
+  const handleSave = useCallback(async () => {
+    if (!item) return;
+    if (saving) return;
+    const trimmed = name.trim();
+    if (!trimmed) {
+      Alert.alert('Name required', 'Give the item a name first.');
+      return;
+    }
+    setSaving(true);
+    try {
+      // 1. Rename
+      if (trimmed !== origName) {
+        await updateItem({ id: item.id, name: trimmed });
+      }
+
+      // 2. Label diffs — apply per-type so radio replacement stays scoped.
+      for (const [typeId, set] of selected) {
+        const orig = original.get(typeId) ?? new Set<ID>();
+        const toAdd = [...set].filter((id) => !orig.has(id));
+        const toRemove = [...orig].filter((id) => !set.has(id));
+        if (toAdd.length === 0 && toRemove.length === 0) continue;
+        await applyAssignmentToggle({
+          entity_id: item.id,
+          entity_type: 'item',
+          toAdd,
+          toRemove,
+        });
+      }
+
+      // 3. List membership diffs.
+      const parentsToAdd = [...parentIds].filter((id) => !origParentIds.has(id));
+      const parentsToRemove = [...origParentIds].filter((id) => !parentIds.has(id));
+      for (const pid of parentsToRemove) {
+        await removeMembershipByPair(pid, item.id);
+      }
+      for (const pid of parentsToAdd) {
+        try {
+          await addMembership({ parent_id: pid, child_id: item.id });
+        } catch (err: unknown) {
+          // Cycles or duplicates here mean the user picked something the DAO
+          // rejected — surface with a recoverable message and continue.
+          const msg =
+            err instanceof MembershipError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : String(err);
+          Alert.alert('Could not add to list', msg);
+        }
+      }
+
+      onSaved();
+    } catch (err: unknown) {
+      Alert.alert('Save failed', err instanceof Error ? err.message : String(err));
+      setSaving(false);
+    }
+  }, [
+    item,
+    name,
+    origName,
+    selected,
+    original,
+    parentIds,
+    origParentIds,
+    saving,
+    onSaved,
+  ]);
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Pressable onPress={onBack} accessibilityRole="button" hitSlop={8}>
+          <Text style={[typeStyles.body, { color: T.fgMuted }]}>Cancel</Text>
+        </Pressable>
+        <Text style={[typeStyles.h2, { color: T.fg }]}>Edit item</Text>
+        <Pressable
+          onPress={handleSave}
+          disabled={!dirty || saving}
+          accessibilityRole="button"
+          hitSlop={8}
+        >
+          <Text
+            style={[
+              typeStyles.body,
+              { color: dirty && !saving ? T.teal : T.fgFaint, fontWeight: '600' },
+            ]}
+          >
+            Save
+          </Text>
+        </Pressable>
+      </View>
+
+      {loadError && (
+        <View style={styles.errorBox}>
+          <Text style={[typeStyles.body, { color: T.danger }]}>{loadError}</Text>
+        </View>
+      )}
+
+      {!item && !loadError && (
+        <View style={styles.center}>
+          <ActivityIndicator />
+        </View>
+      )}
+
+      {item && (
+        <ScrollView contentContainerStyle={styles.body}>
+          <Text style={[typeStyles.micro, styles.sectionLabel, { color: T.fgSubtle }]}>
+            NAME
+          </Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Item name"
+            placeholderTextColor={T.fgFaint}
+            style={[typeStyles.body, styles.input, { color: T.fg, borderColor: T.border }]}
+            returnKeyType="done"
+          />
+
+          {orderedTypeData.map(({ type, options }) => {
+            const selectedSet = selected.get(type.id) ?? new Set<ID>();
+            const sectionTitle = SECTION_TITLES[type.name] ?? type.name.toUpperCase();
+            return (
+              <View key={type.id}>
+                <Text
+                  style={[
+                    typeStyles.micro,
+                    styles.sectionLabel,
+                    { color: T.fgSubtle, marginTop: spacing[5] },
+                  ]}
+                >
+                  {sectionTitle}
+                </Text>
+                {options.length === 0 ? (
+                  <Text style={[typeStyles.caption, { color: T.fgFaint }]}>
+                    {type.name === 'tag'
+                      ? 'No tags yet. Add some in Settings → Tags.'
+                      : 'No values yet.'}
+                  </Text>
+                ) : (
+                  <View style={styles.chipRow}>
+                    {options.map((l) => (
+                      <LabelChip
+                        key={l.id}
+                        label={l}
+                        selected={selectedSet.has(l.id)}
+                        onPress={() =>
+                          toggleLabel(type.id, l.id, type.allows_multiple)
+                        }
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+
+          <Text
+            style={[
+              typeStyles.micro,
+              styles.sectionLabel,
+              { color: T.fgSubtle, marginTop: spacing[5] },
+            ]}
+          >
+            LISTS
+          </Text>
+          {parentIds.size === 0 ? (
+            <Text style={[typeStyles.caption, { color: T.fgFaint, marginBottom: spacing[2] }]}>
+              Not in any lists.
+            </Text>
+          ) : (
+            <View style={styles.parentBox}>
+              {[...parentIds].map((pid) => {
+                const parent = allParentLookup.get(pid);
+                return (
+                  <View key={pid} style={styles.parentRow}>
+                    <Text style={[typeStyles.body, styles.parentName, { color: T.fg }]}>
+                      {parent?.name ?? pid}
+                    </Text>
+                    <Pressable
+                      onPress={() => removeParent(pid)}
+                      accessibilityLabel={`Remove from ${parent?.name ?? 'list'}`}
+                      hitSlop={6}
+                    >
+                      <Text style={[typeStyles.body, { color: T.danger }]}>
+                        Remove
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+          <Pressable
+            onPress={() => setPickerOpen(true)}
+            style={({ pressed }) => [
+              styles.addToListBtn,
+              pressed && { backgroundColor: T.surface2 },
+            ]}
+          >
+            <Text style={[typeStyles.body, { color: T.teal, fontWeight: '600' }]}>
+              + Add to list
+            </Text>
+          </Pressable>
+        </ScrollView>
+      )}
+
+      <ListPicker
+        visible={pickerOpen}
+        excludedIds={
+          item
+            ? new Set<ID>([item.id, ...parentIds])
+            : new Set<ID>()
+        }
+        onCancel={() => setPickerOpen(false)}
+        onPick={addParent}
+      />
+    </View>
+  );
+}
+
+// Modal picker showing every list the item isn't already in (and not the
+// item itself). Cycle-creating picks are still possible here — the DAO
+// rejects them on Save with a recoverable alert, matching ListDetail's pattern.
+function ListPicker({
+  visible,
+  excludedIds,
+  onCancel,
+  onPick,
+}: {
+  visible: boolean;
+  excludedIds: Set<ID>;
+  onCancel: () => void;
+  onPick: (item: Item) => void;
+}) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visible) {
+      setItems(null);
+      return;
+    }
+    let cancelled = false;
+    setError(null);
+    (async () => {
+      try {
+        const all = await listItems({ user_id: DEFAULT_USER_ID });
+        if (cancelled) return;
+        const lists = all.filter(
+          (i) => i.behaviors.includes('list') && !excludedIds.has(i.id)
+        );
+        setItems(lists);
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, excludedIds]);
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      onRequestClose={onCancel}
+      transparent={false}
+    >
+      <View style={styles.pickerScreen}>
+        <View style={styles.pickerHeader}>
+          <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={8}>
+            <Text style={[typeStyles.body, { color: T.fgMuted }]}>Cancel</Text>
+          </Pressable>
+          <Text
+            style={[typeStyles.h2, styles.pickerTitle, { color: T.fg }]}
+            numberOfLines={1}
+          >
+            Add to list
+          </Text>
+          <View style={styles.pickerHeaderSpacer} />
+        </View>
+
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={[typeStyles.body, { color: T.danger }]}>{error}</Text>
+          </View>
+        )}
+
+        {items === null && !error && (
+          <View style={styles.center}>
+            <ActivityIndicator />
+          </View>
+        )}
+
+        {items !== null && items.length === 0 && (
+          <View style={styles.empty}>
+            <Text style={[typeStyles.body, { color: T.fgSubtle }]}>
+              No eligible lists.
+            </Text>
+            <Text style={[typeStyles.caption, { color: T.fgFaint, marginTop: 4 }]}>
+              Either there are no lists yet, or this item is already in all of them.
+            </Text>
+          </View>
+        )}
+
+        {items !== null && items.length > 0 && (
+          <FlatList
+            data={items}
+            keyExtractor={(i) => i.id}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => onPick(item)}
+                android_disableSound
+                style={({ pressed }) => [
+                  styles.pickerRow,
+                  pressed && { backgroundColor: T.surface2 },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.hueBar,
+                    {
+                      backgroundColor: primaryBehavior(item)
+                        ? T[behaviorHue[primaryBehavior(item)!]]
+                        : T.slate,
+                    },
+                  ]}
+                />
+                <Text
+                  style={[typeStyles.body, styles.pickerRowName, { color: T.fg }]}
+                  numberOfLines={1}
+                >
+                  {item.name}
+                </Text>
+              </Pressable>
+            )}
+          />
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: T.bg,
+    paddingTop: STATUS_BAR_HEIGHT,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: T.divider,
+    backgroundColor: T.surface,
+  },
+  body: {
+    padding: spacing[5],
+    paddingBottom: spacing[8],
+  },
+  errorBox: {
+    paddingHorizontal: spacing[5],
+    paddingVertical: spacing[3],
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  empty: {
+    paddingHorizontal: spacing[6],
+    paddingVertical: spacing[8],
+    alignItems: 'center',
+  },
+  sectionLabel: {
+    marginBottom: spacing[2],
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[3],
+    backgroundColor: T.surface,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
+  },
+  parentBox: {
+    backgroundColor: T.surface,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: T.border,
+    marginBottom: spacing[2],
+  },
+  parentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: T.divider,
+  },
+  parentName: {
+    flex: 1,
+  },
+  addToListBtn: {
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[3],
+    alignSelf: 'flex-start',
+  },
+  pickerScreen: {
+    flex: 1,
+    backgroundColor: T.bg,
+    paddingTop: STATUS_BAR_HEIGHT,
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: T.divider,
+    backgroundColor: T.surface,
+  },
+  pickerTitle: {
+    flex: 1,
+    paddingHorizontal: spacing[3],
+    textAlign: 'center',
+  },
+  pickerHeaderSpacer: {
+    width: 60,
+  },
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    backgroundColor: T.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: T.divider,
+  },
+  pickerRowName: {
+    flex: 1,
+  },
+  hueBar: {
+    width: 4,
+    alignSelf: 'stretch',
+    borderRadius: 2,
+  },
+});

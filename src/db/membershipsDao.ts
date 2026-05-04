@@ -174,6 +174,22 @@ export async function removeMembership(id: ID): Promise<void> {
   await db.runAsync('DELETE FROM item_memberships WHERE id = ?', id);
 }
 
+// Drop the edge between a specific parent and child, regardless of how many
+// times it's been re-added (the schema has no UNIQUE on the pair, so DELETE
+// is the safe operation). Used by EditItem where the screen knows the
+// (parent_id, child_id) pair but not the membership row id.
+export async function removeMembershipByPair(
+  parent_id: ID,
+  child_id: ID
+): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    'DELETE FROM item_memberships WHERE parent_id = ? AND child_id = ?',
+    parent_id,
+    child_id
+  );
+}
+
 // Children of a list, joined with the child item row. Skips archived
 // children. Ordered by sort_order, then added_at as a stable tiebreaker.
 export async function listChildren(
