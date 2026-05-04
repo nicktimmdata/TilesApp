@@ -1,6 +1,6 @@
 ---
 name: wrap-sprint
-description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in `docs/milestone-plan.md`, and wants to hand off cleanly to a fresh chat. Runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The doc-review step is the highest-value part — without it, decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
+description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in `docs/milestone-plan.md`, and wants to hand off cleanly to a fresh chat. Enforces the test gate (Critical Rule #8 — one working feature *on the phone*) by generating an on-device test checklist before commit, runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The test gate and doc-review steps are the highest-value parts — without them, broken features ship and decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
 ---
 
 # wrap-sprint
@@ -28,7 +28,7 @@ These live in `CLAUDE.md` — read it once at the start of the routine. Highligh
 
 ## The routine
 
-Five steps, executed in order. Pause for user confirmation between steps when noted.
+Six steps (1, 1.5, 2, 3, 4, 5), executed in order. Pause for user confirmation between steps when noted.
 
 ### Step 1 — Detect state
 
@@ -46,6 +46,33 @@ Proceed?
 ```
 
 If the user is wrapping a session that doesn't match any milestone (e.g., tooling, refactor), ask them what session label to use rather than guessing.
+
+### Step 1.5 — Test gate (on-device verification)
+
+`tsc` and Jest cover types and pure logic. User-facing behavior is verified manually on the dev-client APK — Critical Rule #8 ("one working feature *on the phone*"). This step is the workflow gate between implementation and commit.
+
+**First**, decide whether the gate applies:
+- **Tooling-only sprint** — diff touches only `.claude/`, `docs/`, scripts, package.json/lockfile, or test files. No runtime behavior changed. Skip the gate, note in chat: "Tooling-only — no on-device test plan." Proceed to Step 2.
+- **Substantive sprint** — diff touches `src/`, `migrations/`, `App.tsx`, `app.json`, native plugins, or anything that affects what the user sees. Gate applies.
+
+**When the gate applies**, generate a focused test checklist from the diff. Group as:
+
+- **Golden path** — the headline user flow this sprint shipped. Should map 1:1 to the sprint goal in `docs/milestone-plan.md` or the prep doc.
+- **Edge cases** — non-default conditions that the new code branches on (empty states, allows_multiple variants, cycle/duplicate rejection, etc.). Pull from the diff itself, not from imagined scenarios.
+- **Regressions** — earlier-sprint flows the diff might have brushed against. Any file that was *modified* (not created) this sprint is a candidate; flag the user-facing flows it owns.
+
+Each checklist item is a one-line action with a `[ ]` checkbox so the user can copy it elsewhere if useful.
+
+Surface the checklist and pause. The user may:
+- **Run it now** — work through manually on the phone, report back outcomes.
+- **Already done** — confirm; proceed to Step 2.
+- **Skip** — explicit override (rare; only with reason). Note the waiver in the eventual commit body.
+
+**If the user reports failures**, do *not* proceed to Step 2:
+- *Bug* — fix in code, re-run typecheck, then re-invoke `/wrap-sprint`. The skill restarts from Step 1 and the test gate re-fires with an updated checklist.
+- *Design surprise* — invoke `/decision` to record the divergence (per the user's intended workflow loop). Then decide whether to fix this sprint, defer to backlog, or open a follow-up sprint. Either way, re-test before re-invoking.
+
+The test gate is the difference between "code compiled" and "feature shipped." Don't let speed compress it.
 
 ### Step 2 — Preflight checks
 
@@ -219,6 +246,7 @@ itself.
 - Never auto-commit without showing the full message first.
 - Never push to remote.
 - Never use `git add -A`, `git add .`, `git commit --amend`, `git push --force`, `git reset --hard`, or any other destructive git operation.
+- Never skip Step 1.5 (test gate) when the diff is substantive (touches `src/`, `migrations/`, `App.tsx`, native plugins). Tooling-only diffs can skip it with an explicit chat note.
 - Never skip Step 3 (doc review) — even if the user is impatient, surface findings even if brief. Skipping it defeats the purpose of the skill.
 - Never fabricate session numbers — always derive from `git log` and `docs/milestone-plan.md`.
 - Never modify migrations after they've been committed (project Critical Rule #5).

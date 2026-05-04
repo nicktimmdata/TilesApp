@@ -200,6 +200,15 @@ Skill exits. Normal implementation rules apply (Critical Rules in
 CLAUDE.md, north stars on suggestions). The TodoWrite list is the source
 of truth for what's left.
 
+**After implementation, before `/wrap-sprint`:** the workflow gate is
+on-device testing — Critical Rule #8 ("one working feature *on the
+phone*"). `tsc` and Jest cover types and pure logic; user-facing
+behavior is verified manually on the dev-client APK. `/wrap-sprint`
+enforces this gate as its first step: it generates a focused test
+checklist from the diff, pauses for the user to run it, and only
+proceeds to commit once testing is confirmed. Failures during testing
+loop back through fix-or-`/decision` before re-invoking `/wrap-sprint`.
+
 ## Hard constraints
 
 - Never start implementation before the literal "go" gate.
