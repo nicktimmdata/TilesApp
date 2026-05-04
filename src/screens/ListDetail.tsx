@@ -43,7 +43,7 @@ import {
   spacing,
   type as typeStyles,
 } from '../theme/tokens';
-import type { ActionLog, ID, Item, ItemMembership, Label } from '../types';
+import type { ActionLog, ID, Item, ItemMembership } from '../types';
 
 interface Props {
   listId: ID;
@@ -81,7 +81,7 @@ export function ListDetail({
   const [latestActions, setLatestActions] = useState<Map<ID, ActionLog>>(
     new Map()
   );
-  const [priorityByItem, setPriorityByItem] = useState<Map<ID, Label>>(
+  const [labelsByItem, setLabelsByItem] = useState<Map<ID, AssignedLabel[]>>(
     new Map()
   );
   const [armedId, setArmedId] = useState<ID | null>(null);
@@ -144,13 +144,8 @@ export function ListDetail({
           getAssignedLabelsByEntities(childIds, 'item'),
         ]);
         if (cancelled) return;
-        const priMap = new Map<ID, Label>();
-        for (const [itemId, list] of childLabels) {
-          const pri = list.find((l) => l.type_name === 'priority');
-          if (pri) priMap.set(itemId, pri);
-        }
         setLatestActions(latest);
-        setPriorityByItem(priMap);
+        setLabelsByItem(childLabels);
       } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
@@ -326,13 +321,6 @@ export function ListDetail({
           label: 'Edit',
           items: [
             {
-              id: 'edit-properties',
-              name: 'Edit properties',
-              hint: 'Name, labels, lists',
-              glyph: '✎',
-              onPress: () => onEdit(listId),
-            },
-            {
               id: 'remove-mode',
               name: 'Remove items',
               hint: 'Tap to remove',
@@ -343,7 +331,7 @@ export function ListDetail({
         },
       ],
     }),
-    [list?.name, enterRemoveMode, onEdit, listId]
+    [list?.name, enterRemoveMode]
   );
 
   // FAB is hidden in remove mode — the bottom action bar (Cancel/Done)
@@ -366,6 +354,7 @@ export function ListDetail({
       mode="stacked"
       title={list?.name ?? 'List'}
       onBack={onBack}
+      action={removeMode ? undefined : { label: 'Edit', onPress: () => onEdit(listId) }}
       contextMenu={removeMode ? undefined : contextMenu}
       fab={fab}
     >
@@ -433,16 +422,26 @@ export function ListDetail({
                   onPress={() => markForRemoval(entry)}
                 />
               ) : (
-                <ItemRow
-                  item={entry.item}
-                  lastActionAt={latestActions.get(entry.item.id)?.actioned_at ?? null}
-                  priorityLabel={priorityByItem.get(entry.item.id) ?? null}
-                  armed={armedId === entry.item.id}
-                  onArm={() => armRow(entry.item.id)}
-                  onLog={() => handleLog(entry)}
-                  onDetail={() => handleDetail(entry)}
-                  onLongPress={() => handleLongPress(entry)}
-                />
+                (() => {
+                  const childLabels = labelsByItem.get(entry.item.id) ?? [];
+                  return (
+                    <ItemRow
+                      item={entry.item}
+                      lastActionAt={latestActions.get(entry.item.id)?.actioned_at ?? null}
+                      priorityLabel={
+                        childLabels.find((l) => l.type_name === 'priority') ?? null
+                      }
+                      statusLabel={
+                        childLabels.find((l) => l.type_name === 'status') ?? null
+                      }
+                      armed={armedId === entry.item.id}
+                      onArm={() => armRow(entry.item.id)}
+                      onLog={() => handleLog(entry)}
+                      onDetail={() => handleDetail(entry)}
+                      onLongPress={() => handleLongPress(entry)}
+                    />
+                  );
+                })()
               )
             }
           />
@@ -492,6 +491,7 @@ export function ListDetail({
         visible={sheetItem !== null}
         item={sheetItem}
         lastAction={sheetItem ? latestActions.get(sheetItem.id) ?? null : null}
+        assignedLabels={sheetItem ? labelsByItem.get(sheetItem.id) ?? [] : []}
         onClose={() => setSheetItem(null)}
         onLog={handleSheetLog}
         onArchive={handleSheetArchive}

@@ -10,7 +10,6 @@ import {
 import { BehaviorChip } from '../components/BehaviorChip';
 import { LabelChip } from '../components/LabelChip';
 import { NavShell } from '../components/nav/NavShell';
-import type { ContextMenuConfig } from '../components/nav/ContextMenu';
 import { getItemById } from '../db/itemsDao';
 import { getAssignedLabels, type AssignedLabel } from '../db/labelsDao';
 import { listParents } from '../db/membershipsDao';
@@ -94,29 +93,13 @@ export function ItemDetail({ itemId, onBack, onOpenList, onEdit }: Props) {
 
   const title = item?.name ?? 'Item';
 
-  const contextMenu: ContextMenuConfig = useMemo(
-    () => ({
-      title,
-      sections: [
-        {
-          label: 'Edit',
-          items: [
-            {
-              id: 'edit-item',
-              name: 'Edit item',
-              hint: 'Name, labels, lists',
-              glyph: '✎',
-              onPress: () => onEdit(itemId),
-            },
-          ],
-        },
-      ],
-    }),
-    [title, itemId, onEdit]
-  );
-
   return (
-    <NavShell mode="stacked" title={title} onBack={onBack} contextMenu={contextMenu}>
+    <NavShell
+      mode="stacked"
+      title={title}
+      onBack={onBack}
+      action={{ label: 'Edit', onPress: () => onEdit(itemId) }}
+    >
       {error && (
         <View style={styles.errorBox}>
           <Text style={[typeStyles.body, { color: T.danger }]}>

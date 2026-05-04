@@ -15,6 +15,55 @@ choice has clear options + north-star tension (NS-1..NS-6 in
 
 ## Open design decisions
 
+### QuickActionSheet — long tag names + many tags layout
+
+**Trigger:** Dogfooding shows tag names >12 chars, items with >3 tags,
+or visible truncation/overflow on the title row of the sheet.
+
+**Today:** Tags are right-aligned at title-row height
+(`justifyContent: 'flex-end'`, `flexWrap: 'wrap'`) inside the title
+line. Long tag names + many tags squeeze the title and can wrap to
+multiple lines on the right, pushing the layout taller.
+
+**Migration paths:**
+- Cap visible tags to N with "+M more" affordance.
+- Stack tags below the title (drop right-alignment).
+- Truncate individual tag chips with ellipsis at K chars.
+
+**Why defer:** S8.1 fixed the row's "Just now" clip — a real layout
+bug. Tag overflow on the sheet is design tuning that needs more
+dogfood signal before earning a fix.
+
+### Archive UX — remove from views vs visual decay
+
+**Trigger:** Surfaced during S8 dogfood. M1-S6 ships archive (long-press
+→ Archive on QuickActionSheet) using `is_archived=1` plus a
+`WHERE is_archived = 0` clause on every read. Decide before users build
+muscle memory for the current behavior.
+
+**Today:** Archived items vanish from every surface — dashboard,
+list-detail children, edit pickers. There's no in-app way back; decision
+0006 explicitly deferred unarchive UI.
+
+**Question:** Does archive *remove* an item from views, or *visually
+decay* it (gray + strikethrough, deprioritized sort)? The latter keeps
+items reachable from any context they were already in; the former needs
+a separate "show archived" surface.
+
+**NS tension:** NS-3 (user mental model). "Archived" can mean either
+hide-it (Gmail, Notion) or deprioritize-it (Things, OmniFocus). Mixed
+models also exist — hide on dashboard, decay in lists.
+
+**Migration paths:**
+- Hide-only (today). Add a "Show archived" toggle in the drawer or
+  filter strip when M2 brings views.
+- Visual-decay (gray + strikethrough) on lists; full-hide on
+  dashboard. Mixed model.
+- Three states per item: active / archived (decay) / trashed (hidden).
+
+**When to escalate:** /decision when a third dogfood note of "I can't
+find the thing I archived" lands, or when M2 views/filter UI starts.
+
 ### NFC tag binding cardinality & mutability
 
 **Trigger:** Labeled M1-S4.7 in [milestone-plan.md](milestone-plan.md). Pull

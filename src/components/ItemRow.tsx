@@ -8,16 +8,20 @@ import {
   Text,
   View,
 } from 'react-native';
-import { primaryBehavior } from '../lib/behavior';
 import type { Item, Label } from '../types';
-import { behaviorHue, colors, spacing, type as typeStyles } from '../theme/tokens';
-import { BehaviorChip } from './BehaviorChip';
+import {
+  behaviorMeta,
+  colors,
+  spacing,
+  type as typeStyles,
+} from '../theme/tokens';
 import { LabelChip } from './LabelChip';
 
 interface Props {
   item: Item;
   lastActionAt: string | null;
   priorityLabel?: Label | null;
+  statusLabel?: Label | null;
   armed: boolean;
   onArm: () => void;
   onLog: () => void;
@@ -25,7 +29,10 @@ interface Props {
   onLongPress: () => void;
 }
 
-// Dense row: 4px hue bar | name + chips | meta line.
+// Dense row: 4px bar | name + chips | meta line.
+// Bar color = assigned status's color, or light grey when no status.
+// Behavior color was dropped from the bar in S8.1 (dogfood: distracting).
+//
 // Two-tap interaction (CLAUDE.md > Design > Interaction model):
 //  tap-1 arms → tap-2 left half = full detail, right half = log.
 //  Long-press (any state) → quick-action sheet (decision 0006).
@@ -33,6 +40,7 @@ export function ItemRow({
   item,
   lastActionAt,
   priorityLabel,
+  statusLabel,
   armed,
   onArm,
   onLog,
@@ -44,12 +52,18 @@ export function ItemRow({
   const flashAnim = useRef(new Animated.Value(0)).current;
   const prevLastActionAtRef = useRef<string | null>(lastActionAt);
 
-  const primary = primaryBehavior(item);
-  const hue = primary ? T[behaviorHue[primary]] : T.slate;
-  const chips = item.behaviors.slice(0, 2);
+  const barColor = statusLabel?.color ?? T.borderStrong;
+  // Behavior label as plain text top-right (S8.1 dogfood: behavior color
+  // was distracting; same mono font as the status meta below). First two
+  // behaviors joined by ` · `; user vocabulary deferred to dogfooding.
+  const behaviorText = item.behaviors
+    .slice(0, 2)
+    .map((b) => behaviorMeta[b].label)
+    .join(' · ');
   // Behavior-keyed left-half label per decision 0006: lists open into their
   // member view; non-lists open into their detail screen.
   const leftLabel = item.behaviors.includes('list') ? 'items' : 'details';
+  const meta = formatMeta(statusLabel, lastActionAt);
 
   // Soft-green success wash when a fresh log lands. Snap on, fade out over 1s.
   // The recency guard keeps the initial dashboard fetch (null → historical
@@ -97,20 +111,33 @@ export function ItemRow({
         pressed && !armed && { backgroundColor: T.surface2 },
       ]}
     >
-      <View style={[styles.hueBar, { backgroundColor: hue }]} />
+      <View style={[styles.hueBar, { backgroundColor: barColor }]} />
       <View style={styles.body}>
         <View style={styles.titleLine}>
-          <Text style={[typeStyles.body, styles.name, { color: T.fg }]}>
+          <Text
+            style={[typeStyles.body, styles.name, { color: T.fg }]}
+            numberOfLines={1}
+          >
             {item.name}
           </Text>
-          {priorityLabel && <LabelChip label={priorityLabel} />}
-          {chips.map((b) => (
-            <BehaviorChip key={b} behavior={b} />
-          ))}
+          {behaviorText.length > 0 && (
+            <Text
+              style={[typeStyles.mono, styles.behaviorText, { color: T.fgSubtle }]}
+              numberOfLines={1}
+            >
+              {behaviorText}
+            </Text>
+          )}
         </View>
-        <Text style={[typeStyles.mono, { color: T.fgSubtle }]}>
-          {fmtLastAction(lastActionAt)}
-        </Text>
+        <View style={styles.metaLine}>
+          <Text
+            style={[typeStyles.mono, styles.metaText, { color: T.fgSubtle }]}
+            numberOfLines={1}
+          >
+            {meta}
+          </Text>
+          {priorityLabel && <LabelChip label={priorityLabel} />}
+        </View>
       </View>
 
       <Animated.View
@@ -140,6 +167,11 @@ export function ItemRow({
       )}
     </Pressable>
   );
+}
+
+function formatMeta(statusLabel: Label | null | undefined, lastActionAt: string | null): string {
+  const last = fmtLastAction(lastActionAt);
+  return statusLabel ? `${statusLabel.name} - ${last}` : last;
 }
 
 function fmtLastAction(iso: string | null): string {
@@ -177,10 +209,23 @@ const styles = StyleSheet.create({
   titleLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
+    gap: spacing[2],
   },
   name: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  behaviorText: {
+    flexShrink: 0,
+  },
+  metaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+  },
+  metaText: {
+    flex: 1,
     flexShrink: 1,
   },
   overlay: {

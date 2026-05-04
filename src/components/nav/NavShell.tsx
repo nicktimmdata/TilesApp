@@ -26,8 +26,17 @@ interface FabConfig {
   onPress: () => void;
 }
 
+interface ActionConfig {
+  label: string;
+  onPress: () => void;
+}
+
 interface SharedProps {
   title: string;
+  // Right-side header text button (e.g. "Edit"). Renders left of ⋯ when
+  // both are present. Used to surface a primary action one tap from
+  // Layer-1 instead of two via the context menu.
+  action?: ActionConfig;
   contextMenu?: ContextMenuConfig;
   fab?: FabConfig;
   children: ReactNode;
@@ -57,7 +66,7 @@ const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
 
 export function NavShell(props: Props) {
-  const { title, contextMenu, fab, children } = props;
+  const { title, action, contextMenu, fab, children } = props;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
 
@@ -77,6 +86,21 @@ export function NavShell(props: Props) {
         >
           {title}
         </Text>
+        {action && (
+          <Pressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.actionButton,
+              pressed && { backgroundColor: T.surface2 },
+            ]}
+          >
+            <Text style={[typeStyles.body, { color: T.teal, fontWeight: '600' }]}>
+              {action.label}
+            </Text>
+          </Pressable>
+        )}
         {contextMenu && (
           <HeaderIcon
             glyph="⋯"
@@ -165,6 +189,11 @@ const styles = StyleSheet.create({
   },
   iconGlyph: {
     fontSize: 20,
+  },
+  actionButton: {
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    borderRadius: 18,
   },
   body: {
     flex: 1,

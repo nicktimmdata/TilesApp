@@ -16,12 +16,15 @@ import {
   logAction,
 } from '../db/actionLogsDao';
 import { archiveItem, listItems } from '../db/itemsDao';
-import { getAssignedLabelsByEntities } from '../db/labelsDao';
+import {
+  getAssignedLabelsByEntities,
+  type AssignedLabel,
+} from '../db/labelsDao';
 import { primaryBehavior } from '../lib/behavior';
 import { DEFAULT_USER_ID } from '../lib/user';
 import type { ViewId } from '../lib/nav';
 import { colors, spacing, type as typeStyles } from '../theme/tokens';
-import type { ActionLog, ID, Item, Label } from '../types';
+import type { ActionLog, ID, Item } from '../types';
 
 interface Props {
   onNewItem: () => void;
@@ -52,7 +55,7 @@ export function Dashboard({
   const [latestActions, setLatestActions] = useState<Map<ID, ActionLog>>(
     new Map()
   );
-  const [priorityByItem, setPriorityByItem] = useState<Map<ID, Label>>(
+  const [labelsByItem, setLabelsByItem] = useState<Map<ID, AssignedLabel[]>>(
     new Map()
   );
   const [armedId, setArmedId] = useState<ID | null>(null);
@@ -105,14 +108,9 @@ export function Dashboard({
           getAssignedLabelsByEntities(ids, 'item'),
         ]);
         if (cancelled) return;
-        const priMap = new Map<ID, Label>();
-        for (const [itemId, list] of labels) {
-          const pri = list.find((l) => l.type_name === 'priority');
-          if (pri) priMap.set(itemId, pri);
-        }
         setItems(rows);
         setLatestActions(latest);
-        setPriorityByItem(priMap);
+        setLabelsByItem(labels);
       } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
@@ -279,18 +277,26 @@ export function Dashboard({
             data={items}
             keyExtractor={(it) => it.id}
             onScrollBeginDrag={disarm}
-            renderItem={({ item }) => (
-              <ItemRow
-                item={item}
-                lastActionAt={latestActions.get(item.id)?.actioned_at ?? null}
-                priorityLabel={priorityByItem.get(item.id) ?? null}
-                armed={armedId === item.id}
-                onArm={() => armRow(item.id)}
-                onLog={() => handleLog(item)}
-                onDetail={() => handleDetail(item)}
-                onLongPress={() => handleLongPress(item)}
-              />
-            )}
+            renderItem={({ item }) => {
+              const labels = labelsByItem.get(item.id) ?? [];
+              return (
+                <ItemRow
+                  item={item}
+                  lastActionAt={latestActions.get(item.id)?.actioned_at ?? null}
+                  priorityLabel={
+                    labels.find((l) => l.type_name === 'priority') ?? null
+                  }
+                  statusLabel={
+                    labels.find((l) => l.type_name === 'status') ?? null
+                  }
+                  armed={armedId === item.id}
+                  onArm={() => armRow(item.id)}
+                  onLog={() => handleLog(item)}
+                  onDetail={() => handleDetail(item)}
+                  onLongPress={() => handleLongPress(item)}
+                />
+              );
+            }}
           />
         )}
       </Pressable>
@@ -299,6 +305,7 @@ export function Dashboard({
         visible={sheetItem !== null}
         item={sheetItem}
         lastAction={sheetItem ? latestActions.get(sheetItem.id) ?? null : null}
+        assignedLabels={sheetItem ? labelsByItem.get(sheetItem.id) ?? [] : []}
         onClose={() => setSheetItem(null)}
         onLog={handleSheetLog}
         onArchive={handleSheetArchive}

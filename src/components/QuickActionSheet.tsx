@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { countByItemId } from '../db/actionLogsDao';
+import type { AssignedLabel } from '../db/labelsDao';
 import {
   colors,
   radius,
@@ -17,11 +18,16 @@ import {
   type as typeStyles,
 } from '../theme/tokens';
 import type { ActionLog, Item } from '../types';
+import { LabelChip } from './LabelChip';
 
 interface Props {
   visible: boolean;
   item: Item | null;
   lastAction: ActionLog | null;
+  // All labels assigned to the item — sheet derives tags / priority / status
+  // sections itself. Caller passes the same data the dashboard already
+  // fetched in bulk so this round-trip stays O(1).
+  assignedLabels: AssignedLabel[];
   onClose: () => void;
   onLog: () => void;
   onArchive: () => void;
@@ -32,20 +38,34 @@ const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
 
-// Long-press popup. Two stat lines (total log count + relative last-log) plus
-// three default actions (Log / Archive / Edit). Per decision 0006 — replaces
-// the S5 "Stats for X coming soon" Alert. Behavior-aware actions land later
-// (backlog: behavior-aware long-press menu) by extending the action list.
+// Long-press popup. Tags right-aligned at the title's height; priority +
+// status chips on the next line; total log count + relative last-log; then
+// Log / Edit / Archive buttons. Per dogfood feedback in S8 — making the
+// labels the user just assigned visible here is more useful than the
+// minimal "stats coming soon" Alert it replaced.
 export function QuickActionSheet({
   visible,
   item,
   lastAction,
+  assignedLabels,
   onClose,
   onLog,
   onArchive,
   onEdit,
 }: Props) {
   const [totalCount, setTotalCount] = useState<number | null>(null);
+
+  const { tags, priority, status } = useMemo(() => {
+    const tags: AssignedLabel[] = [];
+    let priority: AssignedLabel | null = null;
+    let status: AssignedLabel | null = null;
+    for (const l of assignedLabels) {
+      if (l.type_name === 'tag') tags.push(l);
+      else if (l.type_name === 'priority') priority = l;
+      else if (l.type_name === 'status') status = l;
+    }
+    return { tags, priority, status };
+  }, [assignedLabels]);
 
   useEffect(() => {
     if (!visible || !item) {
@@ -79,12 +99,27 @@ export function QuickActionSheet({
           {item && (
             <>
               <View style={styles.handle} />
-              <Text
-                style={[typeStyles.h2, { color: T.fg }]}
-                numberOfLines={1}
-              >
-                {item.name}
-              </Text>
+              <View style={styles.titleLine}>
+                <Text
+                  style={[typeStyles.h2, styles.title, { color: T.fg }]}
+                  numberOfLines={1}
+                >
+                  {item.name}
+                </Text>
+                {tags.length > 0 && (
+                  <View style={styles.tagWrap}>
+                    {tags.map((t) => (
+                      <LabelChip key={t.id} label={t} />
+                    ))}
+                  </View>
+                )}
+              </View>
+              {(priority || status) && (
+                <View style={styles.metaChips}>
+                  {priority && <LabelChip label={priority} />}
+                  {status && <LabelChip label={status} />}
+                </View>
+              )}
               <View style={styles.stats}>
                 <Stat
                   label="LOGGED"
@@ -213,6 +248,27 @@ const styles = StyleSheet.create({
     backgroundColor: T.borderStrong,
     alignSelf: 'center',
     marginBottom: spacing[2],
+  },
+  titleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  title: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  tagWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: spacing[2],
+    flexShrink: 0,
+  },
+  metaChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
   },
   stats: {
     flexDirection: 'row',
