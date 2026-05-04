@@ -26,6 +26,8 @@ interface Props {
   onRegisterTag: (prefilledUid?: string) => void;
   onSimScan: (uid: string) => void;
   onOpenGlobalSettings: () => void;
+  onOpenList: (listId: ID) => void;
+  onOpenItem: (itemId: ID) => void;
   refreshKey: number;
 }
 
@@ -38,6 +40,8 @@ export function Dashboard({
   onRegisterTag,
   onSimScan,
   onOpenGlobalSettings,
+  onOpenList,
+  onOpenItem,
   refreshKey,
 }: Props) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -134,10 +138,14 @@ export function Dashboard({
 
   const handleDetail = useCallback(
     (item: Item) => {
-      Alert.alert('Full detail', `Detail screen for "${item.name}" coming soon.`);
       disarm();
+      if (item.behaviors.includes('list')) {
+        onOpenList(item.id);
+      } else {
+        onOpenItem(item.id);
+      }
     },
-    [disarm]
+    [disarm, onOpenList, onOpenItem]
   );
 
   const openNewMenu = useCallback(() => {

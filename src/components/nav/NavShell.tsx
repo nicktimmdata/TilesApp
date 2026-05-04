@@ -26,46 +26,57 @@ interface FabConfig {
   onPress: () => void;
 }
 
-interface Props {
+interface SharedProps {
   title: string;
-  activeViewId: ViewId;
   contextMenu?: ContextMenuConfig;
   fab?: FabConfig;
-  onPickView: (id: ViewId) => void;
-  onOpenGlobalSettings: () => void;
-  // App-level scan funnel — forwarded to the drawer's __DEV__ "Simulate
-  // scan" entry. Optional so future home screens that don't want sim
-  // exposure can omit it; the drawer renders the section only when set.
-  onSimScan?: (uid: string) => void;
   children: ReactNode;
 }
+
+// `view` mode: drawer-led top-level surface (Dashboard, future module homes).
+// `stacked` mode: focused screen pushed onto the route stack (ListDetail,
+// ItemDetail). Same chrome (FAB + ⋯ + title), but the leading icon is back
+// instead of drawer hamburger and the drawer doesn't render at all.
+type ViewModeProps = SharedProps & {
+  mode?: 'view';
+  activeViewId: ViewId;
+  onPickView: (id: ViewId) => void;
+  onOpenGlobalSettings: () => void;
+  onSimScan?: (uid: string) => void;
+};
+
+type StackedModeProps = SharedProps & {
+  mode: 'stacked';
+  onBack: () => void;
+};
+
+type Props = ViewModeProps | StackedModeProps;
 
 const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
 
-// Top-level chrome for any "home" screen (dashboard, future module homes).
-// Owns the drawer and context-menu overlay state internally — those are
-// transient. Fullscreen routes (settings, register, etc.) live as App states
-// and are NOT wrapped by NavShell.
-export function NavShell({
-  title,
-  activeViewId,
-  contextMenu,
-  fab,
-  onPickView,
-  onOpenGlobalSettings,
-  onSimScan,
-  children,
-}: Props) {
+export function NavShell(props: Props) {
+  const { title, contextMenu, fab, children } = props;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
+
+  const isStacked = props.mode === 'stacked';
 
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <HeaderIcon glyph="☰" onPress={() => setDrawerOpen(true)} />
-        <Text style={[typeStyles.h2, styles.title, { color: T.fg }]}>{title}</Text>
+        {isStacked ? (
+          <HeaderIcon glyph="‹" onPress={props.onBack} />
+        ) : (
+          <HeaderIcon glyph="☰" onPress={() => setDrawerOpen(true)} />
+        )}
+        <Text
+          style={[typeStyles.h2, styles.title, { color: T.fg }]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
         {contextMenu && (
           <HeaderIcon
             glyph="⋯"
@@ -79,14 +90,16 @@ export function NavShell({
 
       {fab && <Fab label={fab.label} glyph={fab.glyph} onPress={fab.onPress} />}
 
-      <Drawer
-        visible={drawerOpen}
-        activeViewId={activeViewId}
-        onClose={() => setDrawerOpen(false)}
-        onPickView={onPickView}
-        onOpenGlobalSettings={onOpenGlobalSettings}
-        onSimScan={onSimScan}
-      />
+      {!isStacked && (
+        <Drawer
+          visible={drawerOpen}
+          activeViewId={props.activeViewId}
+          onClose={() => setDrawerOpen(false)}
+          onPickView={props.onPickView}
+          onOpenGlobalSettings={props.onOpenGlobalSettings}
+          onSimScan={props.onSimScan}
+        />
+      )}
 
       {contextMenu && (
         <ContextMenu

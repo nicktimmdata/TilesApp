@@ -16,6 +16,8 @@ import { CreateItem } from './src/screens/CreateItem';
 import { RegisterTag } from './src/screens/RegisterTag';
 import { GlobalSettings } from './src/screens/GlobalSettings';
 import { ManageNFCTags } from './src/screens/ManageNFCTags';
+import { ListDetail } from './src/screens/ListDetail';
+import { ItemDetail } from './src/screens/ItemDetail';
 import { colors, spacing, type as typeStyles } from './src/theme/tokens';
 
 // Routes that can sit on the navigation stack. Boot states (loading/error)
@@ -25,7 +27,9 @@ type Route =
   | { kind: 'create-item' }
   | { kind: 'register-tag'; prefilledUid?: string }
   | { kind: 'global-settings' }
-  | { kind: 'manage-tags' };
+  | { kind: 'manage-tags' }
+  | { kind: 'list-detail'; listId: string }
+  | { kind: 'item-detail'; itemId: string };
 
 type AppState =
   | { kind: 'loading' }
@@ -286,6 +290,8 @@ export default function App() {
           }
           onSimScan={onTagDetected}
           onOpenGlobalSettings={() => push({ kind: 'global-settings' })}
+          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+          onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
         />
       );
       break;
@@ -326,6 +332,26 @@ export default function App() {
           onBack={back}
           onAddTag={() => push({ kind: 'register-tag' })}
           onEditTag={(uid) => push({ kind: 'register-tag', prefilledUid: uid })}
+        />
+      );
+      break;
+    case 'list-detail':
+      screen = (
+        <ListDetail
+          listId={current.listId}
+          onBack={back}
+          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+          onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
+          onRefresh={() => setRefreshKey((k) => k + 1)}
+        />
+      );
+      break;
+    case 'item-detail':
+      screen = (
+        <ItemDetail
+          itemId={current.itemId}
+          onBack={back}
+          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
         />
       );
       break;
