@@ -13,13 +13,20 @@ import {
   View,
 } from 'react-native';
 import { ItemRow } from '../components/ItemRow';
+import { LabelChip } from '../components/LabelChip';
+import { QuickActionSheet } from '../components/QuickActionSheet';
 import { NavShell } from '../components/nav/NavShell';
 import type { ContextMenuConfig } from '../components/nav/ContextMenu';
 import {
   getLatestActionByItemIds,
   logAction,
 } from '../db/actionLogsDao';
-import { getItemById, listItems } from '../db/itemsDao';
+import { archiveItem, getItemById, listItems } from '../db/itemsDao';
+import {
+  getAssignedLabels,
+  getAssignedLabelsByEntities,
+  type AssignedLabel,
+} from '../db/labelsDao';
 import {
   MembershipError,
   addMembership,
@@ -36,13 +43,14 @@ import {
   spacing,
   type as typeStyles,
 } from '../theme/tokens';
-import type { ActionLog, ID, Item, ItemMembership } from '../types';
+import type { ActionLog, ID, Item, ItemMembership, Label } from '../types';
 
 interface Props {
   listId: ID;
   onBack: () => void;
   onOpenList: (listId: ID) => void;
   onOpenItem: (itemId: ID) => void;
+  onEdit: (itemId: ID) => void;
   onRefresh: () => void;
 }
 
@@ -64,11 +72,16 @@ export function ListDetail({
   onBack,
   onOpenList,
   onOpenItem,
+  onEdit,
   onRefresh,
 }: Props) {
   const [list, setList] = useState<Item | null>(null);
+  const [labels, setLabels] = useState<AssignedLabel[]>([]);
   const [children, setChildren] = useState<ChildEntry[] | null>(null);
   const [latestActions, setLatestActions] = useState<Map<ID, ActionLog>>(
+    new Map()
+  );
+  const [priorityByItem, setPriorityByItem] = useState<Map<ID, Label>>(
     new Map()
   );
   const [armedId, setArmedId] = useState<ID | null>(null);
@@ -78,6 +91,7 @@ export function ListDetail({
   // (button or Android back) discards the set.
   const [pendingRemovals, setPendingRemovals] = useState<Set<ID>>(new Set());
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [sheetItem, setSheetItem] = useState<Item | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -115,16 +129,28 @@ export function ListDetail({
     setError(null);
     (async () => {
       try {
-        const [listItem, kids] = await Promise.all([
+        const [listItem, kids, lbls] = await Promise.all([
           getItemById(listId),
           listChildren(listId),
+          getAssignedLabels(listId, 'item'),
         ]);
         if (cancelled) return;
         setList(listItem);
         setChildren(kids);
-        const latest = await getLatestActionByItemIds(kids.map((k) => k.item.id));
+        setLabels(lbls);
+        const childIds = kids.map((k) => k.item.id);
+        const [latest, childLabels] = await Promise.all([
+          getLatestActionByItemIds(childIds),
+          getAssignedLabelsByEntities(childIds, 'item'),
+        ]);
         if (cancelled) return;
+        const priMap = new Map<ID, Label>();
+        for (const [itemId, list] of childLabels) {
+          const pri = list.find((l) => l.type_name === 'priority');
+          if (pri) priMap.set(itemId, pri);
+        }
         setLatestActions(latest);
+        setPriorityByItem(priMap);
       } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
@@ -179,13 +205,41 @@ export function ListDetail({
     [onOpenList, onOpenItem, disarm]
   );
 
-  const handleQuickDetails = useCallback(
+  const handleLongPress = useCallback(
     (entry: ChildEntry) => {
-      Alert.alert('Quick details', `Stats for "${entry.item.name}" coming soon.`);
       disarm();
+      setSheetItem(entry.item);
     },
     [disarm]
   );
+
+  const handleSheetLog = useCallback(() => {
+    if (!sheetItem) return;
+    const entry = children?.find((c) => c.item.id === sheetItem.id);
+    if (entry) handleLog(entry);
+  }, [sheetItem, children, handleLog]);
+
+  const handleSheetArchive = useCallback(async () => {
+    if (!sheetItem) return;
+    try {
+      await archiveItem(sheetItem.id);
+      // Drop locally so the row vanishes immediately. The list's children
+      // table is membership-based so the row stays visually until the
+      // archive filter on listChildren removes it on next reload.
+      refreshLocal();
+      onRefresh();
+    } catch (err: unknown) {
+      Alert.alert(
+        'Archive failed',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }, [sheetItem, refreshLocal, onRefresh]);
+
+  const handleSheetEdit = useCallback(() => {
+    if (!sheetItem) return;
+    onEdit(sheetItem.id);
+  }, [sheetItem, onEdit]);
 
   // Tap a row in remove mode → mark it for removal. Visual: row vanishes
   // (filtered out below). DB write is deferred to commitRemovals().
@@ -272,6 +326,13 @@ export function ListDetail({
           label: 'Edit',
           items: [
             {
+              id: 'edit-properties',
+              name: 'Edit properties',
+              hint: 'Name, labels, lists',
+              glyph: '✎',
+              onPress: () => onEdit(listId),
+            },
+            {
               id: 'remove-mode',
               name: 'Remove items',
               hint: 'Tap to remove',
@@ -282,7 +343,7 @@ export function ListDetail({
         },
       ],
     }),
-    [list?.name, enterRemoveMode]
+    [list?.name, enterRemoveMode, onEdit, listId]
   );
 
   // FAB is hidden in remove mode — the bottom action bar (Cancel/Done)
@@ -314,6 +375,14 @@ export function ListDetail({
             <Text style={[typeStyles.body, { color: T.danger }]}>
               Failed to load: {error}
             </Text>
+          </View>
+        )}
+
+        {labels.length > 0 && (
+          <View style={styles.labelStrip}>
+            {labels.map((l) => (
+              <LabelChip key={l.id} label={l} />
+            ))}
           </View>
         )}
 
@@ -367,11 +436,12 @@ export function ListDetail({
                 <ItemRow
                   item={entry.item}
                   lastActionAt={latestActions.get(entry.item.id)?.actioned_at ?? null}
+                  priorityLabel={priorityByItem.get(entry.item.id) ?? null}
                   armed={armedId === entry.item.id}
                   onArm={() => armRow(entry.item.id)}
                   onLog={() => handleLog(entry)}
                   onDetail={() => handleDetail(entry)}
-                  onLongPress={() => handleQuickDetails(entry)}
+                  onLongPress={() => handleLongPress(entry)}
                 />
               )
             }
@@ -416,6 +486,16 @@ export function ListDetail({
         listId={listId}
         onCancel={() => setPickerOpen(false)}
         onPick={handlePickItem}
+      />
+
+      <QuickActionSheet
+        visible={sheetItem !== null}
+        item={sheetItem}
+        lastAction={sheetItem ? latestActions.get(sheetItem.id) ?? null : null}
+        onClose={() => setSheetItem(null)}
+        onLog={handleSheetLog}
+        onArchive={handleSheetArchive}
+        onEdit={handleSheetEdit}
       />
 
       {!list && !error && (
@@ -598,6 +678,13 @@ function AddItemPicker({
 const styles = StyleSheet.create({
   body: {
     flex: 1,
+  },
+  labelStrip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[3],
   },
   countLine: {
     paddingHorizontal: spacing[5],

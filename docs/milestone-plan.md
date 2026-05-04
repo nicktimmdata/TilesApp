@@ -15,7 +15,7 @@ Each session ships one working feature on the phone. NFC moved earlier than orig
 - ✓ **M1-S4.5** — Navigation shell + Manage NFC tags.
 - ✓ **M1-S4.6** — Live NFC (drops Expo Go).
 - ✓ **M1-S5** — Lists.
-- **M1-S6** — Labels (developer name; user sees Tags / Priority / Status per [decision 0001](decisions/0001-labels-are-developer-concept.md)). Plan: [M1-S6-prep](sessions/M1-S6-prep.md).
+- ✓ **M1-S6** — Labels (Tags / Priority / Status + EditItem + QuickActionSheet).
 - **M1-S7** — Goals. Plan: TBD.
 - **M1-S8** — Local notifications.
 - **M1-S9** — JSON export.

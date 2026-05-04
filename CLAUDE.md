@@ -72,8 +72,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONTEXT.md` for the full design rationale and data schema (with prose); see [docs/data-model.md](docs/data-model.md) for an at-a-glance ER diagram and per-entity blurbs.
 
 ## Current Status
-- **Last completed:** M1-S5 (Lists) — 2026-05-03.
-- **Next:** M1-S6 (Labels) — three-layer label system. Resolved + open decisions in [docs/sessions/M1-S6-prep.md](docs/sessions/M1-S6-prep.md).
+- **Last completed:** M1-S6 (Labels) — 2026-05-04.
+- **Next:** M1-S7 (Goals) — plan TBD.
 - **Sprint history:** `git log --oneline --grep='^S[0-9]'` for the per-sprint commits.
 - **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 

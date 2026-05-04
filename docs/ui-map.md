@@ -17,16 +17,17 @@ flowchart TD
     Boot([Loading / Error])
     Dashboard[Dashboard<br/><i>root</i>]
     CreateItem[Create Item]
+    EditItem[Edit Item]
     RegisterTag[Register NFC Tag]
     GlobalSettings[Global Settings]
-    ManageTags[Manage NFC Tags]
+    ManageNFCTags[Manage NFC Tags]
+    ManageTags[Manage Tags]
+    ManagePriority[Manage Priority]
+    ManageStatus[Manage Status]
     ListDetail[List Detail]
     ItemDetail[Item Detail]
 
     %% Planned
-    ManageTags["Manage Tags<br/><i>(planned S6)</i>"]:::planned
-    ManagePriority["Manage Priority<br/><i>(planned S6)</i>"]:::planned
-    ManageStatus["Manage Status<br/><i>(planned S6)</i>"]:::planned
     GoalEditor["Goal Editor<br/><i>(planned S7)</i>"]:::planned
     ExportData["Export Data<br/><i>(planned S9)</i>"]:::planned
 
@@ -35,22 +36,26 @@ flowchart TD
     Dashboard -->|FAB: + New| CreateItem
     Dashboard -->|tap list row| ListDetail
     Dashboard -->|tap item row| ItemDetail
+    Dashboard -->|long-press: Edit| EditItem
     Dashboard -->|drawer footer| GlobalSettings
 
-    GlobalSettings -->|Manage NFC tags| ManageTags
+    GlobalSettings -->|Manage NFC tags| ManageNFCTags
+    GlobalSettings -->|Tags row| ManageTags
+    GlobalSettings -->|Priority row| ManagePriority
+    GlobalSettings -->|Status row| ManageStatus
 
-    ManageTags -->|Add tag| RegisterTag
-    ManageTags -->|Edit tag<br/>prefilledUid| RegisterTag
+    ManageNFCTags -->|Add tag| RegisterTag
+    ManageNFCTags -->|Edit tag<br/>prefilledUid| RegisterTag
 
     ListDetail -->|tap sub-list| ListDetail
     ListDetail -->|tap item| ItemDetail
+    ListDetail -->|⋯: Edit properties| EditItem
+    ListDetail -->|long-press: Edit| EditItem
 
+    ItemDetail -->|⋯: Edit item| EditItem
     ItemDetail -->|open list link| ListDetail
 
     %% Planned edges (dashed)
-    GlobalSettings -.->|Tags row| ManageTags
-    GlobalSettings -.->|Priority row| ManagePriority
-    GlobalSettings -.->|Status row| ManageStatus
     ItemDetail -.->|edit / add goal| GoalEditor
     GlobalSettings -.->|Export data| ExportData
 
@@ -69,21 +74,23 @@ flowchart TD
 
 **Dashboard** — the always-present root. Lists all items + lists. Entry point for creating new items and navigating into details. Drawer toggle in header (left), settings access via drawer footer, FAB for "+ New." NFC scans and dev sim-scan funnel through here when no other screen is active.
 
-**Create Item** — form for adding a new item: name, behaviors, optional notes. Pushed via the dashboard FAB. Returns to dashboard on save or cancel.
+**Create Item** — form for adding a new item: name, behaviors, optional Priority / Status / Tags assignments at create time (per [decision 0004](decisions/0004-label-surfaces.md), NS-8). Pushed via the dashboard FAB. Returns to dashboard on save or cancel.
+
+**Edit Item** — Layer-2 edit surface for any item: rename, Tags / Priority / Status assignments, lists membership. Reached from three places: (1) ItemDetail's ⋯ menu "Edit item", (2) ListDetail's ⋯ menu "Edit properties", (3) the long-press QuickActionSheet on any row's "Edit" button. Save commits diffs; Cancel discards. Shape will eventually fold into ItemDetail when per-behavior fragments arrive — see [decision 0006](decisions/0006-detail-edit-architecture.md).
 
 **Register NFC Tag** — bind an NFC UID to an existing item. Reachable from three places: (1) Manage NFC Tags "Add", (2) Manage NFC Tags "Edit" (with prefilled UID), (3) the alert dialog that appears when an unbound or orphan tag is scanned. Has a `prefilledUid` parameter so a scan can pre-populate the input.
 
-**Global Settings** — fullscreen settings surface. Today its only outgoing nav is to Manage NFC Tags. Future: Export Data, label/view management may move here or sit as drawer modules — TBD per S6/S9.
+**Global Settings** — fullscreen settings surface. Outgoing nav: Manage NFC Tags, Manage Tags, Manage Priority, Manage Status. Future: Export Data — TBD per M1-S9.
 
 **Manage NFC Tags** — list of all registered tags with their bound items. Add and Edit both push Register NFC Tag.
 
-**List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Recursive (a list can contain a list).
+**Manage Tags / Manage Priority / Manage Status** — three user-facing destinations sharing one parameterized `ManageLabels.tsx` screen (scoped by label_type name). Each lets the user create / rename / recolor / delete values under its type. Per [decision 0001](decisions/0001-labels-are-developer-concept.md) the word "label" never appears in the UI — these are three distinct features in the user mental model, one labels system in code.
 
-**Item Detail** — opens a single non-list item. Shows behavior-driven content (TBD per the per-behavior render fragments noted in CONTEXT.md §4). Cross-links to any list the item appears in.
+**List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Read-only label chips below the title; ⋯ context menu has "Edit properties" → EditItem and "Remove items". Recursive (a list can contain a list).
+
+**Item Detail** — opens a single non-list item. Read-only label chips grouped by type (Tags / Priority / Status) plus the lists this item belongs to. ⋯ context menu has "Edit item" → EditItem. Behavior-driven content (history, goals, calendar) comes in later sessions per the per-behavior render fragments noted in CONTEXT.md §4.
 
 ### Planned (M1)
-
-**Manage Tags / Manage Priority / Manage Status** *(M1-S6, working proposal — see [decision 0001](decisions/0001-labels-are-developer-concept.md))* — three distinct user-facing destinations, each opened from a row in Global Settings. Each lets the user create/rename/recolor/delete values under that type (e.g., add a new priority value, rename "Low" to "Minor"). Under the hood (developer term) all three render the same parameterized `ManageLabels.tsx` scoped by `label_type_id` — but the user never sees the word "label." Surface placement is still pending the open decision in [M1-S6-prep](sessions/M1-S6-prep.md) question 2.
 
 **Goal Editor** *(M1-S7)* — add / edit / archive a goal on an item. Probably opened from Item Detail rather than as a top-level destination, but full-screen so it counts as a node here.
 

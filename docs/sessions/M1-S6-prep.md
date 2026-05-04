@@ -58,6 +58,7 @@ that drown out dogfood), NS-8 (speed and ease of data entry — added
 ## Light decisions / implementation notes
 
 - 2026-05-04: `allows_multiple=false` replaces silently (radio-button UX) — NS-8; two-tap arming covers accidental row taps, so no confirm/error needed. Pure function in `src/lib/labelAssignment.ts`, Jest-testable.
+- 2026-05-04: **Mid-sprint judgment — no Status indicator on the dashboard yet.** With the default seed (Open/Done) and decision 0005 hiding Done, every visible row has Status=Open — an indicator would be noise on every row. Revisit when intermediate statuses appear in dogfood (e.g. "In progress", "Blocked"). Per decision 0004's mid-sprint clause.
 
 ## Files expected to change in S6
 

@@ -80,6 +80,18 @@ export async function logAction(input: LogActionInput): Promise<ActionLog> {
   };
 }
 
+// Total log count for one item — used by the QuickActionSheet stats line
+// (CONTEXT.md gestures, decision 0006). One round-trip; the
+// (item_id, actioned_at) index covers it.
+export async function countByItemId(item_id: ID): Promise<number> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM action_logs WHERE item_id = ?',
+    item_id
+  );
+  return row?.n ?? 0;
+}
+
 // Latest action per item, keyed by item_id. Items with no logs are absent.
 // Uses the (item_id, actioned_at DESC) index from migration 001.
 export async function getLatestActionByItemIds(

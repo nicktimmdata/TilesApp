@@ -13,6 +13,8 @@ import { runMigrations } from './src/db/migrate';
 import { handleScan } from './src/lib/nfc';
 import { Dashboard } from './src/screens/Dashboard';
 import { CreateItem } from './src/screens/CreateItem';
+import { EditItem } from './src/screens/EditItem';
+import { ManageLabels } from './src/screens/ManageLabels';
 import { RegisterTag } from './src/screens/RegisterTag';
 import { GlobalSettings } from './src/screens/GlobalSettings';
 import { ManageNFCTags } from './src/screens/ManageNFCTags';
@@ -25,9 +27,11 @@ import { colors, spacing, type as typeStyles } from './src/theme/tokens';
 type Route =
   | { kind: 'dashboard' }
   | { kind: 'create-item' }
+  | { kind: 'edit-item'; itemId: string }
   | { kind: 'register-tag'; prefilledUid?: string }
   | { kind: 'global-settings' }
   | { kind: 'manage-tags' }
+  | { kind: 'manage-labels'; typeName: string }
   | { kind: 'list-detail'; listId: string }
   | { kind: 'item-detail'; itemId: string };
 
@@ -292,6 +296,7 @@ export default function App() {
           onOpenGlobalSettings={() => push({ kind: 'global-settings' })}
           onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
           onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
+          onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
         />
       );
       break;
@@ -300,6 +305,18 @@ export default function App() {
         <CreateItem
           onCancel={back}
           onCreated={() => {
+            setRefreshKey((k) => k + 1);
+            back();
+          }}
+        />
+      );
+      break;
+    case 'edit-item':
+      screen = (
+        <EditItem
+          itemId={current.itemId}
+          onBack={back}
+          onSaved={() => {
             setRefreshKey((k) => k + 1);
             back();
           }}
@@ -323,7 +340,15 @@ export default function App() {
         <GlobalSettings
           onBack={back}
           onOpenManageTags={() => push({ kind: 'manage-tags' })}
+          onOpenManageLabels={(typeName) =>
+            push({ kind: 'manage-labels', typeName })
+          }
         />
+      );
+      break;
+    case 'manage-labels':
+      screen = (
+        <ManageLabels typeName={current.typeName} onBack={back} />
       );
       break;
     case 'manage-tags':
@@ -342,6 +367,7 @@ export default function App() {
           onBack={back}
           onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
           onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
+          onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
           onRefresh={() => setRefreshKey((k) => k + 1)}
         />
       );
@@ -352,6 +378,7 @@ export default function App() {
           itemId={current.itemId}
           onBack={back}
           onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+          onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
         />
       );
       break;

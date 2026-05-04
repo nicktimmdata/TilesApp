@@ -78,14 +78,38 @@ export async function getItemById(id: ID): Promise<Item | null> {
 export interface ListItemsOptions {
   user_id: ID;
   include_archived?: boolean;
+  // Decision 0005 — dashboard hides items assigned to Status=Done by default.
+  // Set this on the dashboard query, NOT on add-to-list pickers (those need
+  // every item, since "I want to add a Done item to a list" is valid).
+  // Done is matched by literal label name; if the user renames it, the
+  // hide-by-default no longer fires (acceptable per 0005).
+  exclude_done?: boolean;
 }
 
 export async function listItems(opts: ListItemsOptions): Promise<Item[]> {
   const db = await getDatabase();
-  const sql = opts.include_archived
-    ? 'SELECT * FROM items WHERE user_id = ? ORDER BY created_at DESC'
-    : 'SELECT * FROM items WHERE user_id = ? AND is_archived = 0 ORDER BY created_at DESC';
-  const rows = await db.getAllAsync<ItemRow>(sql, opts.user_id);
+  const where: string[] = ['user_id = ?'];
+  const params: SQLiteBindValue[] = [opts.user_id];
+
+  if (!opts.include_archived) {
+    where.push('is_archived = 0');
+  }
+  if (opts.exclude_done) {
+    where.push(
+      `id NOT IN (
+         SELECT la.entity_id
+         FROM label_assignments la
+         JOIN labels l       ON l.id = la.label_id
+         JOIN label_types lt ON lt.id = l.label_type_id
+         WHERE la.entity_type = 'item'
+           AND lt.name = 'status'
+           AND l.name = 'Done'
+       )`
+    );
+  }
+
+  const sql = `SELECT * FROM items WHERE ${where.join(' AND ')} ORDER BY created_at DESC`;
+  const rows = await db.getAllAsync<ItemRow>(sql, params);
   return rows.map(rowToItem);
 }
 

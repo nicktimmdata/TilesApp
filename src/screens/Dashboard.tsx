@@ -8,18 +8,20 @@ import {
   View,
 } from 'react-native';
 import { ItemRow } from '../components/ItemRow';
+import { QuickActionSheet } from '../components/QuickActionSheet';
 import { NavShell } from '../components/nav/NavShell';
 import type { ContextMenuConfig } from '../components/nav/ContextMenu';
 import {
   getLatestActionByItemIds,
   logAction,
 } from '../db/actionLogsDao';
-import { listItems } from '../db/itemsDao';
+import { archiveItem, listItems } from '../db/itemsDao';
+import { getAssignedLabelsByEntities } from '../db/labelsDao';
 import { primaryBehavior } from '../lib/behavior';
 import { DEFAULT_USER_ID } from '../lib/user';
 import type { ViewId } from '../lib/nav';
 import { colors, spacing, type as typeStyles } from '../theme/tokens';
-import type { ActionLog, ID, Item } from '../types';
+import type { ActionLog, ID, Item, Label } from '../types';
 
 interface Props {
   onNewItem: () => void;
@@ -28,6 +30,7 @@ interface Props {
   onOpenGlobalSettings: () => void;
   onOpenList: (listId: ID) => void;
   onOpenItem: (itemId: ID) => void;
+  onEdit: (itemId: ID) => void;
   refreshKey: number;
 }
 
@@ -42,14 +45,19 @@ export function Dashboard({
   onOpenGlobalSettings,
   onOpenList,
   onOpenItem,
+  onEdit,
   refreshKey,
 }: Props) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [latestActions, setLatestActions] = useState<Map<ID, ActionLog>>(
     new Map()
   );
+  const [priorityByItem, setPriorityByItem] = useState<Map<ID, Label>>(
+    new Map()
+  );
   const [armedId, setArmedId] = useState<ID | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sheetItem, setSheetItem] = useState<Item | null>(null);
   const armedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearArmedTimer = useCallback(() => {
@@ -85,12 +93,26 @@ export function Dashboard({
     setError(null);
     (async () => {
       try {
-        const rows = await listItems({ user_id: DEFAULT_USER_ID });
+        // Decision 0005 — hide Status=Done from the dashboard by default.
+        const rows = await listItems({
+          user_id: DEFAULT_USER_ID,
+          exclude_done: true,
+        });
         if (cancelled) return;
-        const latest = await getLatestActionByItemIds(rows.map((r) => r.id));
+        const ids = rows.map((r) => r.id);
+        const [latest, labels] = await Promise.all([
+          getLatestActionByItemIds(ids),
+          getAssignedLabelsByEntities(ids, 'item'),
+        ]);
         if (cancelled) return;
+        const priMap = new Map<ID, Label>();
+        for (const [itemId, list] of labels) {
+          const pri = list.find((l) => l.type_name === 'priority');
+          if (pri) priMap.set(itemId, pri);
+        }
         setItems(rows);
         setLatestActions(latest);
+        setPriorityByItem(priMap);
       } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
@@ -128,13 +150,38 @@ export function Dashboard({
     [disarm]
   );
 
-  const handleQuickDetails = useCallback(
+  const handleLongPress = useCallback(
     (item: Item) => {
-      Alert.alert('Quick details', `Stats for "${item.name}" coming soon.`);
       disarm();
+      setSheetItem(item);
     },
     [disarm]
   );
+
+  const handleSheetLog = useCallback(() => {
+    if (!sheetItem) return;
+    handleLog(sheetItem);
+  }, [sheetItem, handleLog]);
+
+  const handleSheetArchive = useCallback(async () => {
+    if (!sheetItem) return;
+    try {
+      await archiveItem(sheetItem.id);
+      // Drop locally so the row vanishes immediately rather than waiting
+      // for the next refreshKey bump.
+      setItems((prev) => prev?.filter((i) => i.id !== sheetItem.id) ?? prev);
+    } catch (err: unknown) {
+      Alert.alert(
+        'Archive failed',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }, [sheetItem]);
+
+  const handleSheetEdit = useCallback(() => {
+    if (!sheetItem) return;
+    onEdit(sheetItem.id);
+  }, [sheetItem, onEdit]);
 
   const handleDetail = useCallback(
     (item: Item) => {
@@ -236,16 +283,27 @@ export function Dashboard({
               <ItemRow
                 item={item}
                 lastActionAt={latestActions.get(item.id)?.actioned_at ?? null}
+                priorityLabel={priorityByItem.get(item.id) ?? null}
                 armed={armedId === item.id}
                 onArm={() => armRow(item.id)}
                 onLog={() => handleLog(item)}
                 onDetail={() => handleDetail(item)}
-                onLongPress={() => handleQuickDetails(item)}
+                onLongPress={() => handleLongPress(item)}
               />
             )}
           />
         )}
       </Pressable>
+
+      <QuickActionSheet
+        visible={sheetItem !== null}
+        item={sheetItem}
+        lastAction={sheetItem ? latestActions.get(sheetItem.id) ?? null : null}
+        onClose={() => setSheetItem(null)}
+        onLog={handleSheetLog}
+        onArchive={handleSheetArchive}
+        onEdit={handleSheetEdit}
+      />
     </NavShell>
   );
 }

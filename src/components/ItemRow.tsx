@@ -9,13 +9,15 @@ import {
   View,
 } from 'react-native';
 import { primaryBehavior } from '../lib/behavior';
-import type { Item } from '../types';
+import type { Item, Label } from '../types';
 import { behaviorHue, colors, spacing, type as typeStyles } from '../theme/tokens';
 import { BehaviorChip } from './BehaviorChip';
+import { LabelChip } from './LabelChip';
 
 interface Props {
   item: Item;
   lastActionAt: string | null;
+  priorityLabel?: Label | null;
   armed: boolean;
   onArm: () => void;
   onLog: () => void;
@@ -26,10 +28,11 @@ interface Props {
 // Dense row: 4px hue bar | name + chips | meta line.
 // Two-tap interaction (CLAUDE.md > Design > Interaction model):
 //  tap-1 arms → tap-2 left half = full detail, right half = log.
-//  Long-press (any state) → quick details (back-side peek).
+//  Long-press (any state) → quick-action sheet (decision 0006).
 export function ItemRow({
   item,
   lastActionAt,
+  priorityLabel,
   armed,
   onArm,
   onLog,
@@ -44,6 +47,9 @@ export function ItemRow({
   const primary = primaryBehavior(item);
   const hue = primary ? T[behaviorHue[primary]] : T.slate;
   const chips = item.behaviors.slice(0, 2);
+  // Behavior-keyed left-half label per decision 0006: lists open into their
+  // member view; non-lists open into their detail screen.
+  const leftLabel = item.behaviors.includes('list') ? 'items' : 'details';
 
   // Soft-green success wash when a fresh log lands. Snap on, fade out over 1s.
   // The recency guard keeps the initial dashboard fetch (null → historical
@@ -97,6 +103,7 @@ export function ItemRow({
           <Text style={[typeStyles.body, styles.name, { color: T.fg }]}>
             {item.name}
           </Text>
+          {priorityLabel && <LabelChip label={priorityLabel} />}
           {chips.map((b) => (
             <BehaviorChip key={b} behavior={b} />
           ))}
@@ -116,7 +123,7 @@ export function ItemRow({
           <View style={styles.overlayHalf}>
             <Text style={[styles.overlayIcon, { color: T.fgMuted }]}>(i)</Text>
             <Text style={[styles.overlayLabel, { color: T.fgSubtle }]}>
-              details
+              {leftLabel}
             </Text>
           </View>
           <View
