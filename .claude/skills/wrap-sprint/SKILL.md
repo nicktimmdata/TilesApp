@@ -90,6 +90,32 @@ Pause for user. They approve, skip, or edit each line individually. Apply approv
 
 If you find yourself with no proposed edits, double-check: did the user really make zero decisions or surface zero gotchas this session? A "no doc changes needed" outcome is suspicious for any non-trivial session and worth flagging back to the user as "I didn't surface anything — does that match your sense of the session?"
 
+### Step 3.5 — Surface decisions marked for revisit
+
+Query `docs/decisions/` for files where `revisit_at` matches the
+just-completed sprint — either `M{X}-S{Y}`, `post-M{X}-S{Y}`, or a
+trigger that fired during the sprint (e.g. `dogfood-week-X` if the user
+has flagged dogfooding milestones).
+
+For each match, surface:
+- ID + title + status
+- One-line summary of what was decided
+- The original `revisit_at` value (so the user knows why it surfaced now)
+
+Pause for user. Per match, the user may:
+- **Keep** — decision still stands. Optionally update `revisit_at` to a
+  new value (push the review further out) or remove it entirely.
+- **Update** — edit the file in place to add nuance. Rare.
+- **Supersede** — write a new decision file that supersedes this one (use
+  `/decision` to write the replacement; mark this one `status: superseded`
+  with `supersedes` filled in on the new file).
+- **Mark accepted** — for `status: open` items the sprint resolved.
+
+Apply approved changes to the working tree before Step 4 — they ride along
+in the same commit.
+
+If no matches: state "no decisions marked for revisit" and continue.
+
 ### Step 4 — Commit
 
 - **Stage explicitly named files only.** Never `git add -A` or `git add .`. List both code files and any approved doc updates from Step 3. Sensitive files (`.env`, credentials) must never be staged.
@@ -120,18 +146,57 @@ If you find yourself with no proposed edits, double-check: did the user really m
 
 ### Step 5 — Generate next-sprint startup prompt
 
-The next chat won't see this conversation. The prompt has to stand alone.
+The next chat won't see this conversation. The prompt must stand alone — but
+it should be a **thin pointer** to durable artifacts (decisions log,
+sprint-prep doc), not a re-statement of context. Re-pasting framing
+is what bloats fresh chats to 70k+ tokens before the first reply.
 
-Include, in this order:
-1. **Session label** — e.g., "S5 / M1-S4 (NFC)". Pull both numbers if they diverge.
-2. **Read-docs reminder** — `CLAUDE.md` (call out the most relevant subsection — e.g., Design > Interaction model) and `CONTEXT.md` (call out the relevant section number).
-3. **Recommended approach** — if a strategy was discussed (e.g., "stub-first" for NFC, "TDD" for goals), state it explicitly with the *why* in one sentence.
-4. **Open decisions** — explicit list of things the next agent should confirm with the user before writing code. Each item should be answerable in 1–2 sentences from the user.
-5. **Notes that don't need decisions** — useful context the agent should know (schema already in place, function already supports X, library locked in stack, etc.).
-6. **Critical rules to enforce** — at minimum #1 (read docs) and #8 (one feature). Add others if relevant.
-7. **Closing line** — `Don't start implementing until I confirm the decisions above.`
+NORTHSTAR.md is **not** in the prompt's read list. The 3-line summary in
+CLAUDE.md is enough orientation; `/start-sprint` and `/decision` pull the
+full file when they need it.
 
-Output as a single fenced code block so the user can copy-paste it without further editing.
+Output a short, copy-pasteable startup prompt. Format:
+
+```
+S{N+1} / M{X}-S{Y} — <feature name>.
+
+Read:
+- CLAUDE.md (Current Status, Critical Rules, Milestone Plan)
+- CONTEXT.md §<relevant section>
+- docs/decisions/ — any file with `sprint: M{X}-S{Y}` (recent context)
+
+Resolve any decision file with `status: open` (use /decision) before
+implementing. If `docs/sessions/M{X}-S{Y}-prep.md` exists, read it for
+framing not yet promoted to a decision file.
+
+[Approach note — only if a strategy was explicitly chosen this session,
+e.g. "stub-first" for NFC, "TDD" for pure logic. One sentence with why.
+Skip if none.]
+
+Critical rules: #1 (read docs), #8 (one feature). [+ others if sprint-relevant]
+
+Don't start implementing until I confirm the open decisions.
+```
+
+If something genuinely doesn't fit a decision file or sprint-prep doc —
+usually a stylistic preference or a watch-item — include it as a 1-line
+note under the closing rules. Otherwise prefer recording it as an open
+decision via `/decision` and let the prompt point at it.
+
+**Sprint-prep doc creation is conditional.** Check whether
+`docs/sessions/M{X}-S{Y}-prep.md` already exists for the next sprint — it
+may have been lazily created during this sprint via forward-plan notes
+(see CLAUDE.md Critical Rule #12). If it doesn't exist AND there's open
+framing for the next sprint that doesn't fit a decision file, create it.
+If neither is true: skip — `/start-sprint` will rely on decisions +
+CLAUDE.md alone for the next sprint.
+
+Resolved decisions always belong in `docs/decisions/`, not the prep doc.
+
+The intent: the prompt points at where context lives. The decisions log
+is queryable, sprint-prep docs are scoped, NORTHSTAR is small enough to
+load on demand — none benefit from being copy-pasted into the prompt
+itself.
 
 ## Output style
 
