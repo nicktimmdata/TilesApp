@@ -4,6 +4,18 @@ Sprint scope: implement labels (Tags + Priority + Status) per the resolved
 decisions below. Three more decisions remain open and should be confirmed
 at the start of the implementation chat via `/decision`.
 
+## Preflight (before implementing)
+
+- **Seed `behavior_types`.** Table is created by `migration_001_init.sql`
+  but never seeded — six canonical rows (`list`, `recurring_habit`,
+  `checklist`, `alertable`, `scheduled`, `countable`) are missing. Will
+  silently break behavior merging the moment label assignment or display
+  resolution touches `default_config` or `schema`. Action: create
+  `migration_002_seed_behavior_types.sql` per `CONTEXT.md` §4 and
+  register it in `src/db/migrate.ts`. Verify both migrations apply
+  cleanly and `SELECT name FROM behavior_types` returns six rows.
+  Surfaced 2026-05-04 while drafting `docs/data-model.md`.
+
 ## Resolved decisions
 
 - [0001 — "Label" is a developer concept](../decisions/0001-labels-are-developer-concept.md)

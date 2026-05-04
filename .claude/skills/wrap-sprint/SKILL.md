@@ -1,6 +1,6 @@
 ---
 name: wrap-sprint
-description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in CLAUDE.md, and wants to hand off cleanly to a fresh chat. Runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The doc-review step is the highest-value part — without it, decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
+description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in `docs/milestone-plan.md`, and wants to hand off cleanly to a fresh chat. Runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The doc-review step is the highest-value part — without it, decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
 ---
 
 # wrap-sprint
@@ -32,11 +32,11 @@ Five steps, executed in order. Pause for user confirmation between steps when no
 
 ### Step 1 — Detect state
 
-Read `CLAUDE.md` (extract the Milestone Plan table, Current Status block, Critical Rules) and run `git log --oneline -10` to see recent commits.
+Read `CLAUDE.md` (Current Status block, Critical Rules), `docs/milestone-plan.md`, and run `git log --oneline -10` to see recent commits.
 
 Compute:
 - **Just-finished session** — highest `S{N}:` in `git log` if working tree is clean, else `N+1` (the in-progress one matches uncommitted changes).
-- **Next session** — the next row in the Milestone Plan after the highest-shipped one. Be careful with the S{N} ↔ M1-S{N} mapping; both numbers may be needed in output.
+- **Next session** — the next bullet in `docs/milestone-plan.md` after the highest-shipped one. Be careful with the S{N} ↔ M1-S{N} mapping; both numbers may be needed in output.
 
 Surface compactly to the user, then pause:
 ```
@@ -80,16 +80,18 @@ Look for, specifically:
 - **`src/screens/` added, removed, or renamed**, OR a new navigation edge between existing screens → `docs/ui-map.md` (Mermaid flowchart + screen inventory). New components, bottom sheets, or per-behavior body variants inside an existing screen are NOT screen-level changes — only fullscreen destinations move the diagram.
 - **Cross-check**: when the change is informed by an accepted decision in `docs/decisions/` (especially one that sets terminology, like 0001), make sure the doc's wording matches the decision. An accepted decision wins over an older milestone-plan line.
 
-**Output as a structured numbered list:**
+**Output as a structured numbered list. The first two items are always present (CLAUDE.md Current Status bump + milestone-plan.md ✓ bump for the just-finished sprint); subsequent items are findings from the walk above:**
 ```
 Doc review for S{N}:
-1. UPDATE <file>:<lines> — <reason in one phrase>
+1. UPDATE CLAUDE.md Current Status — mark M{X}-S{Y} as just-finished; point Next at M{X}-S{Y+1} per milestone-plan.md.
+2. UPDATE docs/milestone-plan.md — flip ✓ marker on M{X}-S{Y}.
+3. UPDATE <file>:<lines> — <reason in one phrase>
    diff:
      - <old line>
      + <new line>
-2. ADD CONTEXT.md §11 — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
-3. ADD CONTEXT.md §<n> — <new convention/note>
-4. NO CHANGE — <category>: <one phrase explaining why this checked out>
+4. ADD CONTEXT.md §11 — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
+5. ADD CONTEXT.md §<n> — <new convention/note>
+6. NO CHANGE — <category>: <one phrase explaining why this checked out>
 ```
 
 Pause for user. They approve, skip, or edit each line individually. Apply approved edits to the working tree before Step 4 — they ride along in the same commit.

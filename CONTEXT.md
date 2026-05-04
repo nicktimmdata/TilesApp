@@ -409,7 +409,7 @@ CREATE INDEX idx_label_assignments_entity     ON label_assignments(entity_id, en
 
 The philosophy: **each session is small enough to fit in one Claude Code conversation, ends with a working app on the phone, and can be tested before the next session starts.** Don't queue up multiple sessions before testing.
 
-The active session ordering lives in **CLAUDE.md → Milestone Plan (M1 Sessions)**. NFC moved earlier than originally planned so a second input source ships before list/label/goal layers depend on it. When this file and CLAUDE.md drift, **CLAUDE.md wins.**
+The active session ordering lives in **[docs/milestone-plan.md](docs/milestone-plan.md)**. Per-sprint detail lives in `docs/sessions/M{X}-S{Y}-prep.md`. NFC moved earlier than originally planned so a second input source ships before list/label/goal layers depend on it.
 
 **Stop. Use the app for a week.** Notice what's annoying. Those notes become M2.
 

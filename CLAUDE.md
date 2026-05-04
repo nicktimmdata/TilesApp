@@ -75,6 +75,7 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 - **Last completed:** M1-S5 (Lists) — 2026-05-03.
 - **Next:** M1-S6 (Labels) — three-layer label system. Resolved + open decisions in [docs/sessions/M1-S6-prep.md](docs/sessions/M1-S6-prep.md).
 - **Sprint history:** `git log --oneline --grep='^S[0-9]'` for the per-sprint commits.
+- **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 
 ## Tech Stack
 - React Native + Expo (managed workflow, TypeScript)
@@ -91,7 +92,7 @@ Six values to check product and data-model decisions against:
 Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/decision` or when an option may be in tension with one. Past decisions are recorded in `docs/decisions/` (queryable by `sprint:` frontmatter).
 
 ## Critical Rules
-1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev plan (§8).
+1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev-plan strategy / M2-M3+ outlook (§8). Sprint sequencing lives in [docs/milestone-plan.md](docs/milestone-plan.md).
 2. **Items are universal** — no separate tables for lists, habits, tasks. Everything is an `items` row with `behaviors[]`.
 3. **Behaviors drive logic, labels drive display.** Never mix these.
 4. **Everything is event-sourced through `action_logs`.** Current state is derived from the log, never by mutating a field.
@@ -101,43 +102,10 @@ Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/dec
 8. **One session = one working feature on the phone.** If scope is too big, cut it and ship what works.
 9. **Tests for critical logic.** Pure-logic functions (cycle detection, behavior merging, goal resolution rules) get Jest unit tests against injected dependencies — no SQLite shim today. When DAO SQL behavior carries a real bug class (e.g., active-goal resolution windows), set up `better-sqlite3` or similar at that point, not before. Component tests deferred until a UI bug class demands them.
 10. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON until a real query proves it's needed.
-11. **"Where were we?"** — when asked, synthesize from `git log -10`, the Current Status block, recent decisions in `docs/decisions/`, and any active TodoWrite list. Don't fabricate state. If the synthesis is ambiguous, say so — better than guessing.
+11. **"Where were we?"** — when asked, synthesize from `git log -10`, the Current Status block, the structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md)), open decisions in `docs/decisions/`, and any active TodoWrite list. Don't fabricate state. If the synthesis is ambiguous, say so — better than guessing.
 12. **Forward-plan notes** — when surfacing a note about a future sprint (e.g. "this lands in M1-S7"), append a one-liner to `docs/sessions/M{X}-S{Y}-prep.md` for that sprint. Create the file lazily if it doesn't exist. Announce the write in chat so the user can object.
 13. **Backlog scan at sprint start** — read `docs/backlog.md` and surface entries whose **Trigger** line matches what the sprint is about to touch. If an entry's trigger fires and the choice has north-star tension or cascading dependencies, escalate to `/decision`; otherwise just include it in the sprint plan.
-
-## Milestone Plan (M1 Sessions)
-
-This is the single source of truth for session ordering. NFC was moved up from its original sprint position so a second input source ships before list/label/goal layers depend on it.
-
-| Session | Goal | Touches |
-|---|---|---|
-| **M1-S1** | Project skeleton + SQLite migration runner. Show "DB ready" on screen. | `migrations/sqlite/migration_001_init.sql`, `src/db/db.ts`, `src/db/migrate.ts` |
-| **M1-S2** | Items DAO + create-item form + `behavior_types` seed. Item appears on dashboard. | `src/db/itemsDao.ts`, `src/screens/Dashboard.tsx`, `src/screens/CreateItem.tsx`, `migrations/sqlite/migration_002_seed_behavior_types.sql`, `src/lib/behavior.ts` |
-| **M1-S3** | Tap-to-log. Write to `action_logs`, update card visually. | `src/db/actionLogsDao.ts`, `src/components/ItemRow.tsx`, `src/screens/Dashboard.tsx` |
-| **M1-S4**   | NFC stub. Register tag screen, scan-to-log via dev "Simulate scan" trigger. Live NFC integration deferred to S4.6. | `src/lib/nfc.ts`, `src/db/nfcTagsDao.ts`, `src/screens/RegisterTag.tsx`, `src/lib/behavior.ts` |
-| **M1-S4.5** | Navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB) + Manage NFC tags screen + finish verifying register/scan/delete tag flows end-to-end. Per `docs/design/` v3 (Direction C). | `src/components/nav/*`, `src/screens/GlobalSettings.tsx`, `src/screens/ManageNFCTags.tsx`, App.tsx routing |
-| **M1-S4.6** ✓ | Live NFC. `expo-dev-client` + `react-native-nfc-manager`, foreground + cold-start dispatch. Drops Expo Go. | `App.tsx`, `src/screens/RegisterTag.tsx`, `src/components/nav/Drawer.tsx`, `plugins/withNfcIntentFilter.js`, `app.json`, `eas.json` |
-| **M1-S5** ✓ | Lists. Items with `list` behavior, memberships, cycle detection. | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts` (+ test), `src/screens/ListDetail.tsx`, `src/screens/ItemDetail.tsx`, `src/components/nav/NavShell.tsx` (stacked mode) |
-| **M1-S6** | Labels (developer name). User sees three features per [decision 0001](docs/decisions/0001-labels-are-developer-concept.md): Tags, Priority, Status. | `src/db/labelsDao.ts`, parameterized `ManageLabels.tsx` (3 entries from Global Settings), `LabelChip.tsx`, ItemDetail sections, ItemRow chip strip |
-| **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. | `src/db/goalsDao.ts`, progress query, goals UI |
-| **M1-S8** | Local notifications for `alertable` items. | `src/lib/notifications.ts` |
-| **M1-S9** | JSON export of all tables. | `src/lib/export.ts` |
-
-**Tests are per-session** (Critical Rule #9), not a separate milestone row. After M1-S9 ships, **stop and use the app for a week** — dogfooding notes drive M2 (see `CONTEXT.md` §8 closer + Milestone 2 sketch).
-
-### Deferred / on-demand sessions
-
-Not on the critical path; pull off the shelf when a trigger condition fires.
-
-| Session | Goal | Trigger |
-|---|---|---|
-| **M1-S4.7** | NFC polish: install build #3 APK ([link](https://expo.dev/accounts/nicktimmdata/projects/TilesApp/builds/67832cdd-715b-4a9b-b1d0-1909c3e188d2)) and verify cold-start dispatch (Samsung NFC default-handler chooser may need user action); multi-binding redesign (split `nfc_tags` → `nfc_tags(id, tag_uid UNIQUE, label)` + `nfc_tag_bindings(id, tag_id, item_id, started_at, ended_at)`); fix scan-conflict re-prompt. | Cold-start: when ready to debug Samsung defaults. Multi-binding: when list/label/goal layers stress the 1:1 model, OR when "one sticker triggers N items" UX is wanted. Full migration path + UX detail in [docs/backlog.md](docs/backlog.md). |
-
-### Dev-client build mode (M1-S4.6 onward)
-
-S4.6 drops Expo Go for a local dev client (`npx expo run:android`). Subsequent sessions hot-reload JS; only native dep changes trigger rebuilds.
-
-**Escalation trigger** (surface this at the start of every M1 session from S4.6 on, so the user remembers to watch for it): if local `expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to EAS Build (`eas build --profile development --platform android`) rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral.
+14. **Dev-client build escalation.** If `npx expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to `eas build --profile development --platform android` rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral. (User memory: `dev_client_build_escalation.md`.)
 
 ## Design
 

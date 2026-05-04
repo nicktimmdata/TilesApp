@@ -17,9 +17,9 @@ choice has clear options + north-star tension (NS-1..NS-6 in
 
 ### NFC tag binding cardinality & mutability
 
-**Trigger:** Already on the docket as M1-S4.7 (see CLAUDE.md Deferred
-sessions). Pull when list/label/goal layers stress the 1:1 binding
-model, OR when "one sticker triggers N items" UX is wanted.
+**Trigger:** Labeled M1-S4.7 in [milestone-plan.md](milestone-plan.md). Pull
+when list/label/goal layers stress the 1:1 binding model, OR when "one
+sticker triggers N items" UX is wanted.
 
 **Today:** `nfc_tags.tag_uid` is `UNIQUE`; one tag = one item; rebind
 silently overwrites.
