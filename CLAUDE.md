@@ -87,6 +87,12 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 - Dev client: `expo-dev-client` (replaces Expo Go from M1-S4.6)
 - Dev loop: dev-client APK on phone, Metro hot-reload over Wi-Fi (`npx expo start --dev-client`); EAS Build for APK rebuilds (escalation per CLAUDE.md)
 
+## North Star
+
+Six values to check product and data-model decisions against:
+**Reusable & modular** · **Earn complexity** · **User mental model wins** · **State from events** · **Constraints in code** · **Local-first & dogfood-first**.
+Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/decision` or when an option may be in tension with one. Past decisions are recorded in `docs/decisions/` (queryable by `sprint:` frontmatter).
+
 ## Critical Rules
 1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev plan (§8).
 2. **Items are universal** — no separate tables for lists, habits, tasks. Everything is an `items` row with `behaviors[]`.
@@ -98,6 +104,8 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 8. **One session = one working feature on the phone.** If scope is too big, cut it and ship what works.
 9. **Tests for critical logic.** Pure-logic functions (cycle detection, behavior merging, goal resolution rules) get Jest unit tests against injected dependencies — no SQLite shim today. When DAO SQL behavior carries a real bug class (e.g., active-goal resolution windows), set up `better-sqlite3` or similar at that point, not before. Component tests deferred until a UI bug class demands them.
 10. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON until a real query proves it's needed.
+11. **"Where were we?"** — when asked, synthesize from `git log -10`, the Current Status block, recent decisions in `docs/decisions/`, and any active TodoWrite list. Don't fabricate state. If the synthesis is ambiguous, say so — better than guessing.
+12. **Forward-plan notes** — when surfacing a note about a future sprint (e.g. "this lands in M1-S7"), append a one-liner to `docs/sessions/M{X}-S{Y}-prep.md` for that sprint. Create the file lazily if it doesn't exist. Announce the write in chat so the user can object.
 
 ## Milestone Plan (M1 Sessions)
 
