@@ -72,3 +72,41 @@ deferred until the local design has earned its keep through real use. M2
 is what dogfooding teaches — not what planning predicts.
 
 **Tension test:** "Let's design this with the cloud version in mind."
+
+---
+
+## 7. Don't ship gaps that drown out dogfood signal
+
+Dogfood is how M1 builds the M2 backlog — what hurts in real use becomes
+the next thing to build. But not every missing piece needs M1 onboard.
+
+**Build now if:** absence dominates user interactions, the feature has
+real design questions (dogfood would inform the shape), or the gap reads
+as "broken" rather than "obviously next."
+
+**Defer freely if:** the missing piece has well-understood shape
+(nothing to learn from dogfood), and absence reads as "yeah, that's
+coming later" rather than friction.
+
+The trap: shipping minimal where the gap would dominate feedback turns
+dogfood into "this feels rough" instead of "here's what I'd want next."
+
+**Tension test:** "Ship minimal, dogfooding will tell us." Valid when
+you already know what you'd build. Invalid when you don't.
+
+---
+
+## 8. Speed and ease of data entry
+
+Productivity tools fail because adding data is slow. Capture surfaces
+— creating items, logging actions, assigning labels at create time,
+NFC scans, voice, widget, share, future integrations — get optimized
+ruthlessly for the fast path: minimal required fields, "set everything
+you want about it now" beats "edit it later," and every input source
+funnels through the same write path so all forms of capture stay on
+equal footing.
+
+**Tension test:** Would a soccer mom with five kids actually use this
+surface mid-chaos, or could it be simpler still? If capture feels like
+one tap too many in a noisy moment, it won't happen — and "edit it
+later" doesn't recover data that was never entered in the first place.

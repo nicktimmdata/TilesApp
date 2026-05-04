@@ -98,6 +98,75 @@ and change it later. Stacked progress bars or just the most-granular?
 
 ## Build-when items
 
+### Behavior-aware long-press menu
+
+**Trigger:** When per-behavior detail surfaces become real (Goals in
+M1-S7, or M2 dogfooding). Each behavior earns specific quick-actions.
+
+**Today:** Long-press shows a generic 3-button popup —
+`Log` / `Archive` / `Edit` (per [decision 0006](decisions/0006-detail-edit-architecture.md)) —
+with a stub stats line (last-log timestamp + total count).
+
+**Migration path:** Extend `QuickActionSheet` to take a behavior-keyed
+action list. For lists: "Add nested item" / "Add parent item" /
+"Mark all done." For `alertable`: "Add reminder" / "Snooze." For
+`recurring_habit`: "Skip today" / "Backfill." Compose actions when
+an item has multiple behaviors.
+
+### Tile-flip animation on long-press
+
+**Trigger:** When the dashboard moves from dense rows to actual
+tiles (design's D3 mixed-board territory).
+
+**Today:** Long-press opens a popup over the row. Acceptable for
+dense rows where there's no card to flip; visually weak when tiles
+land.
+
+**Migration path:** Replace `QuickActionSheet` modal with a true
+3D-rotated reveal of the back-side of the tile. Same content —
+stats + actions.
+
+### Full screen unification (ItemDetail + ListDetail)
+
+**Trigger:** When per-behavior detail fragments are built and at
+least two coexist.
+
+**Today:** Layer-1 drill-through is two physical screens
+(ItemDetail for non-lists, ListDetail for lists) per
+[decision 0006](decisions/0006-detail-edit-architecture.md).
+Edit lives on a separate Layer-2 EditItem screen.
+
+**Migration path:** Collapse ItemDetail and ListDetail into one
+screen with stacked behavior fragments — members fragment for
+`list`, stats for `recurring_habit`, countdown for `scheduled`,
+properties always. EditItem either becomes another fragment
+(scroll-to-edit) or stays as a separate route depending on what
+feels right at that point.
+
+### Custom views — filter + display config UI
+
+**Trigger:** Hand-curated lists feel limiting (need rule-driven
+membership), or "show me only X" patterns repeat enough to be worth
+saving. Likely M2.
+
+**Today:** No views UI. Schema in place — `views` table with recursive
+`filter_config` tree (`CONTEXT.md` §4) and `display_context` on
+`label_types`. Dashboard hides Done + archived by default per
+[decision 0005](decisions/0005-hide-done-and-archived-from-dashboard.md);
+that's hardcoded, not a saved view.
+
+**Migration path (start small).** Ship a simple filter strip first —
+chips at the top of the dashboard for Priority / Status / Tags that
+compile into ad-hoc `filter_config` queries. Then "save this filter
+as a view" once the user wants one to stick. Defer the full
+filter-tree editor (AND/OR groups, multi-condition) until dogfood
+pressure asks for it. Display customization (group_by, sort, density,
+visible fields) is a separate later step.
+
+**Scope-creep risk:** Custom views can grow into a near-unlimited
+customization surface. Ship the simplest filter-strip first; resist
+the editor until dogfood demands it.
+
 ### `audit_log` table
 
 **Trigger:** First time you wonder "why is this item's recurrence set

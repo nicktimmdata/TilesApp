@@ -1,0 +1,65 @@
+---
+id: 0005
+title: Hide Done and archived items from the dashboard by default
+date: 2026-05-04
+status: accepted
+sprint: M1-S6
+north_stars: [3]
+---
+
+## What's being decided
+
+Whether the dashboard hides items with Status=Done and `is_archived=1`
+by default, with no toggle UI yet.
+
+## Why now
+
+M1-S6 ships Status. The dashboard becoming a graveyard of completed
+items is the obvious failure mode. Resolving while the Status feature
+is being built means the filter lands with the feature, not after.
+
+## Options considered
+
+### A — No filter; rely on user archiving Done items
+
+- Dashboard query unchanged. User archives manually to clean up.
+- North star fit: NS-3 ✗ — Status=Done means nothing if the row stays.
+- Tradeoff: Doubles the lifecycle (mark Done, then archive).
+
+### B — Hide Done + archived by default, no toggle UI (chosen)
+
+- Dashboard query excludes items with Status=Done and items where
+  `is_archived = 1`.
+- No "show all" toggle yet — single hardcoded behavior.
+- North star fit: NS-3 ✓.
+- Tradeoff: Re-opening a Done item requires editing Status back to
+  Open via ItemDetail (or the list it belongs to).
+
+### C — Defer until views ship in M2
+
+- Dashboard shows everything; user uses views to filter.
+- Tradeoff: Status is useless until M2.
+
+## Decision
+
+B.
+
+## Reasoning
+
+NS-3. Marking an item Done means it's done; default behavior should
+match. The "show all" toggle is a small later addition; the default
+is the load-bearing piece.
+
+## Consequences
+
+- Dashboard query gains a clause: `is_archived = 0 AND id NOT IN
+  (items assigned to Status=Done)`. Cheap — Status is single-select,
+  so at most one row per item in `label_assignments`.
+- "Show Done" toggle is deferred. When it lands, single state flag
+  on the dashboard screen, no schema change.
+- "Re-open" UX = edit Status back to Open in ItemDetail. Not
+  optimized for; revisit if dogfooding shows pain.
+
+## Notes
+
+Companion: [0004](0004-label-surfaces.md).
