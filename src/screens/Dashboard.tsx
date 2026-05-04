@@ -16,17 +16,18 @@ import {
 } from '../db/actionLogsDao';
 import { listItems } from '../db/itemsDao';
 import { primaryBehavior } from '../lib/behavior';
-import { handleScan } from '../lib/nfc';
 import { DEFAULT_USER_ID } from '../lib/user';
 import type { ViewId } from '../lib/nav';
-import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
+import { colors, spacing, type as typeStyles } from '../theme/tokens';
 import type { ActionLog, ID, Item } from '../types';
 
 interface Props {
   onNewItem: () => void;
   onRegisterTag: (prefilledUid?: string) => void;
-  onScanLogged: () => void;
+  onSimScan: (uid: string) => void;
   onOpenGlobalSettings: () => void;
+  onOpenList: (listId: ID) => void;
+  onOpenItem: (itemId: ID) => void;
   refreshKey: number;
 }
 
@@ -34,20 +35,13 @@ const T = colors.light;
 const ARMED_TIMEOUT_MS = 3000;
 const ACTIVE_VIEW: ViewId = 'all';
 
-// __DEV__-only stub UIDs. Delete this block (and the dev section in the JSX)
-// when the live react-native-nfc-manager scan path lands (S4.6).
-const DEV_FAKE_UIDS = [
-  'FAKE-UID-01',
-  'FAKE-UID-02',
-  'FAKE-UID-03',
-  'FAKE-UID-UNBOUND',
-] as const;
-
 export function Dashboard({
   onNewItem,
   onRegisterTag,
-  onScanLogged,
+  onSimScan,
   onOpenGlobalSettings,
+  onOpenList,
+  onOpenItem,
   refreshKey,
 }: Props) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -144,10 +138,14 @@ export function Dashboard({
 
   const handleDetail = useCallback(
     (item: Item) => {
-      Alert.alert('Full detail', `Detail screen for "${item.name}" coming soon.`);
       disarm();
+      if (item.behaviors.includes('list')) {
+        onOpenList(item.id);
+      } else {
+        onOpenItem(item.id);
+      }
     },
-    [disarm]
+    [disarm, onOpenList, onOpenItem]
   );
 
   const openNewMenu = useCallback(() => {
@@ -164,63 +162,6 @@ export function Dashboard({
       { cancelable: true }
     );
   }, [onNewItem, onRegisterTag]);
-
-  // Single entry point for any trigger source (NFC, dev simulate, future webhooks).
-  // CONTEXT.md §2 — funnel everything through the same handler so future
-  // integrations get the scan path's behavior for free.
-  const runScan = useCallback(
-    async (uid: string) => {
-      try {
-        const result = await handleScan(uid);
-        switch (result.kind) {
-          case 'logged':
-            setLatestActions((prev) => {
-              const next = new Map(prev);
-              next.set(result.item.id, result.log);
-              return next;
-            });
-            onScanLogged();
-            return;
-          case 'unbound':
-            Alert.alert(
-              'Tag not registered',
-              `UID ${uid} isn't bound to any item. Register it now?`,
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Register', onPress: () => onRegisterTag(uid) },
-              ]
-            );
-            return;
-          case 'archived':
-            Alert.alert(
-              'Item archived',
-              `"${result.item.name}" is archived. Unarchive it before logging.`
-            );
-            return;
-          case 'orphan':
-            Alert.alert(
-              'Orphaned tag',
-              'This tag points to an item that no longer exists. Re-register it.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Re-register', onPress: () => onRegisterTag(uid) },
-              ]
-            );
-            return;
-          case 'no-behavior':
-            Alert.alert(
-              'No behavior',
-              `"${result.item.name}" has no behaviors set. Edit the item first.`
-            );
-            return;
-        }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        Alert.alert('Scan failed', msg);
-      }
-    },
-    [onRegisterTag, onScanLogged]
-  );
 
   // All items in S4.5 are stubs — none wired to real behavior yet. They're
   // here so the ⋯ surface exists for users to discover.
@@ -258,6 +199,7 @@ export function Dashboard({
         // Only one view today; nothing to switch to.
       }}
       onOpenGlobalSettings={onOpenGlobalSettings}
+      onSimScan={onSimScan}
     >
       <Pressable onPress={disarm} style={styles.body} android_disableSound>
         {items !== null && (
@@ -301,14 +243,7 @@ export function Dashboard({
                 onLongPress={() => handleQuickDetails(item)}
               />
             )}
-            ListFooterComponent={
-              __DEV__ ? <DevSimulateScan onScan={runScan} /> : null
-            }
           />
-        )}
-
-        {__DEV__ && items !== null && items.length === 0 && (
-          <DevSimulateScan onScan={runScan} />
         )}
       </Pressable>
     </NavShell>
@@ -317,32 +252,6 @@ export function Dashboard({
 
 function stubAlert(name: string): () => void {
   return () => Alert.alert(name, 'Coming in a later session.');
-}
-
-// __DEV__-only stub. Mirrors what react-native-nfc-manager will hand us when
-// the live integration lands — a UID string. Delete with DEV_FAKE_UIDS.
-function DevSimulateScan({ onScan }: { onScan: (uid: string) => void }) {
-  return (
-    <View style={styles.devBox}>
-      <Text style={[typeStyles.micro, { color: T.fgSubtle, marginBottom: spacing[2] }]}>
-        DEV — SIMULATE NFC SCAN
-      </Text>
-      <View style={styles.devChipRow}>
-        {DEV_FAKE_UIDS.map((uid) => (
-          <Pressable
-            key={uid}
-            onPress={() => onScan(uid)}
-            style={({ pressed }) => [
-              styles.devChip,
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={[typeStyles.mono, { color: T.fgMuted }]}>{uid}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -363,29 +272,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing[6],
-  },
-  devBox: {
-    marginTop: spacing[5],
-    marginHorizontal: spacing[4],
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
-    borderWidth: 1,
-    borderColor: T.borderStrong,
-    borderRadius: radius.md,
-    borderStyle: 'dashed',
-    backgroundColor: T.surface2,
-  },
-  devChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[2],
-  },
-  devChip: {
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
-    borderRadius: radius.sm,
-    backgroundColor: T.surface,
-    borderWidth: 1,
-    borderColor: T.border,
   },
 });

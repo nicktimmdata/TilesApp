@@ -37,8 +37,9 @@ const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
 
-// Top-right popover. Tapping the backdrop closes; tapping an item runs
-// its onPress (which should call onClose itself if it navigates away).
+// Top-right popover. Tapping the backdrop closes; tapping an item runs its
+// onPress and then closes the menu (standard action-menu behavior — pressing
+// the action is a commit, not a "leave the menu open and pick another").
 export function ContextMenu({ visible, config, onClose }: Props) {
   return (
     <Modal
@@ -67,7 +68,10 @@ export function ContextMenu({ visible, config, onClose }: Props) {
               {sec.items.map((it) => (
                 <Pressable
                   key={it.id}
-                  onPress={it.onPress}
+                  onPress={() => {
+                    it.onPress?.();
+                    onClose();
+                  }}
                   style={({ pressed }) => [
                     styles.row,
                     pressed && { backgroundColor: T.surface2 },

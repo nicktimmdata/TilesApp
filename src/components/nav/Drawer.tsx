@@ -30,11 +30,26 @@ interface Props {
   onClose: () => void;
   onPickView: (id: ViewId) => void;
   onOpenGlobalSettings: () => void;
+  // App-level scan funnel. Optional — when set, renders the __DEV__ DEV
+  // section near the bottom with one row per fake UID. Delete the section
+  // (and DEV_FAKE_UIDS) once live NFC scans are trusted.
+  onSimScan?: (uid: string) => void;
 }
 
 const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+
+// Stub UIDs for the __DEV__ "Simulate scan" entries. Mirrors what
+// react-native-nfc-manager will hand us at runtime — a UID string.
+// FAKE-UID-01..03 should be registered to real items; FAKE-UID-UNBOUND
+// exercises the unbound-tag alert path.
+const DEV_FAKE_UIDS = [
+  'FAKE-UID-01',
+  'FAKE-UID-02',
+  'FAKE-UID-03',
+  'FAKE-UID-UNBOUND',
+] as const;
 
 // Left-edge drawer per docs/design/ Direction C. Module-led: each row is a
 // module that expands to show its views. The active view's module starts
@@ -45,6 +60,7 @@ export function Drawer({
   onClose,
   onPickView,
   onOpenGlobalSettings,
+  onSimScan,
 }: Props) {
   const initialOpenId = moduleForView(activeViewId)?.id ?? MODULES[0].id;
   const [expanded, setExpanded] = useState<Set<ModuleId>>(
@@ -191,6 +207,50 @@ export function Drawer({
                 </View>
               );
             })}
+
+            {/* __DEV__-only NFC simulator. Renders one row per stub UID so we
+                bypass Alert.alert's 3-button cap on Android. Each row funnels
+                through the App-level runScan, same as live NFC will. Delete
+                this whole block (and DEV_FAKE_UIDS) once live scans are
+                trusted. */}
+            {__DEV__ && onSimScan && (
+              <View>
+                <Text
+                  style={[
+                    typeStyles.micro,
+                    styles.sectionLabel,
+                    { color: T.fgFaint },
+                  ]}
+                >
+                  DEV — SIMULATE SCAN
+                </Text>
+                {DEV_FAKE_UIDS.map((uid) => (
+                  <Pressable
+                    key={uid}
+                    onPress={() => {
+                      onClose();
+                      onSimScan(uid);
+                    }}
+                    style={({ pressed }) => [
+                      styles.viewRow,
+                      pressed && { backgroundColor: T.surface2 },
+                    ]}
+                  >
+                    <Text style={[styles.viewGlyph, { color: T.fgFaint }]}>
+                      ◉
+                    </Text>
+                    <Text
+                      style={[
+                        typeStyles.mono,
+                        { color: T.fgMuted, flex: 1, fontSize: 12 },
+                      ]}
+                    >
+                      {uid}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </ScrollView>
 
           {/* Footer */}
