@@ -155,33 +155,34 @@ NORTHSTAR.md is **not** in the prompt's read list. The 3-line summary in
 CLAUDE.md is enough orientation; `/start-sprint` and `/decision` pull the
 full file when they need it.
 
-Output a short, copy-pasteable startup prompt. Format:
+Output a short, copy-pasteable startup prompt. Primary path is
+`/start-sprint`; include a brief manual fallback. Format:
 
 ```
 S{N+1} / M{X}-S{Y} — <feature name>.
 
-Read:
-- CLAUDE.md (Current Status, Critical Rules, Milestone Plan)
-- CONTEXT.md §<relevant section>
-- docs/decisions/ — any file with `sprint: M{X}-S{Y}` (recent context)
-
-Resolve any decision file with `status: open` (use /decision) before
-implementing. If `docs/sessions/M{X}-S{Y}-prep.md` exists, read it for
-framing not yet promoted to a decision file.
+Type `/start-sprint` to begin — it loads CLAUDE.md, CONTEXT.md,
+NORTHSTAR.md, the sprint-prep doc, and open decisions automatically,
+then walks through triage and a code plan before any implementation.
 
 [Approach note — only if a strategy was explicitly chosen this session,
 e.g. "stub-first" for NFC, "TDD" for pure logic. One sentence with why.
 Skip if none.]
 
-Critical rules: #1 (read docs), #8 (one feature). [+ others if sprint-relevant]
+(Manual fallback if you skip the skill: read CLAUDE.md, CONTEXT.md
+§<relevant section>, docs/sessions/M{X}-S{Y}-prep.md; confirm any
+decision file with `status: open` and `sprint: M{X}-S{Y}` before
+implementing. Critical rules: #1 (read docs), #8 (one feature)
+[+ others if sprint-relevant].)
 
 Don't start implementing until I confirm the open decisions.
 ```
 
 If something genuinely doesn't fit a decision file or sprint-prep doc —
 usually a stylistic preference or a watch-item — include it as a 1-line
-note under the closing rules. Otherwise prefer recording it as an open
-decision via `/decision` and let the prompt point at it.
+note before the "Don't start implementing" line. Otherwise prefer
+recording it as an open decision via `/decision` and let the prompt
+point at it.
 
 **Sprint-prep doc creation is conditional.** Check whether
 `docs/sessions/M{X}-S{Y}-prep.md` already exists for the next sprint — it
