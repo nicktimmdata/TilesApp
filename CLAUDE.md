@@ -69,7 +69,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 # TilesApp — Claude Code Instructions
 
 ## Project Overview
-Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONTEXT.md` for the full design rationale, data schema, and milestone plan.
+Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONTEXT.md` for the full design rationale and data schema (with prose); see [docs/data-model.md](docs/data-model.md) for an at-a-glance ER diagram and per-entity blurbs.
 
 ## Current Status
 - **Last completed:** M1-S5 (Lists) — 2026-05-03.
@@ -118,7 +118,7 @@ This is the single source of truth for session ordering. NFC was moved up from i
 | **M1-S4.5** | Navigation shell (drawer + module-led nav, header ⋯ context menu, fullscreen Global Settings, context-aware FAB) + Manage NFC tags screen + finish verifying register/scan/delete tag flows end-to-end. Per `docs/design/` v3 (Direction C). | `src/components/nav/*`, `src/screens/GlobalSettings.tsx`, `src/screens/ManageNFCTags.tsx`, App.tsx routing |
 | **M1-S4.6** ✓ | Live NFC. `expo-dev-client` + `react-native-nfc-manager`, foreground + cold-start dispatch. Drops Expo Go. | `App.tsx`, `src/screens/RegisterTag.tsx`, `src/components/nav/Drawer.tsx`, `plugins/withNfcIntentFilter.js`, `app.json`, `eas.json` |
 | **M1-S5** ✓ | Lists. Items with `list` behavior, memberships, cycle detection. | `src/db/membershipsDao.ts`, `src/lib/cycleCheck.ts` (+ test), `src/screens/ListDetail.tsx`, `src/screens/ItemDetail.tsx`, `src/components/nav/NavShell.tsx` (stacked mode) |
-| **M1-S6** | Labels. Three-layer system end-to-end. | `src/db/labelsDao.ts`, label management screen, chip component |
+| **M1-S6** | Labels (developer name). User sees three features per [decision 0001](docs/decisions/0001-labels-are-developer-concept.md): Tags, Priority, Status. | `src/db/labelsDao.ts`, parameterized `ManageLabels.tsx` (3 entries from Global Settings), `LabelChip.tsx`, ItemDetail sections, ItemRow chip strip |
 | **M1-S7** | Goals. Daily goal on items, progress display, active-goal resolution. | `src/db/goalsDao.ts`, progress query, goals UI |
 | **M1-S8** | Local notifications for `alertable` items. | `src/lib/notifications.ts` |
 | **M1-S9** | JSON export of all tables. | `src/lib/export.ts` |

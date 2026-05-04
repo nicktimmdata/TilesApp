@@ -74,6 +74,12 @@ Look for, specifically:
 
 **e) Stale references** — if a doc still mentions removed/renamed code, function, or design that's gone, flag it.
 
+**f) Structural-doc drift — schema, screens, navigation.** If any of these changed this sprint, propose updates to the matching doc:
+
+- **`migrations/sqlite/`** → `docs/data-model.md` (Mermaid ER diagram + entity blurb). Index- or column-only changes usually don't move the diagram, but the blurb may still need a sentence if the change shifts what the entity *represents*.
+- **`src/screens/` added, removed, or renamed**, OR a new navigation edge between existing screens → `docs/ui-map.md` (Mermaid flowchart + screen inventory). New components, bottom sheets, or per-behavior body variants inside an existing screen are NOT screen-level changes — only fullscreen destinations move the diagram.
+- **Cross-check**: when the change is informed by an accepted decision in `docs/decisions/` (especially one that sets terminology, like 0001), make sure the doc's wording matches the decision. An accepted decision wins over an older milestone-plan line.
+
 **Output as a structured numbered list:**
 ```
 Doc review for S{N}:
