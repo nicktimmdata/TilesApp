@@ -20,9 +20,9 @@ This skill closes all three loops in one pass. The doc-review step is non-skippa
 
 These live in `CLAUDE.md` — read it once at the start of the routine. Highlights:
 - Sessions are numbered `S1, S2, ...` and committed with messages prefixed `S{N}: <title>`. Session numbers and milestone numbers (`M1-S1, M1-S2, ...`) can diverge — e.g. session S4 may deliver milestone M1-S3.
-- The `Milestone Plan` table in `CLAUDE.md` maps milestones to goals.
+- Sprint ordering and status live in `docs/milestone-plan.md` (single source of truth). Per-sprint detail lives in `docs/sessions/M{X}-S{Y}-prep.md`.
 - The `Current Status` block in `CLAUDE.md` lists what's complete and what's next; it tends to go stale.
-- `CONTEXT.md` §11 is "Open Questions for Future-You" — the natural home for items to reconsider and edge cases not yet handled.
+- `docs/backlog.md` is the natural home for items to reconsider (open design decisions), edge cases to watch, build-when items, and tunables. Each entry has a **Trigger** line that says when it becomes relevant.
 - Critical Rule #1: read `CLAUDE.md` and `CONTEXT.md` every session. Critical Rule #8: one working feature per session.
 - Tech stack: React Native + Expo, TypeScript. Typecheck via `npx tsc --noEmit`. Jest is deferred (the project doesn't have it yet — skip the test step gracefully).
 
@@ -68,9 +68,9 @@ Look for, specifically:
 
 **b) Conventions or invariants newly established** — e.g., "the primary behavior of an item is the first non-`countable` behavior, fallback `behaviors[0]`". Propose where they belong (Critical Rules, `CONTEXT.md` §7 implementation conventions, `CONTEXT.md` §4 schema notes).
 
-**c) Items to reconsider later** — distinct from open questions. These are *prior* decisions where new evidence from this session suggests they may not survive contact with later milestones. Propose additions to `CONTEXT.md` §11 with a `Reconsider:` prefix and an explicit trigger condition (e.g., "revisit when the third caller of primaryBehavior lands"). The trigger condition is what makes a "reconsider" actionable — without it, it's just doubt.
+**c) Items to reconsider later** — distinct from open questions. These are *prior* decisions where new evidence from this session suggests they may not survive contact with later milestones. Propose additions to `docs/backlog.md` under "Open design decisions" with a `Reconsider:` prefix and an explicit trigger condition (e.g., "revisit when the third caller of primaryBehavior lands"). The trigger condition is what makes a "reconsider" actionable — without it, it's just doubt.
 
-**d) Newly-identified edge cases not handled this session** — propose `CONTEXT.md` §11 additions. Always include the *why* (what breaks if we don't handle it) alongside the *what*.
+**d) Newly-identified edge cases not handled this session** — propose additions to `docs/backlog.md` under "Edge cases to watch" (or "Build-when items" if it's a feature gap rather than a bug class). Always include the *why* (what breaks if we don't handle it) alongside the *what*.
 
 **e) Stale references** — if a doc still mentions removed/renamed code, function, or design that's gone, flag it.
 
@@ -89,8 +89,8 @@ Doc review for S{N}:
    diff:
      - <old line>
      + <new line>
-4. ADD CONTEXT.md §11 — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
-5. ADD CONTEXT.md §<n> — <new convention/note>
+4. ADD docs/backlog.md (Open design decisions) — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
+5. ADD docs/backlog.md (Edge cases to watch) — <symptom + trigger>, OR ADD CONTEXT.md §<n> — <new convention/note>
 6. NO CHANGE — <category>: <one phrase explaining why this checked out>
 ```
 
@@ -220,7 +220,7 @@ itself.
 - Never push to remote.
 - Never use `git add -A`, `git add .`, `git commit --amend`, `git push --force`, `git reset --hard`, or any other destructive git operation.
 - Never skip Step 3 (doc review) — even if the user is impatient, surface findings even if brief. Skipping it defeats the purpose of the skill.
-- Never fabricate session numbers — always derive from `git log` and the `Milestone Plan` table.
+- Never fabricate session numbers — always derive from `git log` and `docs/milestone-plan.md`.
 - Never modify migrations after they've been committed (project Critical Rule #5).
 
 ## When this skill should NOT trigger
