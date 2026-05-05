@@ -437,6 +437,201 @@ Settings → Export Data → JSON. *(JSON ≠ readable. Doctor-friendly format: 
 
 ---
 
+## Family chores on a kitchen display
+
+A user wants to run household chores from an always-on wall/counter touchscreen — the Skylight/Hearth/Cozyla pattern. Chores get assigned per kid, kids tap the display to mark done, a parent reviews progress over time. Optional star/reward loop keeps kids engaged.
+
+### Child stories
+
+- **Set up a recurring chore for a kid.** Assigned to one person, recurs daily/weekly.
+- **Kid completes from the display.** One tap on the wall tablet, visible feedback.
+- **Kiosk mode.** App launches in a no-chrome dashboard tuned for a wall display.
+- **Per-person view.** Display groups or filters by assignee.
+- **Parent reviews weekly.** Completion rate per kid at a glance.
+- **Reward loop.** Stars accumulate, threshold triggers an allowance/treat. *(Primitive: TBD.)*
+
+### Paths
+
+#### Path: Set up a recurring chore for a kid
+**Path Goal:** Add "Take out trash" as a recurring item assigned to one kid.
+
+Phone → Dashboard → "+" FAB → type "Take out trash" → select Recurring habit → set weekly → assign person: "Aiden" *(People primitive: TBD — M2.)* → Tag: Chore → Save.
+
+---
+
+#### Path: Kid completes from the kitchen display
+**Path Goal:** Mark chore done with one tap on the wall touchscreen.
+
+Wall tablet always-on → Aiden's tile shows "Take out trash" → tap right half → tile pulses green, star animates → log written. *(Reward animation: TBD.)*
+
+---
+
+#### Path: Display in family kiosk mode
+**Path Goal:** Show today's chores per kid, no edit chrome.
+
+Drawer → Display Mode → Family Kiosk → screen filters Chore-tagged items grouped by assignee; FAB/drawer/settings hidden. *(Mode + layout: TBD — D3 widget surface, M2+.)*
+
+---
+
+#### Path: Parent reviews weekly progress
+**Path Goal:** See whose chores got done, whose slipped.
+
+Phone → analytics (TBD) → filter Tag: Chore → group by assignee → completion rate per kid this week.
+
+---
+
+#### Path: Reward threshold reached
+**Path Goal:** Trigger a reward when a kid hits a star count.
+
+Each completed chore adds 1 star → kid hits 10 → display surfaces "Reward earned!" → parent confirms → counter resets. *(Reward primitive: TBD.)*
+
+---
+
+**Gaps surfaced:**
+1. People / assignee primitive (reserved in design tokens; not in M1 schema).
+2. Reward / points aggregate-to-trigger (no current primitive).
+3. Kiosk / family display mode (auto-launch, no-chrome dashboard).
+4. Widget surface for tablet — D3 mixed-board reserved per CLAUDE.md, unbuilt.
+5. Multi-user state on shared device (who tapped?) — no profile primitive.
+6. Celebration animation beyond green pulse.
+
+---
+
+## Basic meal planning
+
+A user wants to plan dinners for the week — pick a meal per day, see the plan at a glance, get a grocery list from the planned meals.
+
+### Child stories
+
+- **Save a meal to a library.** Reusable item the user can drop into a plan.
+- **Assign a meal to a day.** "Chicken stir-fry on Wed."
+- **Set a recurring meal.** "Taco Tuesday" — same meal every Tue, no replanning each week.
+- **See the week's plan.** Mon–Sun grid, recurring slots auto-filled.
+- **Generate a grocery list.** Aggregate ingredients including recurring slots.
+- **Mark tonight's meal cooked.** Close the loop with a log.
+
+### Paths
+
+#### Path: Save a meal to the library
+**Path Goal:** Add a reusable meal with ingredients.
+
+Dashboard → "+" FAB → type "Chicken stir-fry" → Tag: Meal → Save → Item Detail → add ingredients. *(Ingredient primitive: TBD — sub-items vs. notes vs. structured field.)*
+
+---
+
+#### Path: Plan a meal for a specific day
+**Path Goal:** Schedule a saved meal to Wednesday dinner.
+
+Weekly plan view (TBD) → tap Wed dinner slot → pick "Chicken stir-fry" from Meal-tagged library → Save → slot shows meal name.
+
+---
+
+#### Path: Set a recurring meal
+**Path Goal:** Lock "Tacos" to every Tuesday dinner so it auto-fills the plan.
+
+Weekly plan → tap Tue dinner slot → pick "Tacos" → toggle "Repeat weekly" → Save → every future Tue dinner pre-filled with Tacos; user can override per-week without breaking the rule.
+
+---
+
+#### Path: See the week's plan
+**Path Goal:** Glance at all 7 dinners.
+
+Drawer → Meal Plan (TBD location) → grid: Mon–Sun, dinner column → filled slots show meal names; empty slots blank.
+
+---
+
+#### Path: Generate a grocery list
+**Path Goal:** Get one shopping list from this week's planned meals.
+
+Weekly plan → "Generate grocery list" → new List item created with aggregated ingredients → open → check off as bought. *(Aggregation logic: TBD.)*
+
+---
+
+#### Path: Mark tonight's meal cooked
+**Path Goal:** Log that tonight's planned meal happened.
+
+Dashboard → tonight's meal tile → arm → tap right half → tile pulses green → log written.
+
+---
+
+**Gaps surfaced:**
+1. Ingredient primitive — sub-items, notes, or structured field? No pattern yet.
+2. Day-slot scheduling — `scheduled` covers single date; recurring meal slots TBD.
+3. Weekly grid view — no surface in M1.
+4. Grocery-list aggregation across items — no current operation.
+5. Recipe richness (steps, video, source URL) — out of scope for "basic."
+6. Recurring slot vs. recurring item — the meal item itself isn't recurring; the *slot assignment* is. New concept; no current primitive maps cleanly.
+
+---
+
+## Grocery shopper companion
+
+A user at the store wants their phone to act as a shopping companion in three layers: a shopping list to check off, the week's meal plan as a live reference (swap or skip mid-trip), and a par list of pantry staples with stock level + last-purchased date — both to remember things that weren't on the written list and to settle in-the-moment questions like "did I buy that 7 days ago or 11?" when an ingredient has a short shelf life.
+
+### Child stories
+
+- **Check off the shopping list.** Pre-added items (manual or auto from meal plan).
+- **Glance at the meal plan in-store.** Confirm or adjust if an ingredient's out or something's on sale.
+- **Browse the par list.** Pantry staples with par level + last-purchased; catches what wasn't pre-listed.
+- **Look up last-purchased on demand.** Mid-aisle answer to "is this still fresh enough to skip?"
+- **Log a purchase from the par list.** Tap to record bought-now, refreshes last-purchased.
+- **Add an unplanned item.** Quick-add mid-trip and remember it next time.
+
+### Paths
+
+#### Path: Open shopping mode
+**Path Goal:** Get a one-screen companion at the store.
+
+Drawer → Shopping (TBD) → three sections: List, Meal Plan, Par List.
+
+---
+
+#### Path: Check off a list item
+**Path Goal:** Mark "Milk" as in the cart.
+
+Shopping mode → List section → tap "Milk" → row dims, check appears, log written. *(Bought = log? new behavior? TBD.)*
+
+---
+
+#### Path: Adjust the meal plan in-store
+**Path Goal:** Swap Wed's meal because chicken's not in stock.
+
+Shopping mode → Meal Plan section → tap Wed slot → pick alternate meal → Save → List section re-aggregates (delta items added/removed). *(Live re-aggregation: TBD.)*
+
+---
+
+#### Path: Browse the par list
+**Path Goal:** Remember pantry staples that weren't on the written list.
+
+Shopping mode → Par List section → rows show name, par level, last purchased ("Peanut butter — par 2, last bought 12d ago") → tap row → arm → tap right half → logged as purchased; last-purchased refreshes; the item also appears in the List section as already-completed for this trip. *(User-feel: "I added it and bought it." Implementation: List section is a view over this trip's purchase logs, no separate write.)*
+
+---
+
+#### Path: Look up last-purchased mid-aisle
+**Path Goal:** Decide whether to rebuy a short-shelf-life ingredient.
+
+Shopping mode → search/scan "Cilantro" → row shows last-purchased ("8d ago") → user judges against shelf life → either log purchase now or skip.
+
+---
+
+#### Path: Add an unplanned item
+**Path Goal:** Capture an item picked up off-plan.
+
+Shopping mode → "+" → type "Cilantro" → optional: add to Par list → log purchase now → item shows in the List section as already-completed for this trip. *(Same user-feel as par list path: "I added it and bought it." List section is a view over the trip's purchase logs.)*
+
+---
+
+**Gaps surfaced:**
+1. Stock count primitive — par level, current count, increment/decrement.
+2. Purchase event vs. usage event — `action_logs` is single-stream; need to distinguish "bought" from "used."
+3. Last-purchased query — DAO must filter logs by event type.
+4. Live re-aggregation when meal plan edits mid-trip — depends on grocery-list aggregation gap from meal-planning story.
+5. Shopping mode surface — no bundled in-store view in M1.
+6. Quantity in logs — `action_logs` is eventful with no count field; par list needs "+1 jar" / "-1 jar."
+7. Search/lookup of an arbitrary item mid-trip (not just par-list rows) — no global item search surface.
+
+---
+
 ## Setting and tracking goals *(planned — M1-S7)*
 
 A user wants to set a target for how often something should happen ("water 8x/day") and see whether they're meeting it. Goals support multiple periods (daily / weekly / custom) and date-bounded overrides that auto-deactivate when the window passes.
