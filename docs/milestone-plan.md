@@ -16,11 +16,13 @@ Each session ships one working feature on the phone. NFC moved earlier than orig
 - ✓ **M1-S4.6** — Live NFC (drops Expo Go).
 - ✓ **M1-S5** — Lists.
 - ✓ **M1-S6** — Labels (Tags / Priority / Status + EditItem + QuickActionSheet).
-- **M1-S7** — Goals. Plan: TBD.
-- **M1-S8** — Local notifications.
+- **M1-S7** — Goals. Plan: TBD (gated on type/behavior deep-dive — see [M1-deepdive-types.md](sessions/M1-deepdive-types.md)).
+- **M1-S8.1** — Notification infrastructure (`expo-notifications` wired to `alertable`).
+- **M1-S8.2** — Reminder UX (attach reminders to items; depends on deep-dive for modeling).
 - **M1-S9** — JSON export.
+- **M1-S10** — Views & filtering. Slotted after S7-S9 because goals + notifications generate the predicates worth filtering on (unmet goals, unreviewed notifications, upcoming reminders). Designing views before they exist would be guessing at the surface area.
 
-After M1-S9: stop, dogfood for a week. M2 priorities come from real pain, not planning. M2 / M3+ narrative lives in `CONTEXT.md` §8.
+After M1-S10: stop, dogfood for a week. M2 priorities come from real pain, not planning. M2 / M3+ narrative lives in `CONTEXT.md` §8.
 
 ## Deferred / on-demand
 

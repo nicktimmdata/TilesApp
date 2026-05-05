@@ -192,6 +192,40 @@ properties always. EditItem either becomes another fragment
 (scroll-to-edit) or stays as a separate route depending on what
 feels right at that point.
 
+### Tracker modules — bundled view + per-log metadata + custom render
+
+**Trigger:** When per-log metadata feature surfaces (e.g. severity, dose, mood
+on a `loggable` log) OR when single-purpose tracker stories repeat (migraine,
+bird-watching, period, mood). Likely M2+.
+
+**What:** A "tracker module" = saved view + log-time metadata schema +
+behavior-aware render. Lets one TilesApp install replace single-purpose
+trackers (Migraine Buddy, eBird, Clue) without losing their domain-specific
+UX. Module = template at creation, or post-hoc convention layered over a
+filtered set — open question.
+
+**Examples:**
+- Migraine module: `loggable` items tagged `migraine` + severity 1-10 + suspected-trigger
+  multi-select + rescue-med relation; render = timeline + correlation heatmap.
+- Bird-watching module: `loggable` items tagged `bird` + species + location + photo;
+  render = life-list + map.
+- Period tracker: `loggable` tagged `period` + flow + symptoms; render = cycle calendar.
+
+**Why this matters:** validation from competitive research — Notion's #1
+self-built template category is habit/tracker setups, and users burn out on
+the schema design. Single-purpose tracker apps (Migraine Buddy etc.) succeed
+by shipping a domain-specific bundle. TilesApp's `loggable` + tags + views
+already covers ~80%; modules add the missing per-log metadata + curated
+render layer.
+
+**Open:** does a module need a backend marker, or is it a UI/template
+convention over existing primitives? Resolve when a second concrete tracker
+story (after migraine) lands.
+
+**Related:** user feedback "I currently fake severity in Todoist by counting
+multiple logs in one day" (2026-05-04) — confirms per-log metadata is the
+real gap, not the bundling.
+
 ### Custom views — filter + display config UI
 
 **Trigger:** Hand-curated lists feel limiting (need rule-driven
@@ -252,6 +286,69 @@ dogfooding.
 **Today:** `itemsDao.archiveItem` / `unarchiveItem` exist and are
 honored everywhere (Dashboard list, list-detail join, NFC scan archived
 branch). No screen surfaces them yet.
+
+### Native OS-level widgets
+
+**Trigger:** After M1 dogfood week ends and the in-app widget-preview
+submenu (S10) has produced concrete signal on what a widget should
+*do*. Likely an early-M2 sprint.
+
+**Today:** No native widgets. S10 ships in-app widget previews —
+compact saved views rendered inside a "Widgets" submenu — to dogfood
+widget content and interaction without solving the OS integration.
+Pairs with Android split-screen / Samsung pop-up view for "fake widget
+on home screen" feel during dogfooding.
+
+**Why deferred:** Native Android widgets (RemoteViews / Glance) are
+substantial work — strain managed Expo workflow, need separate data
+access patterns (widget process can't easily share SQLite with app),
+and require config plugins or partial ejection. NS-2 (Earn complexity)
+says don't pay that cost until the in-app preview proves the UX.
+
+**Signal to watch during dogfood:**
+- Which previews you actually open repeatedly.
+- Whether tap targets feel right at widget dimensions.
+- What data you wish was glanceable without opening the app — a
+  primary motivation for building this app at all.
+
+**Migration path:** TBD. Open questions include data sharing
+(content provider? shared file? re-query SQLite on widget refresh?),
+update cadence, tap-to-log routing back into the app, and how many
+widget sizes/templates to ship.
+
+### Sharing / permissions model — M2 family-mode
+
+**Trigger:** When multi-user / family-mode design begins (M2+).
+
+**Today:** Single-user, local-first. No sharing primitive needed in M1.
+
+**Why TilesApp inherits the easy version:** every item is a row in `items` with a uniform
+shape. One permission primitive (e.g. `owner_user_id` + `visibility` enum, or generic
+`item_acl(item_id, user_id, role)` table) applies to every type uniformly — chore, habit,
+event, list, note, tag. Competitors fail because they bolted sharing onto type-specific
+schemas (calendar perms, list perms, chore perms — 6 bespoke surfaces, none compose).
+
+**Aggregate competitor failure modes (from M1 competitive research):**
+- All-or-nothing sharing (Cozi, Skylight, Hearth, Keep, Apple Reminders, Things)
+- Anyone-can-delete-anything (no audit, no role separation)
+- Co-parent / in-laws / babysitter use cases unsupported
+- Per-item privacy in a shared list (parent's medical in family list) impossible
+
+**Structural advantages TilesApp gets free:**
+- Audit trail from `action_logs.actor_user_id` — event-sourced, NS-4. Competitors can't
+  bolt this on.
+- Uniform ACL applies across behaviors (NS-1 reusable).
+- Visibility default at creation, override per item.
+- View-only role solves babysitter / in-laws / co-parents use case in one model.
+
+**Open questions for M2 design:**
+- Visibility model: enum (private/shared-r/shared-w/public) vs. ACL table?
+- Default for items created inside shared list — private or shared?
+- Per-field visibility (e.g. notes private, count shared)? Probably no — over-design.
+- View-only on lists vs items — granularity TBD.
+- Per-tag permissions — grant access by tag rather than item-by-item?
+
+**Not in M1.** Just don't ship anything in M1 that would close off these design moves.
 
 ### Notification quiet hours
 
