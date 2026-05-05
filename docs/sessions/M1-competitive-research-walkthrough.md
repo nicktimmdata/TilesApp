@@ -22,16 +22,16 @@ Walking through `M1-competitive-research.md` findings one bite at a time so user
 | 7 | Pain: subscription friction | ✅ done | user not focused on pricing right now; no captures |
 | 8 | Pain: all-or-nothing sharing | ✅ done | **insight** — perms easier in TilesApp's uniform `items` model than in competitor bespoke-surface schemas; M2 family-mode entry added to `backlog.md` |
 | 9 | Pain: habits force goals (TickTick) | ✅ done | strongest validation so far (user's HabitNow workaround); no new captures — covered by existing migraine story + motivation framing in deepdive + tracker modules in backlog |
-| 10 | Pain: build-system-abandon (Notion) | ⏳ pending | — |
-| 11 | Pain: can't complete recurring early (Things) | ⏳ pending | — |
-| 12 | Win: Today / Anytime / Someday (Things) | ⏳ pending | — |
-| 13 | Win: natural-language input (Todoist) | ⏳ pending | — |
-| 14 | Win: per-person color (family) | ⏳ pending | — |
-| 15 | Win: smart lists + tags (Apple) | ⏳ pending | — |
-| 16 | Win: kid agency loops (Hearth/Skylight) | ⏳ pending | — |
+| 10 | Pain: build-system-abandon (Notion) | ✅ done | accepted; covered by NS-9 candidate + tracker-modules backlog — no new captures |
+| 11 | Pain: can't complete recurring early (Things) | ✅ done | accepted; covered by user-stories-backlog "Complete-recurring-early" (tap-anytime vs slot-bound) — no new captures |
+| 12 | Win: Today / Anytime / Someday (Things) | ✅ done | forward-plan note added to `M1-S10-prep.md` — likely system-controlled tag (TickTick Inbox parallel); surface to user differently than user tags |
+| 13 | Win: natural-language input (Todoist) | ✅ done | dropped — user only sees value in full-item NL creation, not date-only NL. No captures. |
+| 14 | Win: per-person color (family) | ✅ done | queued for `/brainstorm-feature` — much bigger than per-person color; user surfaced TickTick-style top-level-org + hierarchy + tag/smart-tag color override pattern. Entry: "Per-person organization + hierarchy + color resolution" |
+| 15 | Win: smart lists + tags (Apple) | ✅ done | queued for `/brainstorm-feature` — separate entry "Smart tags / tag groups — rule-based auto-assignment". Likely paired with Bite 14's brainstorm. |
+| 16 | Win: kid agency loops (Hearth/Skylight) | ✅ done | accepted; chore primitives parked discussion already covers it. New brainstorm entry "Person / role assignment" added — user wants person decoupled from app user, with multiple role kinds. |
 | 17 | Win: one-time purchase (Things/Cozyla) | ⏭️ skipped | pricing topic — user defers |
-| 18 | Win: tap-to-log Groceries (Apple) | ⏳ pending | — |
-| 19 | User stories: keep/partial/skip calls | ⏳ pending | — |
+| 18 | Win: tap-to-log Groceries (Apple) | ✅ done | folded into new brainstorm entry "Quick views / custom dashboards — user-composed mini-apps". User has separate story in another chat. Auto-categorization piece overlaps with smart-tags brainstorm. |
+| 19 | User stories: keep/partial/skip calls | ⏭️ skipped | meta-review redundant — most calls superseded by inline captures during walkthrough (per-person queued, NL dropped, recurrence flagged via feedback) |
 | 20 | Open questions surfaced | ⏳ pending | — |
 
 ---
@@ -39,6 +39,12 @@ Walking through `M1-competitive-research.md` findings one bite at a time so user
 ## Captures made so far
 
 - **`docs/backlog.md`** → new "Tracker modules — bundled view + per-log metadata + custom render" entry under build-when (before Custom views)
+- **`docs/sessions/M1-S10-prep.md` Forward-plan notes** → Today / Anytime / Someday framing (system-controlled tag direction; TickTick Inbox parallel)
+- **`docs/brainstorm-queue.md`** → 4 entries:
+  - "Per-person organization + hierarchy + color resolution (TickTick-style)" — top-level-org label with master color, tag/smart-tag color overrides, hierarchical aggregation
+  - "Smart tags / tag groups — rule-based auto-assignment" — text-match / label-combo / time / behavior rule grammar; likely paired with above
+  - "Person / role assignment — assignee, subject, responsible party" — first-class `person` entity decoupled from app user; multiple role kinds; coupled with per-person-org
+  - "Quick views / custom dashboards — user-composed mini-apps" — user assembles items/lists/trackers into custom mini-app surfaces; grid + nested tiles; community views
 - **`docs/sessions/M1-deepdive-types.md` Parked discussions** → 5 new entries:
   1. Item motivation framing (have to / want to / neutral)
   2. Full chore support readiness — primitives plan
@@ -53,10 +59,18 @@ Walking through `M1-competitive-research.md` findings one bite at a time so user
 
 ---
 
+## Post-walkthrough follow-ups
+
+Things to discuss after Bite 20 wraps:
+
+- **"Ideas" backlog (or maybe just backlog)** — meta-question: do we need a doc distinct from `brainstorm-queue.md` + `backlog.md` for raw ideas? Prompted by user wanting to discuss list-snapshot semantics (saving iterations of a list — e.g. shopping list state as of "when I arrived at the store"; in event-sourced model, it's a pointer that rebuilds state as of date). The snapshot concept itself is a brainstorm candidate; the meta-question is where loose "ideas" live.
+
+---
+
 ## Resume from
 
-Next bite: **Bite 10 — Pain: build-system-abandon (Notion trap).** Heavy / flexible apps let users over-engineer; system maintenance eats more time than the habit. TilesApp's bet: minimum config to start, add behaviors later, sidesteps the trap.
+Next bite: **Bite 20 — Open questions surfaced.** Research file synthesis (lines 477-482) listed 4 open questions worth flagging: temporary-recurring UX, Today/Anytime/Someday equivalent, recurring early-completion, smart lists. Confirm which still feel open vs. already addressed by walkthrough captures.
 
-Remaining queue: 10 (Notion trap), 11 (can't complete recurring early — Things), 12 (Today/Anytime/Someday — Things), 13 (NL input — Todoist), 14 (per-person color — family), 15 (smart lists + tags — Apple), 16 (kid agency loops), 17 (skipped), 18 (tap-to-log Groceries — Apple), 19 (user-story keep/partial/skip), 20 (open questions surfaced).
+Remaining queue: 20 (open questions surfaced).
 
 **For new chat resume:** read this file + `M1-competitive-research.md` + parked-discussions section of `M1-deepdive-types.md` + `M1-user-stories-backlog.md`. Then resume at Bite 10.

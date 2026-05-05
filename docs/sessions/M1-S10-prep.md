@@ -39,3 +39,21 @@ define the MVP. See backlog entry "Native OS-level widgets".
 - Saved filters / "smart lists" — do labels (S6) already cover
   this, or is something new needed?
 - Where does sort live (per-view, global preference, both)?
+
+## Forward-plan notes
+
+- **Today / Anytime / Someday framing (Things 3 win)** — surfaced
+  during M1 competitive research walkthrough Bite 12 (2026-05-05).
+  Things 3's most-praised mental model: 3 views split active work
+  cleanly. "Someday" parking lot specifically called out as
+  psychological release.
+  - Likely implementation: **system-controlled tag**, surfaced to
+    user differently than user tags. Not a new behavior or schema
+    column.
+  - TickTick parallel: "Inbox" (uncategorized) + sublists, with
+    per-view show/hide control on which lists feed the view. Same
+    rough shape as what TilesApp would do — system tag = inbox/
+    someday/parked, user controls which surface in each view.
+  - Decision to make in S10 planning: which "sacred" buckets are
+    system-tag-driven (Today, Someday, Inbox) vs which are
+    derived-from-data (overdue, due-this-week).
