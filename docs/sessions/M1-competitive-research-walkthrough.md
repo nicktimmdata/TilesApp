@@ -32,7 +32,7 @@ Walking through `M1-competitive-research.md` findings one bite at a time so user
 | 17 | Win: one-time purchase (Things/Cozyla) | ⏭️ skipped | pricing topic — user defers |
 | 18 | Win: tap-to-log Groceries (Apple) | ✅ done | folded into new brainstorm entry "Quick views / custom dashboards — user-composed mini-apps". User has separate story in another chat. Auto-categorization piece overlaps with smart-tags brainstorm. |
 | 19 | User stories: keep/partial/skip calls | ⏭️ skipped | meta-review redundant — most calls superseded by inline captures during walkthrough (per-person queued, NL dropped, recurrence flagged via feedback) |
-| 20 | Open questions surfaced | ⏳ pending | — |
+| 20 | Open questions surfaced | ✅ done | 3 of 4 already routed (Today/Anytime/Someday → S10-prep; recurring early-completion → user-stories backlog; smart lists → brainstorm queue). Only "temporary recurring UX" still floats — already in deepdive parked. No new captures. |
 
 ---
 
@@ -69,8 +69,8 @@ Things to discuss after Bite 20 wraps:
 
 ## Resume from
 
-Next bite: **Bite 20 — Open questions surfaced.** Research file synthesis (lines 477-482) listed 4 open questions worth flagging: temporary-recurring UX, Today/Anytime/Someday equivalent, recurring early-completion, smart lists. Confirm which still feel open vs. already addressed by walkthrough captures.
+**Walkthrough complete (2026-05-05).** All 20 bites resolved (1 skipped pricing, 1 skipped redundant meta-review). 4 brainstorm-queue entries seeded, multiple parked-discussion + forward-plan + backlog captures along the way.
 
-Remaining queue: 20 (open questions surfaced).
+Post-walkthrough follow-up still open: **"Ideas backlog" + workflow refactor** (see Post-walkthrough follow-ups section).
 
 **For new chat resume:** read this file + `M1-competitive-research.md` + parked-discussions section of `M1-deepdive-types.md` + `M1-user-stories-backlog.md`. Then resume at Bite 10.
