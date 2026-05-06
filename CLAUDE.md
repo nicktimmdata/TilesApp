@@ -68,46 +68,74 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 # TilesApp — Claude Code Instructions
 
+Project invariants. Pair with:
+
+- **[CONTEXT.md](CONTEXT.md)** — architecture, schema, conventions (Critical Rule 1).
+- **[docs/workflow.md](docs/workflow.md)** — operational rules + doc/skill catalog.
+- **[docs/NORTHSTAR.md](docs/NORTHSTAR.md)** — six product values + tension tests.
+- **`~/.claude/.../memory/`** — per-user preferences and feedback.
+
+**Precedence when surfaces disagree:** CLAUDE.md > workflow.md > memory. CLAUDE.md is invariants; workflow.md is operational; memory is per-user. No content duplication across them — each owns its lane.
+
+**Don't see what you need here?** Check workflow.md (how-we-work), CONTEXT.md (architecture), `/pm-help` (skill list), `/pm <question>` (placement router).
+
+## Interaction style
+
+User is a busy PM, often responding from phone or mid-multitask. Tune output for low-cognition skim:
+
+- **Chunk by default.** Smallest useful unit per turn. Let user pull more. Default cap: ≤25 lines per response when iterating.
+- **One theme per response.** Multiple sections / topics / questions in one turn = violation. If tempted to send a wall, send one piece and ask "next?" instead.
+- **Prefix unavoidable long blocks** with a 2-line "how to approach" header — name structure, recommend reading order. Example: *"Long block. Part 1 = X, Part 2 = Y. Skim X, read Y, back to X. Questions at the end — answer those first."*
+- **Caveman mode often active.** Drop articles/filler/pleasantries when on. Code/commits/security still written normal.
+- **Don't narrate plans before acting.** Auto mode: act; one-line update at key moments. End-of-turn: one or two sentences, what changed + what's next.
+
+(Backed by memory: `feedback_text_block_discipline.md`, `feedback_caveman_terse.md`.)
+
 ## Project Overview
-Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONTEXT.md` for the full design rationale and data schema (with prose); see [docs/data-model.md](docs/data-model.md) for an at-a-glance ER diagram and per-entity blurbs.
+
+Recurring-event tracker with stateful timers and tap-to-log mechanics. Full design rationale + data schema in [CONTEXT.md](CONTEXT.md); ER diagram + per-entity blurbs in [docs/data-model.md](docs/data-model.md).
 
 ## Current Status
+
 - **Last completed:** M1-S6 (Labels) — 2026-05-04.
 - **Next:** M1-S7 (Goals) — plan TBD.
-- **Sprint history:** `git log --oneline --grep='^S[0-9]'` for the per-sprint commits.
+- **Sprint history:** `git log --oneline --grep='^S[0-9]'`.
 - **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 
+(Updated by `/pm-sprint-wrap` on every sprint close.)
+
 ## Tech Stack
+
 - React Native + Expo (managed workflow, TypeScript)
 - SQLite via `expo-sqlite` (no cloud, no Supabase in Phase 1)
 - NFC via `react-native-nfc-manager` + custom config plugin `plugins/withNfcIntentFilter.js`
 - Local notifications via `expo-notifications`
 - Dev client: `expo-dev-client` (replaces Expo Go from M1-S4.6)
-- Dev loop: dev-client APK on phone, Metro hot-reload over Wi-Fi (`npx expo start --dev-client`); EAS Build for APK rebuilds (escalation per CLAUDE.md)
+- Dev loop: dev-client APK on phone, Metro hot-reload over Wi-Fi (`npx expo start --dev-client`); EAS Build for APK rebuilds (escalation per Critical Rule 13)
 
 ## North Star
 
 Six values to check product and data-model decisions against:
 **Reusable & modular** · **Earn complexity** · **User mental model wins** · **State from events** · **Constraints in code** · **Local-first & dogfood-first**.
-Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/pm-decision-explore` or when an option may be in tension with one. Past decisions are recorded in `docs/decisions/` (queryable by `sprint:` frontmatter; index at `docs/decisions/README.md`).
+
+Full statements + tension tests in [docs/NORTHSTAR.md](docs/NORTHSTAR.md). Past decisions in `docs/decisions/` (index: `docs/decisions/README.md`).
 
 ## Workflow conventions
 
-Operational workflow lives in **[docs/workflow.md](docs/workflow.md)** — the full doc + skill catalog, routing tables, and conversation/sprint lifecycle rules. CLAUDE.md (this file) holds the *invariants*; workflow.md holds the *operational rules*; memory holds *per-user preferences*. No content duplication across the three. When workflow.md and CLAUDE.md disagree, CLAUDE.md wins.
+Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)**. Standing rules below — detail lives once, in workflow.md "Rules of engagement":
 
-**Standing behavior rules** (B1–B4):
+- **B1.** Triage placement proactively. Decide, write, announce — don't ask "where does this go?" Confidence floor <70% → brainstorm-queue `idea`. Announce-first for high-impact docs (this file, NORTHSTAR.md, decisions/, data-model.md).
+- **B2.** Drafts go to files, not chat. Trivial 1-3 line edits may stay in chat. Speculative concept exploration stays in chat until shape is real.
+- **B3.** Open `/pm-conversation-start {slug}` for non-trivial threads (≥2 doc edits, OR >1 chat session, OR >1 skill invocation).
+- **B4.** Skills are sole writers to `docs/in-flight.md`. Don't hand-edit.
 
-- **B1. Triage placement proactively.** When a thought / friction / idea / decision surfaces, decide where it goes (brainstorm-queue / backlog / forward-plan / decision / drop), write it, announce. Don't ask "where should this go?" User redirects if wrong. **Confidence floor:** if <70% sure, default to brainstorm-queue `idea` type (cheapest container). **Announce-first** for high-impact docs (CLAUDE.md, NORTHSTAR.md, decisions/, data-model.md) — confirm before writing. Everything else: write-then-announce.
-- **B2. Drafts go to files, not chat.** When proposing edits to a doc, write the draft directly to the target file (or to the active conversation's `## Drafts` section if iteratively shaping). Announce path + diff range. Don't paste prose blocks asking "look good?" Exception: trivial 1–3 line single-file edits with no semantic risk may stay in chat. Speculative concept exploration ("what if we added X?") stays in chat until shape is real.
-- **B3. Open a conversation handoff doc at the start of any non-trivial thread.** Threshold: ≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation. Run `/pm-conversation-start {slug}` — kebab-case topic. Resume across chats with `/pm-conversation-resume {slug}`. Wrap with `/pm-conversation-wrap`.
-- **B4. Skills are the sole writers to `docs/in-flight.md`.** Don't hand-edit. Skills maintain the 5 sections (Active conversations · Pending decisions · Active brainstorms · Forward-plan watch · Open story queues).
+(B1's "don't ask where this goes" applies to *workflow placement* of surfaced ideas. Section 1's "ask when unclear" still applies to *code/spec ambiguity*. Different domains.)
 
-**Bloat discipline.** This file (CLAUDE.md) holds invariants only. Operational detail goes to workflow.md. Per-user preference goes to memory. Don't restate rules across surfaces — point. CLAUDE.md additions need to clear the bar of *every-session must-load*.
-
-**Quick reference:** `/pm-help` prints the PM skill list. `/pm <free-form question>` routes when placement is unclear.
+**Bloat discipline.** This file holds invariants only. Operational detail → workflow.md. Per-user pref → memory. Additions need to clear "every-session must-load" bar.
 
 ## Critical Rules
-1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev-plan strategy / M2-M3+ outlook (§8). Sprint sequencing lives in [docs/milestone-plan.md](docs/milestone-plan.md).
+
+1. **Read [CONTEXT.md](CONTEXT.md) at the start of every session.** Architectural principles (§3), schema (§4), implementation conventions (§7), dev-plan strategy (§8). Sprint sequencing in [docs/milestone-plan.md](docs/milestone-plan.md).
 2. **Items are universal** — no separate tables for lists, habits, tasks. Everything is an `items` row with `behaviors[]`.
 3. **Behaviors drive logic, labels drive display.** Never mix these.
 4. **Everything is event-sourced through `action_logs`.** Current state is derived from the log, never by mutating a field.
@@ -117,36 +145,12 @@ Operational workflow lives in **[docs/workflow.md](docs/workflow.md)** — the f
 8. **One session = one working feature on the phone.** If scope is too big, cut it and ship what works.
 9. **Tests for critical logic.** Pure-logic functions (cycle detection, behavior merging, goal resolution rules) get Jest unit tests against injected dependencies — no SQLite shim today. When DAO SQL behavior carries a real bug class (e.g., active-goal resolution windows), set up `better-sqlite3` or similar at that point, not before. Component tests deferred until a UI bug class demands them.
 10. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON until a real query proves it's needed.
-11. **"Where were we?"** — when asked, synthesize from `git log -10`, the Current Status block, the structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md), [docs/in-flight.md](docs/in-flight.md)), open decisions in `docs/decisions/`, active conversation handoffs (`docs/sessions/conversation-*-handoff.md`), and any active TodoWrite list. Don't fabricate state. If the synthesis is ambiguous, say so — better than guessing.
-12. **Forward-plan notes** — when surfacing a note about a future sprint (e.g. "this lands in M1-S7"), invoke `/pm-sprint-plan-add` to append to `docs/sessions/M{X}-S{Y}-prep.md` and mirror to `docs/in-flight.md` Forward-plan watch. Lazy-creates the prep doc. Announce the write so the user can object. Don't ask "where should this go?" — pick the sprint, write, accept redirection.
-13. **Backlog scan at sprint start** — read `docs/backlog.md` and surface entries whose **Trigger** line matches what the sprint is about to touch. If an entry's trigger fires and the choice has north-star tension or cascading dependencies, escalate to `/pm-decision-explore`; otherwise just include it in the sprint plan.
-14. **Dev-client build escalation.** If `npx expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to `eas build --profile development --platform android` rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral. (User memory: `dev_client_build_escalation.md`.)
+11. **"Where were we?"** — synthesize from `git log -10`, the Current Status block, structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md), [docs/in-flight.md](docs/in-flight.md)), open decisions in `docs/decisions/`, active conversation handoffs (`docs/sessions/conversation-*-handoff.md`), and any active TaskCreate list. Don't fabricate. If ambiguous, say so.
+12. **Forward-plan notes** → `/pm-sprint-plan-add` (writes prep doc + in-flight mirror; lazy-creates).
+13. **Dev-client build escalation.** If `npx expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to `eas build --profile development --platform android` rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral. (User memory: `dev_client_build_escalation.md`.)
 
 ## Design
 
-The visual design lives in `docs/design/` — Claude Design handoff bundles. The agreed layout direction is **dense rows** (v1+v2, 2026-05-02), with **D3 (mixed board)** ideas reserved for widgets and featured surfaces. Navigation is **Direction C — drawer + module-led nav** (v3, 2026-05-03).
+Visual design lives in `docs/design/` (Claude Design handoff bundles). **File inventory, system decisions, working-with-designs guidance:** [docs/design/README.md](docs/design/README.md).
 
-### Source of truth
-- `docs/design/README.md` — handoff instructions from Claude Design
-- `docs/design/chats/chat1.md` — theming/dense-rows rationale; **read for layout decisions**
-- `docs/design/chats/chat2.md` — navigation (Direction C) rationale; **read for nav decisions**
-- `docs/design/project/tokens.js` — canonical token spec (web/CSS form)
-- `src/theme/tokens.ts` — RN-compatible port of the tokens; **import from here in code**
-- `docs/design/project/tiles-components.jsx`, `screens-v2.jsx` — web prototypes for layout; reference for *visual* output only, not for structure
-- `docs/design/project/nav.jsx`, `menu-shared.jsx`, `menu-surfaces.jsx` — v3 nav prototypes (Drawer, ContextMenu, GlobalMenu, BottomSheet primitives)
-- `docs/design/project/TilesApp Theming.html` — current canvas (v3, dense rows + nav). Archives: `v1.html`, `v2.html`, `TilesApp Menus (archive).html`
-
-### System decisions (all locked)
-- Cool slate-on-paper neutrals; both light and dark modes ship as tokens
-- 6 behavior hues mapped 1:1 to `behavior_types`: teal=recurring_habit, indigo=list, amber=alertable, plum=scheduled, olive=countable, slate=checklist
-- Type pairing: Inter Tight (UI) + JetBrains Mono (timers/counts/timestamps). Not yet bundled via `expo-font` — components fall back to system fonts until loaded
-- 8pt grid for spacing, 8pt radii (gentle 8px corners on tiles)
-- Family-ready: separate 5-color people palette kept distinct from behavior hues
-
-### Interaction model
-Two-tap-to-act with a visible armed state; long-press = quick-details peek; NFC scans = right-half tap. Destination surfaces are behavior-typed. Full spec in [decision 0003](docs/decisions/0003-interaction-model.md).
-
-### Working with designs
-- Don't copy the prototype's HTML/CSS/JSX structure verbatim — match the visual output, rebuild as RN components
-- Token values (colors, type, spacing, radii, shadows) are canonical; reference them via `src/theme/tokens.ts`
-- The `docs/design/project/screens-v2.jsx` file is the v2 (dense rows) screens — Dashboard, Item Detail, Goal Editor, Create form, widget surfaces. Use it as the visual target for S3 and beyond.
+Locked direction: **dense rows** layout (v1+v2), **Direction C** navigation (drawer + module-led). Tokens canonical via `src/theme/tokens.ts`. Interaction model: two-tap-to-act, long-press = quick-details, NFC = right-half tap ([decision 0003](docs/decisions/0003-interaction-model.md)).
