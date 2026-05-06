@@ -1,6 +1,6 @@
 # Conversation handoff: hold-this-hook
 
-Wrapped: 2026-05-06 (temp)
+Wrapped: 2026-05-06 (permanent)
 Running doc: `docs/sessions/conversation-hold-this-hook.md`
 
 ---
@@ -16,9 +16,10 @@ Running doc: `docs/sessions/conversation-hold-this-hook.md`
 
 ## What's next
 
-- Real dogfood from a fresh prompt in a new chat (or this chat post-reload). Block path not yet exercised through actual UserPromptSubmit — only via piped JSON to the script.
-- If real dogfood reveals issues, iterate. Otherwise mark thread complete on next visit (permanent wrap).
-- Optional later: cleanup hook (Stop or cron) to prune `.claude/holds/*.md` files older than ~7 days. Skipped for now — files are tiny, gitignored, and noise is bounded.
+_(none — permanent wrap. Hook validated end-to-end via real dogfood in this thread: block path, surface path, multi-hold, resume-survival across chat close/reopen.)_
+
+Optional future cleanup (not blocking, no owner):
+- Stop hook or cron to prune `.claude/holds/*.md` files older than ~7d. Files are tiny + gitignored, so noise is bounded.
 
 ## Files touched
 
