@@ -22,7 +22,7 @@ After running, update the entry's **Status** field.
 ## Status legend
 
 - `untouched` — not yet brainstormed
-- `exploring` — actively in flight (also lives in `in-flight.md`)
+- `exploring` — actively in flight (surfaces in `/pm-in-flight` Active brainstorms section, derived live)
 - `promoted-to-story` — written into `user-stories.md`
 - `promoted-to-decision` — ADR opened in `decisions/`
 - `promoted-to-backlog` — entry added to `backlog.md`

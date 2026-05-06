@@ -44,6 +44,6 @@ Output: "Refined `{name}` → moved to {section}. {Trigger summary, if applicabl
 
 ## What NOT to do
 
-- Don't refine items that are already in Build-when / Open design decisions — those need rewrite, not refinement.
+- Don't refine items already in Build-when / Edge cases / Tunables — those need rewrite, not refinement. (Open design decisions section is gone — significant design framings live in `decisions/` or `brainstorm-queue.md`.)
 - Don't escalate every refinement to `/pm-decision-explore`. Only when NS tension or cascading deps are real.
 - Don't leave the entry in Needs-triage after refinement — move it.

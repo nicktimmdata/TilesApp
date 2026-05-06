@@ -1,6 +1,6 @@
 ---
 name: pm-brainstorm-explore
-description: Use when the user wants to think through a single feature concept, idea, or "what if we did X" thread that lives in `docs/brainstorm-queue.md` — or one they name freshly. Trigger on "brainstorm a feature", "let's brainstorm X", "/brainstorm", "/brainstorm-feature", "think through X with me", or when the user picks an entry from the queue. Walks the entry through structured thought-partnering — context load, framing, options, NS check, downstream routing — and lands on a concrete next move (story / decision / backlog / forward-plan / drop). Output goes to the right downstream doc; queue status updates.
+description: Use when the user wants to think through a single feature concept, idea, or "what if we did X" thread that lives in `docs/brainstorm-queue.md` — or one they name freshly. Trigger on "brainstorm a feature", "let's brainstorm X", "/pm-brainstorm-explore", "think through X with me", or when the user picks an entry from the queue. Walks the entry through structured thought-partnering — context load, framing, options, NS check, downstream routing — and lands on concrete next moves (multi-output: 0+ stories / 0+ decisions / 0+ backlog items / 0+ forward-plan notes / drop). Output goes to the right downstream doc(s); queue status updated with all artifacts.
 ---
 
 # /pm-brainstorm-explore flow
