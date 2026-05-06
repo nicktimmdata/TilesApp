@@ -93,7 +93,7 @@ Walk the **current conversation context AND live workflow surfaces** for things 
 
 a. **Decisions made or refined this session** — gesture models, naming conventions, behavior rules, schema interpretations, render strategies. Cross-reference against `CLAUDE.md` and `CONTEXT.md`. Stale wording → propose specific edit (file + line + new text).
 b. **Conventions or invariants newly established** — propose where they belong (Critical Rules / `CONTEXT.md` §7 / §4 schema notes).
-c. **Items to reconsider later** — *prior* decisions where new evidence suggests they may not survive later milestones. Propose `Reconsider:` entry in `docs/backlog.md` with explicit trigger condition.
+c. **Items to reconsider later** — *prior* decisions where new evidence suggests they may not survive later milestones. Route to either `/pm-decision-explore` as a `status: open` ADR (when the reconsider-framing is clear: trigger condition + named options) OR `/pm-brainstorm-add` as a brainstorm/idea entry (when the framing is still mushy). Don't propose backlog entries for these — backlog "Open design decisions" section was removed; significant design questions live in `decisions/` or `brainstorm-queue.md`.
 d. **Newly-identified edge cases** — propose `docs/backlog.md` Edge cases entry with the *why* alongside the *what*. (Or Build-when if feature gap, not bug.)
 e. **Stale references** — code/function/design that's gone but still mentioned in a doc.
 
@@ -120,25 +120,41 @@ q. Query `docs/decisions/` for files where `revisit_at` matches the just-complet
 
 **Workflow.md stamp:** update `Last verified: YYYY-MM-DD` line in `docs/workflow.md` to today's date.
 
-**Output as a single structured numbered list.** First two items are always present (CLAUDE.md Current Status bump + milestone-plan.md ✓ bump). Subsequent items are findings from passes A-D above:
+**Output framing:** the user is busy and reads on phone. A long numbered list is a wall. Lead with a count and a "how to approach" header, then offer batch-or-walk. Format:
 
 ```
-Doc & workflow review for S{N}:
-1. UPDATE CLAUDE.md Current Status — mark M{X}-S{Y} as just-finished; point Next at M{X}-S{Y+1} per milestone-plan.md.
-2. UPDATE docs/milestone-plan.md — flip ✓ marker on M{X}-S{Y}.
-3. UPDATE <file>:<lines> — <reason in one phrase>
+Doc & workflow review for S{N}: {N} items across passes A-D.
+- Pass A (decisions surfaced): X items
+- Pass B (workflow cross-refs): Y items
+- Pass C (structural drift): Z items
+- Pass D (revisit-marked decisions): W items
+- Plus: stamp workflow.md Last verified.
+
+Walk one by one, or batch-show the full list?
+```
+
+Wait for user choice.
+
+- **"Batch"** → emit the full numbered list (CLAUDE.md Current Status + milestone-plan.md ✓ are always items 1-2; passes A-D fill the rest). User approves / skips / edits each line. Apply approved edits before Step 4.
+- **"Walk"** → surface one item at a time. Per item: source pass + proposed action + (file/line/diff if applicable). User approves / skips / edits → next. Same ride-along to commit.
+
+If 0 items found across all passes: flag back: "I didn't surface anything across A-D — does that match your sense of the sprint?" (no-changes outcome is suspicious for any non-trivial sprint).
+
+**Item shape** (regardless of batch or walk):
+
+```
+N. UPDATE CLAUDE.md Current Status — mark M{X}-S{Y} as just-finished; point Next at M{X}-S{Y+1}.
+N. UPDATE <file>:<lines> — <reason>
    diff:
-     - <old line>
-     + <new line>
-4. ADD docs/backlog.md (Edge cases to watch) — <symptom + trigger>
-5. RESOLVE forward-plan note in M{X}-S{Y+1}-prep.md — <note>; addressed by <commit>
-6. PROMOTE brainstorm-queue entry "<X>" — status: untouched → promoted-to-decision (0NNN)
-7. REVISIT decision 0NNN-<slug> — `revisit_at` was M{X}-S{Y}; mark accepted | supersede | keep
-8. STAMP workflow.md Last verified: YYYY-MM-DD
-9. NO CHANGE — <category>: <one phrase explaining why this checked out>
+     - <old>
+     + <new>
+N. ADD docs/backlog.md (Edge cases) — <symptom + trigger>
+N. RESOLVE forward-plan note in M{X}-S{Y+1}-prep.md — <note>; addressed by <commit>
+N. PROMOTE brainstorm-queue entry "<X>" — status: untouched → promoted-to-decision (0NNN)
+N. REVISIT decision 0NNN-<slug> — `revisit_at` was M{X}-S{Y}; keep | update | supersede | mark accepted
+N. STAMP workflow.md Last verified: YYYY-MM-DD
+N. NO CHANGE — <category>: <one phrase>
 ```
-
-Pause for user. They approve, skip, or edit each line individually. Apply approved edits to the working tree before Step 4 — they ride along in the same commit.
 
 If you find yourself with no proposed edits across all four passes, double-check: did the user really make zero decisions, surface zero stale items, leave zero forward-plan notes addressed? A "no changes" outcome is suspicious for any non-trivial sprint — flag it back: "I didn't surface anything across A-D — does that match your sense of the sprint?"
 
