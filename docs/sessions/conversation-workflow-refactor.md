@@ -35,7 +35,7 @@ Plus this very arc was the live failure of B3 / "conversation doc on non-trivial
 - **Step 8:** Parked discussions migrated — items 5/6/7 → brainstorm-queue (idea entries), item 9 → forward-plan note for M1-S7 (NS-9 candidate gated on EditItem UI), items 1-4 + 10 stay parked in deepdive-types.md (gated). Migration disposition annotated at top of M1-deepdive-types.md `## Parked discussions`.
 - **Step 9:** `CLAUDE.md` rewritten — added Workflow conventions section (B1–B4 final wording), pointer to workflow.md, three-way precedence note, bloat-discipline rule. Updated Critical Rules 11/12/13 to reference new skill names + in-flight.md + conversation handoff docs.
 
-**Status: ready to commit.** Working tree has all 9 steps' output. User to invoke `/pm-sprint-wrap` (or manual commit) when ready to ship the refactor.
+**Permanent-wrapped 2026-05-06.** Arc done across 11 commits (b3b9b8f → ecfb7b1). Workflow live; next move = `/pm-sprint-start` for M1-S7. See `conversation-workflow-refactor-handoff.md` for full re-entry summary.
 
 ---
 

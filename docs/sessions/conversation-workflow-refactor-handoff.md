@@ -1,79 +1,86 @@
 # Conversation handoff: workflow-refactor
 
-Wrapped: temp (last touched 2026-05-06 — pass 2 in progress)
+Wrapped: 2026-05-06 (permanent)
 Earlier checkpoints: 2026-05-05 (pass 1 — original 9-step refactor checkpoint)
 Running doc: `docs/sessions/conversation-workflow-refactor.md`
 Side-quest of: `docs/sessions/M1-deepdive-arc-handoff.md`
-Original plan: `docs/sessions/workflow-refactor-handoff.md` (see "Refinement complete (2026-05-05)" section for final plan)
+Original plan: `docs/sessions/workflow-refactor-handoff.md` (see "Refinement complete (2026-05-05)" section for original plan)
 
 ---
 
 ## What's done
 
-- Refinement walkthrough complete; all conventions locked.
-- 17 PM skills defined under `/pm-{domain}-{verb}` convention.
-- All 9 execution steps complete (2026-05-05).
+PM workflow refactor landed across 11 commits (b3b9b8f → ecfb7b1).
 
-1. ✅ Step 1 — `docs/workflow.md`
-2. ✅ Step 2 — 6 skill folders renamed to `/pm-` prefix; frontmatter + bodies + live-doc refs updated
-3. ✅ Step 3 — 11 new SKILL.md files scaffolded
-4. ✅ Step 4 — existing skills updated (idea/brainstorm split, decision README index + supersedes + deprecated, sprint-wrap full workflow check Step 3.6, slug refs swept)
-5. ✅ Step 5 — `docs/in-flight.md` slimmed to 5-section pointer index
-6. ✅ Step 6 — `Needs triage` section added to `docs/backlog.md`
-7. ✅ Step 7 — `docs/dogfooding-log.md` seeded
-8. ✅ Step 8 — parked discussions migrated (5/6/7 → brainstorm idea, 9 → M1-S7 forward-plan, others left parked under explicit disposition header)
-9. ✅ Step 9 — `CLAUDE.md` rewritten with Workflow conventions section (B1–B4), workflow.md pointer, three-way precedence, bloat discipline; Critical Rules 11/12/13 updated.
+**Skills (17 total under `/pm-{domain}-{verb}` convention):**
+- Renamed: `/pm-decision-explore` · `/pm-sprint-start` · `/pm-sprint-wrap` · `/pm-user-story-add` · `/pm-brainstorm-add` · `/pm-brainstorm-explore`.
+- New: `/pm-sprint-plan-add` · `/pm-conversation-start` · `/pm-conversation-resume` · `/pm-conversation-wrap` · `/pm-backlog-add` · `/pm-dogfood-add` · `/pm` (router) · `/pm-help` · `/pm-hold-this` · `/pm-in-flight` · barebones `/pm-backlog-explore` · `/pm-user-story-explore` · `/pm-dogfood-triage`.
+
+**Docs:**
+- `docs/workflow.md` (new — 7 sections: where rules live · structural docs · conversation docs · rules of engagement · skill naming · "if you want X" lookup · skill matrix · drafts mechanism · maintenance).
+- `docs/in-flight.md` deleted; `/pm-in-flight` derives the active-state index live from canonical sources.
+- `docs/backlog.md` slimmed to 4 sections (Needs triage · Build-when · Edge cases · Tunables); "Open design decisions" section removed — significant decisions live in `decisions/` as status:open ADRs, mushy framings in `brainstorm-queue.md`.
+- `docs/decisions/` got 5 new status:open ADRs (0007 Archive UX · 0008 NFC binding cardinality · 0009 picker BottomSheet · 0010 route stack · 0011 capture-surface parity) + auto-maintained `README.md` index.
+- `docs/dogfooding-log.md` seeded.
+- `docs/data-model.md` got "Proposed schema changes" section.
+- `CLAUDE.md` adds Workflow conventions section (4 named rules: Triage proactively · Drafts to files · Conversation doc on non-trivial threads · Read the doc header before writing) + Interaction style + bloat discipline + three-way precedence (CLAUDE.md > workflow.md > memory). Critical Rules updated.
+- `docs/coding-guidelines.md` deleted (was a misfile from earlier — generic guidelines stay above-divider in CLAUDE.md per user direction).
+- `docs/design/README.md` got TilesApp file inventory + locked decisions (moved out of CLAUDE.md).
+
+**Locked behaviors:**
+- B-rules renamed to mnemonic: Triage / Drafts / Conversation / Header.
+- `/pm-conversation-start` reactive (retro-open) trigger replaces predictive.
+- `/pm-conversation-wrap` defaults to temp; permanent only on explicit user instruction.
+- `/pm-sprint-wrap` Steps 3 + 3.5 + 3.6 collapsed into single Step 3 with Passes A-D + walk-or-batch framing (no wall of text).
+- Multi-output `/pm-brainstorm-explore` (one walk → 0+ decisions / 0+ backlog / 0+ stories).
+- Canonical docs name their writer skill in a `**Writers:**` block at top.
+- 5 mushy entries migrated to `brainstorm-queue.md` as `idea` type.
 
 ## What's next
 
-Working tree has all the output. Commit + ship.
+Workflow live. First exercise will be the next sprint kickoff (M1-S7 — Goals).
 
-- User to invoke `/pm-sprint-wrap` (now uses new full workflow check) — OR manual commit if wrap is overkill for a tooling-only refactor.
-- After commit, the new conventions are live. Next sprint kickoff will exercise `/pm-sprint-start` against the locked workflow.
+- `/pm-sprint-start` for M1-S7. Sprint prep at `docs/sessions/M1-S7-prep.md` already has forward-plan note for NS-9 candidate (progressive disclosure) when EditItem behavior-management UI lands.
+- Watch for friction on first invocation of barebones skills (`/pm-backlog-explore`, `/pm-user-story-explore`, `/pm-dogfood-triage`); refine each after first real use.
+- User-story format extension (Maturity tag · LOE · plausibility) is queued separate; pairs with `/pm-user-story-explore` refinement.
+- `decisions/` status:open ADRs (0007-0011) carry `revisit_at` triggers — `/pm-sprint-wrap` Pass D surfaces them when triggered.
 
 ## Files touched
 
-- `docs/workflow.md` (created)
-- `docs/sessions/workflow-refactor-handoff.md` (added "Refinement complete" section)
-- `docs/sessions/conversation-workflow-refactor.md` (running doc — Drafts has full locked-conventions snapshot, file↔skill matrix, deferred items)
-- `~/.claude/.../memory/feedback_text_block_discipline.md` (saved + tightened)
+11 commits across the arc; see `git log b3b9b8f..ecfb7b1 --oneline` for full list. Major surfaces:
+
+- `.claude/skills/pm-*` (17 skills)
+- `CLAUDE.md` · `CONTEXT.md` (footer ref) · `docs/workflow.md` · `docs/backlog.md` · `docs/brainstorm-queue.md` · `docs/data-model.md` · `docs/decisions/0007-0011*.md` + `README.md` · `docs/dogfooding-log.md` · `docs/design/README.md` · `docs/milestone-plan.md` · `docs/sessions/M1-S7-prep.md` · `docs/sessions/M1-deepdive-types.md`
+- `docs/in-flight.md` deleted
 
 ## Files to read first (next agent)
 
-In this order:
+If continuing workflow refinement, in this order:
 
-1. **This file** — handoff summary.
-2. `docs/sessions/conversation-workflow-refactor.md` — running synthesis. Drafts area has all locked conventions, skill matrix, deferred items. **Most important.**
-3. `docs/sessions/workflow-refactor-handoff.md` "Refinement complete" section — final plan + 9-step execution order.
-4. `docs/workflow.md` — Step 1 output. Authoritative for naming + routing + conventions.
-5. `CLAUDE.md` — current rules (will be rewritten last).
-6. Existing skills under `.claude/skills/` — to inform rename + scaffold work.
+1. `CLAUDE.md` — current invariants + Workflow conventions section.
+2. `docs/workflow.md` — full operational rules + skill catalog.
+3. `docs/sessions/conversation-workflow-refactor.md` — running doc with full pass-1 + pass-2 + pass-3 history (this conversation).
+4. Specific skill body for any skill you're touching: `.claude/skills/pm-{name}/SKILL.md`.
 
-## Key locked conventions (one-line each)
+## Key locked conventions / decisions
 
-- All PM skills prefixed `/pm-`. Verb glossary: `-start` `-wrap` `-resume` `-add` `-explore` `-triage`.
-- Conversation docs: `conversation-{slug}.md` (running) + `-{YYYYMMDD_HHMMSS}.md` (children) + `-handoff.md` (terse re-entry).
-- Sprint prep accumulates before sprint via /pm-sprint-plan-add; /pm-sprint-start locks it; read-only after.
-- /pm-sprint-wrap runs full workflow check (cross-references commits + drift-flags downstream docs).
-- /pm-conversation-wrap runs same drift check on proposed changes.
-- in-flight.md = 5 sections, dated entries, skills-only writers.
-- Backlog 5 sections (Needs triage NEW). /pm-decision-explore back-links resolved Open design decisions.
-- Drafts mechanism: optional, write to file, CLI diff renders. Remote diff via link click.
-- Three-way split: CLAUDE.md (invariants) + workflow.md (operational) + memory (per-user).
+- All PM workflow skills follow `/pm-{domain}-{verb}`. Verb glossary: `-start` `-wrap` `-resume` `-add` `-explore` `-triage`.
+- Three-way precedence: CLAUDE.md (invariants) > workflow.md (operational) > memory (per-user). No content duplication.
+- Conversation docs: `conversation-{slug}.md` (running) + `conversation-{slug}-handoff.md` (re-entry).
+- Sprint prep accumulates pre-sprint via `/pm-sprint-plan-add`; read-locked at `/pm-sprint-start`.
+- `/pm-in-flight` derives state from canonical sources; no mirror file.
+- Significant design decisions live in `docs/decisions/` (with `status: open` if deferred). Mushy framings live in `brainstorm-queue.md`. Backlog holds deliverables + symptoms + tunables.
 
 ## Out of scope (queued separate)
 
-- User-story format extension (Maturity tag, LOE, plausibility).
-- M1-user-stories-backlog.md → user-stories.md migration.
-- /pm-dogfood-triage internals (refine when first capture chat happens).
-- Maturity-label tagging on user-stories.md (user handles).
+- User-story format extension (Maturity tag · LOE · plausibility fields).
+- M1-user-stories-backlog.md → user-stories.md final consolidation (user owns; partial walk done in commit `c5047fd`).
+- `/pm-backlog-explore` · `/pm-user-story-explore` · `/pm-dogfood-triage` barebones — refine each after first real invocation.
+
+## Drift flags surfaced
+
+All drift caught and applied in-arc — no outstanding flags. Final sweep (commit `ecfb7b1`) caught 3 stragglers (workflow.md duplicate row · /pm meta-router missing rows · /pm-conversation-resume Held buffer check).
 
 ## Suggested startup prompt for new chat
 
-> Continue the TilesApp workflow refactor execution.
->
-> Read `docs/sessions/conversation-workflow-refactor-handoff.md` first, then the running synthesis at `docs/sessions/conversation-workflow-refactor.md` (Drafts area), then the final plan in `docs/sessions/workflow-refactor-handoff.md` ("Refinement complete (2026-05-05)" section).
->
-> Step 1 (`docs/workflow.md`) is complete. Resume at Step 2 — rename existing 6 skill folders to `/pm-` prefix. Then Step 3 (scaffold 11 new SKILLs). Work through the 9-step execution order; CLAUDE.md rewrite is last.
->
-> Caveman lite mode active. Auto mode active. Text-block discipline (chunk responses, ≤25 lines per turn when iterating) is saved as memory.
+> Workflow refactor permanent-wrapped 2026-05-06 (arc handoff `docs/sessions/conversation-workflow-refactor-handoff.md`). PM skills are live under `/pm-{domain}-{verb}`. Start the next sprint with `/pm-sprint-start` — it'll detect M1-S7 (Goals) is next per `docs/milestone-plan.md` and walk the prep doc. Run `/pm-help` for the full skill list, or `/pm-in-flight` to see what's active across the project.
