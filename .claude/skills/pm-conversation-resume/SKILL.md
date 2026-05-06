@@ -38,7 +38,8 @@ If running doc missing, abort: "No conversation doc for `{slug}`. Run `/pm-conve
 2. Running doc `## State` — what was happening at last write.
 3. Running doc `## Parked` — gating items that may now be unblockable.
 4. Running doc `## Drafts` — recent in-flight proposed edits.
-5. Latest child doc (if any) — most-recent split.
+5. Running doc `## Held` — **stale-buffer check.** Should be empty (auto-clears on each non-hold turn). If non-empty, the prior chat dropped mid-buffer; surface the held fragments so they don't get lost.
+6. Latest child doc (if any) — most-recent split.
 
 ### 3. Stamp resumed-on line
 
@@ -62,8 +63,13 @@ Parked ({N}):
 Drafts ({N} most recent):
 {paths and one-line summaries, max 3}
 
+Held buffer ({N}, only if non-empty — stale fragments from prior chat-drop):
+{terse list, max 5}
+
 Next step (proposed): {pulled from State or last entry}.
 ```
+
+If Held had stale fragments, ask user: "Held buffer has N fragment(s) from prior chat — process them now or clear?"
 
 ### 5. Don't auto-trigger downstream skills
 

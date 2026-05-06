@@ -35,7 +35,9 @@ Match the input against the routing table:
 | Loose concept, "wouldn't it be cool if X" | `/pm-brainstorm-add` (idea) |
 | Concept needing thought-partner walk | `/pm-brainstorm-add` (brainstorm) → walked via `/pm-brainstorm-explore` |
 | Vetted-but-unrefined work item | `/pm-backlog-add` (Needs triage) |
-| Vetted-and-refined work item awaiting trigger | manual edit or `/pm-backlog-explore` |
+| Vetted-and-refined deliverable with trigger | `/pm-backlog-add` (Build-when section, direct) |
+| Symptom to watch passively | `/pm-backlog-add` (Edge cases section) |
+| Param/threshold to revisit | `/pm-backlog-add` (Tunables section) |
 | User scenario / problem-space narrative | `/pm-user-story-add` |
 | Architectural fork-in-the-road with NS tension or cascading deps | `/pm-decision-explore` |
 | "This lands in S{N}" | `/pm-sprint-plan-add` |

@@ -89,9 +89,8 @@ How to start, work in, and wrap conversations and sprints. These are operational
 | Vetted-and-refined deliverable with trigger | backlog Build-when (`/pm-backlog-add` direct, or `/pm-backlog-explore` via promotion) |
 | Symptom to watch passively | backlog Edge cases (`/pm-backlog-add`) |
 | Param/threshold to revisit | backlog Tunables (`/pm-backlog-add`) |
-| Significant architectural choice (NS tension or cascading deps) | `/pm-decision-explore` writes `decisions/NNNN-*.md` (status:open if deferred, status:accepted if resolved in-walk) |
+| Significant architectural choice (NS tension or cascading deps) — fork-in-the-road | `/pm-decision-explore` writes `decisions/NNNN-*.md` (status:open if deferred, status:accepted if resolved in-walk) |
 | User scenario (problem-space) | user-stories.md (`/pm-user-story-add`) |
-| Architectural fork-in-the-road with NS tension | `/pm-decision-explore` |
 | "This lands in S{N}" | `/pm-sprint-plan-add` (writes to sprint prep) |
 | Mid-dogfood friction | dogfooding-log.md (`/pm-dogfood-add`) |
 | Genuinely doesn't fit any of above | Run `/pm` — proposes a new home or a workflow addition |
