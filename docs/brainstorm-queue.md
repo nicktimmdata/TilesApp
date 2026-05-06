@@ -2,6 +2,8 @@
 
 Loose feature concepts and ideas that haven't been thought through yet. Upstream of `user-stories.md`, `backlog.md`, and `decisions/`. Each entry is raw — a "what if we did X" thread that needs thought-partnering before it can become a story, decision, or backlog entry.
 
+**Writers:** `/pm-brainstorm-add` (capture new entry — idea or brainstorm type) · `/pm-brainstorm-explore` (walk an entry; updates status, upgrades idea→brainstorm, routes outputs). Skill required for new entries and status changes; direct edits OK for typo / restructure of existing entries.
+
 **When to add an entry:** an idea surfaces (research, conversation, dogfood) that's interesting enough to remember but not concrete enough to write as a story or escalate to a decision yet.
 
 **When to run the skill:** open `/pm-brainstorm-explore`. Skill picks one entry (you name it, or it picks the first `untouched`) and walks through it as thought partner. Output flows downstream:

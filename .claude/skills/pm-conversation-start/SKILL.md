@@ -38,6 +38,8 @@ Write `docs/sessions/conversation-{slug}.md`:
 Started: {today YYYY-MM-DD}
 {Parent: docs/sessions/conversation-{parent-slug}.md  — only if --from given}
 
+> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
+
 ---
 
 ## State

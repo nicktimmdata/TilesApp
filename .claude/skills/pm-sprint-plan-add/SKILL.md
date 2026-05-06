@@ -40,6 +40,8 @@ If missing, create with this stub:
 
 _Pre-sprint accumulation. Read-locked when `/pm-sprint-start` runs._
 
+> **Writers:** `/pm-sprint-plan-add` (append forward-plan notes; lazy-creates this file) · `/pm-sprint-start` (reads + locks scope; no further writes after lock) · `/pm-sprint-wrap` (resolves notes addressed to the just-finished sprint). Direct edits OK pre-lock; mid-sprint additions go to the active conversation doc, not back here.
+
 ## Forward-plan notes
 
 ## Open decisions

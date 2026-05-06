@@ -124,6 +124,8 @@ supersedes: NNNN  (optional)
 north_stars: [1, 3]  (which numbered NS principles applied; empty array if none)
 ---
 
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter, status transitions, and the README index. Direct edits drift the corpus.
+
 ## What's being decided
 One sentence.
 

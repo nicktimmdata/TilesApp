@@ -127,6 +127,7 @@ Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)
 - **B1.** Triage placement proactively. Decide, write, announce — don't ask "where does this go?" Confidence floor <70% → brainstorm-queue `idea`. Announce-first for high-impact docs (this file, NORTHSTAR.md, decisions/, data-model.md).
 - **B2.** Drafts go to files, not chat. Trivial 1-3 line edits may stay in chat. Speculative concept exploration stays in chat until shape is real.
 - **B3.** Open `/pm-conversation-start {slug}` for non-trivial threads (≥2 doc edits, OR >1 chat session, OR >1 skill invocation).
+- **B4.** Read the doc header before writing. Canonical docs (`docs/decisions/*`, `docs/backlog.md`, `docs/brainstorm-queue.md`, `docs/user-stories.md`, `docs/dogfooding-log.md`, `docs/sessions/conversation-*.md`, `docs/sessions/M*-S*-prep.md`) name their writer skill at the top in a `**Writers:**` block. If a skill is named, route through it — direct Edit/Write drifts format, misses back-links, misses index updates.
 
 (B1's "don't ask where this goes" applies to *workflow placement* of surfaced ideas. Section 1's "ask when unclear" still applies to *code/spec ambiguity*. Different domains.)
 
