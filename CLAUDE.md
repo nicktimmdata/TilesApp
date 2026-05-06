@@ -127,7 +127,6 @@ Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)
 - **B1.** Triage placement proactively. Decide, write, announce — don't ask "where does this go?" Confidence floor <70% → brainstorm-queue `idea`. Announce-first for high-impact docs (this file, NORTHSTAR.md, decisions/, data-model.md).
 - **B2.** Drafts go to files, not chat. Trivial 1-3 line edits may stay in chat. Speculative concept exploration stays in chat until shape is real.
 - **B3.** Open `/pm-conversation-start {slug}` for non-trivial threads (≥2 doc edits, OR >1 chat session, OR >1 skill invocation).
-- **B4.** Skills are sole writers to `docs/in-flight.md`. Don't hand-edit.
 
 (B1's "don't ask where this goes" applies to *workflow placement* of surfaced ideas. Section 1's "ask when unclear" still applies to *code/spec ambiguity*. Different domains.)
 
@@ -145,8 +144,8 @@ Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)
 8. **One session = one working feature on the phone.** If scope is too big, cut it and ship what works.
 9. **Tests for critical logic.** Pure-logic functions (cycle detection, behavior merging, goal resolution rules) get Jest unit tests against injected dependencies — no SQLite shim today. When DAO SQL behavior carries a real bug class (e.g., active-goal resolution windows), set up `better-sqlite3` or similar at that point, not before. Component tests deferred until a UI bug class demands them.
 10. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON until a real query proves it's needed.
-11. **"Where were we?"** — synthesize from `git log -10`, the Current Status block, structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md), [docs/in-flight.md](docs/in-flight.md)), open decisions in `docs/decisions/`, active conversation handoffs (`docs/sessions/conversation-*-handoff.md`), and any active TaskCreate list. Don't fabricate. If ambiguous, say so.
-12. **Forward-plan notes** → `/pm-sprint-plan-add` (writes prep doc + in-flight mirror; lazy-creates).
+11. **"Where were we?"** — synthesize from `git log -10`, the Current Status block, structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md)), `/pm-in-flight` (active-state index), open decisions in `docs/decisions/`, active conversation handoffs (`docs/sessions/conversation-*-handoff.md`), and any active TaskCreate list. Don't fabricate. If ambiguous, say so.
+12. **Forward-plan notes** → `/pm-sprint-plan-add` (writes prep doc; lazy-creates). `/pm-in-flight` derives Forward-plan watch from prep docs at read time — no separate index to update.
 13. **Dev-client build escalation.** If `npx expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to `eas build --profile development --platform android` rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral. (User memory: `dev_client_build_escalation.md`.)
 
 ## Design

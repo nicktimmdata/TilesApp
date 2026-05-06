@@ -175,19 +175,11 @@ On every heavy write:
 
 If `decisions/README.md` doesn't exist, create it with the table header and the new row.
 
-### Back-link to backlog
+### `status: open` is the canonical signal
 
-If the decision resolves an entry in `docs/backlog.md` Open design decisions section, append `**Resolved by:** `decisions/NNNN-slug.md`` to that backlog entry. Don't delete the backlog entry — leave it with the back-link as a corpus record.
+If a decision lands in `status: open`, the decision file's frontmatter IS the signal. `/pm-in-flight` Pending decisions section is derived from `docs/decisions/*.md` files with `status: open` at read time. No separate index write.
 
-### Track in-flight while WIP
-
-If a decision lands in `status: open`, append a pointer to `docs/in-flight.md` Pending decisions:
-
-```markdown
-- [YYYY-MM-DD] {NNNN-slug} — {one-line title}. `docs/decisions/NNNN-slug.md`
-```
-
-Remove the in-flight pointer when status flips to `accepted` / `superseded` / `deprecated`.
+When the status flips to `accepted` / `superseded` / `deprecated`, the decision automatically drops out of the Pending decisions section because the source criterion no longer matches.
 
 ## Recall
 

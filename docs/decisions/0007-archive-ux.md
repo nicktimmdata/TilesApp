@@ -1,0 +1,56 @@
+---
+id: 0007
+title: Archive UX — remove from views vs visual decay
+date: 2026-05-06
+status: open
+sprint: M1-S6
+revisit_at: dogfood-week-1 OR M2-views-start
+north_stars: [3]
+---
+
+## What's being decided
+
+Whether `is_archived = 1` items are *removed* from views entirely, or *visually decayed* (gray + strikethrough, deprioritized sort) but still reachable. M1-S6 ships hide-only; pick the long-term model before users build muscle memory.
+
+## Why now
+
+Migrated from backlog "Open design decisions" 2026-05-06. M1-S6 ships archive (long-press → Archive on QuickActionSheet) using `is_archived=1` plus a `WHERE is_archived = 0` clause on every read. Decision 0006 explicitly deferred unarchive UI. Trigger to formalize: third dogfood note of "I can't find the thing I archived," OR when M2 views/filter UI work begins.
+
+## Options considered
+
+### A — Hide-only (today)
+
+- App: archived items vanish from every surface — dashboard, list-detail children, edit pickers. No in-app way back until M2 ships a "Show archived" toggle in drawer or filter strip.
+- Data: `items.is_archived` column + `WHERE is_archived = 0` filter. (Already shipped.)
+- North star fit: NS-3 — matches Gmail/Notion mental model (hide and forget).
+- Tradeoff: archived items are inaccessible until views layer lands. User can't "find that thing I archived last week."
+
+### B — Visual decay (gray + strikethrough) on lists; full-hide on dashboard
+
+- App: archived items show in list contexts they belong to, gray + strikethrough + deprioritized sort. Dashboard hides them entirely.
+- Data: same `is_archived` column; surface-specific render rules.
+- North star fit: NS-3 — matches Things/OmniFocus mental model (deprioritize but reachable in context).
+- Tradeoff: per-surface render forking. Two render rules vs one.
+
+### C — Three states: active / archived (decay) / trashed (hidden)
+
+- App: explicit three-tier lifecycle. Active = normal. Archived = visible but decayed. Trashed = hidden, recoverable from trash view.
+- Data: replace `is_archived` boolean with `archive_state` enum (or two booleans). Migration required.
+- North star fit: NS-3 — most explicit mental model; matches macOS Finder.
+- Tradeoff: schema migration mid-M1. New trash UI surface. Cognitive overhead — "archived vs trashed" is a learned distinction.
+
+## Decision
+
+Pending.
+
+## Reasoning
+
+TBD when resolved.
+
+## Consequences
+
+TBD when resolved.
+
+## Notes
+
+Companion: [0006 — detail-edit architecture](0006-detail-edit-architecture.md) (defers unarchive UI). Dogfood signal is the gating data — capture friction notes via `/pm-dogfood-add` and triage via `/pm-dogfood-triage`.

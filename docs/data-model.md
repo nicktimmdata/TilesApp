@@ -70,4 +70,12 @@ erDiagram
 
 ---
 
+## Proposed schema changes
+
+Schema-shaped concepts surfaced from brainstorm walks, decision drafts, or sprint planning that haven't been formalized into a migration yet. Each entry: short name + one-paragraph description of the proposed shape + source pointer. When a proposal lands as a real migration, remove the entry here and update the diagram + entity blurbs above.
+
+_(none currently)_
+
+---
+
 *Update when migrations land. The Mermaid block renders directly in GitHub and most Markdown previewers.*

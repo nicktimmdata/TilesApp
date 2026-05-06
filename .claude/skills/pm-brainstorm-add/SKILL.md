@@ -43,7 +43,7 @@ Before drafting, load enough context to fill the **Adjacent existing work** sect
 5. **`docs/backlog.md`** — to spot existing build-when entries that touch the same area.
 6. **`docs/user-stories.md`** + **`docs/sessions/M1-user-stories-backlog.md`** — to spot existing story coverage.
 7. **`docs/sessions/M1-deepdive-types.md` parked discussions** — to spot related parked threads.
-8. **`docs/in-flight.md`** — to spot active deep-dives that touch the area.
+8. **`/pm-in-flight`** (or scan canonical sources) — to spot active deep-dives that touch the area.
 
 If user pointed at a research file or session as the concept's origin, load that too.
 
@@ -147,9 +147,9 @@ Insert at the **top** of the entries section (most-recent-first ordering — eas
 
 Announce the write so user can object.
 
-### 7. Don't auto-update in-flight
+### 7. Don't write to any index file
 
-`in-flight.md` only tracks entries with status `exploring`. New entries are `untouched` — they don't go into in-flight until a brainstorm session moves them.
+There is no `in-flight.md` to mirror. `/pm-in-flight` derives Active brainstorms from `brainstorm-queue.md` entries with `Status: exploring` at read time. New entries are `untouched` — they appear in the queue but not in `/pm-in-flight` output until a brainstorm session flips status.
 
 ## Voice
 
@@ -166,7 +166,7 @@ Announce the write so user can object.
 - Don't auto-link to docs that aren't relevant. Empty Adjacent section > stuffed Adjacent section.
 - Don't fire when the user wants to draft a story, lock a decision, or run a brainstorm session immediately.
 - Don't delete or modify existing queue entries (except: extend if user says to). Promotions / drops happen during `/pm-brainstorm-explore`.
-- Don't write to `in-flight.md` — that's a `/pm-brainstorm-explore` concern (only `exploring` entries appear in Active brainstorms).
+- Don't write to any index file — there is no `in-flight.md`. `/pm-in-flight` derives state on demand.
 
 ## Example flow (compressed)
 

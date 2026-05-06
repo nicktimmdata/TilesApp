@@ -158,10 +158,11 @@ Cross-reference the just-finished sprint's commits and prep doc against the live
 **Cross-references:**
 
 1. **`docs/brainstorm-queue.md`** — any entry whose topic the sprint touched? Surface for status review (still `untouched`? promote to `dropped` or `promoted-to-X`? upgrade `idea` → `brainstorm`?).
-2. **`docs/backlog.md` Open design decisions** — any entry whose trigger fired this sprint? Surface as a `/pm-decision-explore` candidate.
-3. **`docs/in-flight.md` Forward-plan watch** — any note addressed to this sprint? Mark resolved (delete the line) or carry forward (re-target).
-4. **Active conversation `## Parked` items** — any unblocked by what shipped? Surface for resolution.
-5. **`docs/user-stories.md`** — any scenarios covered by what shipped? Note coverage; flag uncovered paths.
+2. **`docs/decisions/` status:open** — any open ADR whose `revisit_at` trigger fired this sprint? Surface for resolution via `/pm-decision-explore`. (No more "backlog Open design decisions" section — those entries live as status:open ADRs now.)
+3. **Forward-plan watch** (run `/pm-in-flight` or scan prep docs directly) — any note addressed to this sprint? Mark resolved (delete the line in the prep doc) or carry forward (re-target to next sprint's prep).
+4. **Active conversation `## Parked` items** — walk each entry. Any unblocked by what shipped? Surface for resolution. Any that should migrate (brainstorm / backlog / decisions / forward-plan / drop)? Propose routing per item; user confirms. Apply via named skills.
+5. **Sprint conversation Parked items** — same walk for any conversation doc opened during the sprint that's still active (e.g. side-quests). Don't leave Parked items orphaned at sprint close.
+6. **`docs/user-stories.md`** — any scenarios covered by what shipped? Note coverage; flag uncovered paths.
 
 **Drift flags** (announce-first per behavior rule — propose, don't auto-edit):
 
@@ -173,12 +174,7 @@ Cross-reference the just-finished sprint's commits and prep doc against the live
 
 **Workflow.md stamp:** update `Last verified: YYYY-MM-DD` line in `docs/workflow.md` to today's date.
 
-**in-flight.md sweep:** walk all 5 sections and propose stale-entry removal:
-- Forward-plan watch — any note for this sprint = resolve.
-- Active brainstorms — any with status no longer `exploring` in queue = remove.
-- Pending decisions — any now `accepted` / `superseded` / `deprecated` = remove.
-- Active conversations — any temp-wrapped >30 days ago = surface for permanent wrap or carry-forward.
-- Open story queues — any backlog file empty or migrated = remove pointer.
+**Active-state freshness:** run `/pm-in-flight` to see the derived active-state index. Flag any line that looks stale because of what shipped (e.g. a forward-plan note now addressed by sprint commits → resolve in the prep doc; a brainstorm-queue `exploring` entry that should now be `dropped` or `promoted-to-*`). All updates land in the **canonical sources** (prep docs / brainstorm-queue / etc.) — there is no in-flight file to sweep.
 
 Surface all findings + proposed updates as a structured numbered list. Pause for user. Apply approved changes to working tree before Step 4 — they ride along in the same commit.
 

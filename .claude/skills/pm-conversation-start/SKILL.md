@@ -1,6 +1,6 @@
 ---
 name: pm-conversation-start
-description: Use to open a conversation handoff doc for a non-trivial thread. Trigger on "/pm-conversation-start {slug}", "open a session doc for this thread", or proactively when a thread crosses the non-trivial threshold (≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation). Scaffolds `docs/sessions/conversation-{slug}.md` with `## State` / `## Parked` / `## Drafts` / `## Held` sections, adds a pointer to `docs/in-flight.md` Active conversations. Supports `--from {parent-slug}` for side-quest spin-offs.
+description: Use to open a conversation handoff doc for a non-trivial thread. Trigger on "/pm-conversation-start {slug}", "open a session doc for this thread", or proactively when a thread crosses the non-trivial threshold (≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation). Scaffolds `docs/sessions/conversation-{slug}.md` with `## State` / `## Parked` / `## Drafts` / `## Held` sections. The conversation file's existence is the canonical signal — `/pm-in-flight` derives Active conversations from `conversation-*.md` files at read time. Supports `--from {parent-slug}` for side-quest spin-offs.
 ---
 
 # /pm-conversation-start
@@ -69,19 +69,11 @@ If parent slug given:
 - Append a line to parent's running doc under `## State`: `Children: ... · {slug} (started YYYY-MM-DD)`. Create the `Children:` line if missing.
 - Include `Parent:` line in new doc header (per scaffold above).
 
-### 4. Update in-flight.md
+### 4. Announce
 
-Append under `## Active conversations`:
+Output: "Conversation doc opened: `docs/sessions/conversation-{slug}.md`. Initial State block seeded."
 
-```markdown
-- [YYYY-MM-DD] {slug} — {one-line summary of thread}. `docs/sessions/conversation-{slug}.md`
-```
-
-If section empty (`_(none)_`), replace placeholder.
-
-### 5. Announce
-
-Output: "Conversation doc opened: `docs/sessions/conversation-{slug}.md`. Initial State block seeded. In-flight pointer added."
+(No separate in-flight write. The conversation file's existence is itself the canonical signal — `/pm-in-flight` derives the Active conversations section from `conversation-*.md` files at read time.)
 
 ## What NOT to do
 
@@ -89,4 +81,4 @@ Output: "Conversation doc opened: `docs/sessions/conversation-{slug}.md`. Initia
 - Don't include milestone prefix in slug — sprint prep is the only file family using `M{X}-S{Y}`.
 - Don't write speculative `## Parked` or `## Drafts` content at scaffold time — those accumulate as the thread runs.
 - Don't ask permission to open when the thread crosses the threshold; announce the open.
-- Don't duplicate the in-flight pointer if one already exists for the slug.
+- Don't write to `in-flight.md` — there is no in-flight file. `/pm-in-flight` derives state on demand.

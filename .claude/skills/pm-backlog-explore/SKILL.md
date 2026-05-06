@@ -1,11 +1,11 @@
 ---
 name: pm-backlog-explore
-description: Use to refine a backlog Needs-triage item into Build-when / Open design decision / Edge case / Tunable. Trigger on "/pm-backlog-explore", "refine backlog item X", "promote that backlog entry". Walks one entry, sharpens its trigger, NS analysis, and target section, then moves it. **Barebones scaffold — internals refine after first real use.**
+description: Use to refine a backlog Needs-triage item into Build-when / Edge case / Tunable, or escalate to a `/pm-decision-explore` ADR if a real fork-in-road surfaces. Trigger on "/pm-backlog-explore", "refine backlog item X", "promote that backlog entry". Walks one entry, sharpens its trigger and shape, then moves it (or escalates). **Barebones scaffold — internals refine after first real use.**
 ---
 
 # /pm-backlog-explore
 
-Refine one Needs-triage entry into a properly-shaped Build-when / Open design decision / Edge case / Tunable.
+Refine one Needs-triage entry into a properly-shaped Build-when / Edge case / Tunable. If the refinement reveals a real fork-in-road (NS tension or cascading deps), escalate to `/pm-decision-explore` instead of writing a backlog entry.
 
 > **Status: barebones.** This skill is a stub. Internals refine after the first real refinement chat. For now, follow the rough flow below; expand when patterns emerge.
 
@@ -30,9 +30,9 @@ Load the entry from `docs/backlog.md` Needs-triage section. Load adjacent docs (
 
 Walk the user through:
 - **Trigger** — when does this become relevant? (Sprint? Dogfood threshold? Decision resolution?)
-- **NS check** — does any north-star tension surface? If yes, this is likely an Open design decision.
+- **NS check** — does any north-star tension surface? If yes, this is likely a `/pm-decision-explore` candidate (status:open ADR), not a backlog entry.
 - **Cascading deps** — does this need other work first?
-- **Section fit** — Build-when (clear trigger, no NS tension) / Open design decision (NS tension or fork-in-road) / Edge case (corner case to remember) / Tunable (parameter to revisit).
+- **Section fit** — Build-when (clear trigger, deliverable shape) / Edge case (symptom to watch) / Tunable (parameter to revisit). NS tension or fork-in-road → escalate to `/pm-decision-explore` instead.
 
 ### 3. Move
 

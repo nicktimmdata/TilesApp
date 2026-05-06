@@ -36,7 +36,7 @@ Before the first round of thought-partnering, load these so judgments are ground
 4. **`docs/decisions/`** — grep for related ADRs (don't re-decide locked choices).
 5. **`docs/user-stories.md`** + **`docs/sessions/M1-user-stories-backlog.md`** — to spot existing story coverage.
 6. **`docs/backlog.md`** — to spot existing build-when entries.
-7. **`docs/in-flight.md`** + **`sessions/M1-deepdive-types.md` parked discussions** — to spot related in-flight threads.
+7. **`/pm-in-flight`** (or scan canonical sources) + **`sessions/M1-deepdive-types.md` parked discussions** — to spot related in-flight threads.
 
 If the entry's `Source` line points at a research doc or session, load that too.
 
@@ -64,27 +64,32 @@ Pick the angles that match the concept type. Skip irrelevant ones:
 
 Don't run all of these every round. Pick what's load-bearing.
 
-### 3. Land on next move
+### 3. Land on next moves (multi-output)
 
-Push toward one of these outcomes — don't end open-ended:
+A brainstorm-explore session can produce **multiple downstream artifacts** — a single concept may yield N decisions, M backlog items, K user stories, etc. Don't force a single outcome. List each artifact the walk surfaced; route each to its right home; confirm the spread with user before writing.
 
-| Outcome | When | Action |
-|---|---|---|
-| Promote to story | Concept describes user behavior with paths | `/pm-user-story-add` (or write to `M1-user-stories-backlog.md` if M1-scoped queue) |
-| Promote to decision | NS tension surfaced or fork-in-road with cascading deps | `/pm-decision-explore` |
-| Promote to backlog | Trigger-tied build-when item | `/pm-backlog-add` (Needs triage) — refine via `/pm-backlog-explore` later |
-| Forward-plan note | Sprint-relevant detail | `/pm-sprint-plan-add` (writes to `sessions/M{X}-S{Y}-prep.md`) |
-| Schema proposal | Touches `items` / `behaviors` / config | propose for `data-model.md` "Proposed schema changes" section (create section if it doesn't exist) |
-| Drop / defer | Doesn't pay rent | mark `dropped` in queue with one-line reason |
+Per-artifact routing:
 
-If the user wants to keep exploring, mark status `exploring` — also adds it to `in-flight.md` Active brainstorm threads.
+| Artifact shape | Route to |
+|---|---|
+| Significant design choice (NS tension or fork-in-road, cascading deps) | `/pm-decision-explore` — writes ADR (status:open if deferred, status:accepted if resolved in-walk) |
+| User behavior with paths (problem-space scenario) | `/pm-user-story-add` (or refine existing via `/pm-user-story-explore`) |
+| Trigger-tied work item (deliverable) | `/pm-backlog-add` — pick the section (Needs-triage / Build-when / Edge case / Tunable) |
+| Sprint-relevant detail (you know which sprint) | `/pm-sprint-plan-add` (writes to `sessions/M{X}-S{Y}-prep.md`) |
+| Schema change proposal (touches `items` / `behaviors` / config) | `data-model.md` "Proposed schema changes" section |
+| "Drop" — doesn't pay rent | mark `dropped` in queue with one-line reason |
+
+**A single walk can fire any subset of these.** Example: brainstorming "shareable views" might surface (a) one decision (NS-3 tension on visibility model), (b) one Build-when backlog entry (the export path itself), (c) one user-story (sharing UX). All three get written.
+
+If the user wants to keep exploring without landing yet, mark status `exploring` in the queue entry. The queue entry's status IS the canonical signal — `/pm-in-flight` derives Active brainstorms from `Status: exploring` entries at read time.
+
+**Use the decision-trigger logic** (NS tension OR cascading deps OR data-model/mental-model impact) when deciding whether something is decision-worthy. When in doubt, ask the user: "this looks like it might be a decision — should I formalize as ADR or leave in brainstorm?"
 
 ### 4. Update artifacts
 
 After the user lands on a move:
 
-- Update the entry's **Status** in `brainstorm-queue.md`. Append a one-line outcome: where it went, when, why.
-- If `exploring`: add to `in-flight.md` Active brainstorm threads.
+- Update the entry's **Status** in `brainstorm-queue.md`. Append a one-line outcome listing **all** downstream artifacts: where each went, when, why. Example: `promoted 2026-05-06: 1 decision (0011), 2 backlog (Build-when), 1 story (sharing UX). Source decision: NS-3 visibility tension.`
 - If terminal status: leave the entry in queue as a corpus record. Do not delete.
 - Announce the writes in chat so user can object.
 
@@ -98,7 +103,7 @@ After the user lands on a move:
 
 ## What NOT to do
 
-- Don't walk multiple entries in one session. One concept, full attention.
+- Don't walk multiple **queue entries** in one session. One concept, full attention. (But that one concept can produce multiple downstream artifacts — see Step 3.)
 - Don't push toward implementation. This skill is upstream of code.
 - Don't re-litigate locked decisions (`docs/decisions/`). Reference them and move on.
 - Don't north-star-check during user-story drafting — that's `/pm-decision-explore`. But DO north-star-check during brainstorm framing — that's the whole point.
@@ -132,5 +137,5 @@ After the user lands on a move:
 - [ ] User signed off on next move
 - [ ] Downstream artifact updated (story queue / decision / backlog / prep doc / data-model proposal)
 - [ ] Queue entry status updated with one-line outcome
-- [ ] `in-flight.md` updated if status is `exploring`
+- [ ] Queue entry status set correctly (`exploring` shows in `/pm-in-flight`)
 - [ ] Writes announced in chat

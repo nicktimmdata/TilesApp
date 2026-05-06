@@ -2,160 +2,25 @@
 
 Carried-forward concerns: needs-triage captures, open design decisions, edge cases to watch, tunables, and build-when triggers.
 
-**Sections (5):**
-1. **Needs triage** — vetted past brainstorm, not yet refined into Build-when / Open design decision / Edge case / Tunable. Entries here are starter-shape — refine via `/pm-backlog-explore`.
-2. **Open design decisions** — entries with NS tension or fork-in-road awaiting `/pm-decision-explore`.
-3. **Build-when items** — clear-trigger work items.
-4. **Edge cases to watch** — corner cases worth remembering.
-5. **Tunables** — parameters / thresholds to revisit.
+**Sections (4):**
+1. **Needs triage** — vetted past brainstorm, not yet refined into Build-when / Edge case / Tunable. Entries here are starter-shape — refine via `/pm-backlog-explore`.
+2. **Build-when items** — clear-trigger work items (deliverables).
+3. **Edge cases to watch** — symptoms / corner cases worth remembering. Passive watch list, not TODOs.
+4. **Tunables** — parameters / thresholds to revisit.
+
+> **Significant design decisions live in `docs/decisions/`**, not here. Mushy "this might be a decision" framings live in `docs/brainstorm-queue.md`. The backlog holds *deliverables and symptoms*, not architectural choices awaiting resolution.
 
 **When to scan this file:** at the start of each sprint. Each entry has
 a **Trigger** line that says when it becomes relevant. If a sprint is
 about to touch a topic listed here, surface the entry in the sprint plan.
 
-**When to escalate to a decision:** if an entry's trigger fires and the
-choice has clear options + north-star tension (NS-1..NS-6 in
-`docs/NORTHSTAR.md`), run `/pm-decision-explore` and link the resulting ADR back here.
-
-**Writers:** `/pm-backlog-add` (Needs triage) · `/pm-backlog-explore` (refine into other sections) · `/pm-decision-explore` (back-links resolved Open design decisions). Manual edits OK for the non-Needs-triage sections.
+**Writers:** `/pm-backlog-add` (any section, via section selector) · `/pm-backlog-explore` (refine Needs-triage entries; promote between sections). Skill required for new entries; direct edits OK for typo / restructure / cleanup of existing entries.
 
 ---
 
 ## Needs triage
 
 _(none currently)_
-
----
-
-## Open design decisions
-
-### QuickActionSheet — long tag names + many tags layout
-
-**Trigger:** Dogfooding shows tag names >12 chars, items with >3 tags,
-or visible truncation/overflow on the title row of the sheet.
-
-**Today:** Tags are right-aligned at title-row height
-(`justifyContent: 'flex-end'`, `flexWrap: 'wrap'`) inside the title
-line. Long tag names + many tags squeeze the title and can wrap to
-multiple lines on the right, pushing the layout taller.
-
-**Migration paths:**
-- Cap visible tags to N with "+M more" affordance.
-- Stack tags below the title (drop right-alignment).
-- Truncate individual tag chips with ellipsis at K chars.
-
-**Why defer:** S8.1 fixed the row's "Just now" clip — a real layout
-bug. Tag overflow on the sheet is design tuning that needs more
-dogfood signal before earning a fix.
-
-### Archive UX — remove from views vs visual decay
-
-**Trigger:** Surfaced during S8 dogfood. M1-S6 ships archive (long-press
-→ Archive on QuickActionSheet) using `is_archived=1` plus a
-`WHERE is_archived = 0` clause on every read. Decide before users build
-muscle memory for the current behavior.
-
-**Today:** Archived items vanish from every surface — dashboard,
-list-detail children, edit pickers. There's no in-app way back; decision
-0006 explicitly deferred unarchive UI.
-
-**Question:** Does archive *remove* an item from views, or *visually
-decay* it (gray + strikethrough, deprioritized sort)? The latter keeps
-items reachable from any context they were already in; the former needs
-a separate "show archived" surface.
-
-**NS tension:** NS-3 (user mental model). "Archived" can mean either
-hide-it (Gmail, Notion) or deprioritize-it (Things, OmniFocus). Mixed
-models also exist — hide on dashboard, decay in lists.
-
-**Migration paths:**
-- Hide-only (today). Add a "Show archived" toggle in the drawer or
-  filter strip when M2 brings views.
-- Visual-decay (gray + strikethrough) on lists; full-hide on
-  dashboard. Mixed model.
-- Three states per item: active / archived (decay) / trashed (hidden).
-
-**When to escalate:** /pm-decision-explore when a third dogfood note of "I can't
-find the thing I archived" lands, or when M2 views/filter UI starts.
-
-### NFC tag binding cardinality & mutability
-
-**Trigger:** Labeled M1-S4.7 in [milestone-plan.md](milestone-plan.md). Pull
-when list/label/goal layers stress the 1:1 binding model, OR when "one
-sticker triggers N items" UX is wanted.
-
-**Today:** `nfc_tags.tag_uid` is `UNIQUE`; one tag = one item; rebind
-silently overwrites.
-
-**Migration path:** split into `nfc_tags(id, tag_uid UNIQUE, label)` +
-`nfc_tag_bindings(id, tag_id, item_id, started_at, ended_at)` — same
-date-bounded shape as `goals` (CONTEXT.md §4). Solves the original
-history-loss concern for free.
-
-**UX after split:** ManageNFCTags row = one tag (UID + label); tap to
-"Edit bindings" screen with multi-select item picker; UID is
-non-editable (physical sticker ID). New UIDs only at "Register new".
-`handleScan(uid)` loops over `nfc_tag_bindings WHERE tag_id = ?` and
-writes one `action_log` per binding.
-
-### Alert.alert for the "+ New" picker
-
-**Trigger:** When the picker grows past 3 options (Android `AlertDialog`
-hard-caps at 3), or when the back-button quirk recurs.
-
-**Today:** Dashboard FAB opens a native Android `AlertDialog` ("New
-item / Register NFC tag / Cancel"). Works, but native dialogs have
-inconsistent back-button behavior (had to add explicit `cancelable: true`
-in M1-S4.5).
-
-**Migration path:** Modal-based bottom sheet; design's `BottomSheet`
-primitive (`docs/design/project/menu-surfaces.jsx`) is the spec.
-
-### Custom route stack vs. `react-navigation`
-
-**Trigger:** Any of these land — deep linking, real slide transitions,
-shared headers across stacked screens, modal-as-stack semantics.
-
-**Today:** `App.tsx` runs a `Route[]` stack with `push` / `back` /
-`resetToRoot` helpers and an Android `BackHandler`. Fine for the current
-5-route graph.
-
-### Right-tap on a list: log-only vs. cascade-children
-
-**Trigger:** Dogfooding decides if cascade is wanted at all, and how it
-interacts with multi-behavior children.
-
-**Today:** Right-half tap on a `list`-behavior item logs against the
-list itself (`behavior: 'list'`). Eventually may be configurable per list
-— two modes: (a) mark-only (current behavior), (b) cascade — log against
-every direct child too. Lives in `behavior_config.list` when built.
-
-### Lists as a top-level module
-
-**Trigger:** Once the drawer grows past one module, "Lists" becomes a
-candidate top-level surface (or an Explore-style index of all
-`list`-behavior items). Punt until there's a second module to compare
-against.
-
-**Today:** Lists live entirely behind the dashboard's left-half-tap.
-
-### Status rollup for nested items
-
-**Trigger:** Building lists where parent and children both have
-`recurring_habit`.
-
-**Today:** Undefined. If a parent list is `recurring_habit` and its 3
-children are too, what does the parent's status mean? Tap parent → tap
-all children? Complete all children → parent auto-resets? Decide based
-on what feels right when building lists.
-
-### Multi-period goal display
-
-**Trigger:** When water-style items have both daily (8) and weekly (40)
-goals.
-
-**Today:** Display question, not schema question — pick what looks right
-and change it later. Stacked progress bars or just the most-granular?
 
 ---
 

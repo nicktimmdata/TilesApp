@@ -1,6 +1,6 @@
 ---
 name: pm-sprint-plan-add
-description: Use to capture a forward-plan note for an upcoming sprint — appends to `docs/sessions/M{X}-S{Y}-prep.md` (lazy-creates if missing) and mirrors a one-liner to `docs/in-flight.md` Forward-plan watch. Trigger on "forward-plan note for {sprint}", "this lands in M{X}-S{N}", "add to S{N} prep", "/pm-sprint-plan-add", or when Claude detects a "this is for later" surface mid-conversation. Decide the target sprint, write, announce. The user redirects if wrong placement; do NOT ask "where should this go?"
+description: Use to capture a forward-plan note for an upcoming sprint — appends to `docs/sessions/M{X}-S{Y}-prep.md` (lazy-creates if missing). `/pm-in-flight` derives Forward-plan watch from prep-doc `## Forward-plan notes` sections at read time — no separate index to update. Trigger on "forward-plan note for {sprint}", "this lands in M{X}-S{N}", "add to S{N} prep", "/pm-sprint-plan-add", or when Claude detects a "this is for later" surface mid-conversation. Decide the target sprint, write, announce. The user redirects if wrong placement; do NOT ask "where should this go?"
 ---
 
 # /pm-sprint-plan-add
@@ -58,23 +58,15 @@ Under `## Forward-plan notes`. Format:
 
 Date = today. Source = active conversation slug if one open, else `ad-hoc`.
 
-### 4. Mirror to in-flight.md
+### 4. Announce
 
-Append a one-liner under `## Forward-plan watch` in `docs/in-flight.md`:
+Output: "Forward-plan note added to `M{X}-S{Y}-prep.md`. Note: {one-line summary}."
 
-```markdown
-- [YYYY-MM-DD] M{X}-S{Y}: {note, ≤80 chars}
-```
-
-If the section is empty (`_(none)_`), replace the placeholder with the new entry.
-
-### 5. Announce
-
-Output: "Forward-plan note added to `M{X}-S{Y}-prep.md` + mirrored to in-flight.md. Note: {one-line summary}."
+(No separate in-flight write. `/pm-in-flight` derives Forward-plan watch from prep-doc `## Forward-plan notes` sections at read time, scoped to sprints not yet started.)
 
 ## What NOT to do
 
 - Don't ask "where should this go?" — pick the sprint, announce, accept redirection.
 - Don't append to a sprint after `/pm-sprint-start` has run for it. If user wants to amend, route to active conversation doc or CLAUDE.md Current Status.
 - Don't duplicate notes already in the prep doc — scan first.
-- Don't skip the in-flight mirror; the watch section is what makes the note discoverable at sprint start.
+- Don't write to `in-flight.md` — there is no in-flight file. `/pm-in-flight` derives state on demand.

@@ -1,6 +1,6 @@
 ---
 name: pm-dogfood-triage
-description: Use to synthesize accumulated `docs/dogfooding-log.md` entries and route them — to brainstorm-queue, backlog Needs-triage, sprint forward-plan, decision, or drop. Trigger on "/pm-dogfood-triage", "process the dogfood log", "let's triage friction notes". **Barebones scaffold — internals refine after first triage chat happens.**
+description: Use to synthesize accumulated `docs/dogfooding-log.md` entries and route them — to user-stories (most common — dogfood IS real-life user stories), brainstorm-queue, backlog, sprint forward-plan, decision, or drop. Trigger on "/pm-dogfood-triage", "process the dogfood log", "let's triage friction notes". **Barebones scaffold — internals refine after first triage chat happens.**
 ---
 
 # /pm-dogfood-triage
@@ -29,12 +29,19 @@ Cluster entries by tag (`surface:dashboard`, `flow:tap-to-log`, etc.) or by emer
 
 ### 3. Route each cluster
 
+Dogfooding is *real-life user stories* — most clusters route to user-stories. Check user-stories.md first.
+
 For each cluster, propose a home:
-- **Single note, isolated** → drop or leave for accumulation (re-tag and continue logging).
+- **Maps to existing user story** → `/pm-user-story-explore` (refine an existing entry — add path, sharpen arrow, attach maturity tag).
+- **Reveals a missing user story** → `/pm-user-story-add` (draft new scenario).
+- **Single note, isolated, no story shape** → drop or leave for accumulation (re-tag and continue logging).
 - **3+ notes, same surface, no obvious shape** → `/pm-brainstorm-add` (idea or brainstorm).
-- **Clear actionable item** → `/pm-backlog-add` (Needs triage) or sprint forward-plan via `/pm-sprint-plan-add`.
+- **Clear actionable deliverable** → `/pm-backlog-add` (pick section: Needs-triage / Build-when / Edge case / Tunable).
 - **NS tension / fork-in-road** → `/pm-decision-explore`.
+- **Sprint-targeted detail** → `/pm-sprint-plan-add`.
 - **Bug** → out-of-scope here; flag and route to a fix in next sprint.
+
+A single cluster can produce multiple downstream artifacts (e.g. one user-story refinement + one Build-when backlog entry + one decision). Multi-route is fine.
 
 ### 4. Mark triaged
 

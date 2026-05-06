@@ -33,6 +33,66 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 ## Entries
 
+### QuickActionSheet — long tag names + many tags layout
+
+**Type:** `idea`
+
+**One-liner:** Tag overflow on the QuickActionSheet title row when tag names >12 chars or items have >3 tags. Layout squeezes title and wraps to multiple lines on the right. Migration paths exist (cap visible tags + "+M more" affordance, stack below title, ellipsis on chips) but not load-bearing yet — needs more dogfood signal before earning a fix.
+
+**Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2). Surfaced during M1-S6 / M1-S8 dogfood.
+
+**Status:** `untouched`
+
+---
+
+### Right-tap on a list — log-only vs cascade-children
+
+**Type:** `idea`
+
+**One-liner:** Right-half tap on a `list`-behavior item logs against the list itself today. Could become configurable per list — (a) mark-only (current), (b) cascade — log against every direct child too. Lives in `behavior_config.list` if built. Open question: do users actually want cascade? Dogfooding decides.
+
+**Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2).
+
+**Status:** `untouched`
+
+---
+
+### Lists as a top-level module
+
+**Type:** `idea`
+
+**One-liner:** Once the drawer grows past one module, "Lists" becomes a candidate top-level surface (or an Explore-style index of all `list`-behavior items). Today lists live behind dashboard's left-half-tap. Punt until a second module exists to compare against.
+
+**Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2).
+
+**Status:** `untouched`
+
+---
+
+### Status rollup for nested items
+
+**Type:** `idea`
+
+**One-liner:** When a parent list is `recurring_habit` and its 3 children are too, what does the parent's status mean? Tap parent → tap all children? Complete all children → parent auto-resets? Decide based on what feels right when building lists.
+
+**Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2).
+
+**Status:** `untouched`
+
+---
+
+### Multi-period goal display
+
+**Type:** `idea`
+
+**One-liner:** Display question for water-style items with both daily (8) and weekly (40) goals. Stacked progress bars or just the most-granular? Pick what looks right; change later. Display tuning, not schema.
+
+**Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2).
+
+**Status:** `untouched`
+
+---
+
 ### Antibiotic two-layer + behavior-conflict cases
 
 **Type:** `idea`

@@ -32,10 +32,9 @@ Long-lived, project-grade. Manual ownership unless noted.
 | `docs/data-model.md` | ER diagram + per-entity blurbs | manual; drift-flagged by /pm-sprint-wrap and /pm-conversation-wrap |
 | `docs/ui-map.md` | Screen map | manual; drift-flagged by /pm-sprint-wrap and /pm-conversation-wrap |
 | `docs/decisions/*.md` + `README.md` | ADRs + auto-maintained index | /pm-decision-explore |
-| `docs/backlog.md` | Vetted work items + open design decisions (5 sections) | /pm-backlog-add · /pm-backlog-explore · /pm-decision-explore (back-links) |
+| `docs/backlog.md` | Vetted deliverables + symptoms + tunables (4 sections: Needs triage / Build-when / Edge cases / Tunables). Significant design decisions live in `docs/decisions/`, not here. | /pm-backlog-add · /pm-backlog-explore |
 | `docs/user-stories.md` | Drafted user scenarios | /pm-user-story-add · /pm-user-story-explore |
 | `docs/brainstorm-queue.md` | Concept entries (idea + brainstorm types) | /pm-brainstorm-add · /pm-brainstorm-explore |
-| `docs/in-flight.md` | Active-state pointer index. Sections: Active conversations · Pending decisions · Active brainstorms · Forward-plan watch (mirror of sprint prep notes) · Open story queues. Dated entries; manual-feel maintenance. | skills only — never hand-edit |
 | `docs/dogfooding-log.md` | Append-only friction capture | /pm-dogfood-add · /pm-dogfood-triage |
 | `docs/workflow.md` (this) | Doc + skill catalog | manual + /pm-sprint-wrap stamps `Last verified` |
 
@@ -87,7 +86,10 @@ How to start, work in, and wrap conversations and sprints. These are operational
 | Loose concept, "wouldn't it be cool if X" | brainstorm-queue `idea` (`/pm-brainstorm-add`) |
 | Concept needing real thought-partner walk | brainstorm-queue `brainstorm` (`/pm-brainstorm-add`, walked via `/pm-brainstorm-explore`) |
 | Vetted-but-unrefined work item | backlog Needs triage (`/pm-backlog-add`) |
-| Vetted-and-refined work item awaiting trigger | backlog Build-when items / Open design decision (manual or `/pm-backlog-explore`) |
+| Vetted-and-refined deliverable with trigger | backlog Build-when (`/pm-backlog-add` direct, or `/pm-backlog-explore` via promotion) |
+| Symptom to watch passively | backlog Edge cases (`/pm-backlog-add`) |
+| Param/threshold to revisit | backlog Tunables (`/pm-backlog-add`) |
+| Significant architectural choice (NS tension or cascading deps) | `/pm-decision-explore` writes `decisions/NNNN-*.md` (status:open if deferred, status:accepted if resolved in-walk) |
 | User scenario (problem-space) | user-stories.md (`/pm-user-story-add`) |
 | Architectural fork-in-the-road with NS tension | `/pm-decision-explore` |
 | "This lands in S{N}" | `/pm-sprint-plan-add` (writes to sprint prep) |
@@ -96,21 +98,22 @@ How to start, work in, and wrap conversations and sprints. These are operational
 
 ### Wrapping a thread
 
-- **Temp wrap** (chat-drop, will resume) → `/pm-conversation-wrap` writes/updates the handoff doc, leaves convo pointer in `in-flight.md` Active conversations.
-- **Permanent wrap** (thread fully done) → `/pm-conversation-wrap` writes final handoff with outcome, removes pointer from in-flight, leaves running doc in place.
+- **Temp wrap** (chat-drop, will resume) → `/pm-conversation-wrap` writes/updates the handoff doc; running doc stays in place. `/pm-in-flight` continues to surface the conversation as Active until permanent wrap.
+- **Permanent wrap** (thread fully done) → `/pm-conversation-wrap` writes final handoff with outcome, marks the handoff `permanent`. Running doc stays as corpus record. `/pm-in-flight` no longer surfaces it.
 - **Drift check** runs on every wrap — proposes updates to data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md based on changes proposed in the thread.
+- **`## Parked` triage** runs on permanent wrap — each Parked item routed to brainstorm / backlog / decisions / forward-plan / drop, or resolved in-wrap.
 
 ### Sprint lifecycle
 
 - **Pre-sprint accumulation** — `/pm-sprint-plan-add` writes notes to `M{X}-S{Y}-prep.md` over time. Brainstorm outputs and deferred decisions route into prep.
 - **Sprint start** — `/pm-sprint-start` reads the prep doc, walks final scope review, locks the plan. Prep is read-only thereafter.
 - **Mid-sprint scope shifts** — update CLAUDE.md Current Status block or note in the active conversation doc. Don't edit the locked prep.
-- **Sprint wrap** — `/pm-sprint-wrap` runs full workflow check: cross-references commits + prep against brainstorm-queue, backlog Open design decisions, forward-plan watch, conversation Parked items, user-stories.md. Flags drift in data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md. Stamps `Last verified` on workflow.md. Updates CLAUDE.md Current Status.
+- **Sprint wrap** — `/pm-sprint-wrap` runs full workflow check: cross-references commits + prep against brainstorm-queue, `decisions/` status:open ADRs (any `revisit_at` triggered?), forward-plan watch, conversation Parked items, user-stories.md. Flags drift in data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md. Stamps `Last verified` on workflow.md. Updates CLAUDE.md Current Status.
 
 ### Escalation
 
 - **Brainstorm → decision** — when a `/pm-brainstorm-explore` walk reveals a real fork-in-the-road with NS tension or cascading dependencies, escalate to `/pm-decision-explore`.
-- **Backlog Open design decision → /pm-decision-explore** — when an entry's trigger fires AND the choice has clear options + NS tension, run `/pm-decision-explore`. The skill back-links the resulting ADR to the backlog entry.
+- **decisions/ status:open → /pm-decision-explore** — when a status:open ADR's `revisit_at` trigger fires (sprint label, dogfood threshold, etc.), re-invoke `/pm-decision-explore` to resolve. Skill flips status to `accepted` (or `superseded`/`deprecated`) and updates the README index.
 - **NS-tension trigger** — any time an option is in tension with one of the 6 north stars (see [NORTHSTAR.md](NORTHSTAR.md)), escalate to `/pm-decision-explore`. Otherwise just decide and move on.
 
 ### CLAUDE.md / workflow.md / memory — three-way split
@@ -164,8 +167,8 @@ All PM workflow skills follow `/pm-{domain}-{verb}` (compound domains allowed). 
 | Wrap a conversation (chat-drop or thread done) | /pm-conversation-wrap |
 | Capture a loose idea or concept for later | /pm-brainstorm-add |
 | Walk a brainstorm-queue entry through partner-thinking | /pm-brainstorm-explore |
-| Capture an item for the backlog Needs-triage section | /pm-backlog-add |
-| Refine a Needs-triage backlog item into Build-when / Open design decision | /pm-backlog-explore |
+| Capture an item for any backlog section (Needs-triage / Build-when / Edge case / Tunable) | /pm-backlog-add |
+| Refine a Needs-triage backlog item into a richer section | /pm-backlog-explore |
 | Append a one-liner to the dogfooding friction log | /pm-dogfood-add |
 | Synthesize the dogfooding log and route entries | /pm-dogfood-triage |
 | Draft a user-story scenario | /pm-user-story-add |
@@ -173,8 +176,9 @@ All PM workflow skills follow `/pm-{domain}-{verb}` (compound domains allowed). 
 | Make a real architectural decision (NS tension or cascading) | /pm-decision-explore |
 | Don't know where something goes — ask the workflow | /pm |
 | See list of all PM skills + quick reference | /pm-help |
+| Print active-state index across the project | /pm-in-flight |
 | Buffer a partial thought without responding yet | start message with "hold this..." (/pm-hold-this) |
-| See what's currently active across the project | read `docs/in-flight.md` |
+| See what's currently active across the project | /pm-in-flight |
 | Find an architectural decision | read `docs/decisions/README.md` |
 | Find the rules I should follow | read `CLAUDE.md` |
 | Find the doc/skill index | read `docs/workflow.md` (this) |
@@ -187,24 +191,25 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 
 | Skill | Trigger phrasing | Writes |
 |---|---|---|
-| /pm-sprint-start | "start sprint", "begin S{N}", "/pm-sprint-start" | `M{X}-S{Y}-prep.md` (read+lock) · `in-flight.md` |
-| /pm-sprint-wrap | "wrap sprint", "/pm-sprint-wrap" | `CLAUDE.md` (Current Status) · `in-flight.md` (sweep) · `workflow.md` (Last verified stamp) · commits · drift-flag `data-model.md` · `ui-map.md` · `NORTHSTAR.md` · `decisions/` · `backlog.md` |
-| /pm-sprint-plan-add | "forward-plan note for {sprint}", "this lands in S{N}", "/pm-sprint-plan-add" | `M{X}-S{Y}-prep.md` · `in-flight.md` (Forward-plan watch mirror) |
-| /pm-conversation-start | "/pm-conversation-start {slug}" | `conversation-{slug}.md` · `in-flight.md` (Active conversations) |
+| /pm-sprint-start | "start sprint", "begin S{N}", "/pm-sprint-start" | `M{X}-S{Y}-prep.md` (read+lock) |
+| /pm-sprint-wrap | "wrap sprint", "/pm-sprint-wrap" | `CLAUDE.md` (Current Status) · `workflow.md` (Last verified stamp) · commits · drift-flag `data-model.md` · `ui-map.md` · `NORTHSTAR.md` · `decisions/` · `backlog.md` |
+| /pm-sprint-plan-add | "forward-plan note for {sprint}", "this lands in S{N}", "/pm-sprint-plan-add" | `M{X}-S{Y}-prep.md` |
+| /pm-conversation-start | "/pm-conversation-start {slug}" | `conversation-{slug}.md` |
 | /pm-conversation-resume | "/pm-conversation-resume {slug}" | `conversation-{slug}.md` (Last resumed line) |
-| /pm-conversation-wrap | "/pm-conversation-wrap" (temp or permanent mode) | `conversation-{slug}-handoff.md` · `in-flight.md` · drift-flag downstream docs |
-| /pm-brainstorm-add | "queue this idea", "save as idea", "/pm-brainstorm-add" | `brainstorm-queue.md` · `in-flight.md` |
+| /pm-conversation-wrap | "/pm-conversation-wrap" (temp or permanent mode) | `conversation-{slug}-handoff.md` · drift-flag downstream docs |
+| /pm-brainstorm-add | "queue this idea", "save as idea", "/pm-brainstorm-add" | `brainstorm-queue.md` |
 | /pm-brainstorm-explore | "brainstorm X", "/pm-brainstorm-explore" | `brainstorm-queue.md` (status + idea→brainstorm upgrade) · routes outputs |
-| /pm-backlog-add | "queue for backlog", "/pm-backlog-add" | `backlog.md` (Needs triage) |
-| /pm-backlog-explore | "refine backlog item", "/pm-backlog-explore" | `backlog.md` (refine Needs-triage → other sections) |
+| /pm-backlog-add | "queue for backlog", "edge case", "tunable", "/pm-backlog-add" | `backlog.md` (any of 4 sections via section selector) |
+| /pm-backlog-explore | "refine backlog item", "/pm-backlog-explore" | `backlog.md` (refine Needs-triage → Build-when / Edge case / Tunable; escalate to `/pm-decision-explore` if fork-in-road) |
 | /pm-dogfood-add | "log friction", "/pm-dogfood-add" | `dogfooding-log.md` (append) |
-| /pm-dogfood-triage | "/pm-dogfood-triage" | `dogfooding-log.md` (mark triaged) · routes to brainstorm/backlog/forward-plan |
+| /pm-dogfood-triage | "/pm-dogfood-triage" | `dogfooding-log.md` (mark triaged) · routes to user-stories / brainstorm / backlog / forward-plan / decision |
 | /pm-user-story-add | "draft a user story", "/pm-user-story-add" | `user-stories.md` · `M1-user-stories-backlog.md` (delete migrated) |
 | /pm-user-story-explore | "refine story X", "/pm-user-story-explore" | `user-stories.md` (refine paths/maturity/LOE) |
-| /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` · `decisions/README.md` (auto-maintained index) · `backlog.md` (back-link) · `in-flight.md` (Pending while WIP) |
+| /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` (status:open or status:accepted) · `decisions/README.md` (auto-maintained index) |
 | /pm | "/pm <free-form question>" | none — read-only meta-router. Reads `workflow.md`, returns recommendation, proposes addition if no fit. |
 | /pm-help | "/pm-help" | none — prints PM skill list + verb glossary + quick reference. |
 | /pm-hold-this | "hold this {fragment}" / "hold this - {fragment}" / "/pm-hold-this" | active `conversation-{slug}.md` `## Held` section (append). Auto-clears on next non-hold message. |
+| /pm-in-flight | "/pm-in-flight", "what's in flight", "what's active" | none — read-only. Scans canonical sources (conversation files, decisions/, brainstorm-queue, prep docs, story-backlog files), prints 5-section active-state index. |
 
 ---
 

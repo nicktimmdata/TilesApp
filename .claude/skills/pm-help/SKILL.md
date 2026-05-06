@@ -62,10 +62,11 @@ Skills:
   /pm-dogfood-triage      Synthesize log + route entries.
 
   /pm                     "Where does this go?" meta-router.
+  /pm-in-flight           Print active-state index (read-only, derived).
   /pm-help                This card.
   /pm-hold-this           Buffer a fragment without responding yet.
 
-Index:  docs/workflow.md  ·  Active state:  docs/in-flight.md  ·  Rules:  CLAUDE.md
+Index:  docs/workflow.md  ·  Active state:  /pm-in-flight  ·  Rules:  CLAUDE.md
 ```
 
 ### 3. Don't navigate further
