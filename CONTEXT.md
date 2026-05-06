@@ -449,4 +449,4 @@ When ready to sync to cloud:
 
 *This document is the consolidated source of truth from the design conversation and dev plan. Update it when major decisions change. Keep it under version control.*
 
-*Carried-forward concerns (open decisions, edge cases, tunables, build-when items) live in [docs/backlog.md](docs/backlog.md). Past architectural decisions live in [docs/decisions/](docs/decisions/), queryable by `sprint:` frontmatter. Behavioral rules and milestone plan live in [CLAUDE.md](CLAUDE.md).*
+*Carried-forward concerns (Needs-triage, build-when items, edge cases, tunables) live in [docs/backlog.md](docs/backlog.md). Architectural decisions — both pending (`status: open`) and resolved — live in [docs/decisions/](docs/decisions/), queryable by `sprint:` / `status:` frontmatter (index at `decisions/README.md`). Mushy "this might be a thing" framings live in [docs/brainstorm-queue.md](docs/brainstorm-queue.md). Behavioral rules and milestone plan live in [CLAUDE.md](CLAUDE.md). Operational workflow + skill catalog in [docs/workflow.md](docs/workflow.md).*
