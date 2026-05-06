@@ -127,6 +127,28 @@ No content duplication across the three. Each owns its lane. CLAUDE.md may *poin
 
 Run `/pm <free-form question>`. The skill reads this file and either points at a clear home, names the ambiguity, or proposes a new addition.
 
+### Pinning entries (cross-doc signal)
+
+Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, and `user-stories.md` can be pinned to surface in `/pm-in-flight` Pinned section.
+
+**Schema:** body line `**Pinned:** YYYY-MM-DD` directly below the entry's identifying fields (Status / Surfaced / Title). Truthy date doubles as flag + staleness signal.
+
+**Per-doc semantics** (same schema, different meaning):
+
+| Doc | Pin means |
+|---|---|
+| `brainstorm-queue.md` | "Walk this next" — only meaningful for `untouched` / `exploring` status |
+| `backlog.md` Needs-triage | "Refine this next" — only meaningful in Needs-triage; stripped on promotion to Build-when / Edge case / Tunable |
+| `user-stories.md` | "Develop this next" — orthogonal to maturity tag (when format extension lands); both can coexist |
+
+**Lifecycle:**
+- **Pin/unpin:** direct edit OR via the relevant `*-add` / `*-explore` skill. No dedicated pin skill.
+- **Auto-unpin:** brainstorm `untouched` / `exploring` → terminal status (`promoted-*` / `dropped`) strips pin. Backlog Needs-triage → promotion strips pin.
+- **Soft cap:** more than ~5 pins per doc = inflation warning sign. No hard limit.
+- **Stale-pin sweep:** future `/pm-sprint-wrap` Step 3 may surface pins older than threshold; not built yet.
+
+**Surface:** `/pm-in-flight` aggregates pinned entries from all 3 docs into a single Pinned section with source-doc tag + pin date.
+
 ### Sending fragments mid-thought
 
 When you have many partial thoughts and don't want to manage them off-thread:
@@ -208,7 +230,7 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 | /pm | "/pm <free-form question>" | none — read-only meta-router. Reads `workflow.md`, returns recommendation, proposes addition if no fit. |
 | /pm-help | "/pm-help" | none — prints PM skill list + verb glossary + quick reference. |
 | /pm-hold-this | "hold this {fragment}" / "hold this - {fragment}" / "/pm-hold-this" | active `conversation-{slug}.md` `## Held` section (append). Auto-clears on next non-hold message. |
-| /pm-in-flight | "/pm-in-flight", "what's in flight", "what's active" | none — read-only. Scans canonical sources (conversation files, decisions/, brainstorm-queue, prep docs, story-backlog files), prints 5-section active-state index. |
+| /pm-in-flight | "/pm-in-flight", "what's in flight", "what's active" | none — read-only. Scans canonical sources (conversation files + handoff state, decisions/, brainstorm-queue, backlog needs-triage, user-stories maturity, prep docs, pin field across pinnable docs), prints 7-section active-state index. |
 
 ---
 

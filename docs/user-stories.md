@@ -4,6 +4,8 @@ Plain narrative stories with compact user paths. General-user voice ("a user…"
 
 **Writers:** `/pm-user-story-add` (new story) · `/pm-user-story-explore` (refine paths/maturity/LOE on existing story). Skill required for new stories; direct edits OK for typo / sentence reflow on existing entries. Format is locked through workshop iteration — don't re-litigate the shape mid-draft.
 
+**Pin field:** stories can have a `**Pinned:** YYYY-MM-DD` body line directly under the title — pin = "develop this next." Surfaces in `/pm-in-flight` Pinned section. Orthogonal to maturity tag (when format extension lands; both can coexist). See `docs/workflow.md` "Pinning entries" for full semantics.
+
 **Each story:**
 1. **Title** (H2) and one-paragraph narrative — what the user wants, in their framing.
 2. **Child stories** (optional) — forks or related sub-stories only relevant to this story. Pulled out later if they outgrow the parent.

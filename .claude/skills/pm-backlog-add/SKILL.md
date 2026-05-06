@@ -58,12 +58,16 @@ Scan all 4 backlog sections for overlap. If strong overlap, propose extending an
 
 **Surfaced:** {YYYY-MM-DD} from {source}.
 
+{Optional: **Pinned:** YYYY-MM-DD — only if user explicitly pins at create. Pin surfaces in /pm-in-flight Pinned section.}
+
 {1-3 sentences: what it is, why it's worth keeping. No deep NS analysis or trigger yet — that's `/pm-backlog-explore`.}
 
 {Optional: 1-3 pointers to adjacent existing work.}
 
 ---
 ```
+
+**Pin field is meaningful only for Needs-triage entries.** Build-when / Edge case / Tunable entries don't get pin — they have explicit Trigger lines and surface via sprint-start scans, not in-flight.
 
 #### Build-when (deliverable)
 

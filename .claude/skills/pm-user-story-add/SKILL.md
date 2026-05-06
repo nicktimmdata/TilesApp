@@ -36,6 +36,8 @@ If the user later asks for *more* detail, expand. Default is terse.
 ```markdown
 ## {Title}
 
+{Optional: **Pinned:** YYYY-MM-DD — directly under title if user explicitly pins at create. Pin surfaces story in /pm-in-flight Pinned section. Orthogonal to maturity tag (when format extension lands).}
+
 {One short paragraph — what the user wants. No backstory.}
 
 ### Child stories

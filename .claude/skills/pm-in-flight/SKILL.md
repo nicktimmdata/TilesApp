@@ -1,6 +1,6 @@
 ---
 name: pm-in-flight
-description: Read-only active-state index. Trigger on "/pm-in-flight", "what's in flight", "what's active", "where were we across the project". Scans canonical sources (conversation files, decisions/, brainstorm-queue, prep docs, story-backlog files), prints a 5-section index. Does NOT write any file. Run on demand whenever a fresh look is needed; output is fresher than any maintained mirror because it's derived live.
+description: Read-only active-state index. Trigger on "/pm-in-flight", "what's in flight", "what's active", "where were we across the project". Scans canonical sources (conversation files + handoff state, decisions/, brainstorm-queue, backlog needs-triage, user-stories maturity, prep docs, pin field across pinnable docs), prints a 7-section index. Does NOT write any file. Run on demand whenever a fresh look is needed; output is fresher than any maintained mirror because it's derived live.
 ---
 
 # /pm-in-flight
@@ -19,47 +19,62 @@ Print active-state across the project. Read-only — derived from canonical sour
 
 | Section | Source |
 |---|---|
-| Active conversations | `docs/sessions/conversation-*.md` (running docs without a `*-handoff.md` permanent-wrap) — pull `Started:` + first 1-2 lines of `## State` |
-| Pending decisions | `docs/decisions/*.md` with `status: open` in frontmatter |
-| Active brainstorms | `docs/brainstorm-queue.md` entries with `Status: exploring` |
-| Forward-plan watch | `docs/sessions/M{X}-S{Y}-prep.md` `## Forward-plan notes` (only for sprints not yet started — `/pm-sprint-start` lock = excluded) |
-| Open story queues | `docs/sessions/*-user-stories-backlog.md` files (any with non-empty queue body) |
+| Active conversations | `docs/sessions/conversation-*.md` (running doc exists). Sub-state: **active** if no companion handoff; **paused** if companion `conversation-{slug}-handoff.md` exists with `Wrapped: ... (temp)` header. **Excluded** if companion handoff has `Wrapped: ... (permanent)`. Pull `Started:` + first 1-2 lines of `## State`. |
+| Pending decisions | `docs/decisions/*.md` with `status: open` in frontmatter. Footer: counts of `deferred` / `accepted` / `deprecated` for context. |
+| Active brainstorms | `docs/brainstorm-queue.md` entries with `Status: exploring`. Summary line: untouched count by type (`N idea + N brainstorm queued`). |
+| Stories in draft | `docs/user-stories.md` entries with frontmatter `maturity: Draft`. (Maturity tag format extension queued — section renders `_(none)_` until tagging lands.) |
+| Forward-plan watch | `docs/sessions/M{X}-S{Y}-prep.md` `## Forward-plan notes` (only for sprints not yet started — `/pm-sprint-start` lock = excluded). |
+| Backlog needs-triage | `docs/backlog.md` `## Needs triage` section. Count only, no listing. Build-when / Edge cases / Tunables explicitly skipped (dormant by design). |
+| Pinned | Aggregated across `docs/brainstorm-queue.md`, `docs/backlog.md` Needs-triage, `docs/user-stories.md` — entries with body line `**Pinned:** YYYY-MM-DD`. List name + source-doc tag + pin date. |
 
 ## Flow
 
 ### 1. Scan
 
-For each section, run the relevant glob/grep against canonical sources. Skip sections with no matches.
+For each section, run the relevant glob/grep against canonical sources. Skip sections with no matches per render rules below.
 
 ### 2. Render
 
-Output as one block, 5 sections, terse:
+Output as one block, 7 sections, terse:
 
 ```
 ## In flight (as of YYYY-MM-DD HH:MM)
 
 Active conversations ({N}):
-- {slug} — {1-line summary from State}. {path}
+- {slug} — {1-line summary from State}. (active) {path}
+- {slug} — {1-line summary from State}. (paused YYYY-MM-DD, resumable) {path}
 - ...
 
 Pending decisions ({N}):
 - {NNNN-slug} — {title}. {path}
 - ...
+_{X} deferred · {Y} accepted · {Z} deprecated_
 
 Active brainstorms ({N}):
 - {Concept name} — {one-liner}. brainstorm-queue.md
+- ...
+_{X} idea + {Y} brainstorm queued (untouched) — see brainstorm-queue.md_
+
+Stories in draft ({N}):
+- {Story title} — {one-line hook}. user-stories.md
 - ...
 
 Forward-plan watch ({N}):
 - M{X}-S{Y}: {note, ≤80 chars}. ({date})
 - ...
 
-Open story queues ({N}):
-- {filename} — {N entries pending}. {path}
+Backlog needs-triage: {N} pending. backlog.md
+
+Pinned ({N}):
+- {entry name} — {source-doc}. (pinned YYYY-MM-DD) {path}
 - ...
 ```
 
-If a section has 0 matches, render `_(none)_` under the heading.
+**Empty-section rules:**
+- Active conversations / Pending decisions / Forward-plan watch / Pinned — render `_(none)_` under heading when 0.
+- Active brainstorms — render `_(none active) — N idea + N brainstorm queued in brainstorm-queue.md_` when 0 exploring; full summary line always shown.
+- Stories in draft — render `_(none)_` when 0 (today's pre-tagging state).
+- Backlog needs-triage — single-line render even at 0 (`Backlog needs-triage: 0 pending. backlog.md`).
 
 ### 3. Don't write
 
@@ -69,6 +84,8 @@ If a section has 0 matches, render `_(none)_` under the heading.
 
 - Don't write to any doc.
 - Don't recommend actions or route entries — read-only. Routing is `/pm`'s job.
-- Don't dedupe across sections — same item legitimately appears in multiple sections (e.g. an `exploring` brainstorm tied to a forward-plan note).
-- Don't filter for "stale-by-age" — show everything that matches the source criteria. Triage age in `/pm-sprint-wrap` Step 3.6 sweep, not here.
+- Don't dedupe across sections — same item legitimately appears in multiple sections (e.g. an `exploring` brainstorm that's also pinned, or a `Draft` story that's also pinned).
+- Don't filter for "stale-by-age" — show everything that matches the source criteria. Triage age in `/pm-sprint-wrap` Step 3 sweep, not here.
 - Don't fire on every "where were we?" — sometimes the answer is a single canonical file (a specific conversation handoff) and `/pm-in-flight` is overkill.
+- Don't surface backlog Build-when / Edge cases / Tunables — dormant by design until trigger fires.
+- Don't read `*-user-stories-backlog.md` files — superseded by `user-stories.md` `maturity:` field.

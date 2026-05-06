@@ -38,6 +38,8 @@ Walk the user through:
 
 Delete the Needs-triage entry; write the refined entry into the target section. If the refinement reveals a real fork-in-the-road, escalate to `/pm-decision-explore` instead of writing a backlog entry.
 
+**Pin lifecycle:** if the Needs-triage entry had `**Pinned:** YYYY-MM-DD`, strip the Pinned line on promotion — pin is meaningful only in Needs-triage; Build-when / Edge case / Tunable don't carry it.
+
 ### 4. Announce
 
 Output: "Refined `{name}` → moved to {section}. {Trigger summary, if applicable.}"

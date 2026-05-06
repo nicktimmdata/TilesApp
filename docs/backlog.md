@@ -16,6 +16,8 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 **Writers:** `/pm-backlog-add` (any section, via section selector) · `/pm-backlog-explore` (refine Needs-triage entries; promote between sections). Skill required for new entries; direct edits OK for typo / restructure / cleanup of existing entries.
 
+**Pin field (Needs-triage only):** entries in the Needs-triage section can have a `**Pinned:** YYYY-MM-DD` body line — pin = "refine this next." Surfaces in `/pm-in-flight` Pinned section. Stripped on promotion out of Needs-triage. Build-when / Edge case / Tunable entries don't carry pin (they have explicit Trigger lines). See `docs/workflow.md` "Pinning entries" for full semantics.
+
 ---
 
 ## Needs triage

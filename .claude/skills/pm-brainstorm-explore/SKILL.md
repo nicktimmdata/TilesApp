@@ -90,6 +90,7 @@ If the user wants to keep exploring without landing yet, mark status `exploring`
 After the user lands on a move:
 
 - Update the entry's **Status** in `brainstorm-queue.md`. Append a one-line outcome listing **all** downstream artifacts: where each went, when, why. Example: `promoted 2026-05-06: 1 decision (0011), 2 backlog (Build-when), 1 story (sharing UX). Source decision: NS-3 visibility tension.`
+- **Pin lifecycle:** if entry has `**Pinned:** YYYY-MM-DD` and status transitions to terminal (`promoted-*` / `dropped`), strip the Pinned line — auto-unpin on terminal. If status moves to `exploring`, keep pin. User can also explicitly pin/unpin during walk; honor it.
 - If terminal status: leave the entry in queue as a corpus record. Do not delete.
 - Announce the writes in chat so user can object.
 

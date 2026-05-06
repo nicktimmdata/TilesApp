@@ -62,6 +62,8 @@ If user pointed at a research file or session as the concept's origin, load that
 
 **Status:** `untouched`
 
+{Optional: **Pinned:** YYYY-MM-DD — only if user explicitly pins at create. Default: omit.}
+
 ---
 ```
 
@@ -77,6 +79,8 @@ If user pointed at a research file or session as the concept's origin, load that
 **Source:** {where it surfaced — research bite, conversation date, dogfood note, prior chat. Be specific so a later brainstorm session can trace context.}
 
 **Status:** `untouched`
+
+{Optional: **Pinned:** YYYY-MM-DD — only if user explicitly pins at create. Default: omit.}
 
 **Notes:**
 
@@ -150,6 +154,12 @@ Announce the write so user can object.
 ### 7. Don't write to any index file
 
 There is no `in-flight.md` to mirror. `/pm-in-flight` derives Active brainstorms from `brainstorm-queue.md` entries with `Status: exploring` at read time. New entries are `untouched` — they appear in the queue but not in `/pm-in-flight` output until a brainstorm session flips status.
+
+## Pin field (optional)
+
+If user says "pin this" / "queue and pin" at create-time, add `**Pinned:** {today YYYY-MM-DD}` line below `**Status:**`. Pin surfaces entry in `/pm-in-flight` Pinned section. Default: unpinned. Most entries don't need pinning — pin = "this matters more than the queue depth."
+
+Pin is a per-entry signal; date doubles as staleness flag. Only meaningful for `untouched` / `exploring` status (terminal-status entries shouldn't be pinned).
 
 ## Voice
 

@@ -99,11 +99,12 @@ e. **Stale references** — code/function/design that's gone but still mentioned
 
 **Pass B — Cross-references against live workflow surfaces:**
 
-f. **`docs/brainstorm-queue.md`** — entries whose topic the sprint touched. Promote (`promoted-to-X`), drop, or upgrade idea→brainstorm.
+f. **`docs/brainstorm-queue.md`** — entries whose topic the sprint touched. Promote (`promoted-to-X`), drop, or upgrade idea→brainstorm. (Auto-unpin on terminal status.)
 g. **`docs/decisions/` status:open ADRs** — any whose `revisit_at` trigger fired this sprint. Surface for resolution via `/pm-decision-explore` (Pass D below).
 h. **Forward-plan watch** (run `/pm-in-flight` or scan prep docs) — any note addressed to this sprint. Mark resolved (delete in prep doc) or carry forward.
 i. **Active conversation `## Parked` items** (this sprint's convo + any side-quests still active) — walk each. Unblocked by what shipped → resolve. Should migrate → propose route (brainstorm / backlog / decisions / forward-plan / drop).
 j. **`docs/user-stories.md`** — scenarios covered by what shipped (note coverage); uncovered paths (flag).
+k. **Pinned entries** across `brainstorm-queue.md`, `backlog.md` Needs-triage, `user-stories.md` (grep `**Pinned:**`) — surface pins addressed by what shipped (unpin) or stale (>6 months unpin or re-confirm). Stale-pin sweep: future TODO; for now, surface any pin date older than ~3 months for user attention.
 
 **Pass C — Structural-doc drift (announce-first; propose, don't auto-edit):**
 

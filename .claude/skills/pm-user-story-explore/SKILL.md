@@ -32,6 +32,7 @@ Load the story from `docs/user-stories.md`. Note current paths.
 - Sharpen an existing path's arrow chain.
 - Attach maturity / LOE / plausibility tags (when format extension lands).
 - Add child-stories bullets for cross-link.
+- **Pin / unpin** — add or remove `**Pinned:** YYYY-MM-DD` line directly under the title. Pin orthogonal to maturity (both can coexist). Pin surfaces in `/pm-in-flight` Pinned section.
 
 ### 3. Workshop in chat
 

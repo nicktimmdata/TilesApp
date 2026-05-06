@@ -43,6 +43,7 @@ Match the input against the routing table:
 | "This lands in S{N}" | `/pm-sprint-plan-add` |
 | Mid-dogfood friction (real-use) | `/pm-dogfood-add` |
 | Already in scope of current sprint | CLAUDE.md Current Status or active conversation doc |
+| "Pin this" / "make this surface in in-flight" / "this matters more" | Direct edit OR via `*-add` / `*-explore` of the relevant doc — add `**Pinned:** YYYY-MM-DD` line. See workflow.md "Pinning entries". |
 
 ### 3. Output one of three
 

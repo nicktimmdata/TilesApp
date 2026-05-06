@@ -82,6 +82,9 @@ Read in parallel:
   via /pm-decision-explore, working proposals, or just the stub).
 - All files in `docs/pm-decision-explores/` with `status: open` (regardless of
   sprint — the triage step in Step 2 handles relevance).
+- **Pinned entries** across `brainstorm-queue.md`, `backlog.md` Needs-triage,
+  `user-stories.md` (grep for `**Pinned:**` body line). Surface any pinned
+  entries relevant to this sprint's scope as candidate inputs to the plan.
 
 Output a one-screen summary:
 
@@ -90,6 +93,7 @@ Loaded: CLAUDE.md, CONTEXT.md, NORTHSTAR (6 principles).
 Sprint prep: <path or "none yet">.
 Open decisions: N (will triage in Step 2).
 Resolved decisions tagged for this sprint: M.
+Pinned entries (sprint-relevant): K — <one-line list or "none">.
 
 Critical rules in play: <list of rule numbers>.
 ```
