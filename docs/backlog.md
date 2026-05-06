@@ -1,7 +1,13 @@
 # TilesApp — Backlog
 
-Carried-forward concerns: open design decisions, edge cases to watch,
-tunables, and build-when triggers.
+Carried-forward concerns: needs-triage captures, open design decisions, edge cases to watch, tunables, and build-when triggers.
+
+**Sections (5):**
+1. **Needs triage** — vetted past brainstorm, not yet refined into Build-when / Open design decision / Edge case / Tunable. Entries here are starter-shape — refine via `/pm-backlog-explore`.
+2. **Open design decisions** — entries with NS tension or fork-in-road awaiting `/pm-decision-explore`.
+3. **Build-when items** — clear-trigger work items.
+4. **Edge cases to watch** — corner cases worth remembering.
+5. **Tunables** — parameters / thresholds to revisit.
 
 **When to scan this file:** at the start of each sprint. Each entry has
 a **Trigger** line that says when it becomes relevant. If a sprint is
@@ -9,7 +15,15 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 **When to escalate to a decision:** if an entry's trigger fires and the
 choice has clear options + north-star tension (NS-1..NS-6 in
-`docs/NORTHSTAR.md`), run `/decision` and link the resulting ADR back here.
+`docs/NORTHSTAR.md`), run `/pm-decision-explore` and link the resulting ADR back here.
+
+**Writers:** `/pm-backlog-add` (Needs triage) · `/pm-backlog-explore` (refine into other sections) · `/pm-decision-explore` (back-links resolved Open design decisions). Manual edits OK for the non-Needs-triage sections.
+
+---
+
+## Needs triage
+
+_(none currently)_
 
 ---
 
@@ -61,7 +75,7 @@ models also exist — hide on dashboard, decay in lists.
   dashboard. Mixed model.
 - Three states per item: active / archived (decay) / trashed (hidden).
 
-**When to escalate:** /decision when a third dogfood note of "I can't
+**When to escalate:** /pm-decision-explore when a third dogfood note of "I can't
 find the thing I archived" lands, or when M2 views/filter UI starts.
 
 ### NFC tag binding cardinality & mutability

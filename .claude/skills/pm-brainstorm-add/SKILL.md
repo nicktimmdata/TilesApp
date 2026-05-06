@@ -1,19 +1,32 @@
 ---
-name: queue-brainstorm
+name: pm-brainstorm-add
 description: Use to add a new entry to `docs/brainstorm-queue.md` — captures a feature concept, idea, or "what if X" thread for later thought-partnering. Trigger on "queue this for brainstorm", "add to brainstorm queue", "make this a brainstorm entry", "capture as brainstorm", "/queue-brainstorm", or when the user describes a concept and asks to save it for later thinking. Workshops the entry shape in chat (title, one-liner, source, brainstorm prompts, adjacent docs to load), then writes once approved. Pairs with `/brainstorm-feature` which walks queued entries.
 ---
 
-# /queue-brainstorm flow
+# /pm-brainstorm-add flow
 
-Adds one structured entry to `docs/brainstorm-queue.md`. Pairs with `/brainstorm-feature` (which walks entries, downstream).
+Adds one structured entry to `docs/brainstorm-queue.md`. Pairs with `/pm-brainstorm-explore` (which walks entries, downstream).
 
 ## When to fire
 
-- User says: "queue this for brainstorm", "add to brainstorm queue", "make this a brainstorm entry", "capture as brainstorm", "save for later thinking".
-- User invokes `/queue-brainstorm`.
+- User says: "queue this idea", "save as idea", "queue this for brainstorm", "add to brainstorm queue", "make this a brainstorm entry", "capture as brainstorm", "save for later thinking".
+- User invokes `/pm-brainstorm-add`.
 - User describes a concept mid-conversation and wants it saved for later thought-partnering rather than resolved inline.
 
-**Don't fire** when the user wants to write a story (`/user-stories`), lock a decision (`/decision`), or run a brainstorm session right now (`/brainstorm-feature`). Queue is a parking lot, not the destination.
+**Don't fire** when the user wants to write a story (`/pm-user-story-add`), lock a decision (`/pm-decision-explore`), or run a brainstorm session right now (`/pm-brainstorm-explore`). Queue is a parking lot, not the destination.
+
+## Mode: `idea` vs `brainstorm`
+
+Two entry types — pick from user phrasing:
+
+- **`idea`** (lite) — title + one-liner + source ONLY. Skip prompts and adjacent-docs. Status starts `untouched`. Used when concept is real but framing is too thin to surface useful brainstorm prompts yet.
+  - Phrasing: "queue this idea", "save as idea", "lite capture".
+- **`brainstorm`** (full) — current full structure (title + one-liner + source + status + prompts + adjacent-docs).
+  - Phrasing: "queue for brainstorm", "make a brainstorm entry", "full brainstorm capture".
+
+Ambiguous → ask once: "lite idea (title + one-liner) or full brainstorm (with prompts + adjacent docs)?"
+
+When `/pm-brainstorm-explore` later picks up an `idea` entry, the first round of that walk generates the prompts + adjacent-docs and upgrades the entry inline to `brainstorm` shape.
 
 ## One entry at a time
 
@@ -36,8 +49,28 @@ If user pointed at a research file or session as the concept's origin, load that
 
 ## Entry shape
 
+### `idea` mode (lite)
+
 ```markdown
 ### {Concept name}
+
+**Type:** `idea`
+
+**One-liner:** {one sentence — what's the idea}
+
+**Source:** {where it surfaced}
+
+**Status:** `untouched`
+
+---
+```
+
+### `brainstorm` mode (full)
+
+```markdown
+### {Concept name}
+
+**Type:** `brainstorm`
 
 **One-liner:** {one sentence — what's the idea}
 
@@ -77,18 +110,22 @@ Before drafting, scan existing queue entries:
 
 ### 3. Draft brainstorm prompts
 
-Pull 4-8 prompts that a future brainstorm session would actually need. Sources of good prompts:
+**Skip this step for `idea` mode** — lite entries don't get prompts. Continue to step 5.
+
+For `brainstorm` mode, pull 4-8 prompts that a future brainstorm session would actually need. Sources of good prompts:
 - **Mental model questions** — what does the user think they're doing?
 - **Primitive reuse** — covered by existing labels / behaviors / views, or new?
 - **Schema** — new column / table / config? Or pure derived?
 - **Boundaries** — what's NOT in scope?
 - **NS tension** — does any NS value get pushed against?
 - **Sequencing** — M1 implication? M2+ territory?
-- **Decision tension** — fork-in-road that would need `/decision`?
+- **Decision tension** — fork-in-road that would need `/pm-decision-explore`?
 
 Skip prompts that are obviously not load-bearing for this concept. Eight generic prompts is worse than four pointed ones.
 
 ### 4. List adjacent existing work
+
+**Skip this step for `idea` mode** — lite entries don't get adjacent-work pointers.
 
 Grep / scan loaded docs. List specific pointers — file path + section / heading + one-line context. Examples:
 - `docs/decisions/0001-labels-are-developer-concept.md` — three-layer pattern
@@ -128,8 +165,8 @@ Announce the write so user can object.
 - Don't generate brainstorm prompts the concept doesn't actually raise. Pad-prompts dilute the corpus.
 - Don't auto-link to docs that aren't relevant. Empty Adjacent section > stuffed Adjacent section.
 - Don't fire when the user wants to draft a story, lock a decision, or run a brainstorm session immediately.
-- Don't delete or modify existing queue entries (except: extend if user says to). Promotions / drops happen during `/brainstorm-feature`.
-- Don't write to `in-flight.md` — that's a `/brainstorm-feature` concern.
+- Don't delete or modify existing queue entries (except: extend if user says to). Promotions / drops happen during `/pm-brainstorm-explore`.
+- Don't write to `in-flight.md` — that's a `/pm-brainstorm-explore` concern (only `exploring` entries appear in Active brainstorms).
 
 ## Example flow (compressed)
 

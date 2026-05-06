@@ -1,9 +1,9 @@
 ---
-name: decision
+name: pm-decision-explore
 description: Use when a real fork-in-the-road appears — either you (Claude) detect one mid-conversation, or the user invokes /decision. Walk through framing in product-owner language, list options with tradeoffs and north-star fit, recommend one, wait for the user's confirmation, then record the outcome — heavy decisions get a full ADR file in docs/decisions/, light decisions get a one-liner in the current sprint's prep doc. Trigger only when an option is in tension with a north star (see docs/NORTHSTAR.md), the choice has cascading dependencies, or it affects the data model or user mental model. When none of these apply, skip the skill — just decide and move on. The decisions log is a corpus of choices that shaped the product, not a journal of every choice.
 ---
 
-# /decision protocol
+# /pm-decision-explore protocol
 
 When a real decision point appears, follow this protocol. Output is one of:
 
@@ -100,13 +100,14 @@ If no current sprint context exists (rare), treat as heavy.
 
 - `accepted` — resolved.
 - `open` — parked for later resolution.
-- `superseded` — replaced by a later decision. Set `supersedes` on the new
-  file and update this one's status.
+- `superseded` — replaced by a later decision. Set `supersedes: NNNN` on the new
+  file and update this one's status to `superseded`.
+- `deprecated` — no longer relevant; not replaced by a new decision (e.g. the underlying feature was dropped).
 
 ### `revisit_at` (optional, heavy only)
 
 When the decision should be re-surfaced for review (e.g. `M1-S7`,
-`post-M1-S6`, `dogfood-week-1`, `M2`). Used by `/wrap-sprint` to query
+`post-M1-S6`, `dogfood-week-1`, `M2`). Used by `/pm-sprint-wrap` to query
 decisions worth revisiting at the end of a sprint or after dogfooding.
 
 ## Heavy decision file template
@@ -116,7 +117,7 @@ decisions worth revisiting at the end of a sprint or after dogfooding.
 id: NNNN
 title: <short noun phrase>
 date: YYYY-MM-DD
-status: open | accepted | superseded
+status: open | accepted | superseded | deprecated
 sprint: M1-SX  (introduced in / most relevant to; optional)
 revisit_at: M1-SX | post-M1-SX | dogfood-week-X | M2  (optional)
 supersedes: NNNN  (optional)
@@ -154,12 +155,44 @@ What this commits to. What it forecloses. What it leaves open.
 Optional — links to related discussion, follow-up decisions, etc.
 ```
 
+## Auto-maintain `docs/decisions/README.md` index
+
+After writing a heavy decision file, update `docs/decisions/README.md` so the index stays current. Index format (table):
+
+```markdown
+# Decisions index
+
+| ID | Title | Sprint | Status | NS tags |
+|---|---|---|---|---|
+| 0001 | Labels are developer-only | M1-S6 | accepted | NS-3 |
+| 0002 | ... | ... | ... | ... |
+```
+
+On every heavy write:
+- New decision → append a row.
+- Status change (`accepted` → `superseded` / `deprecated`) → update the row.
+- `supersedes: NNNN` set → update the superseded entry's status.
+
+If `decisions/README.md` doesn't exist, create it with the table header and the new row.
+
+### Back-link to backlog
+
+If the decision resolves an entry in `docs/backlog.md` Open design decisions section, append `**Resolved by:** `decisions/NNNN-slug.md`` to that backlog entry. Don't delete the backlog entry — leave it with the back-link as a corpus record.
+
+### Track in-flight while WIP
+
+If a decision lands in `status: open`, append a pointer to `docs/in-flight.md` Pending decisions:
+
+```markdown
+- [YYYY-MM-DD] {NNNN-slug} — {one-line title}. `docs/decisions/NNNN-slug.md`
+```
+
+Remove the in-flight pointer when status flips to `accepted` / `superseded` / `deprecated`.
+
 ## Recall
 
 When the user references a past decision in conversation, grep
-`docs/decisions/` for the relevant file and link it. No special tooling —
-markdown files are searchable. Filter by `sprint:` frontmatter to scope to
-a specific session.
+`docs/decisions/` for the relevant file and link it. The README index is the fast-path lookup; per-file frontmatter (`sprint:`, `status:`, `supersedes:`) is the fine-grained query surface.
 
 ## When this skill should NOT fire
 

@@ -1,9 +1,9 @@
 ---
-name: wrap-sprint
+name: pm-sprint-wrap
 description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/wrap-sprint", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in `docs/milestone-plan.md`, and wants to hand off cleanly to a fresh chat. Enforces the test gate (Critical Rule #8 — one working feature *on the phone*) by generating an on-device test checklist before commit, runs preflight checks (typecheck, git status, optional tests), walks the conversation for architectural insights and doc drift that should be persisted to CLAUDE.md / CONTEXT.md before the context is lost, drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The test gate and doc-review steps are the highest-value parts — without them, broken features ship and decisions iterated mid-session vanish when the chat closes. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
 ---
 
-# wrap-sprint
+# pm-sprint-wrap
 
 End-of-sprint routine for TilesApp. The user has finished a session's worth of work and wants to: ship it, persist what was learned, and hand off cleanly to a new chat.
 
@@ -69,8 +69,8 @@ Surface the checklist and pause. The user may:
 - **Skip** — explicit override (rare; only with reason). Note the waiver in the eventual commit body.
 
 **If the user reports failures**, do *not* proceed to Step 2:
-- *Bug* — fix in code, re-run typecheck, then re-invoke `/wrap-sprint`. The skill restarts from Step 1 and the test gate re-fires with an updated checklist.
-- *Design surprise* — invoke `/decision` to record the divergence (per the user's intended workflow loop). Then decide whether to fix this sprint, defer to backlog, or open a follow-up sprint. Either way, re-test before re-invoking.
+- *Bug* — fix in code, re-run typecheck, then re-invoke `/pm-sprint-wrap`. The skill restarts from Step 1 and the test gate re-fires with an updated checklist.
+- *Design surprise* — invoke `/pm-decision-explore` to record the divergence (per the user's intended workflow loop). Then decide whether to fix this sprint, defer to backlog, or open a follow-up sprint. Either way, re-test before re-invoking.
 
 The test gate is the difference between "code compiled" and "feature shipped." Don't let speed compress it.
 
@@ -142,7 +142,7 @@ Pause for user. Per match, the user may:
   new value (push the review further out) or remove it entirely.
 - **Update** — edit the file in place to add nuance. Rare.
 - **Supersede** — write a new decision file that supersedes this one (use
-  `/decision` to write the replacement; mark this one `status: superseded`
+  `/pm-decision-explore` to write the replacement; mark this one `status: superseded`
   with `supersedes` filled in on the new file).
 - **Mark accepted** — for `status: open` items the sprint resolved.
 
@@ -150,6 +150,37 @@ Apply approved changes to the working tree before Step 4 — they ride along
 in the same commit.
 
 If no matches: state "no decisions marked for revisit" and continue.
+
+### Step 3.6 — Full workflow check (cross-reference + drift flag)
+
+Cross-reference the just-finished sprint's commits and prep doc against the live workflow surfaces. Goal: catch surfaces that are now stale because of what shipped.
+
+**Cross-references:**
+
+1. **`docs/brainstorm-queue.md`** — any entry whose topic the sprint touched? Surface for status review (still `untouched`? promote to `dropped` or `promoted-to-X`? upgrade `idea` → `brainstorm`?).
+2. **`docs/backlog.md` Open design decisions** — any entry whose trigger fired this sprint? Surface as a `/pm-decision-explore` candidate.
+3. **`docs/in-flight.md` Forward-plan watch** — any note addressed to this sprint? Mark resolved (delete the line) or carry forward (re-target).
+4. **Active conversation `## Parked` items** — any unblocked by what shipped? Surface for resolution.
+5. **`docs/user-stories.md`** — any scenarios covered by what shipped? Note coverage; flag uncovered paths.
+
+**Drift flags** (announce-first per behavior rule — propose, don't auto-edit):
+
+- **`docs/data-model.md`** — schema changes since last verified?
+- **`docs/ui-map.md`** — screen / nav additions or renames?
+- **`docs/NORTHSTAR.md`** — any decision this sprint surfaces a new candidate NS? Or strengthens / weakens an existing one?
+- **`docs/decisions/`** — any locked decision from this sprint that should be written as an ADR? (If `/pm-decision-explore` was already invoked mid-sprint, skip.)
+- **`docs/backlog.md`** — any deferred concern that should land in Build-when / Edge cases / Tunables?
+
+**Workflow.md stamp:** update `Last verified: YYYY-MM-DD` line in `docs/workflow.md` to today's date.
+
+**in-flight.md sweep:** walk all 5 sections and propose stale-entry removal:
+- Forward-plan watch — any note for this sprint = resolve.
+- Active brainstorms — any with status no longer `exploring` in queue = remove.
+- Pending decisions — any now `accepted` / `superseded` / `deprecated` = remove.
+- Active conversations — any temp-wrapped >30 days ago = surface for permanent wrap or carry-forward.
+- Open story queues — any backlog file empty or migrated = remove pointer.
+
+Surface all findings + proposed updates as a structured numbered list. Pause for user. Apply approved changes to working tree before Step 4 — they ride along in the same commit.
 
 ### Step 4 — Commit
 
@@ -187,16 +218,16 @@ sprint-prep doc), not a re-statement of context. Re-pasting framing
 is what bloats fresh chats to 70k+ tokens before the first reply.
 
 NORTHSTAR.md is **not** in the prompt's read list. The 3-line summary in
-CLAUDE.md is enough orientation; `/start-sprint` and `/decision` pull the
+CLAUDE.md is enough orientation; `/pm-sprint-start` and `/pm-decision-explore` pull the
 full file when they need it.
 
 Output a short, copy-pasteable startup prompt. Primary path is
-`/start-sprint`; include a brief manual fallback. Format:
+`/pm-sprint-start`; include a brief manual fallback. Format:
 
 ```
 S{N+1} / M{X}-S{Y} — <feature name>.
 
-Type `/start-sprint` to begin — it loads CLAUDE.md, CONTEXT.md,
+Type `/pm-sprint-start` to begin — it loads CLAUDE.md, CONTEXT.md,
 NORTHSTAR.md, the sprint-prep doc, and open decisions automatically,
 then walks through triage and a code plan before any implementation.
 
@@ -216,7 +247,7 @@ Don't start implementing until I confirm the open decisions.
 If something genuinely doesn't fit a decision file or sprint-prep doc —
 usually a stylistic preference or a watch-item — include it as a 1-line
 note before the "Don't start implementing" line. Otherwise prefer
-recording it as an open decision via `/decision` and let the prompt
+recording it as an open decision via `/pm-decision-explore` and let the prompt
 point at it.
 
 **Sprint-prep doc creation is conditional.** Check whether
@@ -224,7 +255,7 @@ point at it.
 may have been lazily created during this sprint via forward-plan notes
 (see CLAUDE.md Critical Rule #12). If it doesn't exist AND there's open
 framing for the next sprint that doesn't fit a decision file, create it.
-If neither is true: skip — `/start-sprint` will rely on decisions +
+If neither is true: skip — `/pm-sprint-start` will rely on decisions +
 CLAUDE.md alone for the next sprint.
 
 Resolved decisions always belong in `docs/decisions/`, not the prep doc.

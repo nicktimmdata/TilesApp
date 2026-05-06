@@ -1,20 +1,26 @@
 ---
-name: brainstorm-feature
+name: pm-brainstorm-explore
 description: Use when the user wants to think through a single feature concept, idea, or "what if we did X" thread that lives in `docs/brainstorm-queue.md` — or one they name freshly. Trigger on "brainstorm a feature", "let's brainstorm X", "/brainstorm", "/brainstorm-feature", "think through X with me", or when the user picks an entry from the queue. Walks the entry through structured thought-partnering — context load, framing, options, NS check, downstream routing — and lands on a concrete next move (story / decision / backlog / forward-plan / drop). Output goes to the right downstream doc; queue status updates.
 ---
 
-# /brainstorm-feature flow
+# /pm-brainstorm-explore flow
 
 A thought-partner skill for working through one feature concept at a time. Picks an entry from `docs/brainstorm-queue.md` (or a freshly-named concept), walks structured thinking, lands on a concrete next move.
 
 ## When to fire
 
 - User says: "brainstorm a feature", "let's brainstorm X", "think through X with me", "what would Y look like in our app".
-- User invokes `/brainstorm` or `/brainstorm-feature`.
+- User invokes `/pm-brainstorm-explore`.
 - User points at a queue entry: "let's do the natural-language date input one".
 - User adds a new entry to the queue and asks to walk it.
 
-**Don't fire** when the user is mid-implementation, mid-sprint, drafting a story (that's `/user-stories`), or asking to lock a known choice (that's `/decision`).
+**Don't fire** when the user is mid-implementation, mid-sprint, drafting a story (that's `/pm-user-story-add`), or asking to lock a known choice (that's `/pm-decision-explore`).
+
+## `idea` → `brainstorm` upgrade
+
+If the chosen entry has `Type: idea` (lite shape — title + one-liner + source only), the **first round** of this walk also generates the missing `brainstorm` shape: prompts (4-8) + adjacent existing work pointers. Update the entry inline to flip `Type: idea` → `Type: brainstorm` and add the new fields. Continue with normal exploration in round 2+.
+
+If the entry is already `Type: brainstorm` (or untyped — legacy entries), proceed directly to framing.
 
 ## One concept at a time
 
@@ -53,7 +59,7 @@ Pick the angles that match the concept type. Skip irrelevant ones:
 - **Data shape** — new column? JSON config? tag convention? View filter? Pure derived?
 - **Interaction** — new tap target? new screen? lives inside existing surface?
 - **Boundaries** — what's *not* in scope here? What does this concept *not* solve?
-- **NS tension** — does any NS value get pushed against? If yes, escalate to `/decision`.
+- **NS tension** — does any NS value get pushed against? If yes, escalate to `/pm-decision-explore`.
 - **Competitor pattern** — how do peer apps handle this? What do they miss?
 
 Don't run all of these every round. Pick what's load-bearing.
@@ -64,10 +70,10 @@ Push toward one of these outcomes — don't end open-ended:
 
 | Outcome | When | Action |
 |---|---|---|
-| Promote to story | Concept describes user behavior with paths | `/user-stories` (or write to `M1-user-stories-backlog.md` if M1-scoped queue) |
-| Promote to decision | NS tension surfaced or fork-in-road with cascading deps | `/decision` |
-| Promote to backlog | Trigger-tied build-when item | append to `backlog.md` |
-| Forward-plan note | Sprint-relevant detail | append to `sessions/M{X}-S{Y}-prep.md` |
+| Promote to story | Concept describes user behavior with paths | `/pm-user-story-add` (or write to `M1-user-stories-backlog.md` if M1-scoped queue) |
+| Promote to decision | NS tension surfaced or fork-in-road with cascading deps | `/pm-decision-explore` |
+| Promote to backlog | Trigger-tied build-when item | `/pm-backlog-add` (Needs triage) — refine via `/pm-backlog-explore` later |
+| Forward-plan note | Sprint-relevant detail | `/pm-sprint-plan-add` (writes to `sessions/M{X}-S{Y}-prep.md`) |
 | Schema proposal | Touches `items` / `behaviors` / config | propose for `data-model.md` "Proposed schema changes" section (create section if it doesn't exist) |
 | Drop / defer | Doesn't pay rent | mark `dropped` in queue with one-line reason |
 
@@ -95,14 +101,14 @@ After the user lands on a move:
 - Don't walk multiple entries in one session. One concept, full attention.
 - Don't push toward implementation. This skill is upstream of code.
 - Don't re-litigate locked decisions (`docs/decisions/`). Reference them and move on.
-- Don't north-star-check during user-story drafting — that's `/decision`. But DO north-star-check during brainstorm framing — that's the whole point.
+- Don't north-star-check during user-story drafting — that's `/pm-decision-explore`. But DO north-star-check during brainstorm framing — that's the whole point.
 - Don't expand the entry into a long doc. Brainstorm output is a *next move*, not a treatise.
 - Don't silently delete dropped entries. They stay in queue as corpus.
 - Don't auto-promote without user sign-off. Workshop in chat, write only when user says go.
 
 ## Example flow (compressed)
 
-> User: `/brainstorm` natural-language date input
+> User: `/pm-brainstorm-explore` natural-language date input
 >
 > Skill loads entry + NORTHSTAR + data-model + competitive-research source.
 >
@@ -114,7 +120,7 @@ After the user lands on a move:
 >
 > User: "(a) — parse from name, fallback to form if parse fails."
 >
-> **Round 3 (land):** "Sounds like a user-story candidate, not a decision (no NS tension). I'll move it to `M1-user-stories-backlog.md` for `/user-stories` to draft, mark queue entry `promoted-to-story`. Sound right?"
+> **Round 3 (land):** "Sounds like a user-story candidate, not a decision (no NS tension). I'll move it to `M1-user-stories-backlog.md` for `/pm-user-story-add` to draft, mark queue entry `promoted-to-story`. Sound right?"
 >
 > User: "Yes."
 >

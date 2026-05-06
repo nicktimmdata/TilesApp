@@ -1,9 +1,9 @@
 ---
-name: start-sprint
+name: pm-sprint-start
 description: Use when the user is starting a new development sprint and either says some variant of "start sprint", "begin S{N}", "kick off the next session", "/start-sprint", OR is starting a fresh chat where the natural next step (per `docs/milestone-plan.md`) is the next sprint and they want to walk through it before any code lands. Walks the user through detecting the sprint, loading context (incl. NORTHSTAR.md), creating a prep-doc stub if needed, resolving open decisions (with triage — confirm / discuss / defer), sketching a code plan, resolving plan-spawned decisions, then exits with a final plan and a literal "go" gate before implementation begins. Do NOT trigger when the user is mid-implementation, asks for help with a specific file, is wrapping a sprint, or explicitly wants implementation without planning.
 ---
 
-# /start-sprint
+# /pm-sprint-start
 
 Outer driver for the start of a sprint. Walks from "what's next" through
 resolved decisions and a confirmed plan, then exits to implementation.
@@ -52,9 +52,9 @@ Sprint goal (from milestone-plan.md): {goal text}.
 
 ## Resolved decisions
 
-(none yet — fill in via /decision triage in Step 2)
+(none yet — fill in via /pm-decision-explore triage in Step 2)
 
-## Open decisions (resolve via /decision before implementing)
+## Open decisions (resolve via /pm-decision-explore before implementing)
 
 (to be surfaced during Step 2 / Step 3)
 
@@ -79,8 +79,8 @@ Read in parallel:
 - `CLAUDE.md`, `CONTEXT.md`, `docs/NORTHSTAR.md`
 - `docs/sessions/M{X}-S{Y}-prep.md` (Step 0 ensured this file exists; may
   contain forward-plan notes from prior sprints, light decisions logged
-  via /decision, working proposals, or just the stub).
-- All files in `docs/decisions/` with `status: open` (regardless of
+  via /pm-decision-explore, working proposals, or just the stub).
+- All files in `docs/pm-decision-explores/` with `status: open` (regardless of
   sprint — the triage step in Step 2 handles relevance).
 
 Output a one-screen summary:
@@ -106,11 +106,11 @@ For each `status: open` decision, in order:
    - **Confirm** — the working proposal is accepted as-is. Update the
      file: `status: accepted`, fill in the Decision section with the
      proposal.
-   - **Discuss** — invoke the `/decision` protocol inline (frame, options,
+   - **Discuss** — invoke the `/pm-decision-explore` protocol inline (frame, options,
      recommend, wait, record). Use this when the proposal needs scrutiny
      or alternatives weren't considered.
    - **Defer** — keep `status: open`. Optionally set `revisit_at` (e.g.
-     `M{X}-S{Y+1}`, `post-M{X}-S{Y}`, `dogfood-week-1`) so `/wrap-sprint`
+     `M{X}-S{Y+1}`, `post-M{X}-S{Y}`, `dogfood-week-1`) so `/pm-sprint-wrap`
      resurfaces it later.
 
 Loop ends when no `status: open` decision is blocking implementation of
@@ -159,7 +159,7 @@ Pause for user review. Accept edits.
 The "Unknowns" section makes plan-spawned choices explicit. For each:
 
 1. If it's a fork (north star tension, multiple defensible answers), invoke
-   `/decision` (heavy or light per its weight detection).
+   `/pm-decision-explore` (heavy or light per its weight detection).
 2. If it's an "agent should know this" item, just read/grep existing code
    and announce what was found.
 
@@ -200,14 +200,14 @@ Skill exits. Normal implementation rules apply (Critical Rules in
 CLAUDE.md, north stars on suggestions). The TodoWrite list is the source
 of truth for what's left.
 
-**After implementation, before `/wrap-sprint`:** the workflow gate is
+**After implementation, before `/pm-sprint-wrap`:** the workflow gate is
 on-device testing — Critical Rule #8 ("one working feature *on the
 phone*"). `tsc` and Jest cover types and pure logic; user-facing
-behavior is verified manually on the dev-client APK. `/wrap-sprint`
+behavior is verified manually on the dev-client APK. `/pm-sprint-wrap`
 enforces this gate as its first step: it generates a focused test
 checklist from the diff, pauses for the user to run it, and only
 proceeds to commit once testing is confirmed. Failures during testing
-loop back through fix-or-`/decision` before re-invoking `/wrap-sprint`.
+loop back through fix-or-`/pm-decision-explore` before re-invoking `/pm-sprint-wrap`.
 
 ## Hard constraints
 
@@ -222,7 +222,7 @@ loop back through fix-or-`/decision` before re-invoking `/wrap-sprint`.
 ## When this skill should NOT fire
 
 - The user is mid-implementation and asking for help with a specific file.
-- The user is wrapping a sprint (use `/wrap-sprint`).
+- The user is wrapping a sprint (use `/pm-sprint-wrap`).
 - The user is asking a question about existing code (just answer).
 - The user wants implementation without planning ("just write X for me") —
   answer directly; this skill is for sprint-shaped work.

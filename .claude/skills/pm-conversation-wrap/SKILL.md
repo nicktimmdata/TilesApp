@@ -1,0 +1,105 @@
+---
+name: pm-conversation-wrap
+description: Use to close out a conversation thread — temp wrap (chat-drop, will resume) or permanent wrap (thread done). Writes/updates `docs/sessions/conversation-{slug}-handoff.md`, runs a drift-flag check on proposed changes (data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md), and updates `docs/in-flight.md` Active conversations (keep pointer for temp, remove for permanent). Trigger on "/pm-conversation-wrap", "wrap this conversation", "I'm dropping for the day", "we're done with this thread".
+---
+
+# /pm-conversation-wrap
+
+Close a conversation thread cleanly. Two modes: **temp** (will resume) or **permanent** (done).
+
+## When to fire
+
+- User invokes `/pm-conversation-wrap` (default mode = temp).
+- User says: "wrap this conversation", "I'm done for now", "let's stop here and pick up later" (temp).
+- User says: "this thread is done", "we've landed it", "permanent wrap" (permanent).
+
+**Don't fire** for sprint wrap — that's `/pm-sprint-wrap`. **Don't fire** mid-thread when user just wants a checkpoint — update `## State` in the running doc directly.
+
+## Inputs
+
+- **Mode** — temp (default) or permanent.
+- Active conversation slug — read from header of running `conversation-{slug}.md`. If multiple session docs are touched, ask which thread to wrap.
+
+## Flow
+
+### 1. Read the running doc
+
+Load `docs/sessions/conversation-{slug}.md`. Pull:
+- `## State` — current state.
+- `## Parked` — gating items.
+- `## Drafts` — proposed-but-not-locked edits.
+- `## Held` — should be empty (auto-cleared); flag if not.
+
+### 2. Drift-flag downstream docs
+
+Cross-reference proposed changes (drafts + locked decisions in convo) against:
+
+- **`docs/data-model.md`** — schema/entity changes proposed?
+- **`docs/ui-map.md`** — screen/nav changes proposed?
+- **`docs/NORTHSTAR.md`** — does any decision tension a north-star value? Surface for a candidate NS update.
+- **`docs/decisions/`** — should any locked decision be written as an ADR?
+- **`docs/backlog.md`** — any deferred concern that should land in backlog?
+
+Output the drift flags as a list. Do NOT auto-edit those docs — surface and ask.
+
+### 3. Write the handoff doc
+
+Path: `docs/sessions/conversation-{slug}-handoff.md`. Replace if exists.
+
+```markdown
+# Conversation handoff: {slug}
+
+Wrapped: {today YYYY-MM-DD} ({temp|permanent})
+Running doc: `docs/sessions/conversation-{slug}.md`
+{Side-quest of: {parent-slug} — only if applicable}
+
+---
+
+## What's done
+
+{3-6 bullets — concrete outcomes from this thread}
+
+## What's next
+
+{What the resumer needs to do — fewer bullets, sharper}
+
+## Files touched
+
+{Path list — each with one-line note}
+
+## Files to read first (next agent)
+
+{Ordered 1-N — the running doc is usually #1 or #2}
+
+## Key locked conventions / decisions
+
+{One-liners — what's now load-bearing}
+
+## Out of scope (queued separate)
+
+{Things explicitly deferred — pointers to where they live}
+
+## Drift flags surfaced
+
+{From step 2 — each as: `doc/path — reason`}
+
+## Suggested startup prompt for new chat
+
+> {2-4 sentence prompt the user can paste into a fresh chat}
+```
+
+### 4. Update in-flight.md
+
+- **Temp wrap** — leave Active-conversations pointer in place. Append `(temp-wrapped YYYY-MM-DD)` to the line.
+- **Permanent wrap** — remove the pointer. If section becomes empty, write `_(none)_`.
+
+### 5. Announce
+
+Output: "Conversation `{slug}` {temp|permanent}-wrapped. Handoff: `docs/sessions/conversation-{slug}-handoff.md`. Drift flags: {N}. {Resume hint or done.}"
+
+## What NOT to do
+
+- Don't mutate the running doc beyond stamping wrap state — running doc stays as-is so resume sees the last live state.
+- Don't auto-apply drift-flag changes to downstream docs. Surface, ask, only act on confirmation. (Announce-first per behavior rule.)
+- Don't generate the next-chat startup prompt as a sales pitch — keep it terse and load-bearing.
+- Don't permanently wrap if Drafts has unresolved chunks — flag them and ask if the user wants to resolve, drop, or migrate to backlog before the wrap.

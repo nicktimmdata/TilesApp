@@ -4,10 +4,10 @@ Loose feature concepts and ideas that haven't been thought through yet. Upstream
 
 **When to add an entry:** an idea surfaces (research, conversation, dogfood) that's interesting enough to remember but not concrete enough to write as a story or escalate to a decision yet.
 
-**When to run the skill:** open `/brainstorm-feature` (or `/brainstorm`). Skill picks one entry (you name it, or it picks the first `untouched`) and walks through it as thought partner. Output flows downstream:
+**When to run the skill:** open `/pm-brainstorm-explore`. Skill picks one entry (you name it, or it picks the first `untouched`) and walks through it as thought partner. Output flows downstream:
 
-- User behavior emerges → `/user-stories` to write narrative
-- North-star tension surfaces → `/decision` to lock the call
+- User behavior emerges → `/pm-user-story-add` to write narrative
+- North-star tension surfaces → `/pm-decision-explore` to lock the call
 - Trigger-tied build-when item → append to `backlog.md`
 - Sprint-relevant detail → forward-plan note in `sessions/M{X}-S{Y}-prep.md`
 - Schema change candidate → propose for `data-model.md` "Proposed schema changes" section
@@ -32,6 +32,42 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 ---
 
 ## Entries
+
+### Antibiotic two-layer + behavior-conflict cases
+
+**Type:** `idea`
+
+**One-liner:** Antibiotic course is two layers entangled — the course itself (`loggable` + `alertable` + `series_ends_at`) and antibiotic-as-life-pattern (mini-tracker aggregating across courses). Surfaces behavior-conflict cases: `loggable` + `completable` interactions (date-bounded vs count-bounded vs either-bounded), `scheduled` vs `due` distinction, have-to vs want-to mapping onto due vs goal.
+
+**Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04).
+
+**Status:** `untouched`
+
+---
+
+### Item motivation framing — have-to / want-to / neutral
+
+**Type:** `idea`
+
+**One-liner:** Same backend (`loggable` + optional goal + optional `alertable`) covers chores (have-to), habits (want-to), and neutral tracking — but UX differs in surface tone, reward/penalty mechanics, notification voice, display chrome. Likely a config flag (`motivation: 'obligation' | 'aspiration' | 'neutral'`) rather than a behavior split.
+
+**Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04). Resolve when chore module / family-mode design lands; default neutral until then.
+
+**Status:** `untouched`
+
+---
+
+### Full chore support readiness — primitives plan
+
+**Type:** `idea`
+
+**One-liner:** TilesApp shouldn't ship chore-mode in M1, but data model should already cover it without rework when family-mode lands. Coverage check: chore = recurring action + completion → `loggable`/`completable`; assignee → people table (M2+); reward → per-log metadata or counter; rotation → derived from action_logs; verification → action_logs.verified_by_user_id (additive).
+
+**Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04). Validates against family-app feature surfaces (Cozi, Cozyla, Hearth, Skylight).
+
+**Status:** `untouched`
+
+---
 
 ### Quick views / custom dashboards — user-composed mini-apps
 

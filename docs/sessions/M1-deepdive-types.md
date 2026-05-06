@@ -212,6 +212,15 @@ Optionally also: Google Tasks, Motion, Sunsama, Reminders + Calendar combo.
 
 ## Parked discussions (in-flight, not yet resolved)
 
+> **Migration outcome (2026-05-05, workflow refactor Step 8):** items below have been routed per the workflow refactor:
+> - **Items 1-4 (Note as composable layer · Calendar visibility · Event/holiday lifecycle · Schema debate)** — gated on calendar visibility / user-feel taxonomy. Stay parked here; resolve when the gating event fires (deepdive arc Steps 3-5 or schema-debate trigger).
+> - **Items 5-7 (Item motivation framing · Full chore support readiness · Antibiotic two-layer + behavior-conflict cases)** — migrated to `docs/brainstorm-queue.md` as `idea` entries. Walk via `/pm-brainstorm-explore` when topic intersects an upcoming sprint.
+> - **Item 8 (Project = list of todos / mini sprint plan)** — already routed (note inline says "defer to user-stories.md when ready"). Pick up when a story-walk session names it; user-stories backlog already exists at `docs/sessions/M1-user-stories-backlog.md`.
+> - **Item 9 (Candidate NS-9: Progressive disclosure)** — migrated as forward-plan note in `docs/sessions/M1-S7-prep.md` + `docs/in-flight.md` Forward-plan watch. Escalate via `/pm-decision-explore` when EditItem behavior-management UI lands.
+> - **Item 10 (Circle back: explain user's original logic)** — meta-task. Stays here as a deepdive-arc to-do; actioned during deepdive Steps 4-6.
+>
+> Items remain in-place (not deleted) — this section is the corpus record of the deepdive thread.
+
 ### "Note" as composable layer (parked 2026-05-04)
 User reframed mom's birthday as: note (knowledge) + recurring date + reminder that
 surfaces on calendar. Composable layering — each piece adds one capability.

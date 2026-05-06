@@ -1,8 +1,8 @@
 # Milestone Plan
 
-Source of truth for sprint ordering and status. Per-sprint detail (files, decisions, code plan) lives in `docs/sessions/M{X}-S{Y}-prep.md` — created lazily by `/start-sprint` when a sprint is opened, or by forward-plan notes (CLAUDE.md Critical Rule #12).
+Source of truth for sprint ordering and status. Per-sprint detail (files, decisions, code plan) lives in `docs/sessions/M{X}-S{Y}-prep.md` — accumulates pre-sprint via `/pm-sprint-plan-add`, read-locked by `/pm-sprint-start` when sprint opens.
 
-When a sprint completes, `/wrap-sprint` flips its marker from in-progress to ✓ here.
+When a sprint completes, `/pm-sprint-wrap` flips its marker from in-progress to ✓ here.
 
 ## M1 — local-first Phase 1
 

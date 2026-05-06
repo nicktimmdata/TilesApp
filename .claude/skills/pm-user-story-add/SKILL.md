@@ -1,16 +1,16 @@
 ---
-name: user-stories
+name: pm-user-story-add
 description: Use when drafting or adding entries to docs/user-stories.md — TilesApp's narrative user-stories doc. Trigger on "add a user story", "draft a user story for X", "let's do a story for Y", "/user-stories", or when the user describes a scenario and asks to capture it as a story. Format is fixed: title (H2), one-paragraph factual narrative (no persona backstory), optional child-stories bullets, then paths (H4) each with a bold Path Goal line and a compact arrow chain. Horizontal-rule separators between paths. General-user voice. Default to short and to the point. Stories surface gaps; do NOT commit to fill them.
 ---
 
-# /user-stories format
+# /pm-user-story-add format
 
 Format spec for entries in `docs/user-stories.md`. Locked through workshop iteration; do not re-litigate the shape mid-draft.
 
 ## When to fire
 
 - User says: "add a user story", "draft a user story for X", "let's do a story for Y", "story for [feature]".
-- User invokes `/user-stories`.
+- User invokes `/pm-user-story-add`.
 - User describes a scenario and asks to capture it ("can we save this as a story").
 - Adding to or editing `docs/user-stories.md`.
 
@@ -76,7 +76,7 @@ If the user later asks for *more* detail, expand. Default is terse.
 2. **Start short.** Don't over-write the first draft. Use existing entries as the density target.
 3. **Trim further on feedback.** "Too detailed" / "less verbose" → halve word count, don't argue.
 4. **Write to file** once shape is approved.
-5. **Don't north-star check during drafting.** Stories surface gaps; `/decision` evaluates north-star tension. Different concerns.
+5. **Don't north-star check during drafting.** Stories surface gaps; `/pm-decision-explore` evaluates north-star tension. Different concerns.
 
 ## What NOT to do
 

@@ -89,7 +89,22 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. See `CONT
 
 Six values to check product and data-model decisions against:
 **Reusable & modular** · **Earn complexity** · **User mental model wins** · **State from events** · **Constraints in code** · **Local-first & dogfood-first**.
-Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/decision` or when an option may be in tension with one. Past decisions are recorded in `docs/decisions/` (queryable by `sprint:` frontmatter).
+Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/pm-decision-explore` or when an option may be in tension with one. Past decisions are recorded in `docs/decisions/` (queryable by `sprint:` frontmatter; index at `docs/decisions/README.md`).
+
+## Workflow conventions
+
+Operational workflow lives in **[docs/workflow.md](docs/workflow.md)** — the full doc + skill catalog, routing tables, and conversation/sprint lifecycle rules. CLAUDE.md (this file) holds the *invariants*; workflow.md holds the *operational rules*; memory holds *per-user preferences*. No content duplication across the three. When workflow.md and CLAUDE.md disagree, CLAUDE.md wins.
+
+**Standing behavior rules** (B1–B4):
+
+- **B1. Triage placement proactively.** When a thought / friction / idea / decision surfaces, decide where it goes (brainstorm-queue / backlog / forward-plan / decision / drop), write it, announce. Don't ask "where should this go?" User redirects if wrong. **Confidence floor:** if <70% sure, default to brainstorm-queue `idea` type (cheapest container). **Announce-first** for high-impact docs (CLAUDE.md, NORTHSTAR.md, decisions/, data-model.md) — confirm before writing. Everything else: write-then-announce.
+- **B2. Drafts go to files, not chat.** When proposing edits to a doc, write the draft directly to the target file (or to the active conversation's `## Drafts` section if iteratively shaping). Announce path + diff range. Don't paste prose blocks asking "look good?" Exception: trivial 1–3 line single-file edits with no semantic risk may stay in chat. Speculative concept exploration ("what if we added X?") stays in chat until shape is real.
+- **B3. Open a conversation handoff doc at the start of any non-trivial thread.** Threshold: ≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation. Run `/pm-conversation-start {slug}` — kebab-case topic. Resume across chats with `/pm-conversation-resume {slug}`. Wrap with `/pm-conversation-wrap`.
+- **B4. Skills are the sole writers to `docs/in-flight.md`.** Don't hand-edit. Skills maintain the 5 sections (Active conversations · Pending decisions · Active brainstorms · Forward-plan watch · Open story queues).
+
+**Bloat discipline.** This file (CLAUDE.md) holds invariants only. Operational detail goes to workflow.md. Per-user preference goes to memory. Don't restate rules across surfaces — point. CLAUDE.md additions need to clear the bar of *every-session must-load*.
+
+**Quick reference:** `/pm-help` prints the PM skill list. `/pm <free-form question>` routes when placement is unclear.
 
 ## Critical Rules
 1. **Read `CONTEXT.md` at the start of every session.** It has the architectural principles (§3), the schema (§4), implementation conventions like FK pragma, ID generation, indexes (§7), and the dev-plan strategy / M2-M3+ outlook (§8). Sprint sequencing lives in [docs/milestone-plan.md](docs/milestone-plan.md).
@@ -102,9 +117,9 @@ Full statements + tension tests in `docs/NORTHSTAR.md`. Read when invoking `/dec
 8. **One session = one working feature on the phone.** If scope is too big, cut it and ship what works.
 9. **Tests for critical logic.** Pure-logic functions (cycle detection, behavior merging, goal resolution rules) get Jest unit tests against injected dependencies — no SQLite shim today. When DAO SQL behavior carries a real bug class (e.g., active-goal resolution windows), set up `better-sqlite3` or similar at that point, not before. Component tests deferred until a UI bug class demands them.
 10. **Don't normalize behaviors into their own table yet.** Stay with `behaviors[]` + `behavior_config` JSON until a real query proves it's needed.
-11. **"Where were we?"** — when asked, synthesize from `git log -10`, the Current Status block, the structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md)), open decisions in `docs/decisions/`, and any active TodoWrite list. Don't fabricate state. If the synthesis is ambiguous, say so — better than guessing.
-12. **Forward-plan notes** — when surfacing a note about a future sprint (e.g. "this lands in M1-S7"), append a one-liner to `docs/sessions/M{X}-S{Y}-prep.md` for that sprint. Create the file lazily if it doesn't exist. Announce the write in chat so the user can object.
-13. **Backlog scan at sprint start** — read `docs/backlog.md` and surface entries whose **Trigger** line matches what the sprint is about to touch. If an entry's trigger fires and the choice has north-star tension or cascading dependencies, escalate to `/decision`; otherwise just include it in the sprint plan.
+11. **"Where were we?"** — when asked, synthesize from `git log -10`, the Current Status block, the structural docs ([docs/milestone-plan.md](docs/milestone-plan.md), [docs/data-model.md](docs/data-model.md), [docs/ui-map.md](docs/ui-map.md), [docs/backlog.md](docs/backlog.md), [docs/in-flight.md](docs/in-flight.md)), open decisions in `docs/decisions/`, active conversation handoffs (`docs/sessions/conversation-*-handoff.md`), and any active TodoWrite list. Don't fabricate state. If the synthesis is ambiguous, say so — better than guessing.
+12. **Forward-plan notes** — when surfacing a note about a future sprint (e.g. "this lands in M1-S7"), invoke `/pm-sprint-plan-add` to append to `docs/sessions/M{X}-S{Y}-prep.md` and mirror to `docs/in-flight.md` Forward-plan watch. Lazy-creates the prep doc. Announce the write so the user can object. Don't ask "where should this go?" — pick the sprint, write, accept redirection.
+13. **Backlog scan at sprint start** — read `docs/backlog.md` and surface entries whose **Trigger** line matches what the sprint is about to touch. If an entry's trigger fires and the choice has north-star tension or cascading dependencies, escalate to `/pm-decision-explore`; otherwise just include it in the sprint plan.
 14. **Dev-client build escalation.** If `npx expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to `eas build --profile development --platform android` rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral. (User memory: `dev_client_build_escalation.md`.)
 
 ## Design

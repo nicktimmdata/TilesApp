@@ -196,28 +196,90 @@ In this order:
 
 ---
 
-## Refinement first, then execute (added 2026-05-05)
+## Refinement complete (2026-05-05) — final plan
 
-User flagged at session end: **"I want to really refine workflow and rules of engagement before I pick things back up."**
+Refinement walkthrough finished. All conventions locked. The original 6 steps below remain structurally valid but are superseded in detail by this section. Live running synthesis lives in `docs/sessions/conversation-workflow-refactor.md` (Drafts area).
 
-Translation: the 6-step plan is signed off in shape but user wants a discussion pass on:
+### Locked conventions
 
-1. **Rules of engagement** — the four behavior changes proposed below ("Triage placement proactively," "Drafts go to files not chat," "Open conversation handoff at start of any non-trivial thread," "Skills are sole writers to in-flight.md") are draft. Pressure-test them before they land in CLAUDE.md.
-2. **Step shapes** — each step has implementation choices that aren't locked. Examples: how `idea` vs `brainstorm` types differentiate during workshop; what `/start-conversation` should auto-detect vs ask; whether drafts-to-files behavior should be unconditional or scoped.
-3. **Missing pieces** — user said "potentially other workflow things im missing?" — the next chat should explicitly invite that audit.
+**Skill prefix + naming convention:** all PM workflow skills follow `/pm-{domain}-{verb}` (compound domains allowed). Verb glossary: `-start` `-wrap` `-resume` `-add` `-explore` `-triage`. Non-PM skills (caveman, loop, etc.) unprefixed.
 
-**Don't start at Step 1 implementation.** Start by walking the plan with the user, refining behavior rules, and only after sign-off-on-the-refined-plan begin Step 1.
+**Behavior rules (B1–B4 substance — final wording deferred to CLAUDE.md rewrite):**
+1. Triage placement proactively. Write-then-announce default; announce-first for high-impact docs.
+2. Drafts go to files, not chat. Trivial = 1–3 line single-file edit, no semantic risk.
+3. Open conversation handoff doc at start of non-trivial thread (≥2 doc edits OR >1 chat OR >1 skill).
+4. Skills are sole writers to in-flight.md.
 
-## Suggested startup prompt for new chat
+**`docs/in-flight.md` structure (5 sections, dated entries, `_(none)_` for empty):** Active conversations · Pending decisions · Active brainstorms · Forward-plan watch (mirror) · Open story queues. Manual feel maintenance. Blockers = flag on existing entries.
 
-> Pick up the TilesApp workflow refactor — refinement pass before execution.
+**`docs/backlog.md` structure (5 sections):** Needs triage *(NEW)* · Open design decisions · Build-when items · Edge cases to watch · Tunables. /pm-decision-explore back-links resolved Open design decisions.
+
+**Brainstorm-queue:** `idea` (lite) and `brainstorm` (full) types. /pm-brainstorm-add picks mode from phrasing, asks if ambiguous. /pm-brainstorm-explore upgrades `idea` → `brainstorm` inline during walk.
+
+**Decisions:** statuses `accepted` / `superseded` / `deprecated`. /pm-decision-explore auto-maintains `decisions/README.md` index. Supports `supersedes:` frontmatter.
+
+**Conversation docs:**
+- `conversation-{slug}.md` — running doc (State / Parked / Drafts).
+- `conversation-{slug}-{YYYYMMDD_HHMMSS}.md` — timestamped children when one slug splits across multiple chats.
+- `conversation-{slug}-handoff.md` — handoff doc (terse re-entry summary). Written by /pm-conversation-wrap (temp or permanent mode).
+- Side-quest spin-off: `/pm-conversation-start {slug} --from {parent-slug}`.
+- Legacy session-doc files (`M*-deepdive-*.md`, pre-existing `*-handoff.md`) — leave as-is.
+
+**Sprint prep flow:** `M{X}-S{Y}-prep.md` accumulates BEFORE sprint via /pm-sprint-plan-add (lazy-creates). /pm-sprint-start reads + locks scope. Read-only thereafter.
+
+**`docs/dogfooding-log.md`:** append-only friction log. /pm-dogfood-add (minimal scaffold). /pm-dogfood-triage (synthesis chat, refines later).
+
+**Drafts mechanism:** optional. New files edited directly. Iterative chunks staged in `## Drafts` of conversation doc; CLI shows red/green diff on edit. Remote/phone: diff renders via link click.
+
+**workflow.md shape:** single file, two sections — human guide (top) + skill matrix (bottom). Skill matrix has single `Writes` column (DRY). `Last verified: YYYY-MM-DD` line at top, stamped by /pm-sprint-wrap.
+
+**/pm-sprint-wrap full workflow check:** cross-reference sprint commits + prep against brainstorm-queue, backlog Open design decisions, forward-plan watch, conversation Parked items, user-stories.md. Also flag drift in data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md based on landed changes.
+
+**/pm-conversation-wrap cross-reference:** same drift-flag check, but against *proposed* changes (drafts, locked decisions in convo).
+
+### Final skill list (15)
+
+| Skill | Writes to |
+|---|---|
+| /pm-sprint-start | M{X}-S{Y}-prep.md (read+lock) · in-flight.md |
+| /pm-sprint-wrap | CLAUDE.md (Current Status) · in-flight.md (sweep) · workflow.md (Last verified) · commits · drift-flag downstream docs |
+| /pm-sprint-plan-add | M{X}-S{Y}-prep.md · in-flight.md (Forward-plan watch mirror) |
+| /pm-conversation-start | conversation-{slug}.md · in-flight.md |
+| /pm-conversation-resume | conversation-{slug}.md (Last resumed line) |
+| /pm-conversation-wrap | conversation-{slug}-handoff.md · in-flight.md · drift-flag downstream docs |
+| /pm-brainstorm-add | brainstorm-queue.md · in-flight.md |
+| /pm-brainstorm-explore | brainstorm-queue.md (status + idea→brainstorm upgrade) · routes outputs |
+| /pm-backlog-add | backlog.md (Needs triage) |
+| /pm-backlog-explore | backlog.md (refine Needs-triage → other sections) — *barebones, refine later* |
+| /pm-dogfood-add | dogfooding-log.md (append) — *minimal scaffold* |
+| /pm-dogfood-triage | dogfooding-log (mark triaged) · routes — *refine when first triage chat happens* |
+| /pm-user-story-add | user-stories.md · M1-user-stories-backlog.md (delete migrated) |
+| /pm-user-story-explore | user-stories.md (refine existing entry) — *barebones, refine later* |
+| /pm-decision-explore | decisions/NNNN-*.md · decisions/README.md · backlog.md (back-link) · in-flight.md (Pending while WIP) |
+
+### Updated execution order
+
+1. **Write `docs/workflow.md`** — single file, two sections (human guide + skill matrix). Foundation.
+2. **Rename existing 6 skills to `/pm-` prefix** — folders + frontmatter. Update any cross-references.
+3. **Scaffold the 9 new skill SKILL.md files** — full impl for /pm-sprint-plan-add, /pm-conversation-start, /pm-conversation-resume, /pm-conversation-wrap, /pm-backlog-add, /pm-dogfood-add, /pm-decision-explore (rename from /decision); barebones for /pm-backlog-explore, /pm-user-story-explore, /pm-dogfood-triage.
+4. **Update existing skill SKILL.md files** for new responsibilities — /pm-sprint-wrap (full workflow check + drift-flag), /pm-decision-explore (README index + supersedes), /pm-brainstorm-explore (idea→brainstorm upgrade), /pm-brainstorm-add (mode pick), /pm-user-story-add (matches new naming).
+5. **Slim `docs/in-flight.md`** to the locked 5-section structure. Skills are sole writers.
+6. **Add `Needs triage` section to `docs/backlog.md`.** Existing 4 sections retained.
+7. **Create `docs/dogfooding-log.md`** with header + empty body, ready for first append.
+8. **Migrate parked discussions** from `docs/sessions/M1-deepdive-types.md` per Step 6 of original plan, using new skill names + conventions.
+9. **Rewrite `CLAUDE.md`** — add Workflow conventions section (B1–B4 final wording), pointer to workflow.md, three-way precedence note (CLAUDE.md / workflow.md / memory), bloat-discipline rule, new Critical Rules as needed. Last because depends on all above.
+
+### Out of scope (queued separate)
+
+- User-story format extension (Maturity tag, LOE, plausibility fields).
+- Story-backlog migration to user-stories.md (when /pm-user-story-add is invoked on the M1 backlog).
+- Maturity-label tagging on user-stories.md (user will handle).
+- /pm-dogfood-triage internals (refine when first capture chat lands).
+
+### Suggested startup prompt for new chat
+
+> Continue the TilesApp workflow refactor execution.
 >
-> Read `docs/sessions/workflow-refactor-handoff.md` first. The 6-step plan is signed off in shape but I want to refine workflow + rules of engagement before any code/file lands.
+> Read `docs/sessions/workflow-refactor-handoff.md` (this file) — final plan is in the "Refinement complete (2026-05-05)" section. Live running synthesis is in `docs/sessions/conversation-workflow-refactor.md`.
 >
-> Walk me through:
->
-> 1. The four proposed behavior changes ("Behavior changes I should adopt" section). Pressure-test each — is this the right rule, is the scope right, are there edge cases?
-> 2. Each of the 6 steps — surface the implementation choices that aren't locked yet (e.g. how `idea` vs `brainstorm` differ in workshop, what `/start-conversation` auto-detects, whether drafts-to-files is unconditional or scoped).
-> 3. What I might be missing — explicitly invite gaps. Other workflow patterns I should formalize? Other doc types? Other skill triggers?
->
-> Only after the refined plan is re-signed-off, start Step 1 (`docs/workflow.md`). Show the workflow.md structure draft before writing the file. Continue through steps in order, checking in at each step that requires a CLAUDE.md edit or layout-format approval.
+> Resume at the next unfinished step in the "Updated execution order" list. Confirm sprint state in CLAUDE.md before starting.

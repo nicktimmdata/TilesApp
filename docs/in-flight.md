@@ -1,49 +1,39 @@
 # In-Flight
 
-Concept-grain index of what's actively in motion right now. Complements `milestone-plan.md` (sprint-grain) by surfacing deep-dives, parked discussions, and brainstorm threads that span sprints.
+Pointer-only index of what's actively in motion. Complements `milestone-plan.md` (sprint-grain) by surfacing per-thread state.
 
-**When to scan:** at session start, alongside `git log -10` and the Current Status block in `CLAUDE.md`. Helps answer "where were we?" (Critical Rule #11).
+**Writers:** skills only — `/pm-conversation-start`, `/pm-conversation-wrap`, `/pm-decision-explore`, `/pm-brainstorm-add`, `/pm-brainstorm-explore`, `/pm-sprint-plan-add`, `/pm-sprint-wrap`. Don't hand-edit.
 
-**Maintenance:** update when a deep-dive opens, a parked discussion lands, a brainstorm thread starts, or a sprint prep doc gains a forward-plan note. When something fully resolves (decision locked, story written, schema migrated), remove the entry — it's no longer in flight.
-
-**Note (2026-05-05):** workflow refactor will rewrite this as a pointer-only index with skills as sole writers. See `docs/sessions/workflow-refactor-handoff.md` Step 5.
+**Read at session start** alongside `git log -10` and CLAUDE.md Current Status (Critical Rule #11).
 
 ---
 
-## Active conversation handoffs
+## Active conversations
 
-- **M1 R&D / deepdive arc** — `sessions/M1-deepdive-arc-handoff.md`. Steps 1-2 done; Step 3 partial; 4-6 open. Blocks M1-S7.
-- **Workflow refactor** — `sessions/workflow-refactor-handoff.md`. Plan signed off; not yet executed. Side-quest off main arc.
-- **User-stories buildout** — `sessions/user-stories-handoff.md`. Iterative drafting of `docs/user-stories.md` one scenario at a time. 16 stories so far (M1 features + 5 scenarios). Resumes on user-named scenario or by walking `M1-user-stories-backlog.md`.
+- [2026-05-05] `workflow-refactor` — Workflow doc + skill refactor. `docs/sessions/conversation-workflow-refactor.md` (handoff: `conversation-workflow-refactor-handoff.md`). (temp-wrapped 2026-05-05)
+- [2026-05-04] `m1-deepdive-arc` — M1 R&D deep-dive arc. `docs/sessions/M1-deepdive-arc-handoff.md`. Steps 1-2 done; 3 partial; 4-6 open. Blocks M1-S7. (legacy session-doc convention)
+- [2026-05-04] `user-stories-buildout` — Iterative drafting of `docs/user-stories.md`. `docs/sessions/user-stories-handoff.md`. 16 stories so far. (legacy session-doc convention)
+- [2026-05-04] `m1-deepdive-types` — Type/behavior taxonomy. `docs/sessions/M1-deepdive-types.md`. Routed via deepdive-arc handoff Steps 4-6. (legacy session-doc convention)
 
-## Active deep-dives
+## Pending decisions
 
-- **Type/behavior taxonomy** — `sessions/M1-deepdive-types.md`. 9 user-feel types validated; backend collapses to 3 distinctions. Open: `loggable` rename, kill `checklist`, add `completable`. Gates M1-S7 scope. **Routed via deepdive-arc handoff Steps 4-6.**
+_(none)_
 
-## Closed (this session, 2026-05-05)
+## Active brainstorms
 
-- ~~**M1 competitive research walkthrough**~~ — `sessions/M1-competitive-research-walkthrough.md`. All 20 bites resolved. Captures routed to: deepdive parked / brainstorm queue / forward-plan notes / story queue / backlog. Walkthrough status table holds the audit log.
+_(none)_ — 4 `untouched` entries in `brainstorm-queue.md` not yet walked.
 
-## Forward-plan notes by sprint
+## Forward-plan watch
 
-Sprint prep docs that have accumulated forward-plan notes (Critical Rule #12):
+Mirror of forward-plan notes accumulated in upcoming-sprint prep docs (`sessions/M{X}-S{Y}-prep.md`). One-liner per note.
 
-- `sessions/M1-S7-prep.md` — gated on deepdive arc Steps 3-5; "Plan: TBD"; will scope after surgery decisions land.
-- `sessions/M1-S8.1-prep.md` — scope sketched (`expo-notifications` infra). Open questions: permission denial path, cold-start re-scheduling. Handoff from S7 expected.
-- `sessions/M1-S8.2-prep.md` — scope sketched (reminder UX over S8.1 infra). Gated on deepdive (reminder modeling). Open: ad-hoc vs recurring reminders for M1, "reviewed" state, dashboard surfacing.
-- `sessions/M1-S9-prep.md` — minimal stub (JSON export). Gated on S7 + S8 shipping.
-- `sessions/M1-S10-prep.md` — Today/Anytime/Someday framing forward-plan note (system-tag direction; TickTick Inbox parallel) added 2026-05-05.
+- [2026-05-04] M1-S7: gated on deepdive arc Steps 3-5; "Plan: TBD"; scope after surgery decisions land.
+- [2026-05-05] M1-S7: NS-9 candidate (progressive disclosure / cognitive load) — escalate via /pm-decision-explore when EditItem behavior-management UI lands.
+- [2026-05-04] M1-S8.1: scope sketched (expo-notifications infra). Open: permission denial path, cold-start re-scheduling.
+- [2026-05-04] M1-S8.2: scope sketched (reminder UX over S8.1 infra). Gated on deepdive reminder modeling.
+- [2026-05-04] M1-S9: minimal stub (JSON export). Gated on S7 + S8.
+- [2026-05-05] M1-S10: Today/Anytime/Someday framing (system-tag direction; TickTick Inbox parallel).
 
-## Active brainstorm threads
+## Open story queues
 
-Entries with status `exploring` in `brainstorm-queue.md`. Currently: none.
-
-`untouched` entries (4): Per-person organization + hierarchy + color resolution; Smart tags / tag groups; Person / role assignment; Quick views / custom dashboards. **Off the M1-S7 critical path** — walk later when topic intersects an upcoming sprint or appetite arises.
-
-## Story queue
-
-`sessions/M1-user-stories-backlog.md` — narrative-shaped queue for stories not yet written into `user-stories.md`. Walked when `/user-stories` runs.
-
----
-
-*Update when a deep-dive opens or closes, a parked discussion resolves, a forward-plan note lands, or a brainstorm thread starts. Remove fully-resolved items.*
+- `docs/sessions/M1-user-stories-backlog.md` — narrative-shaped queue for stories not yet written into `user-stories.md`. Walked when `/pm-user-story-add` runs.

@@ -1,0 +1,92 @@
+---
+name: pm-conversation-start
+description: Use to open a conversation handoff doc for a non-trivial thread. Trigger on "/pm-conversation-start {slug}", "open a session doc for this thread", or proactively when a thread crosses the non-trivial threshold (≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation). Scaffolds `docs/sessions/conversation-{slug}.md` with `## State` / `## Parked` / `## Drafts` / `## Held` sections, adds a pointer to `docs/in-flight.md` Active conversations. Supports `--from {parent-slug}` for side-quest spin-offs.
+---
+
+# /pm-conversation-start
+
+Open a per-thread session doc. Anchors a non-trivial conversation arc so it can be resumed later.
+
+## When to fire
+
+- User invokes `/pm-conversation-start {slug}` or `/pm-conversation-start {slug} --from {parent-slug}`.
+- User says: "open a session doc for this", "start a conversation doc for X".
+- **Proactive:** thread crosses non-trivial threshold — ≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation. Open without asking; announce the open.
+
+**Don't fire** for trivial work (single bug fix, one-Q answer). **Don't fire** if a conversation doc with that slug already exists — use `/pm-conversation-resume` instead.
+
+## Inputs
+
+- **Slug** — kebab-case topic. Examples: `workflow-refactor`, `goal-modeling`, `mass-review`. No milestone prefixes.
+- **Parent slug** (optional) — for side-quest spin-offs.
+
+## Flow
+
+### 1. Validate slug
+
+- Kebab-case, no spaces, no milestone prefixes (e.g. not `m1-s7-goals`).
+- Check no existing `docs/sessions/conversation-{slug}.md`. If exists, abort with "use `/pm-conversation-resume {slug}` — or pick a different slug."
+- If ambiguous, propose 2-3 slugs and ask user to pick.
+
+### 2. Scaffold the doc
+
+Write `docs/sessions/conversation-{slug}.md`:
+
+```markdown
+# Conversation: {slug}
+
+Started: {today YYYY-MM-DD}
+{Parent: docs/sessions/conversation-{parent-slug}.md  — only if --from given}
+
+---
+
+## State
+
+{Initial state block — what we're working on, based on what's been discussed so far. 2-4 sentences.}
+
+---
+
+## Parked
+
+_(none)_
+
+---
+
+## Drafts
+
+_(none)_
+
+---
+
+## Held
+
+_(none)_
+```
+
+### 3. Side-quest linkage (if `--from`)
+
+If parent slug given:
+- Append a line to parent's running doc under `## State`: `Children: ... · {slug} (started YYYY-MM-DD)`. Create the `Children:` line if missing.
+- Include `Parent:` line in new doc header (per scaffold above).
+
+### 4. Update in-flight.md
+
+Append under `## Active conversations`:
+
+```markdown
+- [YYYY-MM-DD] {slug} — {one-line summary of thread}. `docs/sessions/conversation-{slug}.md`
+```
+
+If section empty (`_(none)_`), replace placeholder.
+
+### 5. Announce
+
+Output: "Conversation doc opened: `docs/sessions/conversation-{slug}.md`. Initial State block seeded. In-flight pointer added."
+
+## What NOT to do
+
+- Don't open multiple conversation docs for one thread — pick one slug, stick with it.
+- Don't include milestone prefix in slug — sprint prep is the only file family using `M{X}-S{Y}`.
+- Don't write speculative `## Parked` or `## Drafts` content at scaffold time — those accumulate as the thread runs.
+- Don't ask permission to open when the thread crosses the threshold; announce the open.
+- Don't duplicate the in-flight pointer if one already exists for the slug.
