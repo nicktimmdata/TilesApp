@@ -1,6 +1,6 @@
 ---
 name: pm-conversation-wrap
-description: Use to close out a conversation thread — temp wrap (chat-drop, will resume) or permanent wrap (thread done). Writes/updates `docs/sessions/conversation-{slug}-handoff.md` with `Wrapped: YYYY-MM-DD (temp|permanent)` header, runs a drift-flag check on proposed changes (data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md). `/pm-in-flight` derives Active conversations from running-doc presence + handoff state — no separate index update. Trigger on "/pm-conversation-wrap", "wrap this conversation", "I'm dropping for the day", "we're done with this thread".
+description: Use to close out a conversation thread — temp wrap (chat-drop, will resume — DEFAULT) or permanent wrap (thread done permanently — only when user explicitly says so). Writes/updates `docs/sessions/conversation-{slug}-handoff.md` with `Wrapped: YYYY-MM-DD (temp|permanent)` header, runs a drift-flag check on proposed changes (data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md). `/pm-in-flight` derives Active conversations from running-doc presence + handoff state — no separate index update. Trigger on "/pm-conversation-wrap", "wrap this conversation", "I'm dropping for the day". **Always temp unless the user explicitly says permanent / done permanently / fully closed.**
 ---
 
 # /pm-conversation-wrap
@@ -9,15 +9,17 @@ Close a conversation thread cleanly. Two modes: **temp** (will resume) or **perm
 
 ## When to fire
 
-- User invokes `/pm-conversation-wrap` (default mode = temp).
-- User says: "wrap this conversation", "I'm done for now", "let's stop here and pick up later" (temp).
-- User says: "this thread is done", "we've landed it", "permanent wrap" (permanent).
+- User invokes `/pm-conversation-wrap` → **default to temp**.
+- User says: "wrap this conversation", "I'm done for now", "let's stop here and pick up later", "wrap up", "wrap and commit" → **temp**.
+- User says (explicit only): "this thread is done permanently", "permanent wrap", "we're fully done with this — close it out", "mark complete and stop tracking" → **permanent**.
+
+**Default is always temp.** Permanent wrap requires the user to **explicitly** state that the thread is done. "Wrap" / "wrap and commit" / "let's commit" / similar are temp signals — the user is just stopping work for now, not declaring the thread permanently closed. When in doubt, temp. Permanent wrap is hard to reverse cleanly (running doc stays as corpus, but the in-flight signal flips off and Parked items get triaged-and-routed).
 
 **Don't fire** for sprint wrap — that's `/pm-sprint-wrap`. **Don't fire** mid-thread when user just wants a checkpoint — update `## State` in the running doc directly.
 
 ## Inputs
 
-- **Mode** — temp (default) or permanent.
+- **Mode** — temp (default) or permanent (explicit only — see above).
 - Active conversation slug — read from header of running `conversation-{slug}.md`. If multiple session docs are touched, ask which thread to wrap.
 
 ## Flow
