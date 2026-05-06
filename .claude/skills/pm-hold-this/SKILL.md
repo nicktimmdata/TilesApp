@@ -7,6 +7,21 @@ description: Buffer mid-thought fragments without generating a substantive respo
 
 Buffer fragment without responding. Process buffer with next real message.
 
+## Fast path: UserPromptSubmit hook
+
+`.claude/hooks/hold-this.ps1` runs on every prompt and short-circuits the LLM when the prompt starts with `hold this`:
+- Buffer = `.claude/holds/{session_id}.md` (per-chat isolation; survives within a chat, gone on new chat).
+- Appends bullet `- [HH:MM] {fragment}`.
+- Prints `Held. N total.` to stderr, exits 2 → LLM never invoked (~200ms vs ~20s skill path).
+
+On non-hold prompts, if buffer non-empty, hook emits the bullets as `additionalContext` and instructs the LLM to incorporate them then `rm` the buffer file.
+
+**Why per-session, not per-conversation:** earlier design routed holds into the most-recent-mtime `conversation-*.md` `## Held` section. That cross-contaminated when the user was working in chat A but conv B had fresher mtime. Per-session_id buffer eliminates the guessing.
+
+**Cross-chat persistence:** out of scope. If a user wants holds to survive into next chat, they should manually copy buffer contents into a conversation doc's `## Held` section before closing.
+
+**This skill is fallback** — fires only when the hook isn't registered, or when the user explicitly invokes `/pm-hold-this`.
+
 ## When to fire
 
 - User message starts with `hold this` (case-insensitive), optionally followed by `:` or `-` or whitespace.

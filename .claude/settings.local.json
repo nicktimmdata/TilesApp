@@ -9,5 +9,18 @@
       "Bash(git fetch *)",
       "Bash(git merge *)"
     ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/NickWork/Code/TilesApp/.claude/hooks/hold-this.ps1\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
   }
 }
