@@ -12,8 +12,11 @@ Reopen a previously-started conversation. Restores enough context to continue wi
 - User invokes `/pm-conversation-resume {slug}`.
 - User says: "resume the X conversation", "pick up where we left off on {slug}", "I want to continue {topic}".
 - Suggested startup prompt for new chat names a conversation slug to resume.
+- **Reactive at session start:** user mentions a topic that matches an existing handoff (`docs/sessions/conversation-*-handoff.md`), even if they didn't say "resume." Look for slug-name overlap with the topic phrasing; propose resume before opening a new doc.
 
 **Don't fire** if no `docs/sessions/conversation-{slug}.md` exists — propose `/pm-conversation-start {slug}` instead.
+
+**Prefer resume over fresh start** when a related handoff exists. If the new work is a clear continuation of a wrapped thread (same topic, expanded scope), resume the existing slug rather than opening a parallel one. If the new work is a side-quest of the prior thread, use `/pm-conversation-start {new-slug} --from {parent-slug}` to spin off cleanly.
 
 ## Inputs
 

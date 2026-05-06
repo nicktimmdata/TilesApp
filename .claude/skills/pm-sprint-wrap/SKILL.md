@@ -85,98 +85,62 @@ Run in parallel where possible. Don't auto-fix — surface results compactly.
 
 If anything fails, surface the failure and pause. Let the user decide whether to fix in this turn or proceed.
 
-### Step 3 — Doc & arch review (highest-value step — never skip)
+### Step 3 — Full doc & workflow review (highest-value step — never skip)
 
-Walk the **current conversation context** for things that should be persisted in docs but haven't been. This step is why the skill exists: it captures the artifact (2) above before it's gone.
+Walk the **current conversation context AND live workflow surfaces** for things that should be persisted in docs but haven't been. One pass; one approval; ride-along in the commit. This step is why the skill exists: captures decisions before context dies AND catches surfaces that are now stale because of what shipped.
 
-Look for, specifically:
+**Pass A — From conversation context (decisions surfaced this session):**
 
-**a) Decisions made or refined this session** — gesture models, naming conventions, behavior rules, schema interpretations, render strategies, animation values, gesture-destination mappings. Cross-reference each against the current `CLAUDE.md` and `CONTEXT.md`. If a doc still describes the *old* version of a decision, propose a specific edit (file + line range + new text).
+a. **Decisions made or refined this session** — gesture models, naming conventions, behavior rules, schema interpretations, render strategies. Cross-reference against `CLAUDE.md` and `CONTEXT.md`. Stale wording → propose specific edit (file + line + new text).
+b. **Conventions or invariants newly established** — propose where they belong (Critical Rules / `CONTEXT.md` §7 / §4 schema notes).
+c. **Items to reconsider later** — *prior* decisions where new evidence suggests they may not survive later milestones. Propose `Reconsider:` entry in `docs/backlog.md` with explicit trigger condition.
+d. **Newly-identified edge cases** — propose `docs/backlog.md` Edge cases entry with the *why* alongside the *what*. (Or Build-when if feature gap, not bug.)
+e. **Stale references** — code/function/design that's gone but still mentioned in a doc.
 
-**b) Conventions or invariants newly established** — e.g., "the primary behavior of an item is the first non-`countable` behavior, fallback `behaviors[0]`". Propose where they belong (Critical Rules, `CONTEXT.md` §7 implementation conventions, `CONTEXT.md` §4 schema notes).
+**Pass B — Cross-references against live workflow surfaces:**
 
-**c) Items to reconsider later** — distinct from open questions. These are *prior* decisions where new evidence from this session suggests they may not survive contact with later milestones. Propose additions to `docs/backlog.md` under "Open design decisions" with a `Reconsider:` prefix and an explicit trigger condition (e.g., "revisit when the third caller of primaryBehavior lands"). The trigger condition is what makes a "reconsider" actionable — without it, it's just doubt.
+f. **`docs/brainstorm-queue.md`** — entries whose topic the sprint touched. Promote (`promoted-to-X`), drop, or upgrade idea→brainstorm.
+g. **`docs/decisions/` status:open ADRs** — any whose `revisit_at` trigger fired this sprint. Surface for resolution via `/pm-decision-explore` (Pass D below).
+h. **Forward-plan watch** (run `/pm-in-flight` or scan prep docs) — any note addressed to this sprint. Mark resolved (delete in prep doc) or carry forward.
+i. **Active conversation `## Parked` items** (this sprint's convo + any side-quests still active) — walk each. Unblocked by what shipped → resolve. Should migrate → propose route (brainstorm / backlog / decisions / forward-plan / drop).
+j. **`docs/user-stories.md`** — scenarios covered by what shipped (note coverage); uncovered paths (flag).
 
-**d) Newly-identified edge cases not handled this session** — propose additions to `docs/backlog.md` under "Edge cases to watch" (or "Build-when items" if it's a feature gap rather than a bug class). Always include the *why* (what breaks if we don't handle it) alongside the *what*.
+**Pass C — Structural-doc drift (announce-first; propose, don't auto-edit):**
 
-**e) Stale references** — if a doc still mentions removed/renamed code, function, or design that's gone, flag it.
+k. **`migrations/sqlite/`** → `docs/data-model.md` (Mermaid ER + entity blurb). Column-only changes usually don't move the diagram; blurb may still need a sentence.
+l. **`src/screens/` added/removed/renamed** OR new navigation edge → `docs/ui-map.md`. Components / bottom sheets / per-behavior body variants are NOT screen-level changes.
+m. **`docs/NORTHSTAR.md`** — any decision this sprint surfaces a new candidate NS? Strengthens / weakens existing?
+n. **`docs/decisions/`** — locked decision from this sprint that should be a fresh ADR? (Skip if `/pm-decision-explore` already invoked mid-sprint.)
+o. **`docs/backlog.md`** — deferred concern that should land in Build-when / Edge cases / Tunables?
+p. **Cross-check decision wording**: when a change is informed by an accepted decision (esp. one that sets terminology like 0001), make sure docs match the decision. Accepted decision wins over older milestone-plan line.
 
-**f) Structural-doc drift — schema, screens, navigation.** If any of these changed this sprint, propose updates to the matching doc:
+**Pass D — Decisions marked for revisit:**
 
-- **`migrations/sqlite/`** → `docs/data-model.md` (Mermaid ER diagram + entity blurb). Index- or column-only changes usually don't move the diagram, but the blurb may still need a sentence if the change shifts what the entity *represents*.
-- **`src/screens/` added, removed, or renamed**, OR a new navigation edge between existing screens → `docs/ui-map.md` (Mermaid flowchart + screen inventory). New components, bottom sheets, or per-behavior body variants inside an existing screen are NOT screen-level changes — only fullscreen destinations move the diagram.
-- **Cross-check**: when the change is informed by an accepted decision in `docs/decisions/` (especially one that sets terminology, like 0001), make sure the doc's wording matches the decision. An accepted decision wins over an older milestone-plan line.
+q. Query `docs/decisions/` for files where `revisit_at` matches the just-completed sprint (`M{X}-S{Y}`, `post-M{X}-S{Y}`, or a trigger that fired). For each: surface ID + title + status + `revisit_at`. Per match, user chooses **Keep** (optionally update `revisit_at`) / **Update** (rare in-place edit) / **Supersede** (use `/pm-decision-explore` for replacement; mark this one `status: superseded`) / **Mark accepted** (for `status: open` items the sprint resolved).
 
-**Output as a structured numbered list. The first two items are always present (CLAUDE.md Current Status bump + milestone-plan.md ✓ bump for the just-finished sprint); subsequent items are findings from the walk above:**
+**Workflow.md stamp:** update `Last verified: YYYY-MM-DD` line in `docs/workflow.md` to today's date.
+
+**Output as a single structured numbered list.** First two items are always present (CLAUDE.md Current Status bump + milestone-plan.md ✓ bump). Subsequent items are findings from passes A-D above:
+
 ```
-Doc review for S{N}:
+Doc & workflow review for S{N}:
 1. UPDATE CLAUDE.md Current Status — mark M{X}-S{Y} as just-finished; point Next at M{X}-S{Y+1} per milestone-plan.md.
 2. UPDATE docs/milestone-plan.md — flip ✓ marker on M{X}-S{Y}.
 3. UPDATE <file>:<lines> — <reason in one phrase>
    diff:
      - <old line>
      + <new line>
-4. ADD docs/backlog.md (Open design decisions) — "Reconsider: <item>. Trigger: <condition>. Why: <reason>."
-5. ADD docs/backlog.md (Edge cases to watch) — <symptom + trigger>, OR ADD CONTEXT.md §<n> — <new convention/note>
-6. NO CHANGE — <category>: <one phrase explaining why this checked out>
+4. ADD docs/backlog.md (Edge cases to watch) — <symptom + trigger>
+5. RESOLVE forward-plan note in M{X}-S{Y+1}-prep.md — <note>; addressed by <commit>
+6. PROMOTE brainstorm-queue entry "<X>" — status: untouched → promoted-to-decision (0NNN)
+7. REVISIT decision 0NNN-<slug> — `revisit_at` was M{X}-S{Y}; mark accepted | supersede | keep
+8. STAMP workflow.md Last verified: YYYY-MM-DD
+9. NO CHANGE — <category>: <one phrase explaining why this checked out>
 ```
 
 Pause for user. They approve, skip, or edit each line individually. Apply approved edits to the working tree before Step 4 — they ride along in the same commit.
 
-If you find yourself with no proposed edits, double-check: did the user really make zero decisions or surface zero gotchas this session? A "no doc changes needed" outcome is suspicious for any non-trivial session and worth flagging back to the user as "I didn't surface anything — does that match your sense of the session?"
-
-### Step 3.5 — Surface decisions marked for revisit
-
-Query `docs/decisions/` for files where `revisit_at` matches the
-just-completed sprint — either `M{X}-S{Y}`, `post-M{X}-S{Y}`, or a
-trigger that fired during the sprint (e.g. `dogfood-week-X` if the user
-has flagged dogfooding milestones).
-
-For each match, surface:
-- ID + title + status
-- One-line summary of what was decided
-- The original `revisit_at` value (so the user knows why it surfaced now)
-
-Pause for user. Per match, the user may:
-- **Keep** — decision still stands. Optionally update `revisit_at` to a
-  new value (push the review further out) or remove it entirely.
-- **Update** — edit the file in place to add nuance. Rare.
-- **Supersede** — write a new decision file that supersedes this one (use
-  `/pm-decision-explore` to write the replacement; mark this one `status: superseded`
-  with `supersedes` filled in on the new file).
-- **Mark accepted** — for `status: open` items the sprint resolved.
-
-Apply approved changes to the working tree before Step 4 — they ride along
-in the same commit.
-
-If no matches: state "no decisions marked for revisit" and continue.
-
-### Step 3.6 — Full workflow check (cross-reference + drift flag)
-
-Cross-reference the just-finished sprint's commits and prep doc against the live workflow surfaces. Goal: catch surfaces that are now stale because of what shipped.
-
-**Cross-references:**
-
-1. **`docs/brainstorm-queue.md`** — any entry whose topic the sprint touched? Surface for status review (still `untouched`? promote to `dropped` or `promoted-to-X`? upgrade `idea` → `brainstorm`?).
-2. **`docs/decisions/` status:open** — any open ADR whose `revisit_at` trigger fired this sprint? Surface for resolution via `/pm-decision-explore`. (No more "backlog Open design decisions" section — those entries live as status:open ADRs now.)
-3. **Forward-plan watch** (run `/pm-in-flight` or scan prep docs directly) — any note addressed to this sprint? Mark resolved (delete the line in the prep doc) or carry forward (re-target to next sprint's prep).
-4. **Active conversation `## Parked` items** — walk each entry. Any unblocked by what shipped? Surface for resolution. Any that should migrate (brainstorm / backlog / decisions / forward-plan / drop)? Propose routing per item; user confirms. Apply via named skills.
-5. **Sprint conversation Parked items** — same walk for any conversation doc opened during the sprint that's still active (e.g. side-quests). Don't leave Parked items orphaned at sprint close.
-6. **`docs/user-stories.md`** — any scenarios covered by what shipped? Note coverage; flag uncovered paths.
-
-**Drift flags** (announce-first per behavior rule — propose, don't auto-edit):
-
-- **`docs/data-model.md`** — schema changes since last verified?
-- **`docs/ui-map.md`** — screen / nav additions or renames?
-- **`docs/NORTHSTAR.md`** — any decision this sprint surfaces a new candidate NS? Or strengthens / weakens an existing one?
-- **`docs/decisions/`** — any locked decision from this sprint that should be written as an ADR? (If `/pm-decision-explore` was already invoked mid-sprint, skip.)
-- **`docs/backlog.md`** — any deferred concern that should land in Build-when / Edge cases / Tunables?
-
-**Workflow.md stamp:** update `Last verified: YYYY-MM-DD` line in `docs/workflow.md` to today's date.
-
-**Active-state freshness:** run `/pm-in-flight` to see the derived active-state index. Flag any line that looks stale because of what shipped (e.g. a forward-plan note now addressed by sprint commits → resolve in the prep doc; a brainstorm-queue `exploring` entry that should now be `dropped` or `promoted-to-*`). All updates land in the **canonical sources** (prep docs / brainstorm-queue / etc.) — there is no in-flight file to sweep.
-
-Surface all findings + proposed updates as a structured numbered list. Pause for user. Apply approved changes to working tree before Step 4 — they ride along in the same commit.
+If you find yourself with no proposed edits across all four passes, double-check: did the user really make zero decisions, surface zero stale items, leave zero forward-plan notes addressed? A "no changes" outcome is suspicious for any non-trivial sprint — flag it back: "I didn't surface anything across A-D — does that match your sense of the sprint?"
 
 ### Step 4 — Commit
 

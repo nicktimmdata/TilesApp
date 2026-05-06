@@ -120,6 +120,6 @@ Output: "Conversation `{slug}` {temp|permanent}-wrapped. Handoff: `docs/sessions
 ## What NOT to do
 
 - Don't mutate the running doc beyond stamping wrap state — running doc stays as-is so resume sees the last live state.
-- Don't auto-apply drift-flag changes to downstream docs. Surface, ask, only act on confirmation. (Announce-first per behavior rule.)
+- Don't auto-apply drift-flag changes to downstream docs. Surface, ask, only act on confirmation. (Announce-first for high-impact docs — CLAUDE.md / NORTHSTAR.md / decisions/ / data-model.md.)
 - Don't generate the next-chat startup prompt as a sales pitch — keep it terse and load-bearing.
 - Don't permanently wrap if Drafts has unresolved chunks — flag them and ask if the user wants to resolve, drop, or migrate to backlog before the wrap.

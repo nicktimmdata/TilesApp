@@ -11,9 +11,13 @@ Open a per-thread session doc. Anchors a non-trivial conversation arc so it can 
 
 - User invokes `/pm-conversation-start {slug}` or `/pm-conversation-start {slug} --from {parent-slug}`.
 - User says: "open a session doc for this", "start a conversation doc for X".
-- **Proactive:** thread crosses non-trivial threshold — ≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation. Open without asking; announce the open.
+- **Reactive (retro-open):** mid-session, you notice **any** of these has happened on the current topic and no conversation doc is active:
+  - You're about to make the 2nd doc edit on the same topic.
+  - You've invoked >1 skill on the same topic.
+  - The thread already spans >1 chat session (resume case → use `/pm-conversation-resume` first; only fire here if no prior handoff exists).
+  → Retro-open. State block summarizes the pre-existing work.
 
-**Don't fire** for trivial work (single bug fix, one-Q answer). **Don't fire** if a conversation doc with that slug already exists — use `/pm-conversation-resume` instead.
+**Don't fire** for trivial work (single bug fix, one-Q answer). **Don't fire** if a conversation doc with that slug already exists — use `/pm-conversation-resume` instead. **Don't fire** if a *related* handoff exists for a different slug that this thread is continuing — use `/pm-conversation-resume {existing-slug}` (or `--from` to spin off as side-quest).
 
 ## Inputs
 
@@ -44,7 +48,7 @@ Started: {today YYYY-MM-DD}
 
 ## State
 
-{Initial state block — what we're working on, based on what's been discussed so far. 2-4 sentences.}
+{Initial state block — what we're working on. For **fresh-start** opens: 2-4 sentences setting the topic. For **retro-opens** (firing reactively after pre-existing work): summarize what's already been done in the session — list of doc edits / commits / skills already invoked, current direction, where we are right now. The State block has to catch up so a future resumer can re-enter without scrolling chat history.}
 
 ---
 

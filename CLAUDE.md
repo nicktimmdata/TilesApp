@@ -124,12 +124,12 @@ Full statements + tension tests in [docs/NORTHSTAR.md](docs/NORTHSTAR.md). Past 
 
 Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)**. Standing rules below — detail lives once, in workflow.md "Rules of engagement":
 
-- **B1.** Triage placement proactively. Decide, write, announce — don't ask "where does this go?" Confidence floor <70% → brainstorm-queue `idea`. Announce-first for high-impact docs (this file, NORTHSTAR.md, decisions/, data-model.md).
-- **B2.** Drafts go to files, not chat. Trivial 1-3 line edits may stay in chat. Speculative concept exploration stays in chat until shape is real.
-- **B3.** Open `/pm-conversation-start {slug}` for non-trivial threads (≥2 doc edits, OR >1 chat session, OR >1 skill invocation).
-- **B4.** Read the doc header before writing. Canonical docs (`docs/decisions/*`, `docs/backlog.md`, `docs/brainstorm-queue.md`, `docs/user-stories.md`, `docs/dogfooding-log.md`, `docs/sessions/conversation-*.md`, `docs/sessions/M*-S*-prep.md`) name their writer skill at the top in a `**Writers:**` block. If a skill is named, route through it — direct Edit/Write drifts format, misses back-links, misses index updates.
+- **Triage proactively.** When a thought / friction / idea / decision surfaces, decide where it goes (brainstorm-queue / backlog / forward-plan / decision / drop), write it, announce. Don't ask "where does this go?" User redirects if wrong. Confidence floor <70% → default to brainstorm-queue `idea`. **Announce-first** for high-impact docs (this file, NORTHSTAR.md, decisions/, data-model.md) — confirm before writing. Everything else: write-then-announce.
+- **Drafts to files, not chat.** When proposing edits to a doc, write the draft directly to the target file (or to `## Drafts` of the active conversation doc if iteratively shaping). Announce path + diff range. Trivial 1-3 line edits may stay in chat. Speculative concept exploration stays in chat until shape is real.
+- **Conversation doc on non-trivial threads.** Open `/pm-conversation-start {slug}` reactively the moment you notice a thread has crossed the threshold without a doc — 2nd doc edit on a topic, OR 2nd skill invocation on a topic, OR a thread spanning >1 chat session. Retro-open is fine — the State block catches up. **Prefer `/pm-conversation-resume {slug}`** when a related handoff already exists and the new work continues that thread. Wrap with `/pm-conversation-wrap` (temp or permanent).
+- **Read the doc header before writing.** Canonical docs (`docs/decisions/*`, `docs/backlog.md`, `docs/brainstorm-queue.md`, `docs/user-stories.md`, `docs/dogfooding-log.md`, `docs/sessions/conversation-*.md`, `docs/sessions/M*-S*-prep.md`) name their writer skill at the top in a `**Writers:**` block. If a skill is named, route through it — direct Edit/Write drifts format, misses back-links, misses index updates.
 
-(B1's "don't ask where this goes" applies to *workflow placement* of surfaced ideas. Section 1's "ask when unclear" still applies to *code/spec ambiguity*. Different domains.)
+(The "don't ask where this goes" half of *Triage proactively* applies to *workflow placement* of surfaced ideas. Section 1's "ask when unclear" still applies to *code/spec ambiguity*. Different domains.)
 
 **Bloat discipline.** This file holds invariants only. Operational detail → workflow.md. Per-user pref → memory. Additions need to clear "every-session must-load" bar.
 

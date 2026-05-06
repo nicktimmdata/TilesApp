@@ -1,6 +1,7 @@
 # Conversation handoff: workflow-refactor
 
-Wrapped: 2026-05-05 (full execution complete — all 9 steps done; ready to commit)
+Wrapped: 2026-05-06 (pass 2 complete — refinement after dogfooding)
+First wrapped: 2026-05-05 (pass 1 — original 9-step refactor)
 Running doc: `docs/sessions/conversation-workflow-refactor.md`
 Side-quest of: `docs/sessions/M1-deepdive-arc-handoff.md`
 Original plan: `docs/sessions/workflow-refactor-handoff.md` (see "Refinement complete (2026-05-05)" section for final plan)

@@ -1,14 +1,25 @@
 # Conversation: workflow-refactor
 
 Started: 2026-05-05
+Last resumed: 2026-05-06 (deep-dive pass — retro-opened per reactive trigger)
 Parent: docs/sessions/M1-deepdive-arc-handoff.md
 Side-quest handoff: docs/sessions/workflow-refactor-handoff.md
+
+> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). Direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
 
 ---
 
 ## State
 
-Refinement walkthrough **complete**. All conventions locked. **All 9 execution steps complete (2026-05-05).** Workflow refactor landed.
+**Pass 2 (2026-05-06) — workflow audit + refinement.** Continuation of original 9-step refactor. Three commits since pass-1 wrap:
+
+- `e25a706` — in-flight collapse to derived skill (`/pm-in-flight`); decisions/backlog separation (drop "Open design decisions" section, migrate 5 to ADRs status:open + 5 to brainstorm idea entries); seed `decisions/README.md`; add `data-model.md` "Proposed schema changes" section; multi-output `/pm-brainstorm-explore`; `/pm-conversation-wrap` Parked-routing on permanent wrap; `/pm-sprint-wrap` cross-ref decisions/ status:open + Parked walk; `/pm-backlog-add` 4-section selector; `/pm-dogfood-triage` route to user-stories first.
+- `22edcbb` — read-doc-header rule (was B4); backfill `**Writers:**` headers on `brainstorm-queue.md`, `user-stories.md`, decision-ADR template, conversation-doc scaffold, sprint-prep-doc scaffold.
+- (in-flight, this turn) — drop B1-B4 numeric labels, switch to named rules; `/pm-conversation-start` reactive (retro-open) trigger; `/pm-conversation-resume` prefer-resume-over-fresh-start when related handoff exists; merge `/pm-sprint-wrap` Steps 3 + 3.5 + 3.6 into single Step 3 with Passes A-D.
+
+Plus this very arc was the live failure of B3 / "conversation doc on non-trivial threads" — multiple commits without a doc, fixed by retro-opening this State block. Dogfooded the new reactive trigger.
+
+**Pass 1 (2026-05-05) — original refactor.** All 9 execution steps complete. Workflow refactor landed (commits b3b9b8f → 3eab6e4 → 8cf6485).
 
 **Done across the arc:**
 - Pain-point themes, file-by-file coverage audit, sprint prep flow correction, cohesion audit
