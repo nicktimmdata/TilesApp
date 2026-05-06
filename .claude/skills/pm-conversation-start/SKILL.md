@@ -1,6 +1,6 @@
 ---
 name: pm-conversation-start
-description: Use to open a conversation handoff doc for a non-trivial thread. Trigger on "/pm-conversation-start {slug}", "open a session doc for this thread", or proactively when a thread crosses the non-trivial threshold (≥2 doc edits expected, OR >1 chat session, OR >1 skill invocation). Scaffolds `docs/sessions/conversation-{slug}.md` with `## State` / `## Parked` / `## Drafts` / `## Held` sections. The conversation file's existence is the canonical signal — `/pm-in-flight` derives Active conversations from `conversation-*.md` files at read time. Supports `--from {parent-slug}` for side-quest spin-offs.
+description: Use to open a conversation handoff doc for a non-trivial thread. Trigger on "/pm-conversation-start {slug}", "open a session doc for this thread", OR **reactively (retro-open)** the moment a thread has crossed the threshold without a doc — 2nd doc edit on the same topic, OR >1 skill invocation on the same topic, OR a thread spanning >1 chat session (where no related handoff exists; if one does, prefer `/pm-conversation-resume`). Retro-open is fine — the State block catches up by summarizing pre-existing work in the session. Scaffolds `docs/sessions/conversation-{slug}.md` with `## State` / `## Parked` / `## Drafts` / `## Held` sections. The conversation file's existence is the canonical signal — `/pm-in-flight` derives Active conversations from `conversation-*.md` files at read time. Supports `--from {parent-slug}` for side-quest spin-offs.
 ---
 
 # /pm-conversation-start
