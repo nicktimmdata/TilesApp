@@ -2,6 +2,8 @@
 
 Plain narrative stories with compact user paths. General-user voice ("a user…").
 
+**Writers:** `/pm-user-story-add` (new story) · `/pm-user-story-explore` (refine paths/maturity/LOE on existing story). Skill required for new stories; direct edits OK for typo / sentence reflow on existing entries. Format is locked through workshop iteration — don't re-litigate the shape mid-draft.
+
 **Each story:**
 1. **Title** (H2) and one-paragraph narrative — what the user wants, in their framing.
 2. **Child stories** (optional) — forks or related sub-stories only relevant to this story. Pulled out later if they outgrow the parent.
@@ -629,6 +631,597 @@ Shopping mode → "+" → type "Cilantro" → optional: add to Par list → log 
 5. Shopping mode surface — no bundled in-store view in M1.
 6. Quantity in logs — `action_logs` is eventful with no count field; par list needs "+1 jar" / "-1 jar."
 7. Search/lookup of an arbitrary item mid-trip (not just par-list rows) — no global item search surface.
+
+---
+
+## Completing a scheduled recurring item early
+
+A user has scheduled recurring items — some pegged to a tight time slot (brush teeth PM — must happen at night) and others tied to a date but flexible about when within or before that date (take out trash Thursday morning). For flexible ones the user wants to do them early — Wed night — and have it count for Thursday's slot. For tight ones, an early tap shouldn't satisfy the slot.
+
+### Child stories
+
+- **Allow early completion (flexible-slot).** "Take out trash Thu morning" → done Wed evening counts for Thursday.
+- **Block early completion (tight-slot).** "Brush teeth PM" → mid-morning tap doesn't satisfy tonight's slot.
+- **Set the flag at creation or Edit.** Per-item, switchable later.
+
+### Paths
+
+#### Path: Complete a flexible scheduled item early
+**Path Goal:** Take Thursday's trash out Wednesday night, have it count.
+
+Dashboard (Wed 9pm) → arm "Take out trash" (next slot: Thu 7am) → tap right half → log written; Thu slot satisfied → row shows "Done — next Thu."
+
+---
+
+#### Path: Try to complete a tight scheduled item early
+**Path Goal:** Block accidental early completion on tight-slot items.
+
+Dashboard (Tue 10am) → arm "Brush teeth (PM)" → tap right half → app refuses or warns; no log against tonight's slot. *(Refuse vs warn: TBD.)*
+
+---
+
+#### Path: Toggle the flag at creation
+**Path Goal:** Pick whether a new item allows early completion.
+
+"+" FAB → name → select Scheduled / Recurring → toggle "Allow early completion" → Save.
+
+---
+
+#### Path: Change the flag later
+**Path Goal:** Switch a tight item to flexible (or vice versa) after the fact.
+
+Item Detail → Edit → toggle "Allow early completion" → Save → future slots respect new setting; past logs preserved.
+
+---
+
+**Gaps surfaced:**
+1. Per-item "allow early completion" flag on scheduled-recurring items — new field or `behavior_config` key.
+2. Slot resolution when an early log lands — which upcoming slot does it satisfy? Closest, next, by-rule? *(TBD.)*
+3. Refuse-vs-warn UX for blocked early taps.
+
+---
+
+## Pausing a habit without tanking stats
+
+A user wants streaks and completion rates to stay honest when life intervenes. Two flavors: a temporary vacation-style pause (no logging expected during the window, auto-resumes after) and built-in pattern exceptions (eat clean Mon–Sat, Sunday is a planned cheat day and shouldn't count as a miss). After the fact, a missed day can also be marked excused (sick, traveled).
+
+### Child stories
+
+- **Vacation pause.** Time-bounded suspension; auto-resumes when window passes.
+- **Pattern exception baked into recurrence.** "Daily except Sunday" — Sunday isn't a miss, it's a non-day.
+- **Excused miss after the fact.** Mark a past missed day excused (illness, travel) so streak survives.
+- **Pause indefinitely.** Manual pause + manual resume when return date is unknown.
+
+### Paths
+
+#### Path: Pause during vacation
+**Path Goal:** Suspend "Take vitamins" Mon–Fri while traveling, stats stay clean.
+
+Item Detail → ⋯ → Pause → pick window: start/end dates → Save → row dimmed during window, "Paused — resumes Sat" badge, no miss recorded → window ends → row resumes normal behavior.
+
+---
+
+#### Path: Bake an exception into recurrence
+**Path Goal:** Set "Eat clean" daily except Sunday so Sunday doesn't count as a miss.
+
+"+" FAB or Edit → recurrence: Daily → exception: Sunday → Save → Sunday shows as non-day on history; streak math skips it.
+
+---
+
+#### Path: Mark a past day excused
+**Path Goal:** Retroactively excuse a sick day so the streak survives.
+
+Item Detail → history strip → tap missed day → "Mark excused" → optional reason → Save → day re-renders excused; streak recomputes.
+
+---
+
+#### Path: Pause indefinitely
+**Path Goal:** Stop tracking a habit without deleting it.
+
+Item Detail → ⋯ → Pause → "Indefinite" → Save → row dimmed; Resume from the same menu when ready.
+
+---
+
+**Gaps surfaced:**
+1. Pause primitive — time-bounded vs. indefinite. Field on item or new event type in `action_logs`?
+2. Recurrence with exceptions — RRULE-style EXDATE on weekday, single date, or both.
+3. Excused-miss flag — a day with no log needs to be distinguishable from "not expected today."
+4. Streak math respects pause + exception + excused — three inputs.
+5. History-strip rendering: hit / miss / excused / non-day / paused — five states.
+
+---
+
+## Backfilling past logs
+
+A user forgot to log for a stretch of days and wants to fill in retroactively — sometimes a single past event ("had a migraine Tuesday"), sometimes a week's worth of counts at once ("drank water 6x Mon, 8x Tue, 4x Wed"). Backfilled logs should affect stats and streaks the same as in-the-moment logs but be marked in the audit trail so the user can tell them apart.
+
+### Child stories
+
+- **Backfill a single past day.** Tap-and-hold a past day → log against that date.
+- **Multi-day backfill.** Week grid for filling counts across multiple days at once.
+- **Backfilled logs are marked.** `is_backfilled = true` flag for audit transparency.
+
+### Paths
+
+#### Path: Backfill a single missed event
+**Path Goal:** Log Tuesday's migraine on Wednesday morning.
+
+Item Detail → history strip → tap-and-hold Tuesday → "Add log here" → optional time picker → Save → Tuesday cell fills; streak/stats recompute.
+
+---
+
+#### Path: Multi-day backfill
+**Path Goal:** Fill in a week of water counts at once.
+
+Item Detail → ⋯ → Backfill → week grid → enter counts per day (Mon: 6, Tue: 8, Wed: 4, Thu: —, Fri: —) → Save → matching `action_log` rows written with backdated event time.
+
+---
+
+#### Path: See that a log was backfilled
+**Path Goal:** Distinguish backfilled logs from in-the-moment ones.
+
+Item Detail → history → tap a log entry → detail shows "Backfilled on {date}" alongside event time. *(Surface: TBD.)*
+
+---
+
+**Gaps surfaced:**
+1. Event time vs. row-creation time — `action_logs` likely needs an explicit `event_at` separate from `created_at`.
+2. `is_backfilled` flag on `action_logs`.
+3. Multi-day backfill UI surface — week grid not in M1.
+4. "Last logged" / current-period progress derivations must use event time, not creation time.
+5. Backfill + excused-miss interaction — backfilling a miss vs. marking it excused (see Pausing a habit story) are two different operations.
+
+---
+
+## Customizing per-day times on a recurring item
+
+A user wants one recurring item to span multiple time slots within a week, where the slots and times vary by day. "Brush teeth at 7am and 9pm Mon–Fri, but 9am and 10pm Sat–Sun." Today this forces four separate items; the user wants one item with a richer schedule.
+
+### Child stories
+
+- **Multiple slots in one day.** "Brush teeth twice today — morning and night."
+- **Different slots per weekday.** Mon–Fri pattern differs from Sat–Sun.
+- **Edit a single slot.** Move tomorrow's 9pm slot to 10pm without touching the rule.
+
+### Paths
+
+#### Path: Set up a multi-slot recurring item
+**Path Goal:** One item, two times per day, weekday-specific overrides.
+
+"+" FAB → name "Brush teeth" → Recurring → schedule editor → add slot: Mon–Fri 7am → add slot: Mon–Fri 9pm → add slot: Sat–Sun 9am → add slot: Sat–Sun 10pm → Save → row shows next upcoming slot.
+
+---
+
+#### Path: Log against the right slot
+**Path Goal:** Tap once at 7am, satisfy only the morning slot.
+
+Dashboard (Mon 7:05am) → arm "Brush teeth" (next slot: 7am) → tap right half → log written → row updates "next: 9pm tonight."
+
+---
+
+#### Path: Edit a single slot
+**Path Goal:** Push tomorrow's 9pm slot to 10pm without changing the rule.
+
+Item Detail → upcoming slots → tap tomorrow 9pm → "Move slot" → 10pm → Save → only that instance shifts.
+
+---
+
+**Gaps surfaced:**
+1. Schedule grammar — multi-slot recurrence with weekday-keyed times. New `behavior_config` shape or schedule object.
+2. Slot-level overrides — single-instance edits without rewriting the rule (RFC 5545 RECURRENCE-ID parallel).
+3. Schedule editor UI — much richer than current recurrence picker.
+4. Slot-aware "next up" derivation — display pulls from generated occurrences, not just a frequency.
+
+---
+
+## Editing one instance vs the whole series
+
+A user wants the standard calendar pattern: when editing a recurring item, choose whether the change applies to just this one, this and future, or all. "Move next Friday's meeting to Saturday" → this only. "Time changed permanently from now on" → this and future. "Rename" → all.
+
+### Child stories
+
+- **Edit this instance only.** Single-occurrence override; rule untouched.
+- **Edit this and future.** Splits the series; past instances keep old rule.
+- **Edit all.** Rewrites the rule.
+- **Skip / delete a single instance.** Cancel "next Tue" without breaking the series.
+
+### Paths
+
+#### Path: Move a single occurrence
+**Path Goal:** Move next Fri 4pm meeting to Sat 10am, others unaffected.
+
+Item Detail → upcoming → tap Fri 4pm → Edit → new time + date → Save → "Apply to: this only" → next Fri shows new time/date; remaining instances unchanged.
+
+---
+
+#### Path: Edit this and future
+**Path Goal:** Change the recurring time from now on.
+
+Item Detail → upcoming → tap next instance → Edit → new time → Save → "Apply to: this and future" → from this instance onward uses new time; past instances preserved.
+
+---
+
+#### Path: Edit the whole series
+**Path Goal:** Rename or change every instance.
+
+Item Detail → ⋯ → Edit item → change name / recurrence → Save → "Apply to: all" → all past + future entries reflect change.
+
+---
+
+#### Path: Skip a single instance
+**Path Goal:** Cancel next Tue without breaking the series.
+
+Item Detail → upcoming → tap Tue → "Skip this one" → confirm → instance hidden / marked skipped; rule continues.
+
+---
+
+**Gaps surfaced:**
+1. Per-instance override storage — RFC 5545 RECURRENCE-ID equivalent; no future-instance override model today.
+2. Series-split semantics for "this and future" — duplicate item w/ end-date on old rule? One item w/ versioned config?
+3. Skip / cancel for a single instance — distinct from a missed log; the slot doesn't exist.
+4. Apply-to picker UI — three-button confirmation common to calendar apps.
+5. Overlap w/ "Customizing per-day times" — slot-level edits there share the single-instance-override primitive.
+
+---
+
+## Date-bounded course
+
+A user wants a finite course with an end date that adjusts when doses are missed. Antibiotic, physical-therapy stretches, post-op exercise plan. Logging happens against the course; missing a day shifts the end date forward.
+
+### Child stories
+
+- **Set the course duration.** Start + end (or duration) at creation.
+- **Log a dose / session.** Standard arm + tap.
+- **Missed dose extends the course.** End date pushes out automatically.
+- **Course completes when satisfied.** Auto-archive on last log.
+
+### Paths
+
+#### Path: Start a course
+**Path Goal:** Add "Amoxicillin" — twice daily for 10 days.
+
+"+" FAB → name → behaviors: Recurring habit + Date-bounded → schedule: 2x/day → duration: 10 days → Save → row shows "Day 1 of 10."
+
+---
+
+#### Path: Log a dose
+**Path Goal:** Record this morning's dose.
+
+Dashboard → arm row → tap right half → log → row updates "Day 3 — 5/20 doses taken."
+
+---
+
+#### Path: Missed dose pushes end date
+**Path Goal:** Skip a dose, end date shifts.
+
+Day passes without log → next morning row reads "Behind by 2 doses — course extends to Day 11." *(Extension rule: TBD — strict 1:1 vs. user-confirmed.)*
+
+---
+
+#### Path: Course completes
+**Path Goal:** Auto-archive when the last dose is logged.
+
+Final dose logged → row marks Done → moves to archived; preserved in history.
+
+---
+
+**Gaps surfaced:**
+1. Date-bounded behavior — `behaviors[]` no current entry.
+2. Auto-extension rule — strict 1-for-1 vs. user-confirmed vs. fixed end.
+3. Auto-archive on completion — items don't auto-archive today.
+4. Course-level vs. lifetime — repeated courses should aggregate (see Antibiotic two-layer).
+
+---
+
+## Count-bounded goal
+
+A user wants to track progress toward a target count with no time constraint. "Ask out 10 girls." "Submit 25 job applications." "Catch 50 species." Done when the count's hit, regardless of when.
+
+### Child stories
+
+- **Set the target.** Numeric target at creation.
+- **Log toward the count.** Each log increments.
+- **See progress.** "7 / 10."
+- **Completes at target.** Auto-archive when count = target.
+
+### Paths
+
+#### Path: Start a count goal
+**Path Goal:** Add "Ask out 10 girls" with target 10.
+
+"+" FAB → name → behaviors: Loggable + Count-bounded → target: 10 → Save → row "0 / 10."
+
+---
+
+#### Path: Log toward the count
+**Path Goal:** Increment progress.
+
+Dashboard → arm row → tap right half → log → row "1 / 10."
+
+---
+
+#### Path: Hit the target
+**Path Goal:** Complete and archive.
+
+Tenth log written → row marks Done → moves to archived.
+
+---
+
+**Gaps surfaced:**
+1. Count-bounded behavior — no current entry in `behaviors[]`.
+2. Numeric target field — separate from goals (M1-S7) which are per-period.
+3. Open-ended timeframe vs. period-based — current goal model assumes a window.
+
+---
+
+## Time-and-count goal (either-bounded)
+
+A user wants a target combined with a deadline; whichever fires first ends it. "Read 12 books this year." "Run 500 miles before December." Done at count or deadline, whichever comes first.
+
+### Child stories
+
+- **Set both a target and a deadline.** Count + end date.
+- **See dual progress.** Count + time-remaining.
+- **Resolves on whichever fires first.** Hit count → Met. Hit deadline → resolved (Met or Missed).
+
+### Paths
+
+#### Path: Start a year-long target
+**Path Goal:** Add "Read 12 books this year" — target 12, end Dec 31.
+
+"+" FAB → name → behaviors: Loggable + Date-bounded + Count-bounded → target: 12 → end: Dec 31 → Save → row "0 / 12 — 365 days left."
+
+---
+
+#### Path: Log progress
+**Path Goal:** Tick a book read.
+
+Dashboard → arm row → tap right half → log → row "3 / 12 — 280 days left."
+
+---
+
+#### Path: Hit the count early
+**Path Goal:** Reach 12 in October — auto-complete.
+
+Twelfth log written → row marks Done — Met → archived.
+
+---
+
+#### Path: Deadline passes under target
+**Path Goal:** Dec 31 arrives at 9 books — resolves as Missed.
+
+Date crosses end → row marks Done — Missed (9/12) → archived; preserved for review.
+
+---
+
+**Gaps surfaced:**
+1. Combined behavior composition — Loggable + Date-bounded + Count-bounded must compose.
+2. Resolution semantics — "Met early" vs. "Missed at deadline" distinction in archived state.
+3. Dual-progress display — count meter + time-remaining co-rendered on row.
+
+---
+
+## Tracking repeated courses with a lifetime aggregate
+
+A parent wants two layers around recurring medical events: a finite course (this round of antibiotics — start date, end date, dose log) and a lifetime tracker (every ear infection ever — count of courses, cumulative exposure). New courses are children of the lifetime tracker, so the parent can answer both "are we on track with this round?" and "how many ear infections has she had this year?"
+
+### Child stories
+
+- **Create a lifetime tracker.** Long-lived parent item.
+- **Start a new course as a child.** Date-bounded course nested under the parent.
+- **See lifetime aggregates.** Parent shows "5 courses this year, 12 total" derived from children.
+- **Drill from parent to course.** Tap a past course → open its detail.
+
+### Paths
+
+#### Path: Set up the lifetime tracker
+**Path Goal:** Create the parent that will collect every future ear infection.
+
+"+" FAB → name "Ear infections" → behaviors: List + tracker → Save → row appears, empty.
+
+---
+
+#### Path: Add a new course
+**Path Goal:** Start this round as a child of the lifetime tracker.
+
+Open "Ear infections" → "Add course" → name "Round 3 — Mar 2026" → Date-bounded course (10 days, twice daily) → Save → course appears as child row.
+
+---
+
+#### Path: Log doses against the active course
+**Path Goal:** Tap the course tile, log a dose like any item.
+
+Dashboard or list → arm "Round 3" → tap right half → log written; course day-count advances.
+
+---
+
+#### Path: View lifetime aggregates
+**Path Goal:** See "5 courses this year, 12 total."
+
+Open "Ear infections" → header shows aggregate (courses YTD + lifetime, total days on antibiotics, last course end date). *(Aggregate UI: TBD.)*
+
+---
+
+#### Path: Drill into a past course
+**Path Goal:** Review a specific past round's dose log.
+
+"Ear infections" → tap completed-course row → course's Item Detail opens with full dose history.
+
+---
+
+**Gaps surfaced:**
+1. Parent-aggregates-from-children query — derived counts/sums from children; `item_memberships` is membership-only.
+2. Lifecycle of completed-but-historical children — parent still surfaces them, read-only.
+3. Cross-course pattern detection (frequency, gaps between courses) — M2+.
+4. Schema vs. convention — is "lifetime tracker" a new behavior, or a List with a derived header? *(Likely the latter.)*
+
+---
+
+## Organizing a project
+
+A user wants to capture a project they're working on — paint the kitchen, ship a feature, plan a trip — as a single thing with a list of tasks under it, an optional target end date, and a clear sense of how far along it is. The project itself is the unit; the tasks are children that drive completion.
+
+### Child stories
+
+- **Create the project.** Name + optional deadline.
+- **Add tasks.** Children of the project, completable.
+- **See progress.** Parent shows X/Y done, percent, soft-due hint.
+- **Visualize on a Gantt chart.** See task durations and overlap on a timeline.
+- **Auto-complete the project.** All children done → project marks Done.
+- **Tag for grouping.** Tag projects ("Kitchen reno", "Q2") to slice across.
+
+### Paths
+
+#### Path: Start a project
+**Path Goal:** Capture "Paint the kitchen" with a 2-week window.
+
+"+" FAB → name "Paint the kitchen" → behaviors: List + Date-bounded → end: +2 weeks → optional Tag → Save → project row appears, empty list.
+
+---
+
+#### Path: Add tasks to the project
+**Path Goal:** Break the project into small completable steps.
+
+Open project → "Add task" → "Buy paint" → Save → repeat for "Tape edges", "Prime walls", "First coat", etc.
+
+---
+
+#### Path: Complete tasks, watch progress
+**Path Goal:** Tick tasks off and see the project move toward done.
+
+Project list → arm task → tap right half → task marks Done → project header updates "3/7 done — 11 days left."
+
+---
+
+#### Path: View the project as a Gantt
+**Path Goal:** See task timing and overlap on a timeline.
+
+Project → ⋯ → Gantt view → tasks render as bars across the project's window: dated tasks as positioned bars, undated tasks listed below the chart, completed tasks shaded → tap a bar → task detail. *(Per-task start/end + dependencies: TBD.)*
+
+---
+
+#### Path: Project auto-completes
+**Path Goal:** Last task ticks → whole project resolves.
+
+Final task done → project marks Done — Met → archived; tasks preserved as children.
+
+---
+
+#### Path: Reuse the shape for a sprint
+**Path Goal:** Apply the project pattern to a 2-week dev sprint or weekend chores list.
+
+Same flow as Paint Kitchen — name "M1-S7", deadline 2 weeks, child tasks, tag "Sprint." (Friday-logoff story covers a related ad-hoc weekend variant.)
+
+---
+
+**Gaps surfaced:**
+1. Auto-completion derivation — parent's done-state derives from children; current List doesn't auto-complete.
+2. Soft-due-hint propagation — list deadline shown alongside child tasks without forcing each child to inherit a deadline.
+3. **Potential "project module" brainstorm** — bundle List + Date-bounded + completable-children + progress-header (and Gantt view) into a single capture flow ("New project") that pre-wires the right behaviors. Queue for `/pm-brainstorm-explore`.
+4. Per-task start/end + dependencies — Gantt requires task-level duration and ordering relations; tasks today are completables w/ no timing.
+5. Gantt rendering surface — new view, not in M1.
+6. Cross-project rollup — "all my projects" view, completion rate over time. Out of scope for M1.
+
+---
+
+## Installing a tracker module
+
+A user wants single-purpose-tracker UX inside TilesApp without it being a separate app. Same shape across domains: migraines, bird sightings, periods, moods, sleep. Each module is a bundle that pre-wires a tracker item with the right per-log metadata fields, a saved view tuned to the domain, and a custom render. The user picks a module and the surfaces appear ready-made.
+
+### Child stories
+
+- **Pick a module from a catalog.** Migraine, Bird, Period, Mood, Sleep, etc.
+- **Module spawns its tracker item.** Behaviors + tags + per-log fields auto-configured.
+- **Log captures domain metadata.** Severity / species / cycle phase / mood scale / sleep hours at log time, not just count.
+- **Module view is custom.** Timeline, correlation heatmap, or domain-shaped chart instead of a generic count graph.
+- **User-creatable modules.** Power users define their own (per-log fields + view) and share them. *(M2+.)*
+
+### Paths
+
+#### Path: Install a module
+**Path Goal:** Add a Migraine tracker without configuring fields by hand.
+
+Drawer → Modules → catalog → tap "Migraine" → preview (fields: severity 1-10, suspected triggers, rescue med; view: timeline + heatmap) → Install → tracker item appears on dashboard.
+
+---
+
+#### Path: Log with module-specific fields
+**Path Goal:** Capture severity and triggers when logging.
+
+Dashboard → arm Migraine → tap right half → log form expands inline (severity slider, trigger tags, optional note) → Save → log written with metadata.
+
+---
+
+#### Path: Open the module view
+**Path Goal:** See the domain-tuned view instead of a generic count.
+
+Tap module item → custom render: timeline of episodes color-coded by severity, trigger frequency strip, rescue-med overlay.
+
+---
+
+#### Path: Apply the same shape to a different domain
+**Path Goal:** Install Bird and get the same module-mechanic with different fields.
+
+Modules → "Bird sightings" → fields: species, location, count → view: life-list + species frequency. Same flow, different content.
+
+---
+
+#### Path: Create your own module
+**Path Goal:** Define a new module shape for a personal domain.
+
+Modules → "Create" → name → add fields (text / number / scale / tag) → pick view template → Save → custom module available alongside built-ins. *(M2+.)*
+
+---
+
+**Gaps surfaced:**
+1. Per-log metadata primitive — `action_logs` has a `note` column but no structured per-domain fields. New schema or JSON field.
+2. Module catalog + install flow — no concept today.
+3. Custom render surface — domain-shaped views layered over generic item detail.
+4. Module = behavior or convention? — behavior bundle, tag-with-config, or a separate `modules` table that wires items.
+5. User-defined modules + sharing — open-ended; M2+.
+6. Overlap with "Migraine tracking and reporting" story — that story surfaced gaps; this story names the abstraction over those gaps.
+
+---
+
+## Capturing details when I log
+
+When a user logs an event, often they want to capture more than just "it happened." A migraine has a strength. A workout has a duration. A meal has a portion size. A purchase has a quantity. The user wants to attach these details to the single log entry — not to the item, the log. And they want to define what details an item should ask for, so the next time they log a migraine the strength field is already there.
+
+### Child stories
+
+- **Capture detail at log time.** Strength 7, dose 200mg, mood 3 — recorded on the log entry.
+- **Define the fields once per item.** Pick what an item collects so future logs prompt for them.
+- **Reuse values later.** Per-log fields show up in history, charts, exports.
+
+### Paths
+
+#### Path: Log with a custom field
+**Path Goal:** Record migraine strength alongside the log.
+
+Arm Migraine → tap right half → log form expands → enter strength: 7 → Save.
+
+---
+
+#### Path: Define what fields an item collects
+**Path Goal:** Add a "strength" field to the Migraine item so future logs ask for it.
+
+Item Detail → ⋯ → "Add custom tracking fields" → field name: strength → type: 1-10 scale → Save → next log of this item shows the field on the form.
+
+---
+
+#### Path: Review past logs with detail
+**Path Goal:** See strength values across past migraines.
+
+Item Detail → history → list shows each log with its captured fields → optional chart of strength over time.
+
+---
+
+**Gaps surfaced:**
+1. Per-log structured fields — `action_logs.note` is unstructured text; need typed fields (number / scale / tag / text).
+2. Field-definition storage — per-item field schema. New table or `behavior_config` JSON.
+3. Log-form rendering — arm+tap is single-step today; structured fields require an expanded form.
+4. Charting / history surface respecting custom fields — generic count chart insufficient.
+5. Foundation for tracker modules ("Installing a tracker module") — modules sit on top of this primitive.
 
 ---
 
