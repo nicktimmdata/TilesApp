@@ -15,3 +15,5 @@ Auto-maintained by `/pm-decision-explore`. Don't hand-edit.
 | 0009 | [Replace native AlertDialog "+ New" picker with BottomSheet](0009-new-picker-bottom-sheet.md) | — | open | NS-3 |
 | 0010 | [Custom route stack vs. react-navigation](0010-route-stack-strategy.md) | — | open | NS-2 |
 | 0011 | [Capture-surface parity — write-path uniformity](0011-capture-surface-parity.md) | — | open | NS-3, NS-8 |
+| 0012 | [Pause/resume primitive shape](0012-pause-resume-primitive-shape.md) | — | open | NS-2, NS-3, NS-4 |
+| 0013 | [Derivations registry — formal pattern for derived item state](0013-derivations-registry.md) | M1-S7 | open | NS-1, NS-2, NS-4 |

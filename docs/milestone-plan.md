@@ -16,7 +16,8 @@ Each session ships one working feature on the phone. NFC moved earlier than orig
 - ✓ **M1-S4.6** — Live NFC (drops Expo Go).
 - ✓ **M1-S5** — Lists.
 - ✓ **M1-S6** — Labels (Tags / Priority / Status + EditItem + QuickActionSheet).
-- **M1-S7** — Goals. Plan: TBD (gated on type/behavior deep-dive — see [M1-deepdive-types.md](sessions/M1-deepdive-types.md)).
+- **M1-S6.5** — Type/behavior cleanup (rename `recurring_habit` → `loggable`, kill `checklist`, add `completable`, scaffold derivations registry, update behavior_types schemas, ui-map item-types section, data-model.md updates). Prep: [M1-S6.5-prep.md](sessions/M1-S6.5-prep.md). Gates S7.
+- **M1-S7** — Goals. Plan: TBD (depends on S6.5 cleanup landing first; goals build on revised behaviors + derivations scaffold).
 - **M1-S8.1** — Notification infrastructure (`expo-notifications` wired to `alertable`).
 - **M1-S8.2** — Reminder UX (attach reminders to items; depends on deep-dive for modeling).
 - **M1-S9** — JSON export.

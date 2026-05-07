@@ -129,9 +129,9 @@ Run `/pm <free-form question>`. The skill reads this file and either points at a
 
 ### Pinning entries (cross-doc signal)
 
-Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, and `user-stories.md` can be pinned to surface in `/pm-in-flight` Pinned section.
+Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, `user-stories.md`, and `decisions/*` (status:open only) can be pinned to surface in `/pm-in-flight` Pinned section.
 
-**Schema:** body line `**Pinned:** YYYY-MM-DD` directly below the entry's identifying fields (Status / Surfaced / Title). Truthy date doubles as flag + staleness signal.
+**Schema:** body line `**Pinned:** YYYY-MM-DD` directly below the entry's identifying fields (Status / Surfaced / Title) — or, in `decisions/*` single-entry files, directly below the writer-block blockquote and above `## What's being decided`. Truthy date doubles as flag + staleness signal.
 
 **Per-doc semantics** (same schema, different meaning):
 
@@ -140,14 +140,15 @@ Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, and `user-stories.m
 | `brainstorm-queue.md` | "Walk this next" — only meaningful for `untouched` / `exploring` status |
 | `backlog.md` Needs-triage | "Refine this next" — only meaningful in Needs-triage; stripped on promotion to Build-when / Edge case / Tunable |
 | `user-stories.md` | "Develop this next" — orthogonal to maturity tag (when format extension lands); both can coexist |
+| `decisions/*` (status:open) | "Walk / resolve this next" — stripped on transition to `accepted` / `rejected` / `superseded` |
 
 **Lifecycle:**
-- **Pin/unpin:** direct edit OR via the relevant `*-add` / `*-explore` skill. No dedicated pin skill.
-- **Auto-unpin:** brainstorm `untouched` / `exploring` → terminal status (`promoted-*` / `dropped`) strips pin. Backlog Needs-triage → promotion strips pin.
-- **Soft cap:** more than ~5 pins per doc = inflation warning sign. No hard limit.
+- **Pin/unpin:** direct edit OR via the relevant `*-add` / `*-explore` skill (decisions: `/pm-decision-explore`). No dedicated pin skill.
+- **Auto-unpin:** brainstorm `untouched` / `exploring` → terminal status (`promoted-*` / `dropped`) strips pin. Backlog Needs-triage → promotion strips pin. Decisions: `accepted` / `rejected` / `superseded` strips pin.
+- **Soft cap:** more than ~5 pins per doc-family = inflation warning sign. No hard limit.
 - **Stale-pin sweep:** future `/pm-sprint-wrap` Step 3 may surface pins older than threshold; not built yet.
 
-**Surface:** `/pm-in-flight` aggregates pinned entries from all 3 docs into a single Pinned section with source-doc tag + pin date.
+**Surface:** `/pm-in-flight` aggregates pinned entries from all 4 doc-families into a single Pinned section with source-doc tag + pin date.
 
 ### Sending fragments mid-thought
 
@@ -224,7 +225,7 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 | /pm-backlog-explore | "refine backlog item", "/pm-backlog-explore" | `backlog.md` (refine Needs-triage → Build-when / Edge case / Tunable; escalate to `/pm-decision-explore` if fork-in-road) |
 | /pm-dogfood-add | "log friction", "/pm-dogfood-add" | `dogfooding-log.md` (append) |
 | /pm-dogfood-triage | "/pm-dogfood-triage" | `dogfooding-log.md` (mark triaged) · routes to user-stories / brainstorm / backlog / forward-plan / decision |
-| /pm-user-story-add | "draft a user story", "/pm-user-story-add" | `user-stories.md` · `M1-user-stories-backlog.md` (delete migrated) |
+| /pm-user-story-add | "draft a user story", "/pm-user-story-add" | `user-stories.md` |
 | /pm-user-story-explore | "refine story X", "/pm-user-story-explore" | `user-stories.md` (refine paths/maturity/LOE) |
 | /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` (status:open or status:accepted) · `decisions/README.md` (auto-maintained index) |
 | /pm | "/pm <free-form question>" | none — read-only meta-router. Reads `workflow.md`, returns recommendation, proposes addition if no fit. |

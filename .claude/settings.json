@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/NickWork/Code/TilesApp/.claude/hooks/chunk-discipline.ps1\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

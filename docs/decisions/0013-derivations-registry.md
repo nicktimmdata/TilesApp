@@ -1,0 +1,96 @@
+---
+id: 0013
+title: Derivations registry — formal pattern for derived item state
+date: 2026-05-06
+status: open
+north_stars: [1, 2, 4]
+---
+
+> **Writer:** `/pm-decision-explore`. This file was hand-authored to capture the current guess during the deepdive-item-types conversation (2026-05-06) — refine via the skill at S7 entry. Skill manages frontmatter, status transitions, README index from then on.
+
+**Pinned:** 2026-05-06
+
+## What's being decided
+
+Two-part:
+
+1. **Registry pattern.** Should TilesApp formalize "derived item state" (done? streak? overdue? goal-met?) as a first-class concept — a registry of `Derivation<T>` declarations, each pairing a result type with the behaviors it depends on and the sources it reads — rather than letting derivation logic re-emerge ad-hoc across screens?
+2. **Materialization strategy.** Pure-on-demand functions vs cached vs materialized read tables vs continuous projections — what's the read-side architecture, and when do we cross from one to the next?
+
+Part 1 is essentially confirmed (see Decision). Part 2 is the live question; this file logs the shape so it can be walked at the right cliff (M1-S7 entry, when goals introduce 4+ new derivations).
+
+## Why now
+
+Surfaced 2026-05-06 in deepdive-item-types conversation while reasoning about what `done` means. User observation: "done" is a calculated property, not a stored field — same shape applies to streak, last-logged, overdue, attendance%, goal-met. Pattern parallels semantic models in the data world (dbt, LookML, Cube.js metric layers) and read-side projections in CQRS.
+
+Forcing function: M1-S7 (Goals) adds at least four new derivations (`currentPeriodCount`, `goalMet`, `goalProgressPct`, `goalsOverdue`) consumed by 3+ surfaces (dashboard rows, item-detail, future widgets). Without a registry, each surface re-implements the math — drift inevitable, behavior changes touch many files, tests scattered.
+
+## Options considered
+
+### A — Lightweight TypeScript registry (no materialization)
+
+- **Shape.** `src/derivations/{name}.ts` per derivation; `index.ts` exports a catalog keyed by name. Each derivation declares `appliesTo: BehaviorName[]`, `dependsOn: ('action_logs'|'goals'|'config'|'memberships')[]`, `compute: (item, ctx) => T`. Pure functions, called on read.
+- **Read path.** UI/DAO calls `derivations.done.compute(item, ctx)` etc. Each call hits `action_logs` (or relevant tables) live.
+- **NS fit.** NS-1 ✓ (reusable across surfaces), NS-2 ✓ (no extra storage), NS-4 ✓ (state always derived, never mirrored).
+- **Tradeoff.** Performance unproven at scale. For an item with 1000+ logs, a "streak over last 90 days" call is O(logs in window). Mitigated by indexes (`idx_action_logs_item_actioned` already exists). Acceptable for M1; revisit when a derivation is on a hot path AND queries get slow.
+
+### B — Cached registry (in-memory, invalidated on write)
+
+- **Shape.** Same registry as A; results cached in a session-scoped Map keyed by `(item_id, derivation_name)`. Cache cleared for an item whenever a new `action_logs` row writes against it (or a goal/membership changes).
+- **Read path.** First call computes; subsequent calls in the same session return cached value until invalidated.
+- **NS fit.** NS-1 ✓, NS-2 ≈ (cache invalidation logic added), NS-4 ✓ (cache is a read accelerator, not authoritative state — rebuilt from logs on demand).
+- **Tradeoff.** Standard cache-invalidation hazards. Subtle bugs when invalidation misses a path (e.g., a goal edit affects `goalMet` but doesn't touch the item or its logs — cache stays stale). Worth it only when measurable read pressure justifies it.
+
+### C — Materialized read table (`item_derived_state`)
+
+- **Shape.** New SQLite table mirroring derived values (`item_id`, `done`, `last_logged_at`, `current_streak`, ...). Maintained via app-layer writes on every event (log write → recompute affected derivations → upsert row).
+- **Read path.** UI reads from `item_derived_state` directly; bypasses derivation registry except for cold rebuilds.
+- **NS fit.** NS-1 ≈ (registry still owns the formulas), NS-2 ✗ (a whole table for performance not yet proven needed), NS-4 ≈ (mirror is fine if treated as cache, but the mirror itself becomes a thing to maintain — drift hazard).
+- **Tradeoff.** Standard CQRS read-model pattern. Best perf at scale. Heavy lift to introduce; rebuild logic must be airtight (or every schema change risks corruption). Not earned in M1.
+
+### D — Hybrid — registry-first, materialize hot paths only
+
+- **Shape.** A as the default; specific derivations promoted to a stored column (on `items`) or a small denormalized side-table when query metrics show pressure. Mirrors CONTEXT §4 promotion rule for `behavior_config` keys.
+- **Read path.** Most derivations live; promoted ones read from column/side-table; registry still owns the formula and rebuild logic.
+- **NS fit.** NS-1 ✓, NS-2 ✓ (complexity earned per-derivation), NS-4 ✓ (mirrored fields treated as cache, formula-of-record stays in registry).
+- **Tradeoff.** Slight overhead deciding when to promote. Promotion path needs convention (likely: identify slow derivation → add column → write trigger via app code → registry's `compute` reads column if present, falls back to formula).
+
+### E — Continuous projection (CQRS-strict)
+
+- **Shape.** Every `action_logs` write fires a projection step that updates a separate read model. Read side never re-derives — only reads projections.
+- **NS fit.** NS-2 ✗✗ (huge complexity for an Android app with one user), NS-4 ✓ (writes are the only mutation; reads are pure lookups).
+- **Tradeoff.** Industrial-grade pattern. Massively overkill for M1 single-user local-first. Includes for completeness only.
+
+## Decision
+
+**Part 1 — Registry pattern: ACCEPTED in principle.** The registry is the right primitive; without it, derivation logic fragments across UI surfaces. Confirmed needed (user, 2026-05-06).
+
+**Part 2 — Materialization strategy: PENDING.** Defaulting to **Option A (pure registry, no materialization)** at S7 entry. Promote to Option D (hybrid) when a specific derivation shows measurable read pressure. Option C is the next stop only if D's per-derivation promotion proves insufficient. Option B (in-session cache) skipped — invalidation cost rarely beats well-indexed live queries at this scale.
+
+Status stays `open` until S7 walks it for real.
+
+## Reasoning
+
+- **NS-4 is the load-bearing principle.** "State from events" means the formula is canonical, not the value. Any materialization is a cache, never authoritative. Option A respects this absolutely; D respects it via the promotion convention; C/E require extra discipline to not drift.
+- **NS-2 says don't earn complexity until pressure shows up.** SQLite + indexes + ~100s of items + ~1000s of logs (M1 reality) is unlikely to feel slow. Option A is correct *until proven otherwise*.
+- **Promotion path must be cheap.** Once Option D is the model, promoting a single derivation is: add column to `items`, add app-side trigger on relevant writes, registry's `compute` falls through to the column if present. This avoids the all-or-nothing trap of Option C.
+
+## Consequences
+
+If accepted (registry + Option A start, D as escape hatch):
+
+- **New top-level dir** — `src/derivations/{name}.ts` + `index.ts` + `types.ts` + `context.ts`. Convention locked at S7 entry.
+- **Behaviors-derivations contract** — each derivation declares which behaviors must be present. Adding a new behavior may add new derivations; adding a new derivation can add to existing behaviors' surfaces.
+- **Tests live per-derivation.** `done.test.ts`, `streak.test.ts`, etc. Pure-logic Jest unit tests (CR9). Test the formula once; UI consumers trust it.
+- **Symmetric catalogs.** `behavior_types` table = "what an item can DO" (write-side). `derivations/index.ts` = "what we can ASK about an item" (read-side). One in DB seed, one in code.
+- **Performance budget convention.** When a derivation hits a hot path AND query time exceeds (TBD threshold; suggest 50ms p95 in dev), file a promotion ticket. Promotion = add stored column on `items` + app-write trigger + registry fallback. Documented per-derivation in code header.
+- **Data-world export path is free.** When this app eventually exports to BI / dbt, derivations port over as semantic-layer measures/dimensions. Same mental model.
+- **Reshapes M1-S7 plan.** Goals work introduces the registry as part of the goal-derivation set. Doesn't add a separate "build the registry" sprint — it ships under S7 as scaffolding for goal derivations.
+
+## Notes
+
+- Source: `docs/sessions/conversation-deepdive-item-types.md` (2026-05-06).
+- Pattern parallels: dbt semantic layer / LookML / Cube.js metric layer (data world); CQRS read models / projections (event-sourcing); selectors (Redux); computed properties (Vue/Ember); derived attributes (Rails).
+- Forward-plan note added to `docs/sessions/M1-S7-prep.md` to surface this at S7 entry.
+- Pin candidate: this decision ↔ `data-model.md` once registry shape is locked (interaction with NS-4 invariant).
+- Open sub-questions for the S7 walk: exact threshold for promotion (50ms? 100ms?); whether `derivations/index.ts` registers programmatically or declaratively; whether `appliesTo: BehaviorName[]` should be union or intersection semantics when multiple behaviors are listed.
