@@ -454,7 +454,9 @@ git commit -m "sqlite-smoke: add setup_db.ps1 one-shot bootstrap"
 
 ---
 
-## Task 6: `better-sqlite3` runner — `rebuild_from_logs.mjs`
+## Task 6: `better-sqlite3` runner — `rebuild_from_logs.mjs` (SKIPPED 2026-05-09)
+
+> **SKIPPED.** Plan assumed `better-sqlite3` already installed; only `expo-sqlite` is in `package.json`. Per CR9 ("earn complexity") + CR2 ("simplicity first"), the per-statement `changes()` telemetry the runner would have provided is nice-to-have, not load-bearing — `rebuild_from_logs.sql` is a self-contained `BEGIN TRANSACTION; ...; COMMIT;` block that runs cleanly via `sqlite3` CLI. Tasks 7 + 9 reference `sqlite3` CLI invocation instead. Reopen this task if rebuild diagnostics get noisy and per-statement counts would meaningfully aid debugging — at that point `npm install --save-dev better-sqlite3` and create the `.mjs` runner per the original spec below.
 
 **Files:**
 - Create: `sqlite-smoke/scripts/rebuild_from_logs.mjs`
@@ -599,10 +601,10 @@ After the last scenario:
 
 10. **Run the rebuild-from-log smoke test** (validates write-path invariant):
     ```powershell
-    sqlite3 -bail -batch ./sqlite-smoke/dbs/tiles_<usecase>.db ".read ./sqlite-smoke/queries/smoke_test_rebuild.sql"
+    Get-Content -Raw ./sqlite-smoke/queries/smoke_test_rebuild.sql | sqlite3 -bail -batch ./sqlite-smoke/dbs/tiles_<usecase>.db
     # ^ this snapshots cache, deletes from cache tables, nulls items lineage.
-    node ./sqlite-smoke/scripts/rebuild_from_logs.mjs ./sqlite-smoke/dbs/tiles_<usecase>.db
-    # ^ replays action_logs into cache, prints per-statement changes() count.
+    Get-Content -Raw ./sqlite-smoke/queries/rebuild_from_logs.sql   | sqlite3 -bail -batch ./sqlite-smoke/dbs/tiles_<usecase>.db
+    # ^ replays action_logs into cache (self-contained BEGIN/COMMIT block; transactional).
     # Now run the diff queries from the bottom of smoke_test_rebuild.sql:
     sqlite3 -bail -batch ./sqlite-smoke/dbs/tiles_<usecase>.db <<'SQL'
     SELECT * FROM _snap_item_properties EXCEPT SELECT * FROM item_properties;
@@ -806,11 +808,11 @@ sqlite3 $db "SELECT * FROM v_last_logged WHERE item_id = 'item-h1';"
 - [ ] **Step 4: Run smoke-test rebuild + verify zero diffs**
 
 ```powershell
-sqlite3 -bail -batch $db ".read ./sqlite-smoke/queries/smoke_test_rebuild.sql"
+Get-Content -Raw ./sqlite-smoke/queries/smoke_test_rebuild.sql | sqlite3 -bail -batch $db
 # ^ snapshots cache, deletes cache rows, nulls items lineage.
 
-node ./sqlite-smoke/scripts/rebuild_from_logs.mjs $db
-# ^ replays action_logs into cache; prints "applied N cache writes".
+Get-Content -Raw ./sqlite-smoke/queries/rebuild_from_logs.sql   | sqlite3 -bail -batch $db
+# ^ replays action_logs into cache (self-contained BEGIN/COMMIT block; transactional).
 
 # Diff queries — each should return zero rows.
 sqlite3 -bail -batch $db @"

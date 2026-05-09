@@ -8,12 +8,11 @@ Forked 2026-05-09 from `snowflake/` after the Snowflake `snow` CLI proved non-fu
 
 - `migrations/NNN_*.sql` — append-only schema; applied in numeric order to a fresh `.db` file. Mirrors `migrations/sqlite/` convention.
 - `queries/v_*.sql` — derivation views over `action_logs` + cache tables. Each file uses `DROP VIEW IF EXISTS x; CREATE VIEW x AS ...` (SQLite has no `CREATE OR REPLACE`).
-- `queries/rebuild_from_logs.sql` — replays `action_logs` to rebuild cache tables; `BEGIN TRANSACTION; ...; COMMIT;` block (SQLite has no stored procedures). Run via `scripts/rebuild_from_logs.mjs` for `changes()` aggregation, or directly with `sqlite3 -bail -batch <db> < .../rebuild_from_logs.sql`.
+- `queries/rebuild_from_logs.sql` — replays `action_logs` to rebuild cache tables; self-contained `BEGIN TRANSACTION; ...; COMMIT;` block (SQLite has no stored procedures). Run via `Get-Content -Raw <file> | sqlite3 -bail -batch <db>`.
 - `queries/smoke_test_rebuild.sql` — diff queries comparing pre/post rebuild snapshots; zero rows = invariant holds.
 - `scripts/setup_db.ps1` — bootstrap a fresh use-case DB end-to-end (creates `.db` file → migrations → views).
 - `scripts/apply_migrations.ps1` — apply migrations in order to a target `.db`.
 - `scripts/apply_views.ps1` — apply all view files (idempotent).
-- `scripts/rebuild_from_logs.mjs` — `better-sqlite3` runner; executes `rebuild_from_logs.sql` inside a transaction, aggregates `changes()` per statement.
 - `agent-instructions/run-loop.md` — per-agent execution loop (insert → query → record).
 - `agent-instructions/coordinator.md` — compare-phase instructions for the coordinator agent.
 - `use-cases/` — **re-used in place from `snowflake/use-cases/`**; no copy. Per-use-case files there are sandbox-independent.
