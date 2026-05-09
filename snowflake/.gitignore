@@ -1,0 +1,3 @@
+# Per-run outputs are write-once-per-execution; track shape (.gitkeep) but not content.
+runs/*.md
+!runs/.gitkeep

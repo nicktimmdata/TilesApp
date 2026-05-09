@@ -1,0 +1,1 @@
+# Preserve runs/ in git; per-run *.md files are gitignored.
