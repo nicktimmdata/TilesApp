@@ -1,6 +1,6 @@
 ---
 name: pm-decision-explore
-description: Use when a real fork-in-the-road appears — either you (Claude) detect one mid-conversation, or the user invokes /pm-decision-explore. Walk through framing in product-owner language, list options with tradeoffs and north-star fit, recommend one, wait for the user's confirmation, then record the outcome — heavy decisions get a full ADR file in docs/decisions/ (status:open if deferred, status:accepted if resolved in-walk), light decisions get a one-liner in the current sprint's prep doc. Auto-maintains decisions/README.md index. Trigger only when an option is in tension with a north star (see docs/NORTHSTAR.md), the choice has cascading dependencies, or it affects the data model or user mental model. When none of these apply, skip the skill — just decide and move on. The decisions log is a corpus of choices that shaped the product, not a journal of every choice.
+description: Fork-in-the-road walkthrough. Triggers: "/pm-decision-explore" OR Claude detects fork mid-conversation. Fire ONLY when option tensions a north star, cascades, or affects data / mental model.
 ---
 
 # /pm-decision-explore protocol

@@ -1,6 +1,6 @@
 ---
 name: pm-dogfood-triage
-description: Use to synthesize accumulated `docs/dogfooding-log.md` entries and route them — to user-stories (most common — dogfood IS real-life user stories), brainstorm-queue, backlog, sprint forward-plan, decision, or drop. Trigger on "/pm-dogfood-triage", "process the dogfood log", "let's triage friction notes". **Barebones scaffold — internals refine after first triage chat happens.**
+description: Synthesize dogfooding log + route. Triggers: "/pm-dogfood-triage", "process the dogfood log", "let's triage friction notes".
 ---
 
 # /pm-dogfood-triage

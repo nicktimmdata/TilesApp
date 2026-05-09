@@ -1,6 +1,6 @@
 ---
 name: pm-in-flight
-description: Read-only active-state index. Trigger on "/pm-in-flight", "what's in flight", "what's active", "where were we across the project". Scans canonical sources (conversation files + handoff state, decisions/, brainstorm-queue, backlog needs-triage, user-stories maturity, prep docs, pin field across pinnable docs), prints a 7-section index. Does NOT write any file. Run on demand whenever a fresh look is needed; output is fresher than any maintained mirror because it's derived live.
+description: Active-state index. Triggers: "/pm-in-flight", "what's in flight", "where were we across the project".
 ---
 
 # /pm-in-flight

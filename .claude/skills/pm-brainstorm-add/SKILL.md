@@ -1,6 +1,6 @@
 ---
 name: pm-brainstorm-add
-description: Use to add a new entry to `docs/brainstorm-queue.md` — captures a feature concept, idea, or "what if X" thread for later thought-partnering. Two types: `idea` (lite — title + one-liner + source) and `brainstorm` (full — adds prompts + adjacent work). Trigger on "queue this idea", "queue this for brainstorm", "add to brainstorm queue", "make this a brainstorm entry", "capture as brainstorm", "/pm-brainstorm-add", or when the user describes a concept and asks to save it for later thinking. Workshops the entry shape in chat, then writes once approved. Pairs with `/pm-brainstorm-explore` which walks queued entries (and upgrades `idea` → `brainstorm` inline if needed).
+description: Add concept to brainstorm queue. Triggers: "/pm-brainstorm-add", "queue this idea", "add to brainstorm queue", OR user describes concept asking to save for later.
 ---
 
 # /pm-brainstorm-add flow
@@ -41,7 +41,7 @@ Before drafting, load enough context to fill the **Adjacent existing work** sect
 3. **`docs/data-model.md`** + **`docs/ui-map.md`** — to spot relevant existing primitives.
 4. **`docs/decisions/`** — grep for related ADRs (don't re-litigate locked calls).
 5. **`docs/backlog.md`** — to spot existing build-when entries that touch the same area.
-6. **`docs/user-stories.md`** + **`docs/sessions/M1-user-stories-backlog.md`** — to spot existing story coverage.
+6. **`docs/user-stories.md`** — to spot existing story coverage.
 7. **`docs/sessions/M1-deepdive-types.md` parked discussions** — to spot related parked threads.
 8. **`/pm-in-flight`** (or scan canonical sources) — to spot active deep-dives that touch the area.
 

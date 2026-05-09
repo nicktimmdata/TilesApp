@@ -1,6 +1,6 @@
 ---
 name: pm-hold-this
-description: Buffer mid-thought fragments without generating a substantive response. Trigger when a user message starts with "hold this" / "hold this -" / "hold this:" — append the fragment to the active `conversation-{slug}.md` `## Held` section, ack with "held N total" only, no response. On next non-hold message, the buffered fragments are included in normal context for the response, then the `## Held` section is cleared. Useful when user is sending many partial thoughts on phone or mid-multitask.
+description: Hook-handled buffer for "hold this" prefixed messages.
 ---
 
 # /pm-hold-this

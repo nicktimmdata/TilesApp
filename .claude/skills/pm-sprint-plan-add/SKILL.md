@@ -1,6 +1,6 @@
 ---
 name: pm-sprint-plan-add
-description: Use to capture a forward-plan note for an upcoming sprint — appends to `docs/sessions/M{X}-S{Y}-prep.md` (lazy-creates if missing). `/pm-in-flight` derives Forward-plan watch from prep-doc `## Forward-plan notes` sections at read time — no separate index to update. Trigger on "forward-plan note for {sprint}", "this lands in M{X}-S{N}", "add to S{N} prep", "/pm-sprint-plan-add", or when Claude detects a "this is for later" surface mid-conversation. Decide the target sprint, write, announce. The user redirects if wrong placement; do NOT ask "where should this go?"
+description: Forward-plan note for upcoming sprint. Triggers: "/pm-sprint-plan-add", "forward-plan note for {sprint}", "this lands in M{X}-S{N}", OR detect "this is for later" mid-conversation.
 ---
 
 # /pm-sprint-plan-add

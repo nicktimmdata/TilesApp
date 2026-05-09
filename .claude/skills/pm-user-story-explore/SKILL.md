@@ -1,6 +1,6 @@
 ---
 name: pm-user-story-explore
-description: Use to refine an existing user-stories.md entry — add paths, refine arrows, attach maturity / LOE / plausibility tags. Trigger on "/pm-user-story-explore", "refine story X", "let's flesh out the X story". **Barebones scaffold — paired with story-format extension (Maturity tag, LOE, plausibility) which is queued separate from this refactor.**
+description: Refine existing user-story entry. Triggers: "/pm-user-story-explore", "refine story X".
 ---
 
 # /pm-user-story-explore

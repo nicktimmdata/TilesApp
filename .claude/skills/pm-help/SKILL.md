@@ -1,6 +1,6 @@
 ---
 name: pm-help
-description: Print PM skill list + verb glossary + quick reference. Trigger on "/pm-help", "list pm skills", "what pm skills exist", "show me the workflow skills". Read-only one-shot output. Reads `docs/workflow.md` and renders a terse summary.
+description: Print PM skill list + verb glossary. Triggers: "/pm-help", "list pm skills".
 ---
 
 # /pm-help

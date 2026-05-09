@@ -1,6 +1,6 @@
 ---
 name: pm-dogfood-add
-description: Use to append a one-line friction note to `docs/dogfooding-log.md`. Trigger on "log friction", "dogfood note", "this is friction", "/pm-dogfood-add", or when the user reports an in-app friction surfaced from real use. Appends with date + tag; no triage at capture time. `/pm-dogfood-triage` synthesizes the log later.
+description: Log in-app friction note. Triggers: "/pm-dogfood-add", "log friction", "dogfood note", "this is friction".
 ---
 
 # /pm-dogfood-add

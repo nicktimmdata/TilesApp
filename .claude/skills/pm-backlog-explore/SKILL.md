@@ -1,6 +1,6 @@
 ---
 name: pm-backlog-explore
-description: Use to refine a backlog Needs-triage item into Build-when / Edge case / Tunable, or escalate to a `/pm-decision-explore` ADR if a real fork-in-road surfaces. Trigger on "/pm-backlog-explore", "refine backlog item X", "promote that backlog entry". Walks one entry, sharpens its trigger and shape, then moves it (or escalates). **Barebones scaffold — internals refine after first real use.**
+description: Refine a Needs-triage backlog item or escalate to ADR. Triggers: "/pm-backlog-explore", "refine backlog item X".
 ---
 
 # /pm-backlog-explore

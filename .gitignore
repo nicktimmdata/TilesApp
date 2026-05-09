@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+# user inputs
+user_inputs/
+
 # Expo
 .expo/
 dist/

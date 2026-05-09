@@ -1,6 +1,6 @@
 ---
 name: pm-user-story-add
-description: Use when drafting or adding entries to docs/user-stories.md — TilesApp's narrative user-stories doc. Trigger on "add a user story", "draft a user story for X", "let's do a story for Y", "/pm-user-story-add", or when the user describes a scenario and asks to capture it as a story. Format is fixed: title (H2), one-paragraph factual narrative (no persona backstory), optional child-stories bullets, then paths (H4) each with a bold Path Goal line and a compact arrow chain. Horizontal-rule separators between paths. General-user voice. Default to short and to the point. Stories surface gaps; do NOT commit to fill them.
+description: Add narrative user story. Triggers: "/pm-user-story-add", "add a user story", "draft a user story for X".
 ---
 
 # /pm-user-story-add format

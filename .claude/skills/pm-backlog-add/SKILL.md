@@ -1,6 +1,6 @@
 ---
 name: pm-backlog-add
-description: Use to capture an item into any of the backlog's 4 sections — Needs triage / Build-when / Edge cases / Tunables. Trigger on "queue for backlog", "add to backlog", "back-log this", "edge case to watch", "tunable to track", "/pm-backlog-add", or when a deliverable / symptom / param surfaces. Skill asks which section, runs the section's workshop, writes. Significant design decisions go to `/pm-decision-explore`, not here. Mushy "this might be a thing" framings go to `/pm-brainstorm-add`.
+description: Capture deliverable / symptom / param into backlog. Triggers: "/pm-backlog-add", "queue for backlog", "edge case to watch", "tunable to track". Design choices → /pm-decision-explore. Mushy "might be a thing" → /pm-brainstorm-add.
 ---
 
 # /pm-backlog-add

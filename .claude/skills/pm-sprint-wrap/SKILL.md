@@ -1,6 +1,6 @@
 ---
 name: pm-sprint-wrap
-description: End-of-sprint routine for the TilesApp project. Use this whenever the user is finishing a development session and either says some variant of "wrap up sprint", "wrap sprint", "post-sprint", "end of session", "ready for next chat", "/pm-sprint-wrap", OR asks to commit the session's work AND prep a startup prompt for the next chat. ALSO trigger when the user has just finished a feature, has uncommitted code from a session that maps to a milestone in `docs/milestone-plan.md`, and wants to hand off cleanly to a fresh chat. Enforces the test gate (Critical Rule #8 — one working feature *on the phone*) by generating an on-device test checklist before commit, runs preflight checks (typecheck, git status, optional tests), walks the conversation AND live workflow surfaces in a single consolidated review pass (4 passes A-D feeding one numbered list), drafts a single S{N} commit (never auto-commits, never pushes), and generates a copy-pasteable startup prompt for the next session. The test gate and doc-review steps are the highest-value parts. Skip this skill ONLY when the user is mid-implementation or hasn't yet finished a session's worth of work.
+description: End-of-sprint routine. Triggers: "/pm-sprint-wrap", "wrap up sprint", "end of session", "ready for next chat". Skip when mid-implementation.
 ---
 
 # pm-sprint-wrap

@@ -1,6 +1,6 @@
 ---
 name: pm-conversation-wrap
-description: Use to close out a conversation thread — temp wrap (chat-drop, will resume — DEFAULT) or permanent wrap (thread done permanently — only when user explicitly says so). Writes/updates `docs/sessions/conversation-{slug}-handoff.md` with `Wrapped: YYYY-MM-DD (temp|permanent)` header, runs a drift-flag check on proposed changes (data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md). `/pm-in-flight` derives Active conversations from running-doc presence + handoff state — no separate index update. Trigger on "/pm-conversation-wrap", "wrap this conversation", "I'm dropping for the day". **Always temp unless the user explicitly says permanent / done permanently / fully closed.**
+description: Close conversation thread. Triggers: "/pm-conversation-wrap", "wrap this conversation", "I'm dropping for the day".
 ---
 
 # /pm-conversation-wrap

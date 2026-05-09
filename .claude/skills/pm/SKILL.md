@@ -1,6 +1,6 @@
 ---
 name: pm
-description: Meta-router. Use when the user has a thought / friction / idea and isn't sure which workflow surface it belongs to. Trigger on "/pm <free-form question>", "where does this go", "I don't know if this is a story or a backlog item", "how do I capture X". Reads `docs/workflow.md`, examines the input, returns either a clear routing recommendation OR names ambiguity OR proposes a workflow addition. Read-only — does not write to any doc itself; defers writes to the recommended skill.
+description: Meta-router for "where does this go". Triggers: "/pm <question>", "where does this go", "I don't know if this is a story or backlog".
 ---
 
 # /pm

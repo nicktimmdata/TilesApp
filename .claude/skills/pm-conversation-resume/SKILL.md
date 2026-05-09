@@ -1,6 +1,6 @@
 ---
 name: pm-conversation-resume
-description: Use to reopen a previously started conversation in a fresh chat. Trigger on "/pm-conversation-resume {slug}", "resume the X conversation", "pick up where we left off on X". Reads the running doc + handoff if present, surfaces `## State` / `## Parked` / recent `## Drafts`, stamps a `Last resumed: YYYY-MM-DD` line so future reads know when the thread last had life.
+description: Reopen prior conversation in fresh chat. Triggers: "/pm-conversation-resume {slug}".
 ---
 
 # /pm-conversation-resume

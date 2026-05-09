@@ -1,13 +1,21 @@
 {
   "permissions": {
     "allow": [
+      "Bash(cortex *--dangerously-allow-all-tool-calls*)",
+      "PowerShell(cortex *--dangerously-allow-all-tool-calls*)",
       "Bash(mkdir -p docs/archive)",
       "Bash(mv dev-session.txt docs/archive/)",
       "Bash(mv dev-plan.md docs/archive/)",
       "Bash(rm CONTEXT.md)",
       "Bash(mv CONTEXT-merged.md CONTEXT.md)",
       "Bash(git fetch *)",
-      "Bash(git merge *)"
+      "Bash(git merge *)",
+      "Bash(grep -c \"^\\\\*\\\\*Type:\\\\*\\\\* \\\\`idea\\\\`\" docs/brainstorm-queue.md)",
+      "Bash(grep -c \"^\\\\*\\\\*Type:\\\\*\\\\* \\\\`brainstorm\\\\`\" docs/brainstorm-queue.md)",
+      "Bash(mkdir -p \"C:/Users/NickWork/Code/TilesAppSnowflake/TilesApp\")",
+      "Bash(cp C:/Users/NickWork/Code/TilesApp/snowflake/migrations/*.sql \"C:/Users/NickWork/Code/TilesAppSnowflake/TilesApp/\")",
+      "Bash(cp C:/Users/NickWork/Code/TilesApp/snowflake/queries/*.sql \"C:/Users/NickWork/Code/TilesAppSnowflake/TilesApp/\")",
+      "Read(//c/Users/NickWork/Code/TilesAppSnowflake/**)"
     ]
   },
   "hooks": {

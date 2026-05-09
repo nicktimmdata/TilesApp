@@ -1,6 +1,6 @@
 ---
 name: pm-brainstorm-explore
-description: Use when the user wants to think through a single feature concept, idea, or "what if we did X" thread that lives in `docs/brainstorm-queue.md` — or one they name freshly. Trigger on "brainstorm a feature", "let's brainstorm X", "/pm-brainstorm-explore", "think through X with me", or when the user picks an entry from the queue. Walks the entry through structured thought-partnering — context load, framing, options, NS check, downstream routing — and lands on concrete next moves (multi-output: 0+ stories / 0+ decisions / 0+ backlog items / 0+ forward-plan notes / drop). Output goes to the right downstream doc(s); queue status updated with all artifacts.
+description: Thought-partner walkthrough of one queued concept. Triggers: "/pm-brainstorm-explore", "brainstorm a feature", "let's brainstorm X", "think through X with me".
 ---
 
 # /pm-brainstorm-explore flow
@@ -34,7 +34,7 @@ Before the first round of thought-partnering, load these so judgments are ground
 2. **`docs/NORTHSTAR.md`** — for tension checks during framing.
 3. **`docs/data-model.md`** + **`docs/ui-map.md`** — to ground "where would this live".
 4. **`docs/decisions/`** — grep for related ADRs (don't re-decide locked choices).
-5. **`docs/user-stories.md`** + **`docs/sessions/M1-user-stories-backlog.md`** — to spot existing story coverage.
+5. **`docs/user-stories.md`** — to spot existing story coverage.
 6. **`docs/backlog.md`** — to spot existing build-when entries.
 7. **`/pm-in-flight`** (or scan canonical sources) + **`sessions/M1-deepdive-types.md` parked discussions** — to spot related in-flight threads.
 
@@ -126,11 +126,11 @@ After the user lands on a move:
 >
 > User: "(a) — parse from name, fallback to form if parse fails."
 >
-> **Round 3 (land):** "Sounds like a user-story candidate, not a decision (no NS tension). I'll move it to `M1-user-stories-backlog.md` for `/pm-user-story-add` to draft, mark queue entry `promoted-to-story`. Sound right?"
+> **Round 3 (land):** "Sounds like a user-story candidate, not a decision (no NS tension). I'll hand off to `/pm-user-story-add` to draft directly into `user-stories.md`, mark queue entry `promoted-to-story`. Sound right?"
 >
 > User: "Yes."
 >
-> Skill writes story queue entry, updates queue status.
+> Skill hands off to `/pm-user-story-add`, updates queue status.
 
 ## Output checklist
 
