@@ -1,0 +1,42 @@
+# Window B's pass at stories 20-26 (Window C range)
+
+Parent: `docs/sessions/conversation-type-behavior-from-stories.md` (consolidated matrix in `## Drafts`).
+Author: Window B (this session).
+Date: 2026-05-07.
+
+**Disclosure (honest framing):** This walk happened AFTER I had read the consolidated matrix produced by the original Window C. Not a pristine independent walk — my reading is contaminated by exposure. Preserved as a second-opinion artifact for comparison, not as parallel-walk evidence. Where my read diverges from the consolidated matrix's row, I flag it; where it agrees, I note convergence.
+
+---
+
+| Story | User-type at creation | Behaviors needed | Properties (config keys) | Derivations needed | Notes / gaps |
+|---|---|---|---|---|---|
+| **20. Date-bounded course** | Tracked Item (course variant — Habit-like + bounds) | `loggable` + **NEW `date-bounded`** + `scheduled` (recurrence within window) | `start_date`, `end_date` (or `duration`); `scheduled.recurrence` within window (e.g., 2x/day); `auto_extension_rule` ∈ {strict 1:1, user-confirmed, fixed-end} — TBD | `Day X of Y`; `doses_taken / total_doses`; `behind_by_n_doses`; `auto_extend_end_date` when missed; `auto_archive` when last dose logged | 4 gaps. **`date-bounded` = new behavior.** Auto-extension rule TBD (lean strict 1:1 default w/ user-confirmable override). Auto-archive on completion = new lifecycle rule — items don't auto-archive today. Course-level vs lifetime aggregate → story 23. |
+| **21. Count-bounded goal** | Tracked Item (open-ended target) | `loggable` + **NEW `count-bounded`** | `target_count` (numeric); no time window | `progress` (count/target); `auto_archive` when count hits target | 3 gaps. **`count-bounded` = new behavior.** Distinct from period-based goals (M1-S7) which assume a window. Open-ended timeframe — no `end_date`. |
+| **22. Time-and-count goal (either-bounded)** | Tracked Item composite | `loggable` + `date-bounded` + `count-bounded` (composed; either fires as completion condition) | `target_count` + `end_date` (both); resolution semantics: `met_early` vs `missed_at_deadline` | dual-progress display (count meter + days remaining); `resolution_outcome` = whichever fires first; archive w/ Met/Missed flag | 3 gaps. **Composition test:** `date-bounded` + `count-bounded` compose as **separate behaviors** — confirms parent deepdive Cluster A lean (separate composable behaviors, NOT flags on `completable`). Met-early vs Missed-at-deadline must be a distinct archived state. |
+| **23. Lifetime aggregate (repeated courses)** | List preset (parent lifetime tracker) + Tracked Item w/ date-bounded children (per story 20) | parent: `list`; children: `loggable` + `scheduled` + `date-bounded` | parent: child membership via existing `item_memberships` (no schema change); aggregate-window key on header (YTD vs lifetime) | parent-aggregates-from-children: `courses_ytd`, `lifetime_count`, `total_days_on_X`, `last_course_end_date` — all derived | 4 gaps. **Lifetime tracker = `list` w/ derived header**, NOT new behavior. **Parent-aggregates-from-children = new derivation pattern** — `item_memberships` is membership-only today. Cross-course pattern detection M2+. |
+| **24. Organizing a project** | List preset (project); To-Do for tasks (completable children) | `list` (project) + `date-bounded` (deadline) + `completable` (per-task); auto-completion = derivation, not new behavior | project `end_date` (optional); child task list (existing membership); optional Tag (e.g., "Sprint", "Kitchen reno") | `progress` (X/Y done); `soft_due_hint` (parent deadline propagated as hint, NOT inherited as deadline on each child); `auto_complete` (all children done → parent Done — Met) | 6 gaps. **Composition test:** `list + date-bounded + completable-children` covers the project shape — no new behavior. **Brainstorm queued:** "project module" capture-flow wrapper. Per-task timing + dependencies (Gantt) = M2+. Cross-project rollup M2+. |
+| **25. Installing a tracker module** | Tracked Item w/ module-bundle preset (Migraine, Bird, Period, Mood, Sleep…) | bundle of `loggable` + **per-log metadata schema (Cluster D primitive)** + custom view template | per-log field schema per module (severity scale / species tag / count number / etc.); module catalog entry (name, fields, view template); module-view template binding | domain-tuned views (timeline, severity heatmap, life-list, frequency strip) per module | 6 gaps. **Cluster D foundation here** — modules sit on top of story 26 primitive. **Module = behavior bundle vs convention vs separate `modules` table — open**, lean convention (a Tracked Item w/ pre-configured `behavior_config.log_fields[]` + tag for view-template lookup). User-defined modules M2+. Overlaps story 10 (concrete instance) — story 25 is the abstraction over those gaps. |
+| **26. Capturing details when I log** | Any `loggable` w/ custom fields defined | `loggable` + **Cluster D primitive: per-log metadata schema** | per-item field definitions: `(name, type, scale_or_options)` — type ∈ {scale, number, tag, text}; storage: `behavior_config.log_fields[]` JSON (Critical Rule 10 lean) **OR** new `field_definitions` table | history rendering per custom field; charts per numeric field; log-form expansion (arm-tap → form-fill → save) | 5 gaps. **Cluster D foundational story.** Confirms primitive needed by stories 10 (severity/aura/dose/mood), 13 (quantity), 25 (modules). **Schema choice:** start w/ JSON in `behavior_config` (per Critical Rule 10), promote to typed table only when query patterns demand. |
+
+---
+
+## My-walk findings (compared to consolidated matrix)
+
+**Convergence (where I agree with other window's read):**
+- **Cluster A resolution:** stories 20, 21, 22 confirm `date-bounded` + `count-bounded` are separate composable behaviors, NOT flags on `completable`. Strong signal — 3 stories within range.
+- **Auto-archive on completion:** stories 20, 21, 22, 24 all need it. New lifecycle rule, cross-cutting.
+- **Story 23 lifetime tracker = list w/ derived header**, no new behavior. Parent-aggregates-from-children is the new derivation pattern.
+- **Story 24 project = composition** (`list + date-bounded + completable`), no new behavior. Brainstorm queue for "project module" capture-flow wrapper.
+- **Story 25 module = convention** (bundle of existing primitives + Cluster D), not new behavior or new table.
+- **Story 26 = Cluster D foundational story.**
+- **Cluster D storage decision:** start with `behavior_config` JSON, promote to typed table later if queries demand.
+
+**Divergence / additions vs other window:**
+- **Story 20:** I lean `auto_extension_rule` default = strict 1:1 with user-confirmable override (one config knob). Other window noted "TBD" without leaning.
+- **Story 24:** I name `soft_due_hint` as **explicitly NOT inheriting deadline onto children** — story says "without forcing each child to inherit a deadline." Other window said "soft_due_hint propagation" without disambiguating. The hint-not-inheritance distinction matters because forced inheritance would conflict with story 9's "deadline-on-list propagation" debate.
+- **Story 25:** I commit to "lean convention" interpretation — module = Tracked Item w/ pre-configured `behavior_config.log_fields[]` + tag for view-template lookup. Other window kept the table option open. Going with convention is consistent with Critical Rule 10 (don't normalize until a query proves it).
+- **Story 26:** I'm explicit that `text` is one of 4 field types — story 26 doesn't list them all but story 10 (severity/aura/dose/mood) implies scale + tag + number + text. Confirming: 4 types is the right minimum.
+
+**Genuinely new question I'd raise (not in other walk):**
+- **Story 22 resolution:** when count hits early, do we still auto-archive at the end_date as well, or does the early-hit collapse the timeline and archive immediately? Story implies immediate (path "Hit the count early" → "auto-complete"), but a user who wants to keep tracking past the goal (e.g., "read 12 books, but I'll keep counting after") could want a "continue past target" flag. **Lean: archive on first-fire, no flag.** Validate w/ user.
+- **Story 25 vs Story 10 boundary:** Migraine appears as both a hand-built tracker (story 10) and a pre-built module (story 25 example). For S6.5, do we build Migraine the hand-built way first and let modules be M2+, or land both at once? **Lean: hand-built first** — modules sit on top of Cluster D primitive which itself is new in S6.5. Module catalog UI is post-S6.5.

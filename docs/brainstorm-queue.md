@@ -37,7 +37,120 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 ## Entries
 
-### QuickActionSheet — long tag names + many tags layout
+### List behavior — full management surface
+
+**Type:** `brainstorm`
+
+**One-liner:** `list` behavior opens a wide management surface: ordering, sort, completion-cascade semantics, hierarchy/circular-ref guards, lifecycle, list-level + per-membership properties, display ops, edge cases. Capture full surface before locking M1 schema for `item_memberships` and `list` config.
+
+**Source:** Story 7 deepdive in `docs/sessions/conversation-type-behavior-from-stories.md` 4-category walk (2026-05-07). User flagged "lots needs to happen with lists" — wants full surface explored, not just what story 7 paths state.
+
+**Status:** `exploring` (started 2026-05-08)
+
+**Pinned:** 2026-05-07
+
+**Notes:**
+
+User's framing (verbatim, 2026-05-07): "Lists open up a lot of downstream behaviors... Reorder/Sort Items. Mark complete logic (mark list as complete & cascading.. mark item as cannot complete from a nested list (forces user to check it)... list members hierarchy and circular references.. im sure plenty others)."
+
+Scope: list-level config + per-membership data + cascade rules + hierarchy guards + lifecycle + display surface. Expected output: split into (a) M1 schema additions for `item_memberships` and `behavior_config.list`, (b) M2+ build-when entries, (c) decision-worthy forks (cascade defaults, circular-ref policy).
+
+**Surface map (raw, full sweep — refine in explore):**
+
+1. **Membership ops** — add / remove / bulk / move / copy / multi-select / search-within-list.
+2. **Ordering / sort** — manual drag (`item_memberships.position`), sort-by config (name/created/last-logged/count/streak/priority/status), saved default per-list, ascending/descending, section dividers.
+3. **Completion cascading** —
+   - mark list complete → cascade-mark members
+   - mark member complete from nested list bubbles up
+   - auto-complete parent when all children done (story 24)
+   - block parent completion when a child is "cannot complete now" (forces user attention)
+   - un-complete cascade — undo propagation? (open)
+   - required-vs-optional members (some count toward completion, some don't)
+   - skip flag (member skipped, doesn't block)
+   - completion semantics per member type: To-Do (one-shot) / Habit (today vs forever?) / Tracked Item (does "done" even apply?) / Sub-list (all members done)
+4. **Hierarchy** — sub-lists; circular-ref detection (block at write-time per NS-5 constraints-in-code); depth limit (∞ or capped); reparent / promote; breadcrumb in deep nesting; multi-membership across sub-lists.
+5. **Lifecycle** — list deadline (story 9); auto-archive on age-out; `reusable_template` flag (story 9 lean); clone-as-template; archive cascade vs orphan members; soft vs hard delete; item deleted in list → membership cleanup.
+6. **Display** — flat / grouped / kanban (M2+); compact vs spacious; hide-completed toggle; pin-to-top; show-in-dashboard; aggregate header (story 23 lifetime).
+7. **Logging from list** — log member with list-context (story 3); list-as-loggable composition (open Q from paired-synthesis); bulk log selected; "log all members" one-shot.
+8. **List-level config keys** — `name`, `description`, `icon/color`, `labels`, `deadline`, `reusable_template`, `auto_complete_when_children_done`, `default_sort` + direction, `show_in_dashboard`, `pin_to_top`, `loggable_as_list`, `cascade_archive_on_archive`.
+9. **Per-membership properties** — `position`, `required_for_completion`, `skipped`, `section_id` — all on `item_memberships` row, NOT on item.
+10. **Edge cases** — circular-ref attempt, archived item visibility within list, recurring item completion semantics in to-do list, "cannot complete now" as member-state vs item-state.
+
+Brainstorm prompts:
+- **Cascade default:** opt-in flag per list, or always-on auto-complete-when-children-done? Affects every list-with-completable-children item.
+- **"Cannot complete now" primitive:** new explicit member-state with reason (block flag), or lean on `skipped` + reason? Story 7 doesn't surface this — story 9 / 24 might.
+- **Required-vs-optional membership:** ship M1 (assume required default), or defer (all required, no escape)? Generalizes to weighted partial-progress — out of scope but worth flagging.
+- **`item_memberships` schema:** promote from pure relation to richer entity (position / required / skipped / section_id columns) in S6.5? Or JSON `membership_config` blob for now (Critical Rule 10)?
+- **Circular-ref policy:** validate at write (block) per NS-5, or render-time warn? Lean: write-time block.
+- **List-as-loggable composition:** open Q from paired-synthesis. Resolving here unlocks "log all members" path.
+- **Sub-list depth:** infinite OK, or cap at e.g. 5? UX clarity vs power-user reach.
+- **Recurring member completion semantics:** habit-in-todo-list — does "complete in this list" mean "log today" or "remove from list"? Mental-model fork (NS-3).
+- **Cascade archive:** when list archived, members survive vs archive too? Lean: members survive (reuse), unless `cascade_archive_on_archive` set.
+
+Adjacent existing work to load:
+- `docs/user-stories.md` stories 7 (Working with lists), 9 (Friday logoff), 23 (Lifetime aggregate), 24 (Organizing project) — each touches a different list-management facet.
+- `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` — story 7 row + cross-cutting "Two propagation modes" table (story 9 implicit-inheritance vs story 24 display-hint).
+- `CLAUDE.md` Critical Rule 2 (lists are items, no separate table) + Rule 3 (behaviors orthogonal to labels) + Rule 10 (JSON-first storage).
+- `docs/data-model.md` — current `item_memberships` shape; `list` behavior blurb.
+- `docs/decisions/0006-detail-edit-architecture.md` — ListDetail vs ItemDetail split.
+- `docs/decisions/0007-archive-ux.md` — archive semantics (extend for cascade decision).
+- `docs/decisions/0013-derivations-registry.md` — list-aggregate derivations land here.
+- `docs/backlog.md` "Behavior-aware long-press menu" — already mentions "Add nested item / Add parent item / Mark all done" for lists.
+- Brainstorm queue tightly-coupled entries: "Right-tap on a list — log-only vs cascade-children", "Status rollup for nested items", "Lists as a top-level module" — narrower lenses on same surface; subsume references to this entry on explore.
+
+**Likely paired with** brainstorm queue entries above + story 24 "project module" capture-flow brainstorm. Multiple sessions may split this into per-cluster brainstorms (cascade / hierarchy / lifecycle / display).
+
+**M1 implication:** likely 4-6 schema decisions land here (item_memberships richness, list config keys, cascade default, circular-ref policy). S6.5-prep should consume the explore output before locking `behavior_types` seed for `list`.
+
+---
+
+### Calendar clutter — diverge from iCal-style infinite recurrence
+
+**Type:** `idea`
+
+**One-liner:** Recurring items on the calendar should feel useful, not noisy — TilesApp may diverge from iCal-style infinite-recurrence rendering (collapse repeats, hide far-future unfilled slots, week-vs-all view filter, calendar visibility toggle).
+
+**Source:** user-stories conversation, parked 2026-05-05; migrated 2026-05-06 from `M1-user-stories-backlog.md` (now deleted).
+
+**Status:** `untouched`
+
+---
+
+### Dual timestamps — `logged_at` vs `happened_at`
+
+**Type:** `brainstorm`
+
+**One-liner:** `action_logs` carries two times — when the user logged it, and when the event actually occurred. Most logs they coincide; backfill (and possibly NFC offline queue / sync) splits them.
+
+**Source:** user-stories conversation 2026-05-06 (`docs/sessions/conversation-user-stories.md`). Generalized from a narrower backlog edge case framing about backfill alone.
+
+**Status:** `untouched`
+
+**Notes:**
+
+User framing: "logged at" vs "happened at" dual timestamps — generally the same; backfilling splits them. Concept extends past backfill — anywhere user logs an event for a different time than "now," the split appears.
+
+Today: `action_logs` has a single `timestamp` column (per `docs/data-model.md` and `CONTEXT.md` §events). Treated as the event time. No insert-time field separate from event time.
+
+Brainstorm prompts:
+- Schema: add `logged_at` alongside `timestamp` (rename to `happened_at`)? Or derive `logged_at` from row insert metadata (rowid order, created_at trigger)? Migration cost vs precision.
+- Display rule: which surfaces use `happened_at` (period progress, streaks, "last logged") vs `logged_at` (audit, "edited recently," conflict resolution)? Default: `happened_at` for state, `logged_at` for forensics.
+- Streak math interaction: does a backfilled "I did the habit yesterday" extend yesterday's streak? Conflicts with intent of streak-as-discipline-signal. Tunable per-behavior?
+- Pause/resume interaction (ADR 0012): a backfilled log inside a paused window — counts or excused? Decision likely cascades from 0012's resolution.
+- NFC / queued capture: offline NFC scan synced later — does the scan timestamp become `happened_at` (tap moment) with `logged_at` = sync moment? Same primitive covers it.
+- Edit semantics: if a user edits a log's `happened_at`, does that constitute a new event or mutation? Event-source purity (NS-4) suggests append a correction event, not mutate.
+- Mental model (NS-3): does the user think in terms of "when I did it" vs "when I told the app" — or is the split internal-only? UI may not need to expose `logged_at` at all.
+
+Adjacent existing work to load:
+- `docs/data-model.md` — `action_logs` blurb (line 41).
+- `CONTEXT.md` §events — current single-`timestamp` shape.
+- `docs/decisions/0012-pause-resume-primitive-shape.md` — paused-window log semantics.
+- `docs/decisions/0011-capture-surface-parity.md` — capture surfaces with possible offline/queued path.
+- `docs/user-stories.md` "Backfilling past logs" (session 3 entry) — the user-facing surface that motivated this.
+
+Likely M1 implication: minimal — single-column timestamp is fine until backfill UI ships. M2+ if NFC offline queue or sync arrives.
+
+---
 
 **Type:** `idea`
 
@@ -115,7 +228,9 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 **One-liner:** Same backend (`loggable` + optional goal + optional `alertable`) covers chores (have-to), habits (want-to), and neutral tracking — but UX differs in surface tone, reward/penalty mechanics, notification voice, display chrome. Likely a config flag (`motivation: 'obligation' | 'aspiration' | 'neutral'`) rather than a behavior split.
 
-**Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04). Resolve when chore module / family-mode design lands; default neutral until then.
+**Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04). Re-surfaced 2026-05-06 from user-stories conversation parked list. Resolve when chore module / family-mode design lands; default neutral until then.
+
+**Note 2026-05-06:** Lens to carry into brainstorm — *items as the developer sees them vs items as the user feels them*. Same row in `items`, three felt-experiences. Frame motivation as the bridge between schema-truth and felt-truth.
 
 **Status:** `untouched`
 

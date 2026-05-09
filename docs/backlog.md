@@ -22,7 +22,13 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
-_(none currently)_
+### Custom recurrence intervals — every-N / weekday subset / monthly-by-position
+
+**Surfaced:** 2026-05-06 from user-stories conversation parked-list walk.
+
+Recurrence editor today supports fixed weekday lists. Users want every-N-day cycles ("vitamin every 3 days"), weekday subsets as primary rule (not exception), and monthly-by-weekday-position ("first Monday"). Per-instance time slots covered separately by "Customizing per-day times on a recurring item." Refine to Build-when when recurrence editor lands.
+
+Pointers: `docs/user-stories.md` "Custom recurrence intervals"; `docs/user-stories.md` "Different slots per weekday".
 
 ---
 

@@ -816,6 +816,30 @@ Item Detail → upcoming slots → tap tomorrow 9pm → "Move slot" → 10pm →
 
 ---
 
+## Custom recurrence intervals
+
+A user wants recurrence rules richer than picking specific weekdays — every-N-day cycles, weekday subsets as the primary rule, and monthly-by-weekday-position. Today the recurrence editor only supports fixed weekday lists.
+
+### Paths
+
+#### Path: Every-N-days
+**Path Goal:** Log a vitamin every 3 days regardless of weekday.
+"+" FAB → name "Vitamin D" → Recurring → Every 3 days starting today → Save → daily dashboard shows it on day 0, 3, 6…; off-cycle days don't render.
+
+---
+
+#### Path: Weekday subset
+**Path Goal:** Surface gym only Mon/Wed/Fri.
+"+" FAB → "Gym" → Recurring → Weekdays: Mon, Wed, Fri → Save → Tue/Thu/weekend = no card; missed M/W/F renders as missed.
+
+---
+
+#### Path: Monthly-by-weekday-position
+**Path Goal:** Pay rent first Monday of each month.
+"+" FAB → "Rent" → Recurring → Monthly → First Monday → Save → calendar renders one slot per month on the right Monday, not weekly.
+
+---
+
 ## Editing one instance vs the whole series
 
 A user wants the standard calendar pattern: when editing a recurring item, choose whether the change applies to just this one, this and future, or all. "Move next Friday's meeting to Saturday" → this only. "Time changed permanently from now on" → this and future. "Rename" → all.

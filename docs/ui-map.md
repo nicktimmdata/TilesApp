@@ -88,7 +88,16 @@ flowchart TD
 
 **List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Read-only label chips below the title; ⋯ context menu has "Edit properties" → EditItem and "Remove items". Recursive (a list can contain a list).
 
-**Item Detail** — opens a single non-list item. Read-only label chips grouped by type (Tags / Priority / Status) plus the lists this item belongs to. ⋯ context menu has "Edit item" → EditItem. Behavior-driven content (history, goals, calendar) comes in later sessions per the per-behavior render fragments noted in CONTEXT.md §4.
+**Item Detail** — opens a single non-list item. Read-only label chips grouped by type (Tags / Priority / Status) plus the lists this item belongs to. ⋯ context menu has "Edit item" → EditItem. Body = composition of per-behavior reporting modules, stacked when item has multiple behaviors:
+
+| Module | Renders for items w/ |
+|---|---|
+| `history` | `loggable` (timeline of `action_logs`) |
+| `calendar` | `scheduled` (recurrence grid / upcoming slots) |
+| `goal-report` | `date-bounded` and/or `count-bounded` (progress vs target) |
+| `task-progress` | `list` w/ `completable` children (X / Y done) |
+
+Modules wire up across later sessions; the composition contract is fixed.
 
 ### Planned (M1)
 
