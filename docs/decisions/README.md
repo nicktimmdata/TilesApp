@@ -17,3 +17,4 @@ Auto-maintained by `/pm-decision-explore`. Don't hand-edit.
 | 0011 | [Capture-surface parity — write-path uniformity](0011-capture-surface-parity.md) | — | open | NS-3, NS-8 |
 | 0012 | [Pause/resume primitive shape](0012-pause-resume-primitive-shape.md) | — | open | NS-2, NS-3, NS-4 |
 | 0013 | [Derivations registry — formal pattern for derived item state](0013-derivations-registry.md) | M1-S7 | open | NS-1, NS-2, NS-4 |
+| 0014 | [Item property storage architecture](0014-item-property-storage-architecture.md) | M1-S6.5 | open | NS-1, NS-2, NS-4, NS-5 |
