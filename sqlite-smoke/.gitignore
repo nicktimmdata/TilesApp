@@ -1,0 +1,10 @@
+# Per-use-case DB files; recreated on demand via setup_db.ps1.
+dbs/*.db
+dbs/*.db-journal
+dbs/*.db-wal
+dbs/*.db-shm
+!dbs/.gitkeep
+
+# Per-run agent outputs; track shape (.gitkeep) but not content.
+runs/*.md
+!runs/.gitkeep
