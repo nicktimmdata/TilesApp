@@ -34,6 +34,18 @@ Pointers: `docs/user-stories.md` "Custom recurrence intervals"; `docs/user-stori
 
 ## Build-when items
 
+### Event-log compaction strategy
+
+**Trigger:** Sustained event-log volume exceeds 100k rows OR query latency on hot derivation views (`v_done`, `v_period_count`, `v_last_logged`) exceeds 200ms p95 on dev-client device.
+
+**Today:** Row-per-field event log (post-Shape-E lock). Active-user load ~11k rows/year, ~2MB/year storage — bounded and SQLite-trivial. High-frequency trackers (sensor/steps/ambient) could push 100k+/year and surface query-latency issues before storage ones.
+
+**Migration path:** Drop redundant superseded `field_set` events for `cardinality=per_item` properties older than N days while preserving the latest value in `item_properties` cache. Per-event properties keep full history (their values are the audit trail). Audit/replay still works against compacted log because compaction is rule-driven and reversible-in-spirit.
+
+Pointers: `docs/sessions/conversation-snowflake-smoke-test-design.md` State block (volume math); `docs/decisions/0014-item-property-storage-architecture.md` post-Shape-E lock; CR2 + CR9 (don't pre-build until query proves it).
+
+---
+
 ### Behavior-aware long-press menu
 
 **Trigger:** When per-behavior detail surfaces become real (Goals in

@@ -20,6 +20,26 @@ Brainstorm thread that walked the post-S6.5 data model into a Snowflake smoke-te
 - **Sub-list shape for nested recurring lists (lean-locked).** Sub-list = list-typed CHILD item w/ `recurs_with_parent`=TRUE flag, schedule inherited from parent — NOT a separate `is_template`=TRUE item. Co-materializes with parent each cycle.
 - **Skipped cycle stats policy (locked).** `lifecycle:cycle_skipped` events excluded from completion-rate stats (numerator AND denominator). "Did not do" = miss in denominator. Skipped cycles surface in calendar / per-recurrence views.
 
+**Resume session 2026-05-09 — SQLite smoke test executed; brainstorm in progress.** Snow CLI blocker → SQLite pivot. 13 SQL files mechanically translated. Harness validated end-to-end (`sqlite-smoke-harness-v1` tag). 3 parallel agents (migraine, amoxicillin, weekend-tracker) ran 48 scenarios: 37 Pass / 11 Awkward / 0 Blocked / 0 Abandoned. Coordinator produced `sqlite-smoke/runs/_compare-phase.md` (277 lines). Brainstorm walking top 5 items.
+
+**Locked during this brainstorm (carry forward to dec-0014 update):**
+- **Per-event vs per-item value semantics (Shape E from compare-phase) — LOCKED.** Drop `event_type='tap'`. Drop `item_event_properties` cache. Rework `action_logs` schema:
+  - Add typed value columns: `property_def_id TEXT NOT NULL, value_text, value_num, value_date, value_json`.
+  - Add `occurrence_id TEXT` (uuid minted at DAO write; shared across rows of one user action).
+  - Add `created_at TEXT` (separate from `actioned_at`; backfill detection).
+  - Drop nested JSON for field_set values; payload stays only for `lifecycle` / `status_change` (irregular shapes).
+  - `event_type` vocab becomes `{field_set, lifecycle, status_change}`.
+  - System property `pd-tap` (per_event, value_num=1) auto-emitted on every user occurrence-action; serves as bare-tap row when no other fields and as occurrence anchor when other fields present.
+  - Cache: events ARE the read path; index `(item_id, property_def_id, actioned_at)` and `(occurrence_id, property_def_id)`. `item_properties` cache may stay for true per_item static values (TBD pass).
+  - Counts symmetric: `COUNT(DISTINCT occurrence_id)` or `COUNT(*) WHERE property_def_id='pd-tap'`.
+  - Reverses dec-0014 framing of `item_properties` as universal cache; `item_event_properties` proposed in compare-phase is dropped before being introduced.
+  - Property_defs gain `cardinality TEXT ∈ {per_item, per_event}`.
+- **Rebuild script Phase A coverage (compare-phase #2) — NON-DECISION.** dec-0014 write-path invariant holds structurally — every column flip across all 3 runs traceable to a logged event. Rebuild IS possible. Existing `rebuild_from_logs.sql` has handler-coverage gaps (`set_template`, `label_assigned`, `set_recurs_with_parent`); mechanical TODO, not a model question. Falls out of Shape-E rewrite anyway.
+- **`action_logs.created_at` (compare-phase #3) — SUBSUMED by Shape E.** Already part of the Shape-E lock above (separate `actioned_at` vs `created_at`; backfill detection via diff).
+- **`behavior_config` write-path invariant (compare-phase #4) — LOCKED (R′).** behavior_config column stays as read cache. Every changeable behavior key (recurrence, count_target, late_threshold, is_adhoc, tracked_properties, etc.) becomes a `pd-*` property_def with `cardinality=per_item`. Mutations write via `field_set` events (uniform with all other property writes). Past values reconstructible via timestamped event log query (`actioned_at <= asof ORDER BY actioned_at DESC LIMIT 1`). Derivation views become timestamp-aware where rules-over-time affect the answer (v_done, v_period_count, completion-rate stats split at any rule change). Amox `count_target → pd-count_target` promotion is the canonical precedent.
+- **`recurs_with_parent` (compare-phase #5) — LOCKED (D).** Not a schema column on `items`. Becomes `pd-recurs_with_parent` (per_item, type=number 0/1). Consistent with R′. Hot-read materialization path uses `(item_id, property_def_id)` index. Re-promote to column only if query workload proves join cost matters.
+- **Event-log volume — bounded; OK.** ~30 rows/day = ~11k/year for active user; ~2MB/year storage; SQLite-trivial. Heaviness signal to watch: high-frequency trackers (sensor/steps). Compaction strategy queued as future watch-item, not pre-built (CR2 + CR9).
+
 Goal of the smoke test (per spec): iterate the post-S6.5 model in Snowflake with real user-story scenarios *before* committing to SQLite + mobile build. One DB per use case; parallel agents; compare phase brainstorm; canonical migrations port back to SQLite.
 
 ## Drafts
