@@ -7,4 +7,17 @@ dbs/*.db-shm
 
 # Per-run agent outputs; track shape (.gitkeep) but not content.
 runs/*.md
+runs/*.sql
+runs/_*
 !runs/.gitkeep
+
+# Per-execution scratch dirs — agent intermediate SQL/working files.
+scratch/
+tmp/
+
+# Per-agent bent migrations (kept in agent's local DB only; baseline is 001-004).
+migrations/005_*.sql
+migrations/006_*.sql
+migrations/007_*.sql
+migrations/008_*.sql
+migrations/009_*.sql
