@@ -111,7 +111,7 @@ Not drawn yet — when a sprint promotes one of these to "next," add it to the d
 
 - **Manage Views** — saved smart-list editor (`views` table). Likely a "Views" drawer module.
 - **Manage NFC Bindings** — only relevant if the multi-binding redesign in [docs/backlog.md](backlog.md) is pulled off the shelf.
-- **Per-behavior detail variants** — Item Detail's body changes shape per behavior (heatmap for habits, countdown for scheduled, child-status grid for checklists). Same screen node, different render fragment — not a new node.
+- **Per-behavior detail variants** — Item Detail's body changes shape per behavior (heatmap for trackers, countdown for scheduled, child-status grid for checklists). Same screen node, different render fragment — not a new node.
 
 ## System entry points (no nav surface)
 

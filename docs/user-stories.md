@@ -30,7 +30,7 @@ Tap app icon → splash → DB initializes → dashboard loads (empty list, "+" 
 
 ## Creating an item
 
-A user wants to add a new thing to track. The shape of "thing" varies — habit, multi-behavior item, list, or something with labels assigned at creation. The form is the same entry point in every case.
+A user wants to add a new thing to track. The shape of "thing" varies — routine, tracker, habit, multi-behavior item, list, or something with labels assigned at creation. The form is the same entry point in every case.
 
 ### Child stories
 
@@ -40,17 +40,17 @@ A user wants to add a new thing to track. The shape of "thing" varies — habit,
 
 ### Paths
 
-#### Path: Create a simple recurring habit
-**Path Goal:** Add a habit to track ("Morning coffee") with the default behavior.
+#### Path: Create a simple routine
+**Path Goal:** Add a routine to track ("Morning coffee") with the default behavior.
 
 Dashboard → tap "+" FAB → type "Morning coffee" → Save → new row on dashboard.
 
 ---
 
 #### Path: Create an item with multiple behaviors
-**Path Goal:** Add an item that needs habit-tracking and overdue alerts ("Amoxicillin").
+**Path Goal:** Add an item that needs routine-tracking and overdue alerts ("Amoxicillin").
 
-Dashboard → tap "+" FAB → type "Amoxicillin" → select Recurring habit + Alertable → Save → new row on dashboard.
+Dashboard → tap "+" FAB → type "Amoxicillin" → select Routine + Alertable → Save → new row on dashboard.
 
 ---
 
@@ -334,12 +334,12 @@ It's Friday afternoon. A user wants to capture a short list of things they inten
 #### Path: Set up the list on Friday afternoon
 **Path Goal:** Capture weekend tasks before logging off, with priority tags and a Monday 8AM deadline.
 
-Dashboard → tap "+" FAB → type "Pre-Workday Tasks" → select List behavior → set deadline Mon 8AM → Save → tap new list row → "Add item" → type "Finish design review notes" → set Priority: High → Save → repeat for 3 more (High, Medium, Low) → "Add item" → type "Read industry headlines" → select Recurring habit, weekdays only → Save → close app.
+Dashboard → tap "+" FAB → type "Pre-Workday Tasks" → select List behavior → set deadline Mon 8AM → Save → tap new list row → "Add item" → type "Finish design review notes" → set Priority: High → Save → repeat for 3 more (High, Medium, Low) → "Add item" → type "Read industry headlines" → select Routine, weekdays only → Save → close app.
 
 ---
 
 #### Path: Saturday morning — work through the list
-**Path Goal:** Log progress on weekend tasks; complete the recurring weekday-morning habit.
+**Path Goal:** Log progress on weekend tasks; complete the recurring weekday-morning routine.
 
 Open app → tap "Pre-Workday Tasks" → tap "Read industry headlines" (arm) → tap right half (log) → row pulses green → long-press "Email Sarah" → QuickActionSheet → "Mark done" → item shows muted/struck.
 
@@ -378,7 +378,7 @@ A person with chronic migraines wants to log when migraines happen, capture susp
 #### Path: Set up tracking
 **Path Goal:** Get items in place before the next attack.
 
-Dashboard → "+" FAB → create "Migraine" (Recurring) → repeat for triggers and meds → optional: "Migraine log" list grouping them.
+Dashboard → "+" FAB → create "Migraine" (Tracker) → repeat for triggers and meds → optional: "Migraine log" list grouping them.
 
 ---
 
@@ -459,7 +459,7 @@ A user wants to run household chores from an always-on wall/counter touchscreen 
 #### Path: Set up a recurring chore for a kid
 **Path Goal:** Add "Take out trash" as a recurring item assigned to one kid.
 
-Phone → Dashboard → "+" FAB → type "Take out trash" → select Recurring habit → set weekly → assign person: "Aiden" *(People primitive: TBD — M2.)* → Tag: Chore → Save.
+Phone → Dashboard → "+" FAB → type "Take out trash" → select Routine → set weekly → assign person: "Aiden" *(People primitive: TBD — M2.)* → Tag: Chore → Save.
 
 ---
 
@@ -790,7 +790,7 @@ A user wants one recurring item to span multiple time slots within a week, where
 #### Path: Set up a multi-slot recurring item
 **Path Goal:** One item, two times per day, weekday-specific overrides.
 
-"+" FAB → name "Brush teeth" → Recurring → schedule editor → add slot: Mon–Fri 7am → add slot: Mon–Fri 9pm → add slot: Sat–Sun 9am → add slot: Sat–Sun 10pm → Save → row shows next upcoming slot.
+"+" FAB → name "Brush teeth" → Routine → schedule editor → add slot: Mon–Fri 7am → add slot: Mon–Fri 9pm → add slot: Sat–Sun 9am → add slot: Sat–Sun 10pm → Save → row shows next upcoming slot.
 
 ---
 
@@ -824,19 +824,19 @@ A user wants recurrence rules richer than picking specific weekdays — every-N-
 
 #### Path: Every-N-days
 **Path Goal:** Log a vitamin every 3 days regardless of weekday.
-"+" FAB → name "Vitamin D" → Recurring → Every 3 days starting today → Save → daily dashboard shows it on day 0, 3, 6…; off-cycle days don't render.
+"+" FAB → name "Vitamin D" → Routine → Every 3 days starting today → Save → daily dashboard shows it on day 0, 3, 6…; off-cycle days don't render.
 
 ---
 
 #### Path: Weekday subset
 **Path Goal:** Surface gym only Mon/Wed/Fri.
-"+" FAB → "Gym" → Recurring → Weekdays: Mon, Wed, Fri → Save → Tue/Thu/weekend = no card; missed M/W/F renders as missed.
+"+" FAB → "Gym" → Routine → Weekdays: Mon, Wed, Fri → Save → Tue/Thu/weekend = no card; missed M/W/F renders as missed.
 
 ---
 
 #### Path: Monthly-by-weekday-position
 **Path Goal:** Pay rent first Monday of each month.
-"+" FAB → "Rent" → Recurring → Monthly → First Monday → Save → calendar renders one slot per month on the right Monday, not weekly.
+"+" FAB → "Rent" → Routine → Monthly → First Monday → Save → calendar renders one slot per month on the right Monday, not weekly.
 
 ---
 
@@ -906,7 +906,7 @@ A user wants a finite course with an end date that adjusts when doses are missed
 #### Path: Start a course
 **Path Goal:** Add "Amoxicillin" — twice daily for 10 days.
 
-"+" FAB → name → behaviors: Recurring habit + Date-bounded → schedule: 2x/day → duration: 10 days → Save → row shows "Day 1 of 10."
+"+" FAB → name → behaviors: Routine + Date-bounded → schedule: 2x/day → duration: 10 days → Save → row shows "Day 1 of 10."
 
 ---
 
@@ -1251,6 +1251,57 @@ Item Detail → history → list shows each log with its captured fields → opt
 
 ---
 
+## Child stats tracking
+
+A parent wants to log child-specific metrics — weight, height, sleep hours, fever temp — under one container per kid. Each metric is a number, not a count. Logging needs to feel natural mid-chaos: arm row, type a number, done.
+
+### Child stories
+
+- **Set up a per-kid container.** "ChildA Tracking" list holding their metrics.
+- **Add a number-tracker metric.** Weight / height / sleep — pre-wired single-number entry.
+- **Log a number quickly.** Arm row → number pad → Save, no extra form chrome.
+- **See history-by-value.** Trend chart per metric (weight over time, etc.).
+- **Multiple kids.** Repeat the container shape per child.
+
+### Paths
+
+#### Path: Set up a kid's tracking container
+**Path Goal:** Create one list per child that will hold their metrics.
+
+"+" FAB → name "ChildA Tracking" → select List behavior → Save → empty list row appears.
+
+---
+
+#### Path: Add a number-tracker metric
+**Path Goal:** Add "Weight" as a single-number tracker under the kid's container.
+
+Open "ChildA Tracking" → "Add item" → name "Weight" → select Tracker preset → choose single-number field (unit: lb) → Save → metric appears as child row. *(Single-number-tracker preset: TBD — backlog.)*
+
+---
+
+#### Path: Log a number mid-chaos
+**Path Goal:** Record today's weight without a multi-step form.
+
+Open container → arm "Weight" → number pad appears → type "42" → Save → row updates "42 lb — today" → trend chart refreshes.
+
+---
+
+#### Path: Review trend over time
+**Path Goal:** See weight trajectory across all past logs.
+
+Tap "Weight" → Item Detail → history shows numeric chart (date × value); list of past entries below.
+
+---
+
+**Gaps surfaced:**
+1. Single-number tracker preset — pre-wires `loggable + per-log fields (type: number)` w/ unit field. Not in catalog. (Backlog.)
+2. Number-pad capture surface — `action_logs.quantity`-style or per-log structured number field via Cluster D.
+3. History-by-value chart for numeric fields — generic count chart insufficient.
+4. Unit field — lb vs kg, in vs cm. Per-tracker config, displayed on row.
+5. Per-kid "container" pattern — list works, but "ChildA Tracking" implies child-as-entity. People primitive (M2, story 11) would supersede plain-list grouping.
+
+---
+
 ## Setting and tracking goals *(planned — M1-S7)*
 
 A user wants to set a target for how often something should happen ("water 8x/day") and see whether they're meeting it. Goals support multiple periods (daily / weekly / custom) and date-bounded overrides that auto-deactivate when the window passes.
@@ -1264,7 +1315,7 @@ A user wants to set a target for how often something should happen ("water 8x/da
 ### Paths
 
 #### Path: Add a daily goal
-**Path Goal:** Set a daily target on a habit so progress shows up.
+**Path Goal:** Set a daily target on an item so progress shows up.
 
 Item Detail → "Add goal" (location TBD) → Goal Editor → period: Daily, target: 8, direction: higher → Save → Item Detail shows "X / 8 today."
 

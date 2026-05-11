@@ -18,3 +18,4 @@ Auto-maintained by `/pm-decision-explore`. Don't hand-edit.
 | 0012 | [Pause/resume primitive shape](0012-pause-resume-primitive-shape.md) | — | open | NS-2, NS-3, NS-4 |
 | 0013 | [Derivations registry — formal pattern for derived item state](0013-derivations-registry.md) | M1-S7 | open | NS-1, NS-2, NS-4 |
 | 0014 | [Item property storage architecture](0014-item-property-storage-architecture.md) | M1-S6.5 | accepted | NS-1, NS-2, NS-4, NS-5 |
+| 0015 | [Routine / Tracker / Habit — 3 primitives with intent property](0015-intent-routine-tracker-habit-split.md) | M1-S6.5 | accepted | NS-1, NS-2, NS-3 |

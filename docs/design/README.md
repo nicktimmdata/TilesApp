@@ -44,7 +44,7 @@ The agreed layout direction is **dense rows** (v1+v2, 2026-05-02), with **D3 (mi
 ## System decisions (all locked)
 
 - Cool slate-on-paper neutrals; both light and dark modes ship as tokens.
-- 6 behavior hues mapped 1:1 to `behavior_types`: teal=recurring_habit, indigo=list, amber=alertable, plum=scheduled, olive=countable, slate=checklist.
+- 6 behavior hues mapped 1:1 to `behavior_types`: teal=recurring_habit, indigo=list, amber=alertable, plum=scheduled, olive=countable, slate=checklist. (Behavior identifiers, not user-facing primitives. User-facing primitives — routine / tracker / habit — are composed from these per CONTEXT.md §4.)
 - Type pairing: Inter Tight (UI) + JetBrains Mono (timers/counts/timestamps). Not yet bundled via `expo-font` — components fall back to system fonts until loaded.
 - 8pt grid for spacing, 8pt radii (gentle 8px corners on tiles).
 - Family-ready: separate 5-color people palette kept distinct from behavior hues.
