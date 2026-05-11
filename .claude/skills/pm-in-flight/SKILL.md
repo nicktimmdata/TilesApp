@@ -19,7 +19,7 @@ Print active-state across the project. Read-only — derived from canonical sour
 
 | Section | Source |
 |---|---|
-| Active conversations | `docs/sessions/conversation-*.md` (running doc exists). Sub-state: **active** if no companion handoff; **paused** if companion `conversation-{slug}-handoff.md` exists with `Wrapped: ... (temp)` header. **Excluded** if companion handoff has `Wrapped: ... (permanent)`. Pull `Started:` + first 1-2 lines of `## State`. |
+| Active conversations | `docs/sessions/conversation-*/running.md` (folder form) OR `docs/sessions/conversation-*.md` (legacy flat form). Sub-state: **active** if no companion handoff; **paused** if companion `handoff.md` (folder) / `-handoff.md` (flat) exists with `Wrapped: ... (temp)` header. **Excluded** if companion handoff has `Wrapped: ... (permanent)`. Glob union: combine results of `glob("docs/sessions/conversation-*/running.md")` + `glob("docs/sessions/conversation-*.md")`, deduplicating by slug — folder-form wins when both exist. Pull `Started:` + first 1-2 lines of `## State`. |
 | Pending decisions | `docs/decisions/*.md` with `status: open` in frontmatter **and no `**Pinned:**` body line** (pinned decisions surface in Pinned section only — avoids duplication). Footer: counts of `deferred` / `accepted` / `deprecated` for context, plus pinned-count rollover. |
 | Active brainstorms | `docs/brainstorm-queue.md` entries with `Status: exploring`. Summary line: untouched count by type (`N idea + N brainstorm queued`). |
 | Stories in draft | `docs/user-stories.md` entries with frontmatter `maturity: Draft`. (Maturity tag format extension queued — section renders `_(none)_` until tagging lands.) |
@@ -85,6 +85,7 @@ Pinned ({N}):
 - Don't write to any doc.
 - Don't recommend actions or route entries — read-only. Routing is `/pm`'s job.
 - Don't dedupe across sections by default — same item legitimately appears in multiple sections (e.g. an `exploring` brainstorm that's also pinned, or a `Draft` story that's also pinned). **Exception: Pending decisions excludes pinned decisions** — they appear only in Pinned section to avoid duplication. Backlog Needs-triage already avoids dup by being count-only (no individual listing).
+- Don't surface sub-docs inside conversation folders (e.g., `docs/sessions/conversation-{slug}/walk-windowA.md`) as separate active conversations. The folder's `running.md` is the conversation entry; sub-docs are subordinate.
 - Don't filter for "stale-by-age" — show everything that matches the source criteria. Triage age in `/pm-sprint-wrap` Step 3 sweep, not here.
 - Don't fire on every "where were we?" — sometimes the answer is a single canonical file (a specific conversation handoff) and `/pm-in-flight` is overkill.
 - Don't surface backlog Build-when / Edge cases / Tunables — dormant by design until trigger fires.
