@@ -29,20 +29,22 @@ Open a per-thread session doc. Anchors a non-trivial conversation arc so it can 
 ### 1. Validate slug
 
 - Kebab-case, no spaces, no milestone prefixes (e.g. not `m1-s7-goals`).
-- Check no existing `docs/sessions/conversation-{slug}.md`. If exists, abort with "use `/pm-conversation-resume {slug}` — or pick a different slug."
+- Check no existing `docs/sessions/conversation-{slug}/running.md` (folder form) or `docs/sessions/conversation-{slug}.md` (legacy flat form). If exists, abort with "use `/pm-conversation-resume {slug}` — or pick a different slug."
 - If ambiguous, propose 2-3 slugs and ask user to pick.
 
 ### 2. Scaffold the doc
 
-Write `docs/sessions/conversation-{slug}.md`:
+Create directory `docs/sessions/conversation-{slug}/` if it does not exist.
+
+Write `docs/sessions/conversation-{slug}/running.md`:
 
 ```markdown
 # Conversation: {slug}
 
 Started: {today YYYY-MM-DD}
-{Parent: docs/sessions/conversation-{parent-slug}.md  — only if --from given}
+{Parent: ../conversation-{parent-slug}/running.md  — only if --from given}
 
-> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
+> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
 
 ---
 
@@ -73,13 +75,14 @@ _(none)_
 
 If parent slug given:
 - Append a line to parent's running doc under `## State`: `Children: ... · {slug} (started YYYY-MM-DD)`. Create the `Children:` line if missing.
+- Try to append to `docs/sessions/conversation-{parent-slug}/running.md` (folder form). If that file does not exist, fall back to `docs/sessions/conversation-{parent-slug}.md` (legacy flat form).
 - Include `Parent:` line in new doc header (per scaffold above).
 
 ### 4. Announce
 
-Output: "Conversation doc opened: `docs/sessions/conversation-{slug}.md`. Initial State block seeded."
+Output: "Conversation doc opened: `docs/sessions/conversation-{slug}/running.md`. Initial State block seeded."
 
-(No separate in-flight write. The conversation file's existence is itself the canonical signal — `/pm-in-flight` derives the Active conversations section from `conversation-*.md` files at read time.)
+(No separate in-flight write. The conversation file's existence is itself the canonical signal — `/pm-in-flight` derives the Active conversations section from `conversation-*/running.md` files at read time.)
 
 ## What NOT to do
 
