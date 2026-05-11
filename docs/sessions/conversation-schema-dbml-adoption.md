@@ -39,7 +39,8 @@ Parent thread resumes at parent's Track A (user-story walk) or Track B (S6.5 imp
 
 ## Parked
 
-_(none)_
+- **dec-0014 §"Resolved refinements" prose update — needs `/pm-decision-explore` route.** Decision file header forbids hand-edit (skill manages frontmatter, status, README index). Pending change: insert references to `docs/data-model.md` in schema-delta paragraphs (item 1 cardinality, item 2 action_logs reshape, item 3 behavior_config invariant, item 4 recurs_with_parent). One-pass link insertion only — no semantic change. **Action:** open `/pm-decision-explore` on dec-0014 in a follow-up turn, or queue for parent thread.
+- **Naming drift sandbox vs production — cross-pollinate decision.** sqlite-smoke baseline (`sqlite-smoke/migrations/001_init.sql`) deliberately uses Snowflake-aligned names: `behavior_types.schema_json` (avoids keyword), `app_views` (avoids VIEW keyword), `property_defs.allowed_values`. Production SQLite (and current `data-model.md` DBML) uses minimal names: `schema`, `views`, `allowed_values_json`. **Decision needed before Phase 3 cloud port:** align early (rename prod to match sandbox) vs stay minimal (rename at port time). Out of scope for this side-quest. Queue as decision-explore candidate.
 
 ---
 
@@ -49,6 +50,8 @@ _(none)_
 - **`docs/schema-implicit-refs.md`** (2026-05-10 → MERGED+DELETED 2026-05-11) — folded into `docs/data-model.md` Mermaid (combined FK + implicit refs).
 - **`docs/data-model-proposed.md`** (2026-05-10 → MERGED+DELETED 2026-05-11) — content merged into `docs/data-model.md`; standalone draft removed.
 - **`docs/data-model.md`** (REWRITTEN 2026-05-11) — single source of truth: header + maintenance contract + Mermaid (combined FK + implicit refs, all 12 tables) + DBML block (paste-ready into dbdiagram, status notes inline) + entity blurbs + Planned section. Decision: one-file structure to keep diffs co-located + cut file sprawl. Production-current view: read past status notes inline (`S6.5 NEW` etc. = not yet shipped) or `git show <sha>:docs/data-model.md`.
+- **`docs/data-model.md` cross-check fixes (2026-05-11)** — added items T2 lineage cols (`cloned_from_id`, `origin_id`, `is_template`, `tracking_depth`) as `S6.5 NEW`; made `action_logs.behavior` nullable (was `[not null]`) per dec-0014 lifecycle-event semantics. Caught while diffing vs `sqlite-smoke/migrations/001_init.sql`.
+- **`CONTEXT.md` §4 collapse (2026-05-11)** — replaced 10-line ASCII table inventory + 8 SQL DDL blocks with single pointer at top of §4 to `docs/data-model.md`. All design rationale prose preserved (behavior merging, cycle detection, display-config waterfall, no-junction-table, why-behavior-on-every-row, why-source_list_id-optional, three-layer label pattern, etc.). Item subsection headings kept as anchors for the prose.
 
 ---
 

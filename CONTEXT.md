@@ -83,65 +83,9 @@ These are the calls worth getting right before any code is written. Everything e
 
 ## 4. The Data Schema
 
-**Ten tables** in the initial migration. `attachments` is purely additive and doesn't need to exist for the first milestone.
-
-### Core state
-```
-items                  -- everything: habits, tasks, lists, goals-containers
-                       -- behaviors[] is what makes it act like one or another
-item_memberships       -- directed graph edges (parent_id must have 'list' behavior)
-behavior_types         -- canonical behavior metadata, defaults, validation schemas
-goals                  -- success criteria attached to items via item_id directly
-                       -- (no junction table — each goal is owned by one item)
-```
-
-### Events
-```
-action_logs            -- immutable record of "I did a thing in my life"
-                       -- has source ('manual'|'nfc'|'widget'|'webhook'|'email'|'api')
-                       -- has behavior (which behavior was triggered, since items
-                       --   can have multiple)
-                       -- has optional source_list_id (which lens was open at log time)
-```
-
-### Labels (the three-layer pattern)
-```
-label_types            -- "folder is single-select", "tag allows multiple"
-                       -- carries applies_to[], display_context[], is_system
-labels                 -- "Health" (green), "Work" (blue), "Critical" (red)
-label_assignments      -- entity_id + entity_type -> label_id
-                       -- entity_type ∈ {'item','goal','view'} (lists are items)
-```
-
-### NFC
-```
-nfc_tags               -- maps NFC tag UIDs to items for scan-to-log
-```
-
-### Views
-```
-views                  -- saved filter trees + display configs (smart lists)
-```
-
-### Add when needed
-```
-attachments            -- files/photos/audio hanging off any entity
-```
+> **Column-level schema lives in [`docs/data-model.md`](docs/data-model.md)** — Mermaid diagram + paste-ready DBML block (with status notes for current vs S6.5 proposed shape) + entity blurbs. Update there when migrations land. This section keeps the **design rationale** behind the columns: why each table exists, what invariants it carries, what NOT to normalize until a query demands it. SQL DDL is intentionally not duplicated here.
 
 ### The `items` row
-
-```sql
-items (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,      -- single-user in Phase 1, kept for forward compat
-  name TEXT NOT NULL,
-  notes TEXT,
-  behaviors TEXT,             -- JSON array stored as TEXT, e.g. '["recurring_habit","alertable"]'
-  behavior_config TEXT,       -- JSON object stored as TEXT, keyed by behavior name
-  is_archived INTEGER DEFAULT 0,
-  created_at TEXT
-)
-```
 
 `behavior_config` example for a 3x/day habit:
 ```json
@@ -152,18 +96,6 @@ items (
 ```
 
 ### The `behavior_types` row
-
-```sql
-behavior_types (
-  id TEXT PRIMARY KEY,
-  name TEXT UNIQUE NOT NULL,  -- 'list' | 'recurring_habit' | 'checklist' | 'alertable' | 'scheduled' | 'countable'
-  description TEXT,
-  default_config TEXT,        -- JSON: default behavior_config values for this type
-  schema TEXT,                -- JSON Schema as TEXT for validating behavior_config
-  ui_schema TEXT,             -- JSON: UI hints for rendering config forms
-  created_at TEXT
-)
-```
 
 **Behavior merging:** when creating or displaying an item, merge `default_config` from the item's `behavior_types` entries with the item's per-instance `behavior_config`. Per-item values override defaults.
 
@@ -185,17 +117,6 @@ Until one of those is true, the JSON column wins on iteration speed. The migrati
 
 ### The `item_memberships` row
 
-```sql
-item_memberships (
-  id TEXT PRIMARY KEY,
-  parent_id TEXT NOT NULL,    -- references items.id; parent must have 'list' behavior
-  child_id TEXT NOT NULL,
-  sort_order INTEGER DEFAULT 0,
-  display_config TEXT,        -- JSON stored as TEXT, overrides for this list context
-  added_at TEXT
-)
-```
-
 **Cycle detection (app-layer).** Because lists can contain other lists (Everyday → Medications → Amoxicillin), adding a membership edge where the child is itself a `list` item must run a cycle check first: walk up from `parent_id` through existing memberships and reject the write if `child_id` appears in the ancestry. This is BFS up the parent chain, runs on writes only, and lives in the DAO/validation layer — not the database.
 
 **Display-config resolution waterfall.** When an item is rendered inside a list, its visible config is resolved from most-specific to least-specific:
@@ -209,22 +130,6 @@ This is what lets the same Amoxicillin item show "compact, count only" inside Ev
 
 ### The `goals` row
 
-```sql
-goals (
-  id TEXT PRIMARY KEY,
-  item_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  name TEXT,
-  period TEXT NOT NULL,       -- 'day', 'week', 'month', 'custom'
-  target REAL NOT NULL,       -- 8, 40, 12
-  direction TEXT NOT NULL,    -- 'higher' = more is better, 'lower' = less is better
-  starts_at TEXT,
-  ends_at TEXT,               -- null = active forever; bounded = temporary override
-  is_default INTEGER DEFAULT 0,
-  created_at TEXT
-)
-```
-
 **No junction table.** Goals attach to items via `item_id` directly. Each goal is owned by exactly one item — there's no shared "goal definition" to protect against update anomalies, so the three-layer pattern that earned its keep on labels would be waste here.
 
 **Active-goal resolution** happens in code at *read* time — for a given period, return the goal whose `direction` favors it (highest if `higher`, lowest if `lower`) among rows whose date window includes `now()`. The "Disney goal" naturally falls out when its `ends_at` passes. Nothing to clean up.
@@ -233,54 +138,15 @@ goals (
 
 ### The `action_logs` row
 
-```sql
-action_logs (
-  id TEXT PRIMARY KEY,
-  item_id TEXT NOT NULL,
-  user_id TEXT NOT NULL,
-  actioned_at TEXT,
-  behavior TEXT NOT NULL,     -- which behavior fired ('recurring_habit', 'checklist', 'countable', ...)
-  source TEXT NOT NULL,       -- 'manual' | 'nfc' | 'widget' | 'webhook' | 'email' | 'api'
-  source_list_id TEXT,        -- which list view was open when logged (analytics only, optional)
-  note TEXT,
-  metadata TEXT               -- JSON stored as TEXT, e.g. { "count": 1, "dose": "morning" }
-)
-```
-
 **Why `behavior` is on every log row.** An item can have multiple behaviors (e.g. `['recurring_habit', 'alertable']`). The log row records *which* behavior triggered, so a tap on a `recurring_habit` and a checklist completion on the same item are distinguishable in history and analytics.
 
 **Why `source_list_id` is optional.** It's the lens (list) the user was viewing when they tapped — useful for "do I take my meds more reliably from Everyday or from Priority?" Pure analytics, never affects correctness, never required by the write path.
 
 ### The `nfc_tags` row
 
-```sql
-nfc_tags (
-  id TEXT PRIMARY KEY,
-  tag_uid TEXT UNIQUE,
-  item_id TEXT,               -- references items.id
-  user_id TEXT NOT NULL,
-  label TEXT,
-  created_at TEXT
-)
-```
+(Schema in `docs/data-model.md`. Today the model is 1:1 — one tag binds to one item; multi-binding is a backlog item, not yet earned.)
 
 ### The `views` row
-
-```sql
-views (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  scope_type TEXT NOT NULL,   -- 'global' | 'list' | 'label'
-  scope_id TEXT,              -- null if global; list_id or label_id otherwise
-  filter_config TEXT,         -- JSON stored as TEXT — recursive AND/OR condition tree
-  display_config TEXT,        -- JSON stored as TEXT — layout, group_by, sort, visible_fields
-  is_system INTEGER DEFAULT 0,
-  is_pinned INTEGER DEFAULT 0,
-  sort_order INTEGER DEFAULT 0,
-  created_at TEXT
-)
-```
 
 **`filter_config` is a recursive condition tree, not a flat list.** Filters compose with AND/OR, so the structure has to nest:
 
@@ -306,38 +172,6 @@ Each node is either a *condition* (leaf with `field` / `op` / `value`) or a *gro
 **Lists vs. views.** A list (item with `list` behavior) is a *static* collection — explicit membership via `item_memberships`. A view is a *dynamic* collection — implicit membership via filter conditions. Both surface in the same UI; the difference is whether membership is hand-curated (playlist) or rule-driven (smart playlist). Internally a list query is just `WHERE id IN (SELECT child_id FROM item_memberships WHERE parent_id = ?)`; a view query compiles `filter_config` to whatever WHERE clause it expresses.
 
 ### Label tables
-
-```sql
-label_types (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  name TEXT NOT NULL,           -- 'folder' | 'tag' | 'filter' | 'priority' | 'status' | ...
-  allows_multiple INTEGER DEFAULT 1,
-  applies_to TEXT,              -- JSON array, e.g. '["item","goal","view"]'
-  display_context TEXT,         -- JSON array, e.g. '["card","sidebar","widget","filter_bar"]'
-  is_system INTEGER DEFAULT 0,  -- 1 = app-shipped (priority, status); 0 = user-created
-  created_at TEXT
-)
-
-labels (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  label_type_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  color TEXT,
-  icon TEXT,
-  sort_order INTEGER DEFAULT 0,
-  created_at TEXT
-)
-
-label_assignments (
-  label_id TEXT NOT NULL,
-  entity_id TEXT NOT NULL,
-  entity_type TEXT NOT NULL,    -- 'item' | 'goal' | 'view'  (lists are items, so no separate value)
-  assigned_at TEXT,
-  PRIMARY KEY (label_id, entity_id, entity_type)
-)
-```
 
 **How the layers earn their existence.** Each table to the right is shared by many things to the left, so the join lets one row drive many places: rename a `labels` row from "Health" → "Wellness" and every assignment instantly reads the new name; flip a `label_types` row's `display_context` from `['card']` to `['card','widget']` and every label of that type starts surfacing on widgets. If the middle layer didn't exist, the same change would touch dozens of rows.
 

@@ -82,9 +82,13 @@ Table items {
   behaviors text [not null, default: '[]', note: 'JSON array of behavior_types.name strings']
   behavior_config text [not null, default: '{}', note: 'S6.5 SCOPE NARROWED: denormalized read cache only. Canonical mutable behavior params live in property_defs (pd-recurrence, pd-count_target, pd-recurs_with_parent, ...) + action_logs field_set events. Drop the cache, replay log, rebuild.']
   is_archived integer [not null, default: 0]
+  cloned_from_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): immediate source clone. System-set at clone time; user never edits. Direct column not property — FK semantics + hot read path per dec-0014.']
+  origin_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): root of lineage chain. Used for "WHERE id=X OR origin_id=X" single-pass aggregates.']
+  is_template integer [not null, default: 0, note: 'S6.5 NEW (T2 lineage): 1 = template item, filtered out of normal item lists.']
+  tracking_depth integer [note: 'S6.5 NEW (T2 lineage): 1=basic, 2=detailed, etc.; null = default.']
   created_at text [not null]
 
-  Note: 'Universal item row: habits, tasks, lists, goal-containers. Lineage cols (cloned_from_id, origin_id, is_template, tracking_depth) land as direct columns per dec-0014 (system-set identity data, not user-facing properties).'
+  Note: 'Universal item row: habits, tasks, lists, goal-containers. T2 lineage cols (cloned_from_id, origin_id, is_template, tracking_depth) are direct columns per dec-0014 — system-set identity data, not user-facing open fields. FK semantics on lineage refs; hot read path on is_template / origin_id.'
 
   Indexes {
     user_id
@@ -193,7 +197,7 @@ Table action_logs {
   value_date text [note: 'S6.5 NEW']
   value_json text [note: 'S6.5 NEW']
   payload text [note: 'S6.5 RENAMED from `metadata`. S6.5 SCOPE NARROWED: JSON used only for event_type ∈ {lifecycle, status_change} (irregular-shapes channel). field_set events have payload IS NULL — values live in typed columns above.']
-  behavior text [not null, note: 'behavior name driving this event (e.g. recurring_habit). Carried for all event types.']
+  behavior text [note: 'S6.5 RESHAPED: now nullable. Behavior name driving this event (e.g. recurring_habit) when applicable. NULL for lifecycle events with no behavior context (e.g. clone, label_assigned).']
   source text [not null, note: 'tap | nfc | manual | system | scheduler']
   source_list_id text [ref: > items.id, note: 'analytics-only; nullable on parent delete']
   note text [note: 'free-text annotation; orthogonal to property values']
