@@ -198,7 +198,7 @@ In this order:
 
 ## Refinement complete (2026-05-05) — final plan
 
-Refinement walkthrough finished. All conventions locked. The original 6 steps below remain structurally valid but are superseded in detail by this section. Live running synthesis lives in `docs/sessions/conversation-workflow-refactor.md` (Drafts area).
+Refinement walkthrough finished. All conventions locked. The original 6 steps below remain structurally valid but are superseded in detail by this section. Live running synthesis lives in `docs/sessions/conversation-workflow-refactor/running.md` (Drafts area).
 
 ### Locked conventions
 
@@ -280,6 +280,6 @@ Refinement walkthrough finished. All conventions locked. The original 6 steps be
 
 > Continue the TilesApp workflow refactor execution.
 >
-> Read `docs/sessions/workflow-refactor-handoff.md` (this file) — final plan is in the "Refinement complete (2026-05-05)" section. Live running synthesis is in `docs/sessions/conversation-workflow-refactor.md`.
+> Read `docs/sessions/workflow-refactor-handoff.md` (this file) — final plan is in the "Refinement complete (2026-05-05)" section. Live running synthesis is in `docs/sessions/conversation-workflow-refactor/running.md`.
 >
 > Resume at the next unfinished step in the "Updated execution order" list. Confirm sprint state in CLAUDE.md before starting.

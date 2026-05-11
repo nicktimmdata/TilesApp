@@ -1,7 +1,7 @@
 # Conversation handoff: user-stories
 
 Wrapped: 2026-05-06 (permanent)
-Running doc: `docs/sessions/conversation-user-stories.md`
+Running doc: `docs/sessions/conversation-user-stories/running.md`
 
 ---
 
@@ -34,8 +34,8 @@ Running doc: `docs/sessions/conversation-user-stories.md`
 - `docs/brainstorm-queue.md` — added "Dual timestamps — logged_at vs happened_at" (full); added "Calendar clutter — diverge from iCal-style infinite recurrence" (idea); augmented "Item motivation framing" with 2026-05-06 note (dev-vs-user lens).
 - `docs/decisions/0012-pause-resume-primitive-shape.md` — new ADR, status: open.
 - `docs/decisions/README.md` — appended row for 0012.
-- `docs/sessions/conversation-user-stories.md` — new running doc, scaffolded + migrated parked content + routing log.
-- `docs/sessions/conversation-user-stories-handoff.md` — renamed from `user-stories-handoff.md`; this file (replaced).
+- `docs/sessions/conversation-user-stories/running.md` — new running doc, scaffolded + migrated parked content + routing log.
+- `docs/sessions/conversation-user-stories/handoff.md` — renamed from `user-stories-handoff.md`; this file (replaced).
 - `docs/sessions/M1-user-stories-backlog.md` — **deleted** (content migrated into running doc).
 - `docs/workflow.md` — dropped queue file from `/pm-user-story-add` writers cell.
 - `.claude/skills/pm-brainstorm-add/SKILL.md` — dropped queue file from "where to look" list.
@@ -43,7 +43,7 @@ Running doc: `docs/sessions/conversation-user-stories.md`
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-user-stories.md` — running doc.
+1. `docs/sessions/conversation-user-stories/running.md` — running doc.
 2. This handoff.
 3. `docs/user-stories.md` — current corpus.
 4. `docs/decisions/0012-pause-resume-primitive-shape.md` — open ADR that gates pause-related stories.
@@ -71,4 +71,4 @@ Running doc: `docs/sessions/conversation-user-stories.md`
 
 ## Suggested startup prompt for new chat
 
-> Resume user-stories drafting (temp wrap 2026-05-06, session 4). Read `docs/sessions/conversation-user-stories.md` for state and `docs/sessions/conversation-user-stories-handoff.md` for what's done. All session-3 parked items routed; nothing pending unless I name a fresh scenario or want to walk one of the open downstream items (ADR 0012 pause/resume, brainstorm "Dual timestamps", "Calendar clutter", "Item motivation framing"). Don't draft until I say which.
+> Resume user-stories drafting (temp wrap 2026-05-06, session 4). Read `docs/sessions/conversation-user-stories/running.md` for state and `docs/sessions/conversation-user-stories/handoff.md` for what's done. All session-3 parked items routed; nothing pending unless I name a fresh scenario or want to walk one of the open downstream items (ADR 0012 pause/resume, brainstorm "Dual timestamps", "Calendar clutter", "Item motivation framing"). Don't draft until I say which.

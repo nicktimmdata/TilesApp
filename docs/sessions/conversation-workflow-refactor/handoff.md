@@ -2,7 +2,7 @@
 
 Wrapped: 2026-05-06 (permanent)
 Earlier checkpoints: 2026-05-05 (pass 1 — original 9-step refactor checkpoint)
-Running doc: `docs/sessions/conversation-workflow-refactor.md`
+Running doc: `docs/sessions/conversation-workflow-refactor/running.md`
 Side-quest of: `docs/sessions/M1-deepdive-arc-handoff.md`
 Original plan: `docs/sessions/workflow-refactor-handoff.md` (see "Refinement complete (2026-05-05)" section for original plan)
 
@@ -59,7 +59,7 @@ If continuing workflow refinement, in this order:
 
 1. `CLAUDE.md` — current invariants + Workflow conventions section.
 2. `docs/workflow.md` — full operational rules + skill catalog.
-3. `docs/sessions/conversation-workflow-refactor.md` — running doc with full pass-1 + pass-2 + pass-3 history (this conversation).
+3. `docs/sessions/conversation-workflow-refactor/running.md` — running doc with full pass-1 + pass-2 + pass-3 history (this conversation).
 4. Specific skill body for any skill you're touching: `.claude/skills/pm-{name}/SKILL.md`.
 
 ## Key locked conventions / decisions
@@ -83,4 +83,4 @@ All drift caught and applied in-arc — no outstanding flags. Final sweep (commi
 
 ## Suggested startup prompt for new chat
 
-> Workflow refactor permanent-wrapped 2026-05-06 (arc handoff `docs/sessions/conversation-workflow-refactor-handoff.md`). PM skills are live under `/pm-{domain}-{verb}`. Start the next sprint with `/pm-sprint-start` — it'll detect M1-S7 (Goals) is next per `docs/milestone-plan.md` and walk the prep doc. Run `/pm-help` for the full skill list, or `/pm-in-flight` to see what's active across the project.
+> Workflow refactor permanent-wrapped 2026-05-06 (arc handoff `docs/sessions/conversation-workflow-refactor/handoff.md`). PM skills are live under `/pm-{domain}-{verb}`. Start the next sprint with `/pm-sprint-start` — it'll detect M1-S7 (Goals) is next per `docs/milestone-plan.md` and walk the prep doc. Run `/pm-help` for the full skill list, or `/pm-in-flight` to see what's active across the project.

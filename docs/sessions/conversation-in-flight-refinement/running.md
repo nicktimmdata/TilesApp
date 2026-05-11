@@ -111,8 +111,8 @@ Render two sub-states:
 
 ```
 Active conversations (2):
-- in-flight-refinement — {1-line summary}. (active) conversation-in-flight-refinement.md
-- user-stories — {1-line summary}. (paused 2026-05-06, resumable) conversation-user-stories.md
+- in-flight-refinement — {1-line summary}. (active) conversation-in-flight-refinement/running.md
+- user-stories — {1-line summary}. (paused 2026-05-06, resumable) conversation-user-stories/running.md
 ```
 
 ### Skill spec edit — Add Needs-triage backlog count

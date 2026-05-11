@@ -8,6 +8,8 @@ north_stars: [2, 3, 4]
 
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter, status transitions, and the README index. Direct edits drift the corpus.
 
+> **Terminology note (2026-05-11):** This ADR predates the routine / tracker / habit split — "habit" used below mostly means *routine* (scheduled yes/no) in the new framing, with streak/behavior-mod considerations being habit-specific. The pause/resume mechanic still applies to all three primitives; the streak-window concern is habit-specific. See `docs/sessions/conversation-habit-routine-tracker.md` 2026-05-11.
+
 ## What's being decided
 
 How a user pauses a recurring item (task or habit) and later resumes it — both the user-facing concept and the underlying event/state shape.
@@ -67,6 +69,6 @@ Pending — depends on choice. Likely cascades:
 
 ## Notes
 
-- Source: user-stories conversation, 2026-05-06 (`docs/sessions/conversation-user-stories.md`).
+- Source: user-stories conversation, 2026-05-06 (`docs/sessions/conversation-user-stories/running.md`).
 - Related: backfill-effect-on-last-logged (likely separate, lighter decision — backlog edge case).
 - Pin candidate across `data-model.md` ↔ this decision once resolved (interactions with NS-4 invariant).

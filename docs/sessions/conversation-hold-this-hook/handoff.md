@@ -1,7 +1,7 @@
 # Conversation handoff: hold-this-hook
 
 Wrapped: 2026-05-06 (permanent)
-Running doc: `docs/sessions/conversation-hold-this-hook.md`
+Running doc: `docs/sessions/conversation-hold-this-hook/running.md`
 
 ---
 
@@ -27,12 +27,12 @@ Optional future cleanup (not blocking, no owner):
 - `.claude/settings.local.json` — added `hooks.UserPromptSubmit` entry pointing to the script.
 - `.claude/skills/pm-hold-this/SKILL.md` — added "Fast path: UserPromptSubmit hook" section, marked skill as fallback.
 - `.gitignore` — added `.claude/holds/`.
-- `docs/sessions/conversation-hold-this-hook.md` — running doc (this thread).
+- `docs/sessions/conversation-hold-this-hook/running.md` — running doc (this thread).
 - `docs/sessions/conversation-deepdive-item-types.md` — cleared then restored `## Held` after the cross-conv contamination misroute (no net change to that doc beyond exposing the design flaw).
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-hold-this-hook.md` — running doc, full design history.
+1. `docs/sessions/conversation-hold-this-hook/running.md` — running doc, full design history.
 2. `.claude/hooks/hold-this.ps1` — the actual hook (block + surface paths).
 3. `.claude/skills/pm-hold-this/SKILL.md` — skill, now fallback-only.
 
@@ -55,4 +55,4 @@ _(none — workflow infra change, no product/data-model/UI/NS impact)_
 
 ## Suggested startup prompt for new chat
 
-> Resuming `hold-this-hook` thread. Hook + skill + gitignore are wired (per `docs/sessions/conversation-hold-this-hook-handoff.md`). Block path needs real-dogfood validation: send a "hold this <fragment>" prompt and confirm ~200ms ack with no LLM turn, then send a normal prompt and confirm hook surfaces the bullets + you incorporate + `rm` the buffer. If clean, permanent-wrap this thread.
+> Resuming `hold-this-hook` thread. Hook + skill + gitignore are wired (per `docs/sessions/conversation-hold-this-hook/handoff.md`). Block path needs real-dogfood validation: send a "hold this <fragment>" prompt and confirm ~200ms ack with no LLM turn, then send a normal prompt and confirm hook surfaces the bullets + you incorporate + `rm` the buffer. If clean, permanent-wrap this thread.

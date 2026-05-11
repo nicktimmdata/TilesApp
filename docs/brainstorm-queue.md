@@ -67,7 +67,7 @@ Scope: list-level config + per-membership data + cascade rules + hierarchy guard
    - un-complete cascade — undo propagation? (open)
    - required-vs-optional members (some count toward completion, some don't)
    - skip flag (member skipped, doesn't block)
-   - completion semantics per member type: To-Do (one-shot) / Habit (today vs forever?) / Tracked Item (does "done" even apply?) / Sub-list (all members done)
+   - completion semantics per member type: To-Do (one-shot) / Routine (today vs forever?) / Tracker (does "done" even apply?) / Sub-list (all members done)
 4. **Hierarchy** — sub-lists; circular-ref detection (block at write-time per NS-5 constraints-in-code); depth limit (∞ or capped); reparent / promote; breadcrumb in deep nesting; multi-membership across sub-lists.
 5. **Lifecycle** — list deadline (story 9); auto-archive on age-out; `reusable_template` flag (story 9 lean); clone-as-template; archive cascade vs orphan members; soft vs hard delete; item deleted in list → membership cleanup.
 6. **Display** — flat / grouped / kanban (M2+); compact vs spacious; hide-completed toggle; pin-to-top; show-in-dashboard; aggregate header (story 23 lifetime).
@@ -84,7 +84,7 @@ Brainstorm prompts:
 - **Circular-ref policy:** validate at write (block) per NS-5, or render-time warn? Lean: write-time block.
 - **List-as-loggable composition:** open Q from paired-synthesis. Resolving here unlocks "log all members" path.
 - **Sub-list depth:** infinite OK, or cap at e.g. 5? UX clarity vs power-user reach.
-- **Recurring member completion semantics:** habit-in-todo-list — does "complete in this list" mean "log today" or "remove from list"? Mental-model fork (NS-3).
+- **Recurring member completion semantics:** routine-in-todo-list — does "complete in this list" mean "log today" or "remove from list"? Mental-model fork (NS-3).
 - **Cascade archive:** when list archived, members survive vs archive too? Lean: members survive (reuse), unless `cascade_archive_on_archive` set.
 
 Adjacent existing work to load:
@@ -122,7 +122,7 @@ Adjacent existing work to load:
 
 **One-liner:** `action_logs` carries two times — when the user logged it, and when the event actually occurred. Most logs they coincide; backfill (and possibly NFC offline queue / sync) splits them.
 
-**Source:** user-stories conversation 2026-05-06 (`docs/sessions/conversation-user-stories.md`). Generalized from a narrower backlog edge case framing about backfill alone.
+**Source:** user-stories conversation 2026-05-06 (`docs/sessions/conversation-user-stories/running.md`). Generalized from a narrower backlog edge case framing about backfill alone.
 
 **Status:** `untouched`
 

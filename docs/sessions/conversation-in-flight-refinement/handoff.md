@@ -1,7 +1,7 @@
 # Conversation handoff: in-flight-refinement
 
 Wrapped: 2026-05-06 (permanent)
-Running doc: `docs/sessions/conversation-in-flight-refinement.md`
+Running doc: `docs/sessions/conversation-in-flight-refinement/running.md`
 
 ---
 
@@ -37,11 +37,11 @@ Commit `cc51734` — 16 files:
 - `docs/brainstorm-queue.md` — writer block pin note
 - `docs/backlog.md` — writer block pin note (Needs-triage only)
 - `docs/user-stories.md` — writer block pin note
-- `docs/sessions/conversation-in-flight-refinement.md` — running doc (this thread)
+- `docs/sessions/conversation-in-flight-refinement/running.md` — running doc (this thread)
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-in-flight-refinement.md` — full thread context (Drafts section captures the design walk)
+1. `docs/sessions/conversation-in-flight-refinement/running.md` — full thread context (Drafts section captures the design walk)
 2. `docs/workflow.md` — "Pinning entries" subsection under Rules of engagement
 3. `.claude/skills/pm-in-flight/SKILL.md` — current spec
 
@@ -65,4 +65,4 @@ _(none)_ — all changes already shipped in commit `cc51734`. No data-model / ui
 
 ## Suggested startup prompt for new chat
 
-> Pin feature live across `brainstorm-queue.md` / `backlog.md` Needs-triage / `user-stories.md`. `/pm-in-flight` rewritten as 7-section index. See `docs/sessions/conversation-in-flight-refinement-handoff.md` for full re-entry. If picking up the user-stories format extension (Maturity / LOE / plausibility), that's the natural next move — `Stories in draft` section in `/pm-in-flight` is inert until it lands.
+> Pin feature live across `brainstorm-queue.md` / `backlog.md` Needs-triage / `user-stories.md`. `/pm-in-flight` rewritten as 7-section index. See `docs/sessions/conversation-in-flight-refinement/handoff.md` for full re-entry. If picking up the user-stories format extension (Maturity / LOE / plausibility), that's the natural next move — `Stories in draft` section in `/pm-in-flight` is inert until it lands.
