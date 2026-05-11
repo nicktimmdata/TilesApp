@@ -33,12 +33,22 @@ On non-hold prompts, if buffer non-empty, hook emits the bullets as `additionalC
 
 ### 1. Locate active conversation
 
-Find the running `docs/sessions/conversation-{slug}.md` for this session. (Most-recently-touched, or the one referenced in the chat startup prompt.) If multiple, pick the one with the most recent edit; flag if ambiguous.
+Find the active conversation doc for this session by detecting the most recent `Last resumed:` stamp across all conversation docs. Look in priority order:
+
+1. **Folder form:** `docs/sessions/conversation-{slug}/running.md` — if `Last resumed:` is present and most recent.
+2. **Flat form:** `docs/sessions/conversation-{slug}.md` — if `Last resumed:` is present and most recent.
+
+If multiple docs show the same date, pick the one referenced in the chat startup prompt (usually the session-init context). If still ambiguous, flag and ask user to clarify: "Multiple active conversations with same resume date. Which one?"
 
 ### 2. Append to Held
 
-Strip the `hold this` prefix + any leading `:` `-` `,` whitespace. Append the remaining fragment to the `## Held` section as a bullet:
+Strip the `hold this` prefix + any leading `:` `-` `,` whitespace. Append the remaining fragment to the active conversation's `## Held` section as a bullet.
 
+**Target resolution** (in priority order):
+1. If active doc is folder form (`docs/sessions/conversation-{slug}/running.md`) → append to that.
+2. Else (legacy flat form `docs/sessions/conversation-{slug}.md`) → append to that.
+
+Append as:
 ```markdown
 - [HH:MM] {fragment}
 ```
