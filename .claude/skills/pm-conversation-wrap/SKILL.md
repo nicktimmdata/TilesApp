@@ -20,7 +20,7 @@ Close a conversation thread cleanly. Two modes: **temp** (will resume) or **perm
 ## Inputs
 
 - **Mode** — temp (default) or permanent (explicit only — see above).
-- Active conversation slug — read from header of running `conversation-{slug}.md`. If multiple session docs are touched, ask which thread to wrap.
+- Active conversation slug — read from header of `conversation-{slug}/running.md`. If multiple session docs are touched, ask which thread to wrap.
 
 ## Flow
 
