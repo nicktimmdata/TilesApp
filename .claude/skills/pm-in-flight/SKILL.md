@@ -19,7 +19,7 @@ Print active-state across the project. Read-only — derived from canonical sour
 
 | Section | Source |
 |---|---|
-| Active conversations | `docs/sessions/conversation-*/running.md` (folder form) OR `docs/sessions/conversation-*.md` (legacy flat form). Sub-state: **active** if no companion handoff; **paused** if companion `handoff.md` (folder) / `-handoff.md` (flat) exists with `Wrapped: ... (temp)` header. **Excluded** if companion handoff has `Wrapped: ... (permanent)`. Glob union: combine results of `glob("docs/sessions/conversation-*/running.md")` + `glob("docs/sessions/conversation-*.md")`, deduplicating by slug — folder-form wins when both exist. Pull `Started:` + first 1-2 lines of `## State`. |
+| Active conversations | `docs/sessions/conversation-*/running.md`. Sub-state: **active** if no companion handoff; **paused** if companion `handoff.md` exists with `Wrapped: ... (temp)` header. **Excluded** if companion handoff has `Wrapped: ... (permanent)`. Pull `Started:` + first 1-2 lines of `## State`. |
 | Pending decisions | `docs/decisions/*.md` with `status: open` in frontmatter **and no `**Pinned:**` body line** (pinned decisions surface in Pinned section only — avoids duplication). Footer: counts of `deferred` / `accepted` / `deprecated` for context, plus pinned-count rollover. |
 | Active brainstorms | `docs/brainstorm-queue.md` entries with `Status: exploring`. Summary line: untouched count by type (`N idea + N brainstorm queued`). |
 | Stories in draft | `docs/user-stories.md` entries with frontmatter `maturity: Draft`. (Maturity tag format extension queued — section renders `_(none)_` until tagging lands.) |

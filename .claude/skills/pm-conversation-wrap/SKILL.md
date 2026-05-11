@@ -26,7 +26,7 @@ Close a conversation thread cleanly. Two modes: **temp** (will resume) or **perm
 
 ### 1. Read the running doc
 
-Load the running doc (folder form: `docs/sessions/conversation-{slug}/running.md`; flat form: `docs/sessions/conversation-{slug}.md`). Pull:
+Load the running doc (`docs/sessions/conversation-{slug}/running.md`). Pull:
 - `## State` — current state.
 - `## Parked` — gating items.
 - `## Drafts` — proposed-but-not-locked edits.
@@ -62,17 +62,16 @@ Output the drift flags as a list. Do NOT auto-edit those docs — surface and as
 
 ### 3. Write the handoff doc
 
-**Path resolution (folder-first with flat fallback):**
-- If `docs/sessions/conversation-{slug}/running.md` exists (folder form) → write to `docs/sessions/conversation-{slug}/handoff.md`.
-- Else (legacy flat form) → write to `docs/sessions/conversation-{slug}-handoff.md`.
+**Path resolution:**
+- Write to `docs/sessions/conversation-{slug}/handoff.md`.
 
-Replace if exists. Both modes preserve current behavior; only path changes.
+Replace if exists.
 
 ```markdown
 # Conversation handoff: {slug}
 
 Wrapped: {today YYYY-MM-DD} ({temp|permanent})
-Running doc: `docs/sessions/conversation-{slug}/running.md` (or `docs/sessions/conversation-{slug}.md` if flat form)
+Running doc: `docs/sessions/conversation-{slug}/running.md`
 {Side-quest of: {parent-slug} — only if applicable}
 
 ---
@@ -121,7 +120,7 @@ For permanent wrap, the running doc stays in place as the corpus record.
 
 ### 5. Announce
 
-Output: "Conversation `{slug}` {temp|permanent}-wrapped. Handoff: `docs/sessions/conversation-{slug}/handoff.md` (or `docs/sessions/conversation-{slug}-handoff.md` if flat form). Drift flags: {N}. {Resume hint or done.}"
+Output: "Conversation `{slug}` {temp|permanent}-wrapped. Handoff: `docs/sessions/conversation-{slug}/handoff.md`. Drift flags: {N}. {Resume hint or done.}"
 
 ## What NOT to do
 

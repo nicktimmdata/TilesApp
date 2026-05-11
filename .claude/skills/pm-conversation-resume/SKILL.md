@@ -12,9 +12,9 @@ Reopen a previously-started conversation. Restores enough context to continue wi
 - User invokes `/pm-conversation-resume {slug}`.
 - User says: "resume the X conversation", "pick up where we left off on {slug}", "I want to continue {topic}".
 - Suggested startup prompt for new chat names a conversation slug to resume.
-- **Reactive at session start:** user mentions a topic that matches an existing handoff (`docs/sessions/conversation-*/handoff.md` or `docs/sessions/conversation-*-handoff.md`), even if they didn't say "resume." Look for slug-name overlap with the topic phrasing; propose resume before opening a new doc.
+- **Reactive at session start:** user mentions a topic that matches an existing handoff (`docs/sessions/conversation-*/handoff.md`), even if they didn't say "resume." Look for slug-name overlap with the topic phrasing; propose resume before opening a new doc.
 
-**Don't fire** if no running doc exists (neither folder nor flat form) — propose `/pm-conversation-start {slug}` instead.
+**Don't fire** if no running doc exists — propose `/pm-conversation-start {slug}` instead.
 
 **Prefer resume over fresh start** when a related handoff exists. If the new work is a clear continuation of a wrapped thread (same topic, expanded scope), resume the existing slug rather than opening a parallel one. If the new work is a side-quest of the prior thread, use `/pm-conversation-start {new-slug} --from {parent-slug}` to spin off cleanly.
 
@@ -26,15 +26,13 @@ Reopen a previously-started conversation. Restores enough context to continue wi
 
 ### 1. Locate docs
 
-**Running doc lookup** (in priority order):
-1. Folder form: `docs/sessions/conversation-{slug}/running.md` (if exists) → resume there.
-2. Flat form: `docs/sessions/conversation-{slug}.md` (if exists) → resume there.
-3. Not found → abort: "No conversation found for slug `{slug}`. Run `/pm-conversation-start {slug}` to open."
+**Running doc lookup:**
+- `docs/sessions/conversation-{slug}/running.md` → resume there.
+- Not found → abort: "No conversation found for slug `{slug}`. Run `/pm-conversation-start {slug}` to open."
 
-**Handoff doc lookup** (in priority order):
-1. Folder form: `docs/sessions/conversation-{slug}/handoff.md` (if exists, read for re-entry context).
-2. Flat form: `docs/sessions/conversation-{slug}-handoff.md` (if exists, read for re-entry context).
-3. Not found → no handoff context available.
+**Handoff doc lookup:**
+- `docs/sessions/conversation-{slug}/handoff.md` (if exists, read for re-entry context).
+- Not found → no handoff context available.
 
 - Children: any `docs/sessions/conversation-{slug}-{YYYYMMDD_HHMMSS}.md` (if slug split across chats).
 
@@ -56,7 +54,7 @@ Append (or update) a `Last resumed: YYYY-MM-DD` line directly under the conversa
 Output a terse re-entry block:
 
 ```
-Resumed: {slug}  [{form: folder | flat}]
+Resumed: {slug}
 Started: {date}  ·  Last resumed: {today}
 {Parent → child arrow if applicable}
 
@@ -74,8 +72,6 @@ Held buffer ({N}, only if non-empty — stale fragments from prior chat-drop):
 
 Next step (proposed): {pulled from State or last entry}.
 ```
-
-Form indicator shows which version was found: `folder` (new form at `conversation-{slug}/running.md`) or `flat` (legacy form at `conversation-{slug}.md`). If Handoff doc was read, note its form too: "(handoff: folder | flat)".
 
 If Held had stale fragments, ask user: "Held buffer has N fragment(s) from prior chat — process them now or clear?"
 

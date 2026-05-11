@@ -16,7 +16,7 @@ Buffer fragment without responding. Process buffer with next real message.
 
 On non-hold prompts, if buffer non-empty, hook emits the bullets as `additionalContext` and instructs the LLM to incorporate them then `rm` the buffer file.
 
-**Why per-session, not per-conversation:** earlier design routed holds into the most-recent-mtime `conversation-*.md` `## Held` section. That cross-contaminated when the user was working in chat A but conv B had fresher mtime. Per-session_id buffer eliminates the guessing.
+**Why per-session, not per-conversation:** per-session_id buffer ensures isolated hold buffers within a single chat, avoiding cross-chat contamination.
 
 **Cross-chat persistence:** out of scope. If a user wants holds to survive into next chat, they should manually copy buffer contents into a conversation doc's `## Held` section before closing.
 
@@ -33,10 +33,9 @@ On non-hold prompts, if buffer non-empty, hook emits the bullets as `additionalC
 
 ### 1. Locate active conversation
 
-Find the active conversation doc for this session by detecting the most recent `Last resumed:` stamp across all conversation docs. Look in priority order:
+Find the active conversation doc for this session by detecting the most recent `Last resumed:` stamp across all conversation docs:
 
-1. **Folder form:** `docs/sessions/conversation-{slug}/running.md` — if `Last resumed:` is present and most recent.
-2. **Flat form:** `docs/sessions/conversation-{slug}.md` — if `Last resumed:` is present and most recent.
+- `docs/sessions/conversation-{slug}/running.md` — if `Last resumed:` is present and most recent.
 
 If multiple docs show the same date, pick the one referenced in the chat startup prompt (usually the session-init context). If still ambiguous, flag and ask user to clarify: "Multiple active conversations with same resume date. Which one?"
 
@@ -44,9 +43,8 @@ If multiple docs show the same date, pick the one referenced in the chat startup
 
 Strip the `hold this` prefix + any leading `:` `-` `,` whitespace. Append the remaining fragment to the active conversation's `## Held` section as a bullet.
 
-**Target resolution** (in priority order):
-1. If active doc is folder form (`docs/sessions/conversation-{slug}/running.md`) → append to that.
-2. Else (legacy flat form `docs/sessions/conversation-{slug}.md`) → append to that.
+**Target resolution:**
+- Append to `docs/sessions/conversation-{slug}/running.md`.
 
 Append as:
 ```markdown
