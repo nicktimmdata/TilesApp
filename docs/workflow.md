@@ -127,6 +127,24 @@ No content duplication across the three. Each owns its lane. CLAUDE.md may *poin
 
 Run `/pm <free-form question>`. The skill reads this file and either points at a clear home, names the ambiguity, or proposes a new addition.
 
+## Parallel-walk protocol
+
+When running 2+ chat windows on the same conversation slug (parallel walks), follow these rules. Captured 2026-05-07 from the parallel-windows dogfood failure on `type-behavior-from-stories` — see `docs/sessions/conversation-dogfooding-parallel/running.md` for the source incident.
+
+1. **One sub-doc per window from turn 1.** Never share `## Drafts` matrix across windows. Each window writes its OWN sub-doc inside the conversation folder (`docs/sessions/conversation-{slug}/walk-windowA.md`). Parent `running.md` keeps an index. Merge at synthesis time, never during the walk. *(Folder convention is the structural enabler.)*
+
+2. **State block append-only during parallel work.** Each window's findings get a fenced block tagged with `**Author:**` + `**Timestamp:**`. Reconciliation is a separate, explicit step.
+
+3. **Never delete parallel-walk evidence.** Redundancy IS the signal — convergence between independent walks = validation. Archive (preserve in sub-doc), don't delete, even if rows duplicate.
+
+4. **Synthesis only valid with 2 truly independent walks.** A walk on top of a consolidated matrix ≠ second walk. Label single-walk meta-analysis as "meta-analysis," not "cross-window synthesis."
+
+5. **No leans without parallel data.** Single-walk output is "TBD" or "data points on each side." "Lean" is only valid output when 2 walks have produced independent artifacts to converge.
+
+6. **Start each window via `/pm-conversation-start {slug}` at turn 1.** Do not branch mid-thread. Each window owns its sub-doc immediately. Parent doc has only the index. Reconciliation is its own explicit synthesis step at the end.
+
+**Why this protocol exists:** A previous parallel walk attempted to use a single `## Drafts` matrix as shared state across two windows. Edit collisions ("file modified since read" errors), attribution drift (window labels A/B/C drifted to A/B/D), and one window deleting "redundant" evidence — all surfaced. The shared-matrix model felt clever, but is the failure mode.
+
 ### Pinning entries (cross-doc signal)
 
 Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, `user-stories.md`, and `decisions/*` (status:open only) can be pinned to surface in `/pm-in-flight` Pinned section.
