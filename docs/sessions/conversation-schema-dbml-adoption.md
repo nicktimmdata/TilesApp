@@ -45,9 +45,10 @@ _(none)_
 
 ## Drafts
 
-- **`docs/schema.dbml`** (NEW, 2026-05-10) — full proposed schema covering current production baseline (per `migrations/sqlite/migration_001..003`) + S6.5 shape (per dec-0014 §"Resolved refinements"). 13 tables: 10 current (items, behavior_types, item_memberships, goals, action_logs, label_types, labels, label_assignments, nfc_tags, views) + 2 S6.5 NEW (property_defs, item_properties) + action_logs reshaped (typed value cols, occurrence_id, created_at, event_type, payload renamed from metadata + scope-narrowed to lifecycle/status_change). Status notes inline. Awaiting user review + dbdiagram.io render check.
-- **`docs/schema-implicit-refs.md`** (NEW, 2026-05-10) — companion Mermaid ER showing string-keyed couplings dbdiagram can't render (JSON-array contents, name-based lookups, polymorphic refs). 8 soft refs across items/behavior_types/property_defs/action_logs/label_assignments/views. Includes walked example (migraine item → loggable → effort). **Superseded by `data-model-proposed.md`** if that draft is accepted (content folded in). Delete on accept.
-- **`docs/data-model-proposed.md`** (NEW, 2026-05-10) — parallel rewrite of `data-model.md` for review. Drops FK Mermaid (drift surface), points at `schema.dbml` for column truth, embeds implicit-refs Mermaid, adds `property_defs` + `item_properties` blurbs, updates `items` / `behavior_types` / `action_logs` blurbs for dec-0014 reshape, drops "Proposed schema changes" section (now inline `[note: 'PROPOSAL']` in schema.dbml). On accept: replace `data-model.md` + delete `schema-implicit-refs.md`.
+- **`docs/schema.dbml`** (2026-05-10 → MERGED+DELETED 2026-05-11) — folded into `docs/data-model.md` as fenced ` ```dbml ` block.
+- **`docs/schema-implicit-refs.md`** (2026-05-10 → MERGED+DELETED 2026-05-11) — folded into `docs/data-model.md` Mermaid (combined FK + implicit refs).
+- **`docs/data-model-proposed.md`** (2026-05-10 → MERGED+DELETED 2026-05-11) — content merged into `docs/data-model.md`; standalone draft removed.
+- **`docs/data-model.md`** (REWRITTEN 2026-05-11) — single source of truth: header + maintenance contract + Mermaid (combined FK + implicit refs, all 12 tables) + DBML block (paste-ready into dbdiagram, status notes inline) + entity blurbs + Planned section. Decision: one-file structure to keep diffs co-located + cut file sprawl. Production-current view: read past status notes inline (`S6.5 NEW` etc. = not yet shipped) or `git show <sha>:docs/data-model.md`.
 
 ---
 
