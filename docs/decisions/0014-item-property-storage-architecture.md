@@ -80,6 +80,8 @@ The following details lift from "lean" to "locked" after the SQLite smoke-test s
 - `per_event` values stay in `action_logs` and are queried directly via the typed value columns (no separate `item_event_properties` cache table — the proposal made it into the compare-phase doc and was rejected before introduction; events ARE the read path).
 - Read paths supported by indexes `(item_id, property_def_id, actioned_at)` and `(occurrence_id, property_def_id)`.
 
+Canonical schema shapes (`property_defs.cardinality`, `item_properties` typed cols) in [`docs/data-model.md`](../data-model.md) §Properties + §Core domain.
+
 **2. `action_logs` schema reshape.** `event_type` vocab loses `'tap'` — drops to `{field_set, lifecycle, status_change}`. Field_set values promote out of nested JSON `payload` into typed columns on `action_logs`:
 - Drop nested `payload.{field, value_text, value_num, ...}` for the field_set case.
 - Add `property_def_id TEXT` (NOT NULL for `event_type='field_set'`; NULL otherwise) FK → `property_defs.id`.
@@ -91,6 +93,8 @@ The following details lift from "lean" to "locked" after the SQLite smoke-test s
 
 Shape (canonical): for each user action, DAO mints one `occurrence_id` uuid, writes one `field_set` row per property being set (always including `pd-tap`), all sharing the `occurrence_id`. Bare tap = 1 row (`pd-tap`). Tap + 3 fields = 4 rows.
 
+Canonical column list for reshaped `action_logs` in [`docs/data-model.md`](../data-model.md) §Core domain (entity blurb) + DBML block.
+
 **3. `behavior_config` write-path invariant — R′.** Resolves the prior "Leaves open: which behaviors retain `behavior_config` JSON vs migrate to `item_properties`":
 - `behavior_config` column STAYS on `items` as a denormalized read cache (rule shape lookup at app boot or per-render, no scan).
 - Every changeable behavior key (recurrence, count_target, late_threshold, is_adhoc, tracked_properties, etc.) becomes a `pd-*` property_def with `cardinality=per_item`. Mutations write via `field_set` events — uniform write path with all other property writes; no new event vocabulary.
@@ -98,7 +102,11 @@ Shape (canonical): for each user action, DAO mints one `occurrence_id` uuid, wri
 - Derivation views become timestamp-aware where rules-over-time matter (e.g. `v_period_count` denominator splits at every recurrence change). Listed in dec-0013 as additions to the registry.
 - amoxicillin's `count_target → pd-count_target` promotion (during smoke test) is the canonical precedent: any mutable behavior parameter routes through property_defs the same way.
 
+Canonical framing of `behavior_config` as denormalized read cache in [`docs/data-model.md`](../data-model.md) §Core domain (`items` blurb); `property_defs` registry in §Properties.
+
 **4. `recurs_with_parent` — D.** Weekend-tracker bent a column `items.recurs_with_parent INTEGER` during smoke test. Locked at compare phase as `pd-recurs_with_parent` (cardinality=per_item, type=number 0/1) — NOT a column. Consistent with R′ (changeable per-item value = property_def). Hot-read materialization path uses `(item_id, property_def_id)` index. Re-promote to column only if benchmarks prove join cost matters.
+
+`pd-recurs_with_parent` listed among seeded system property_defs in [`docs/data-model.md`](../data-model.md) §Properties (S6.5 NEW).
 
 **5. Volume — bounded, accepted.** Row-per-field event log: ~30 rows/day = ~11k rows/year per active user; ~2MB/year storage; SQLite-trivial. Compaction strategy queued in `docs/backlog.md` Build-when ("Event-log compaction strategy") as future watch-item. Trigger: 100k rows OR 200ms p95 query latency on hot derivation views. Do not pre-build (CR2 + CR9).
 

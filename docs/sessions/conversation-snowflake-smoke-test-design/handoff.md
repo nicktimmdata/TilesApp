@@ -1,6 +1,6 @@
 # Conversation handoff: snowflake-smoke-test-design
 
-Wrapped: 2026-05-10 (temp; re-wrap of 2026-05-09)
+Wrapped: 2026-05-11 (permanent; supersedes temp wraps of 2026-05-09 and 2026-05-10)
 Running doc: `docs/sessions/conversation-snowflake-smoke-test-design/running.md`
 
 ---
@@ -10,15 +10,16 @@ Running doc: `docs/sessions/conversation-snowflake-smoke-test-design/running.md`
 - **SQLite smoke-test harness scaffolded** (`sqlite-smoke/`). Plan T1-T9 executed (T6 SKIPPED — better-sqlite3 not installed; used `sqlite3` CLI for rebuild). Git tag `sqlite-smoke-harness-v1`.
 - **3 parallel agents (migraine, amoxicillin, weekend-tracker) ran 48 scenarios** — 37 Pass / 11 Awkward / 0 Blocked / 0 Abandoned. Run logs in `sqlite-smoke/runs/<slug>-run.md`.
 - **Coordinator produced** `sqlite-smoke/runs/_compare-phase.md` (277 lines) — diff matrix + friction aggregation + recommended canonical set.
-- **Brainstorm walked all 5 priority items**; 6 architectural refinements locked.
-- **dec-0014 updated:** status `open` → `accepted`. Decision / Consequences / Notes rewritten with 2026-05-09 addendum and resolved-refinements section.
+- **Brainstorm walked all 5 priority items**; 6 architectural refinements locked (Shape E, R′, D recurs_with_parent, T2 lineage orthogonality, ghost-row spawn, template propagation).
+- **dec-0014 updated:** status `open` → `accepted`. Decision / Consequences / Notes rewritten with 2026-05-09 addendum and resolved-refinements section. Link insertions into items 1-4 of "Resolved refinements" landed via schema-dbml side-quest (2026-05-11).
 - **M1-S6.5 prep doc** augmented with full post-smoke-test scope: 5-migration sketch, DAO rewires, derivation-view additions, locked conventions, open Qs.
 - **Backlog entry:** Build-when *Event-log compaction strategy* (trigger: 100k rows or 200ms p95 query latency).
+- **Child side-quest spawned + completed: `schema-dbml-adoption`** (2026-05-10 → wrapped permanent 2026-05-11). `docs/data-model.md` now the canonical schema source-of-truth (Mermaid + DBML + entity blurbs, status notes inline). `CONTEXT.md §4` collapsed to pointer. Both prior drift flags cleared.
 - **sqlite-smoke/.gitignore** extended for agent-run artifacts (scratch, tmp, bent migrations 005+).
 
 ## What's next
 
-Three tracks; sequence per priority.
+Three tracks; sequence per priority. None block the wrap — all forward-planned into M1-S6.5 prep doc.
 
 **Track A — Finish M1-S6.5 user-story walk (~2-4 hr).** Re-read each of the 25 stories in `docs/user-stories.md`. For each:
 - Does post-smoke-test architecture handle it? Tag explicit mappings to smoke-test use cases (likely 8-12 of 25).
@@ -31,13 +32,12 @@ Three tracks; sequence per priority.
 - **Phase 3 (derivation views):** TS files in `src/derivations/` per dec-0013 scaffold; SQL views applied via new migration. `v_period_count` Monday-fix included. New views: `v_effective_config`, `v_effective_property`, `v_property_in_scope`. Rewrite `v_done` to read via `v_effective_property`. Parameterize `v_aged_out`.
 - **Phase 4 (behavior catalog):** rename `recurring_habit` → `loggable`; add `completable`; `checklist` refs route through `pd-checklist`.
 - **Phase 5 (tests):** rebuild canary as Jest test (better-sqlite3 dep lands here if chosen) OR PowerShell harness invocation; pure-logic derivation tests (CR9).
-- **Phase 6 (doc updates):** `data-model.md` + `CONTEXT.md §4` updates land alongside code, not before.
+- **Phase 6 (doc updates):** `data-model.md` already reflects S6.5-proposed shape inline (via schema-dbml side-quest); update status notes (`S6.5 NEW` → no-note) as each migration lands.
 - **Deferred to S7+:** UI custom-fields surface — schema-ready in S6.5; visibility decision at S6.5 dispatch.
 
 **Track C — flip dec-0013 → accepted.** Once S6.5 plan locks the derivation-view list, transition dec-0013 status via `/pm-decision-explore`.
 
 **Other suggestions:**
-- **Audit `CONTEXT.md §4`** — pre-S6.5 schema docs (no `occurrence_id`, no `pd-tap`, no `cardinality`). Lands in S6.5 update batch.
 - **Audit `src/dao/`** before writing the plan — find every `action_logs` write site to size refactor scope.
 - **Audit `src/derivations/`** — does scaffolding exist, or still pending from original S6.5 plan?
 - **Schedule a mid-S6.5 dogfood week** after Phase 2 (DAO rewires) lands but before Phase 3 (views) locks — surfaces write-path bugs early.
@@ -46,6 +46,8 @@ Three tracks; sequence per priority.
 ## Locked architecture state — reference content
 
 ### Schema (post-S6.5 target, locked by dec-0014)
+
+Canonical schema source: **`docs/data-model.md`** (Mermaid + DBML + entity blurbs, status notes inline). The detail below preserved for resume-grep; treat `data-model.md` as the truth surface.
 
 **`action_logs` (RESHAPED — DROP+CREATE in S6.5 migration 007):**
 
@@ -168,15 +170,16 @@ Row-per-field event log: ~30 rows/day = ~11k rows/year per active user; ~2MB/yea
 ## Files touched
 
 ### docs/
-- `docs/decisions/0014-item-property-storage-architecture.md` — status open → accepted; Decision / Consequences / Notes rewritten with resolved-refinements section + 2026-05-09 addendum.
+- `docs/decisions/0014-item-property-storage-architecture.md` — status open → accepted; Decision / Consequences / Notes rewritten with resolved-refinements section + 2026-05-09 addendum; link insertions to data-model.md in items 1-4 (2026-05-11 via schema-dbml side-quest).
 - `docs/decisions/README.md` — 0014 row updated to `accepted`.
 - `docs/sessions/M1-S6.5-prep.md` — appended "Post-smoke-test scope additions" section.
-- `docs/sessions/conversation-snowflake-smoke-test-design.md` — State block updated with 5 locked decisions; Last resumed 2026-05-09.
-- `docs/sessions/conversation-snowflake-smoke-test-design-handoff.md` — this file (re-wrap).
+- `docs/sessions/conversation-snowflake-smoke-test-design/running.md` — State block updated with 5 locked decisions; Last resumed 2026-05-09.
+- `docs/sessions/conversation-snowflake-smoke-test-design/handoff.md` — this file (permanent wrap).
 - `docs/backlog.md` — new Build-when entry: *Event-log compaction strategy*.
 - `docs/superpowers/plans/2026-05-09-sqlite-smoke-test.md` — T6 marked SKIPPED; T7 + T9 invocations updated to use `sqlite3` CLI for rebuild instead of `.mjs` runner.
 - `docs/superpowers/specs/2026-05-09-sqlite-smoke-test-design.md` — created at session start (SQLite spec fork from Snowflake).
 - `docs/superpowers/specs/2026-05-08-snowflake-smoke-test-design.md` + `plans/2026-05-08-snowflake-smoke-test.md` — supersede banners pointing at SQLite fork.
+- `docs/data-model.md` + `CONTEXT.md §4` — rewritten / collapsed via schema-dbml-adoption side-quest (2026-05-11); both prior drift flags cleared.
 
 ### sqlite-smoke/
 - `sqlite-smoke/README.md` — translation notes; updated to drop `.mjs` runner reference; SQLite-vs-Snowflake mapping table.
@@ -192,16 +195,15 @@ Row-per-field event log: ~30 rows/day = ~11k rows/year per active user; ~2MB/yea
 
 ## Files to read first (next agent)
 
-1. **This handoff** (reading it now). Compressed lock summary also at top of running doc `docs/sessions/conversation-snowflake-smoke-test-design.md` `## State` block.
-2. **`docs/decisions/0014-item-property-storage-architecture.md`** — canonical ADR. Decision section §"Resolved refinements" has all six locks in expanded form.
-3. **`docs/decisions/0013-derivations-registry.md`** — derivation views; needs new entries per locked additions + flip to `accepted` post-S6.5 plan.
-4. **`docs/sessions/M1-S6.5-prep.md`** — sprint scope with "Post-smoke-test scope additions" section (migration sketch + DAO + views + open Qs).
-5. **`sqlite-smoke/runs/_compare-phase.md`** — coordinator's full friction aggregation (277 lines). Read if you need "why" behind any specific lock.
-6. **`sqlite-smoke/runs/{migraine,amoxicillin,weekend-tracker}-run.md`** — per-agent execution detail, scenario-by-scenario.
-7. **`docs/data-model.md`** — at-a-glance diagram. **DRIFT FLAG:** does NOT reflect post-S6.5 reshape.
-8. **`CONTEXT.md §4`** — schema source-of-truth. **DRIFT FLAG:** also pending S6.5 update.
-9. **`sqlite-smoke/README.md`** — translation notes / known sandbox papercuts (MEDIAN→AVG, smoke_test_rebuild ordering).
-10. **`docs/user-stories.md`** — for the upcoming Track-A walk.
+1. **This handoff** (reading it now). Compressed lock summary also at top of running doc `docs/sessions/conversation-snowflake-smoke-test-design/running.md` `## State` block.
+2. **`docs/data-model.md`** — canonical schema source-of-truth (Mermaid + DBML + entity blurbs, status notes inline). Replaces the prior drift flag.
+3. **`docs/decisions/0014-item-property-storage-architecture.md`** — canonical ADR. Decision section §"Resolved refinements" has all six locks in expanded form, with inline links into `data-model.md`.
+4. **`docs/decisions/0013-derivations-registry.md`** — derivation views; needs new entries per locked additions + flip to `accepted` post-S6.5 plan (Track C).
+5. **`docs/sessions/M1-S6.5-prep.md`** — sprint scope with "Post-smoke-test scope additions" section (migration sketch + DAO + views + open Qs).
+6. **`sqlite-smoke/runs/_compare-phase.md`** — coordinator's full friction aggregation (277 lines). Read if you need "why" behind any specific lock.
+7. **`sqlite-smoke/runs/{migraine,amoxicillin,weekend-tracker}-run.md`** — per-agent execution detail, scenario-by-scenario.
+8. **`sqlite-smoke/README.md`** — translation notes / known sandbox papercuts (MEDIAN→AVG, smoke_test_rebuild ordering).
+9. **`docs/user-stories.md`** — for the upcoming Track-A walk.
 
 ## Key locked conventions / decisions
 
@@ -222,18 +224,20 @@ Row-per-field event log: ~30 rows/day = ~11k rows/year per active user; ~2MB/yea
 - **Compaction implementation** — backlog Build-when; trigger 100k rows or 200ms p95 query latency.
 - **`countable` behavior collapse decision** — surfaces during S6.5 code walk; may consolidate with `loggable`.
 - **Rebuild canary location decision** — Jest (better-sqlite3 dep would land) vs PowerShell harness; decide at S6.5 plan write.
-- **`data-model.md` + `CONTEXT.md §4` updates** — land alongside S6.5 code, not before.
+- **Naming drift sandbox vs production** — sqlite-smoke baseline uses Snowflake-aligned names (`schema_json`, `app_views`, `allowed_values`); production uses minimal (`schema`, `views`, `allowed_values_json`). Decision needed before Phase 3 cloud port. Inherited from schema-dbml-adoption side-quest wrap; route via `/pm-decision-explore` when cloud port surfaces.
 
 ## Drift flags surfaced
 
-- `docs/data-model.md` — does NOT reflect post-S6.5 reshape (no B′ tables, no T2 lineage cols, no action_logs typed cols). Update at S6.5 alongside migrations.
-- `CONTEXT.md §4` — same drift; schema docs reference pre-S6.5 shape (no `occurrence_id`, no `pd-tap`, no `cardinality`). Update at S6.5.
-- `docs/decisions/0013-derivations-registry.md` — status `open`; needs new derivation-view entries (`v_effective_config`, `v_effective_property`, `v_property_in_scope`, `v_aged_out` parameterization, `v_done` rewrite) and flip to `accepted` once S6.5 plan locks the list.
+- `docs/decisions/0013-derivations-registry.md` — status `open`; needs new derivation-view entries (`v_effective_config`, `v_effective_property`, `v_property_in_scope`, `v_aged_out` parameterization, `v_done` rewrite) and flip to `accepted` once S6.5 plan locks the list (Track C).
 - `sqlite-smoke/queries/v_period_count.sql` — Monday off-by-one bug confirmed in migraine S13. Fix lands as part of S6.5 derivation-view migration; sandbox version stays as historical reference.
 - `sqlite-smoke/queries/v_soft_due_hint.sql` — MEDIAN→AVG drift, untriggered in smoke test. Carry forward; revisit if scenarios surface drift.
 - `sqlite-smoke/migrations/005..007*.sql` — weekend-tracker's agent-bent migrations on disk but gitignored. Content captured in dec-0014 + `_compare-phase.md`. Safe to delete on sandbox cleanup.
 - `migrations/sqlite/` — pre-S6.5 baseline; production not updated yet. S6.5 sprint promotes sandbox sketches to canonical numbered files.
 
+**Cleared (since 2026-05-10 temp wrap):**
+- `docs/data-model.md` drift — CLEARED by schema-dbml side-quest (rewritten 2026-05-11 with S6.5 shape inline + status notes).
+- `CONTEXT.md §4` drift — CLEARED by schema-dbml side-quest (collapsed to pointer 2026-05-11).
+
 ## Suggested startup prompt for new chat
 
-> Resume `snowflake-smoke-test-design` via `/pm-conversation-resume snowflake-smoke-test-design`. Brainstorm complete; dec-0014 locked (status `accepted`); S6.5 prep doc loaded with full scope. Next: (A) finish M1-S6.5 user-story walk against `docs/user-stories.md` and extend `M1-S6.5-prep.md` with story-coverage matrix, OR (B) write S6.5 implementation plan via `superpowers:writing-plans`. Read this handoff + `docs/decisions/0014-item-property-storage-architecture.md` §"Resolved refinements" first — those two are the post-smoke-test source of truth.
+> snowflake-smoke-test-design is permanent-wrapped (2026-05-11). Brainstorm complete; dec-0014 locked (status `accepted`); S6.5 prep doc loaded with full scope; `docs/data-model.md` reflects post-S6.5 schema inline. Next: (A) finish M1-S6.5 user-story walk against `docs/user-stories.md` and extend `M1-S6.5-prep.md` with story-coverage matrix, OR (B) write S6.5 implementation plan via `superpowers:writing-plans`, OR (C) flip dec-0013 → accepted post-Track-B. Read this handoff + `docs/decisions/0014-item-property-storage-architecture.md` §"Resolved refinements" + `docs/data-model.md` first.
