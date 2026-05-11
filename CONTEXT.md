@@ -16,7 +16,7 @@ Existing habit / todo apps handle "did I do this thing recently?" poorly. Exampl
 
 - **Condiments** — "How long ago did I open this jar of banana peppers?" Tap when you buy/open, see "300 days" on a widget, tap again to log re-purchase.
 - **Medications** — "Did I take my antibiotic at noon?" Tap a tile (or NFC sticker on the bottle) when taken; a missed dose triggers a notification.
-- **Habits with goals** — Drink water 8x/day. Tap each glass. Daily goal of 8 with weekly fallback of 40, plus a custom "Disney trip = 12/day" override that auto-deactivates on its end date.
+- **Routines with goals** — Drink water 8x/day. Tap each glass. Daily goal of 8 with weekly fallback of 40, plus a custom "Disney trip = 12/day" override that auto-deactivates on its end date.
 - **Anything with frequency** — change air filter every 90 days, deep-clean the fridge monthly, etc.
 
 ### The mechanic that makes it different
@@ -34,7 +34,7 @@ This single rule is what makes everything else possible: history, undo, analytic
 ### In scope for Phase 1
 - Android-only Expo app (single self-contained project)
 - **SQLite** for all persistence (`expo-sqlite`) — no Supabase, no Postgres, no API server
-- Item CRUD with the **behaviors** model (recurring habit, checklist, scheduled, etc.)
+- Item CRUD with the **behaviors** model (loggable, completable, scheduled, etc. — see §4 for the routine / tracker / habit user-facing primitives these compose into)
 - **`behavior_types` table** for centralized behavior metadata, defaults, JSON Schema validation, and UI hints
 - Tap-to-log on item cards
 - **NFC tag registration + scan-to-log** (`react-native-nfc-manager`)
@@ -71,7 +71,7 @@ These are the calls worth getting right before any code is written. Everything e
 
 | # | Principle | Why it matters |
 |---|---|---|
-| 1 | **Items are universal** — there is no separate `lists` table. A list is just an item with a `list` behavior. Habits, tasks, lists, containers — all one table. | Removes a whole category of edge cases. An item can both be a list *and* be tappable as a habit ("did I review my meds list today?"). |
+| 1 | **Items are universal** — there is no separate `lists` table. A list is just an item with a `list` behavior. Routines, trackers, habits, tasks, lists, containers — all one table. | Removes a whole category of edge cases. An item can both be a list *and* be tappable as a routine ("did I review my meds list today?"). |
 | 2 | **Behaviors: hybrid approach.** Per-item `behavior_config` JSON for instance-specific settings, plus a central `behavior_types` table for canonical metadata, defaults, JSON Schema validation, and UI hints. Labels carry no logic — they only affect appearance and grouping. | Centralized behavior definitions give validation and consistent defaults without normalizing per-item behavior instances into their own table. The clean test: changing a behavior changes how the app *functions*; changing a label changes how it *looks*. |
 | 3 | **Memberships are a graph, not a tree.** An item exists once. Lists are *lenses* that observe items, not containers that own them. Amoxicillin can appear under "Medications", "Everyday", *and* "Priority" — same row, three edges in `item_memberships`. Cycle detection (BFS up the parent chain) runs in the DAO before any list-to-list edge is written. | Tapping it from any context fires the same event on the same item. State never diverges between "copies." |
 | 4 | **Everything is event-sourced through `action_logs`.** Every tap writes an immutable row. Current state ("period count," "last actioned") is derived by querying the log, never by mutating a field. Domain events (`action_logs`) and system events (entity creation/edits) are different streams — when an audit trail is needed, it goes in a separate `audit_log`, never mixed in. | Free history, free analytics, undo is trivial, and any future trigger source (NFC, widget, webhook, voice) plugs into a system that already exists. |
@@ -85,9 +85,21 @@ These are the calls worth getting right before any code is written. Everything e
 
 > **Column-level schema lives in [`docs/data-model.md`](docs/data-model.md)** — Mermaid diagram + paste-ready DBML block (with status notes for current vs S6.5 proposed shape) + entity blurbs. Update there when migrations land. This section keeps the **design rationale** behind the columns: why each table exists, what invariants it carries, what NOT to normalize until a query demands it. SQL DDL is intentionally not duplicated here.
 
+### User-facing primitives: routine / tracker / habit
+
+Three distinct primitives compose from the same behavior catalog. Locked 2026-05-11 (see `docs/sessions/conversation-habit-routine-tracker/running.md`).
+
+| Primitive | Behaviors | Differentiator | App role |
+|---|---|---|---|
+| **Routine** | `scheduled + completable` (+ `loggable` for archive) | has schedule + binary completion is the point | "did you do it on time?" — adherence |
+| **Tracker** | `loggable + per-log fields` | `intent=tracker` | "what happened?" — descriptive + diagnostic analytics |
+| **Habit** | `loggable + per-log fields` | `intent=habit` (user-picked) | "change future behavior" — prescriptive (streaks, accountability) |
+
+Trackers and habits share behaviors; they're distinguished by an `intent` property on the item (single value, `tracker XOR habit`, user-picked at creation, user-editable later). Goal-presence does **not** make a tracker into a habit — a bird-watching tracker with a "100 species this year" goal stays a tracker. Intent does not compose on one item; if a user wants both surfaces (e.g., a sleep tracker plus behavior-mod for sleep), they create two items and nest via `item_memberships`. Habit-only features (streaks, accountability nudges, progress-to-target) and tracker-only features (trigger correlation, heatmaps, life-list) gate by `intent`.
+
 ### The `items` row
 
-`behavior_config` example for a 3x/day habit:
+`behavior_config` example for a 3x/day routine:
 ```json
 {
   "recurring_habit": { "action_unit": "dose", "increment": 1 },
@@ -102,7 +114,7 @@ These are the calls worth getting right before any code is written. Everything e
 **Per-behavior UI surfaces.** Beyond `ui_schema` (which drives config forms), each behavior eventually contributes two render fragments tied to the gesture model (CLAUDE.md → Design → Interaction model):
 
 1. **Quick details (back-side of a row/tile)** — shown via long-press. `recurring_habit` shows streak/period count; `scheduled` (date-timer) shows time-remaining; `alertable` shows next-fire + last ack; `countable` shows running totals; etc.
-2. **Full detail / dashboard view** — shown via the left-half tap. The item's full screen, with reporting and editing surfaces shaped by the behavior (a habit's calendar heatmap vs. a date-timer's countdown UI vs. a checklist's child status grid).
+2. **Full detail / dashboard view** — shown via the left-half tap. The item's full screen, with reporting and editing surfaces shaped by the behavior (a routine's calendar/streak vs. a date-timer's countdown UI vs. a checklist's child status grid; trackers and habits further specialize the loggable surface per `intent`).
 
 These don't live in the schema — they belong in a per-behavior render registry (TBD, likely keyed on `behavior_types.name` with composable fragments when an item has multiple behaviors). The gesture wiring lands in S4 with stubbed destinations; per-behavior surfaces fill in across later milestones.
 

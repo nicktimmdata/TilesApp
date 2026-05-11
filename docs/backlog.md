@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Single-number tracker preset
+
+**Surfaced:** 2026-05-11 from `conversation-habit-routine-tracker` (child stats tracking user story).
+
+Pre-wired creation entry that bundles `loggable + per-log fields (type: number) + unit config + number-pad capture surface + history-by-value chart`. Foundation: Cluster D primitive (per-log structured fields, story 26). Narrower / earlier-shipping than full Tracker-modules bundle — covers weight, height, sleep hours, fever temp, weigh-in, etc. Distinct from "+1 count" loggable.
+
+Pointers: `docs/user-stories.md` "Child stats tracking"; `docs/user-stories.md` "Capturing details when I log" (Cluster D foundation); `docs/backlog.md` "Tracker modules" (broader bundling pattern this would feed).
+
+---
+
 ### Custom recurrence intervals — every-N / weekday subset / monthly-by-position
 
 **Surfaced:** 2026-05-06 from user-stories conversation parked-list walk.
@@ -42,7 +52,7 @@ Pointers: `docs/user-stories.md` "Custom recurrence intervals"; `docs/user-stori
 
 **Migration path:** Drop redundant superseded `field_set` events for `cardinality=per_item` properties older than N days while preserving the latest value in `item_properties` cache. Per-event properties keep full history (their values are the audit trail). Audit/replay still works against compacted log because compaction is rule-driven and reversible-in-spirit.
 
-Pointers: `docs/sessions/conversation-snowflake-smoke-test-design.md` State block (volume math); `docs/decisions/0014-item-property-storage-architecture.md` post-Shape-E lock; CR2 + CR9 (don't pre-build until query proves it).
+Pointers: `docs/sessions/conversation-snowflake-smoke-test-design/running.md` State block (volume math); `docs/decisions/0014-item-property-storage-architecture.md` post-Shape-E lock; CR2 + CR9 (don't pre-build until query proves it).
 
 ---
 
@@ -223,7 +233,7 @@ widget sizes/templates to ship.
 
 **Why TilesApp inherits the easy version:** every item is a row in `items` with a uniform
 shape. One permission primitive (e.g. `owner_user_id` + `visibility` enum, or generic
-`item_acl(item_id, user_id, role)` table) applies to every type uniformly — chore, habit,
+`item_acl(item_id, user_id, role)` table) applies to every type uniformly — chore, routine,
 event, list, note, tag. Competitors fail because they bolted sharing onto type-specific
 schemas (calendar perms, list perms, chore perms — 6 bespoke surfaces, none compose).
 

@@ -88,7 +88,7 @@ Table items {
   tracking_depth integer [note: 'S6.5 NEW (T2 lineage): 1=basic, 2=detailed, etc.; null = default.']
   created_at text [not null]
 
-  Note: 'Universal item row: habits, tasks, lists, goal-containers. T2 lineage cols (cloned_from_id, origin_id, is_template, tracking_depth) are direct columns per dec-0014 — system-set identity data, not user-facing open fields. FK semantics on lineage refs; hot read path on is_template / origin_id.'
+  Note: 'Universal item row: routines, trackers, habits, tasks, lists, goal-containers. User-facing primitive (routine / tracker / habit) is determined by behaviors[] + `intent` property — see CONTEXT.md §4 "User-facing primitives". T2 lineage cols (cloned_from_id, origin_id, is_template, tracking_depth) are direct columns per dec-0014 — system-set identity data, not user-facing open fields. FK semantics on lineage refs; hot read path on is_template / origin_id.'
 
   Indexes {
     user_id
@@ -289,9 +289,21 @@ Table views {
 
 ## Entities
 
+### User-facing primitives (routine / tracker / habit)
+
+Three distinct primitives compose from the behavior catalog. Differentiated by behaviors + `intent`. Locked 2026-05-11 (see `docs/sessions/conversation-habit-routine-tracker/running.md`).
+
+| Primitive | Behaviors | Differentiator | App role |
+|---|---|---|---|
+| **Routine** | `scheduled + completable` (+ `loggable` for archive) | has schedule + binary completion is the point | adherence — "did you do it on time?" |
+| **Tracker** | `loggable + per-log fields` | `intent=tracker` | descriptive/diagnostic — "what happened?" |
+| **Habit** | `loggable + per-log fields` | `intent=habit` (user-picked) | prescriptive — "change future behavior" (streaks, accountability) |
+
+Trackers and habits share behaviors; `intent` (single value, tracker XOR habit, user-picked) is the distinguisher. Goal-presence does not make a tracker into a habit. To get both surfaces on one concept, create two items and nest via `item_memberships`.
+
 ### Core domain
 
-**`items`** — The universal entity. Every habit, task, list, container, or alert source is one row. What an item *acts like* is determined by its `behaviors[]` array (e.g., `["recurring_habit", "alertable"]`). A single item can play multiple roles, and a tap from any context fires an event on the same row — no duplication when an item appears in multiple lists. **S6.5 reframe:** `behavior_config` is now a denormalized read cache only — canonical mutable behavior params (recurrence, count_target, etc.) live in `property_defs` + `action_logs` `field_set` events. Drop the cache, replay log, rebuild ([dec-0014](decisions/0014-item-property-storage-architecture.md) write-path invariant).
+**`items`** — The universal entity. Every routine, tracker, habit, task, list, container, or alert source is one row. What an item *acts like* is determined by its `behaviors[]` array (e.g., `["recurring_habit", "alertable"]`) plus the `intent` property (when applicable). A single item can play multiple roles, and a tap from any context fires an event on the same row — no duplication when an item appears in multiple lists. **S6.5 reframe:** `behavior_config` is now a denormalized read cache only — canonical mutable behavior params (recurrence, count_target, etc.) live in `property_defs` + `action_logs` `field_set` events. Drop the cache, replay log, rebuild ([dec-0014](decisions/0014-item-property-storage-architecture.md) write-path invariant).
 
 **`behavior_types`** — Catalog of canonical behaviors with their default config, JSON Schema validators, and UI hints. Designed to hold six rows: `list`, `recurring_habit`, `checklist`, `alertable`, `scheduled`, `countable`. Items reference these by name via `items.behaviors[]` JSON — there's no foreign key, but the names must match for behavior merging to resolve. **S6.5 NEW cols:** `required_properties` + `optional_properties` JSON arrays of `property_defs.name` strings. Resolver looks up by name and reuses existing `item_properties` row if present (B′ promotion semantics).
 

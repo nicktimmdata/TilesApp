@@ -1,0 +1,82 @@
+---
+id: 0015
+title: Routine / Tracker / Habit — 3 primitives with intent property
+date: 2026-05-11
+status: accepted
+sprint: M1-S6.5
+revisit_at: M2
+north_stars: [1, 2, 3]
+---
+
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter, status transitions, and the README index. Direct edits drift the corpus.
+
+## What's being decided
+
+How to differentiate scheduled-yes/no items from data-capture items in the user's mental model — one primitive, two, or three.
+
+## Why now
+
+Conversation `habit-routine-tracker` (2026-05-11) surfaced that documentation conflated "habit", "routine", and "tracker" — same word used for distinct user needs. User clarified mental model: a routine is anything scheduled (do this at this time, yes/no); a tracker is a record of what happened (descriptive + diagnostic); a habit is a tracker tagged for behavior modification (prescriptive, unlocks streaks/accountability). Without this split, presets, analytics surfaces, and feature affordances couldn't be designed coherently.
+
+## Options considered
+
+### A — Single primitive ("trackable item")
+
+- App: user picks behaviors only; no primitive distinction. The same item can act like a routine, tracker, or habit by configuring behaviors.
+- Data: no new property. `behaviors[]` array carries all signal.
+- North star fit: NS-1 (reusable) maximal; NS-3 (mental model) violated — leaks composition complexity to user.
+- Tradeoff: feature surfacing has no anchor — UI can't tell whether to render streak chrome, correlation heatmap, or adherence count. User has to think in behaviors.
+
+### B — 2 primitives (Routine vs Tracker; habit = tracker with goal)
+
+- App: routine = scheduled + completable; tracker = data capture. Habit is *derived* — tracker that has a goal.
+- Data: no new property. Habit-ness derived from `has_active_goal`.
+- North star fit: NS-1 maximal; NS-3 partial — user still picks between routine and tracker.
+- Tradeoff: counter-example breaks the derivation. Bird-watching tracker with "100 species this year" goal is clearly still a tracker, not a habit. Goal-presence ≠ behavior-modification intent.
+
+### C — 3 primitives with `intent` property — **CHOSEN**
+
+- App: 3 distinct user-facing primitives — Routine, Tracker, Habit. User picks intent at creation; editable later. Intent gates feature surfacing (streaks/accountability appear on habits; correlation heatmaps/life-list on trackers; adherence on routines).
+- Data: new single-value `intent` property on item (`tracker XOR habit`, only applies to items with `loggable + per-log fields`). No new tables, no new behaviors. Routines use `scheduled + completable` behaviors and don't carry intent.
+- North star fit: NS-1 (habit and tracker share `loggable + per-log fields` behaviors — no parallel behavior trees); NS-2 (single property add, reuses `item_properties` machinery from dec-0014, no new tables); NS-3 (user explicitly picks intent — matches the three words the user already uses).
+- Tradeoff: requires honoring the intent flag in UI rendering logic and analytics module gating; another field for users to set (mitigated by sane preset defaults and editability).
+
+### D — 3 primitives with separate behaviors per intent
+
+- App: same 3 primitives; differentiator is behavior identity, not a flag.
+- Data: new behaviors `tracker_behavior` and `habit_behavior` parallel to `loggable`.
+- North star fit: NS-1 violated — two behaviors with identical shape and write path differentiated only by label.
+- Tradeoff: doubles behavior catalogue without separating actual mechanics; intent change becomes a behavior swap rather than a property flip.
+
+## Decision
+
+3 distinct user-facing primitives — Routine, Tracker, Habit — with `intent` property on item (single value, `tracker XOR habit`, user-picked at creation, editable). Habit and Tracker share `loggable + per-log fields` behaviors; intent flag gates UI affordances and analytics modules. Routine is `scheduled + completable` (no intent flag — schedule is the differentiator).
+
+## Reasoning
+
+NS-1 forced rejection of (D) — parallel behaviors with identical shape are duplication, not modularity. NS-2 forced rejection of new tables — `item_properties` (dec-0014) already carries arbitrary item-scoped properties, so `intent` is one row, not a schema event. NS-3 forced rejection of (A) and (B) — the user uses three distinct words because they mean three distinct things, and the bird-tracker-with-goal counter-example proved goal-presence cannot be the discriminator for habit-ness.
+
+## Consequences
+
+**Commits to:**
+- New `intent` property in `item_properties` (per dec-0014 storage architecture) — single-value, allowed values `{tracker, habit}`, only meaningful on items with `loggable + per-log fields` behaviors.
+- UI render logic must check `intent` to decide which feature affordances surface (streak chrome, correlation heatmap, adherence count, etc.).
+- Goals (M1-S7) attach to items regardless of intent. Goal-meeting copy and streak math live behind `intent=habit` gate.
+- Creation-time UX must surface intent picker for tracker/habit items (or sane default with edit-later).
+- Doc terminology: in catalogue/index sections, name all 3 primitives explicitly. In narrative, use the correct word per user mental model.
+
+**Forecloses:**
+- Composing intents on one item (`intent=[tracker, habit]`). Users who want both surfaces create two items and nest via `item_memberships` (reuse existing relation, no new table).
+- Deriving habit-ness from goal presence or any other behavior signal — `intent` is explicit user input only.
+
+**Leaves open:**
+- Whether `intent` change rewrites historical analytics surfaces (e.g., flip tracker → habit: does a streak appear retroactively, or zero-from-flip?). Conversation parked this as not impacting data model — addressable at UI layer when goal/streak features land.
+- Preset architecture: are Routine / Tracker / Habit creation entries distinct presets with pre-wired behaviors + intent, or one universal `+ Item` form with behavior + intent picker? Separate open decision.
+- Whether non-list items with members ("related items" pattern, reusing `item_memberships`) need a list-vs-related differentiator on the membership row itself.
+
+## Notes
+
+- Source conversation: `docs/sessions/conversation-habit-routine-tracker/running.md` (running) + `docs/sessions/conversation-habit-routine-tracker/handoff.md` (wrap).
+- Related: dec-0014 (item property storage architecture — provides the storage substrate for `intent`); dec-0013 (derivations registry — habit-only/tracker-only analytics surfaces are derivations gated by intent).
+- Doc terminology sweep completed in same session — CONTEXT.md §4, data-model.md "User-facing primitives" subsection, plus 23 edits across use-case docs to align "habit" usage with the new framing. `recurring_habit` behavior literal rename deferred to M1-S6.5 sprint.
+- Companion brainstorm/backlog: `docs/backlog.md` Needs-triage "Single-number tracker preset" surfaced from this thread.
