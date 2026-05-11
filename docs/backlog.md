@@ -22,6 +22,36 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Multiple checklists per item
+
+**Surfaced:** 2026-05-08 from `conversation-friday-logoff-deepdive`.
+
+v1 = single checklist per item (one `item_properties` row per `(item, pd-checklist)`). Some items will want more than one distinct checklist surface (e.g. a trip item w/ separate "packing" and "to-do at destination" lists). Schema relax: allow >1 `item_properties` row per `(item, property_def)`.
+
+Pointers: `docs/decisions/0014-item-property-storage-architecture.md` Notes; `docs/sessions/conversation-friday-logoff-deepdive/handoff.md` §"Out of scope".
+
+---
+
+### Promote checklist bullet to real item
+
+**Surfaced:** 2026-05-08 from `conversation-friday-logoff-deepdive`.
+
+Operation that takes a single bullet inside a `pd-checklist` `value_json` array and creates a standalone `items` row, linking back (origin = bullet's parent item, or a new lineage root). CSV 2.6 sub-flavor — promote-bullet ≠ general promote-item, but uses the same lineage primitives. Architecture supports via `dec-0016` `cloned_from_id`/`origin_id`; operation design (UX trigger, link-back shape, what happens to the bullet) deferred.
+
+Pointers: `docs/decisions/0016-item-lineage-architecture.md`; `docs/decisions/0014-item-property-storage-architecture.md`; `user_inputs/FridayDeepDive.csv` 2.6.
+
+---
+
+### Suggestions / data-quality nudges
+
+**Surfaced:** 2026-05-08 from `conversation-friday-logoff-deepdive`.
+
+Meta UX layer: app surfaces "this looks off" or "you usually mark X here" nudges based on derivation patterns. Foundation derivation `defaultVsExplicitRate` is in `dec-0013` seed catalog (CSV 4.1 source). Not architecture — UX feature that consumes existing derivations. Defer to a sprint that wants surface-level intelligence (likely post-M1, after enough logs accumulate to drive useful suggestions).
+
+Pointers: `docs/decisions/0013-derivations-registry.md` §"Initial registry seed" (`defaultVsExplicitRate`); `user_inputs/FridayDeepDive.csv` 4.1.
+
+---
+
 ### Single-number tracker preset
 
 **Surfaced:** 2026-05-11 from `conversation-habit-routine-tracker` (child stats tracking user story).
@@ -43,6 +73,18 @@ Pointers: `docs/user-stories.md` "Custom recurrence intervals"; `docs/user-stori
 ---
 
 ## Build-when items
+
+### Template-promotion clone dialog (use-template vs duplicate)
+
+**Trigger:** When the clone action lands as a user-facing affordance (likely M1-S6.5 or later — first time UI exposes "clone this item" or "use as template" controls).
+
+**Today:** Clone modes are architectural per `dec-0016` Decision: `use-template` (clone fields all null → inherit from `origin_id`) and `duplicate` (copy origin's properties to clone, no propagation). No UI dialog yet; both modes write a `lifecycle:cloned` event w/ `payload.mode ∈ {use-template, duplicate}` per dec-0014 write-path invariant.
+
+**Migration path:** Dialog with two choices at clone time. "Use as template" = inherit nulls from origin; subsequent origin edits propagate. "Duplicate" = independent copy. Wording, default selection, and dialog location (modal vs inline picker) all TBD. Writes the chosen mode into the `lifecycle:cloned` event payload.
+
+Pointers: `docs/decisions/0016-item-lineage-architecture.md` Decision; `docs/decisions/0014-item-property-storage-architecture.md` write-path invariant; `user_inputs/FridayDeepDive.csv` 5.2.
+
+---
 
 ### Event-log compaction strategy
 

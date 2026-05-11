@@ -86,16 +86,17 @@ flowchart TD
 
 **Manage Tags / Manage Priority / Manage Status** — three user-facing destinations sharing one parameterized `ManageLabels.tsx` screen (scoped by label_type name). Each lets the user create / rename / recolor / delete values under its type. Per [decision 0001](decisions/0001-labels-are-developer-concept.md) the word "label" never appears in the UI — these are three distinct features in the user mental model, one labels system in code.
 
-**List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Read-only label chips below the title; ⋯ context menu has "Edit properties" → EditItem and "Remove items". Recursive (a list can contain a list).
+**List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Read-only label chips below the title; ⋯ context menu has "Edit properties" → EditItem and "Remove items". Recursive (a list can contain a list). When the list has a `scheduled.deadline`, member rendering follows the propagation mode set on `behavior_config.list` (story 9 = soft due hint inherited per-member; story 24 = header-only display) — mode-call still open, see [synthesis-paired §Two propagation modes](sessions/conversation-type-behavior-from-stories/synthesis-paired.md).
 
 **Item Detail** — opens a single non-list item. Read-only label chips grouped by type (Tags / Priority / Status) plus the lists this item belongs to. ⋯ context menu has "Edit item" → EditItem. Body = composition of per-behavior reporting modules, stacked when item has multiple behaviors:
 
 | Module | Renders for items w/ |
 |---|---|
 | `history` | `loggable` (timeline of `action_logs`) |
-| `calendar` | `scheduled` (recurrence grid / upcoming slots) |
+| `calendar` | `scheduled` (recurrence grid / upcoming slots). For `list + scheduled.recurrence` items, also renders ghost future cycles on the date spine until first user touch materializes them as real rows (per [decision 0016](decisions/0016-item-lineage-architecture.md) lazy materialization). |
 | `goal-report` | `date-bounded` and/or `count-bounded` (progress vs target) |
 | `task-progress` | `list` w/ `completable` children (X / Y done) |
+| `checklist` | items w/ a `pd-checklist` property row (per [decision 0014](decisions/0014-item-property-storage-architecture.md)). Renders the bullets array w/ check / add / reorder / nest. Distinct from `task-progress` — checklist is content on the item, not child item rows. |
 
 Modules wire up across later sessions; the composition contract is fixed.
 
@@ -111,7 +112,7 @@ Not drawn yet — when a sprint promotes one of these to "next," add it to the d
 
 - **Manage Views** — saved smart-list editor (`views` table). Likely a "Views" drawer module.
 - **Manage NFC Bindings** — only relevant if the multi-binding redesign in [docs/backlog.md](backlog.md) is pulled off the shelf.
-- **Per-behavior detail variants** — Item Detail's body changes shape per behavior (heatmap for trackers, countdown for scheduled, child-status grid for checklists). Same screen node, different render fragment — not a new node.
+- **Per-behavior detail variants** — Item Detail's body changes shape per behavior (heatmap for trackers, countdown for scheduled, child-status grid for lists w/ completable children). Same screen node, different render fragment — not a new node. (Prior wording said "checklists" for the child-status grid — that referred to the deprecated `checklist` behavior. Checklist is now a property surface, in the Modules table above.)
 
 ## System entry points (no nav surface)
 

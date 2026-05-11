@@ -87,10 +87,40 @@ If accepted (registry + Option A start, D as escape hatch):
 - **Data-world export path is free.** When this app eventually exports to BI / dbt, derivations port over as semantic-layer measures/dimensions. Same mental model.
 - **Reshapes M1-S7 plan.** Goals work introduces the registry as part of the goal-derivation set. Doesn't add a separate "build the registry" sprint — it ships under S7 as scaffolding for goal derivations.
 
+## Initial registry seed (M1-S6.5)
+
+Catalog of inaugural derivations, surfaced from three sources: M1-S6.5-prep §"Derivation views" (post-smoke-test, 2026-05-09); `conversation-friday-logoff-deepdive` handoff (2026-05-08); the original 2026-05-06 deepdive (`done`, `lastLogged`).
+
+TypeScript derivation names (camelCase) are canonical (the formula-of-record per Decision Part 1). Listed alongside each is the corresponding SQL view name (`v_*` prefix) used by the materialization path in `sqlite-smoke/queries/` and the future production cache layer.
+
+| TS derivation | SQL view | Cardinality / inputs | Purpose | Source |
+|---|---|---|---|---|
+| `lastLogged` | `v_last_logged` | per item; reads `action_logs` w/ `event_type=field_set` AND `property_def_id=pd-tap` | "Xm ago" / last activity timestamp | 2026-05-06 deepdive |
+| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | manual mark-done state (`completable.bound`) — three contributors per dec-0013 spec, falls back only when no property exists. **Rewrite vs prior sketch — closes silent-miss risk surfaced in smoke test (amox scenario).** | 2026-05-09 smoke test |
+| `periodCount` | `v_period_count` | per item per period window; reads `action_logs` w/ `pd-tap` | count of taps in current period (day / week / month) — primary input to goalMet. **Bug fix vs prior sketch:** Monday-of-week off-by-one — replace `date(d, 'weekday 1', '-7 days')` w/ `date(d, '-' || ((cast(strftime('%w', d) as int) + 6) % 7) || ' days')`. | 2026-05-09 smoke test |
+| `goalMet` | `v_goal_met` | per item; combines `periodCount` w/ active-goal resolution (window-aware) | does the item meet its goal for the current period? Feeds S7 goal surface. | 2026-05-09 smoke test |
+| `cycleWindow` | `v_cycle_window` | per (item, cycle); derives from `scheduled.recurrence` + cycle bounds | "what window does this occurrence belong to?" Underpins aged-out + period rollups. | Friday handoff |
+| `agedOut` | `v_aged_out` | per item per cycle; checks `scheduled.deadline` + now() | is this item past its deadline? **Parameterization vs prior sketch:** per-cycle deadline check, NOT hardcoded "prior calendar week." Single derivation covers stories 9, 20, 21, 22, 24 age-out. (Subsumes earlier proposed `list_aged_out` — same shape, parameterized.) | Friday + 2026-05-09 smoke test |
+| `softDueHint` | `v_soft_due_hint` | per item (child of `list+scheduled`); derives via `v_effective_property` w/ propagation mode | implicit deadline inheritance (story 9) vs display-only header hint (story 24). Differentiator currently open (see synthesis-paired "Two propagation modes" table). | Friday handoff |
+| `defaultVsExplicitRate` | (no view yet — TS-only candidate) | per (item, property); reads `action_logs.source ∈ {default, user-explicit}` | what % of values on this property were user-set vs defaulted? Surfaces data-quality nudges (CSV 4.1 deferred). | Friday handoff |
+| `effectiveConfig` | `v_effective_config(item_id, behavior, key)` | per (item, behavior, config key); 1-hop `origin_id` fallback | collapses dec-0016 lineage property-fallback into a reusable view. Bent for it across 14 smoke-test scenarios — promote to first-class derivation rather than re-derive per call site. | 2026-05-09 smoke test |
+| `effectiveProperty` | `v_effective_property(item_id, property_def_id)` | per (item, property_def); membership-tree walk for inherited per_item properties | weekend-deadline-inheritance lookup. Distinct from `effectiveConfig` — that's behavior_config keys; this is item_properties values. | 2026-05-09 smoke test |
+| `propertyInScope` | `v_property_in_scope(item_id, property_def_id)` | per (item, property_def); timestamp-aware T2 (descendant inherits ancestor's `field_set` IFF `actioned_at <= descendant.created_at`) | guards against backfilled-after-clone propagation (weekend S11 scenario). Used by `done` rewrite to read inherited values correctly. | 2026-05-09 smoke test |
+
+**Not seeded (deferred to M1-S7 entry per original Decision):** `goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%`. Goals work introduces them as part of the S7 scope.
+
+**File layout (locked at S6.5 entry):**
+- `src/derivations/types.ts` — Derivation<T> shape + Context + DependsOn enum.
+- `src/derivations/index.ts` — programmatic registration (per Notes sub-question — declarative vs programmatic resolved as programmatic on the lean that adding a derivation should be one file write w/o touching a manifest).
+- `src/derivations/{name}.ts` — one file per derivation. First citizens land in S6.5 (`lastLogged`, `done`, `agedOut`, `effectiveConfig`, `effectiveProperty`, `propertyInScope`). Remaining (`periodCount`, `goalMet`, `cycleWindow`, `softDueHint`, `defaultVsExplicitRate`) defer to S7 — exact split TBD at sprint dispatch.
+
+**Materialization on seed:** all derivations ship as Option A (pure registry, no materialization). SQL views in `sqlite-smoke/queries/` exist as the eventual cache surface, but the TS derivation is canonical; views are an implementation choice for hot paths, not a parallel source of truth. Promotion (Option D) per-derivation triggers from measured pressure, not pre-emptive.
+
 ## Notes
 
 - Source: `docs/sessions/conversation-deepdive-item-types/running.md` (2026-05-06).
 - Pattern parallels: dbt semantic layer / LookML / Cube.js metric layer (data world); CQRS read models / projections (event-sourcing); selectors (Redux); computed properties (Vue/Ember); derived attributes (Rails).
 - Forward-plan note added to `docs/sessions/M1-S7-prep.md` to surface this at S7 entry.
 - Pin candidate: this decision ↔ `data-model.md` once registry shape is locked (interaction with NS-4 invariant).
-- Open sub-questions for the S7 walk: exact threshold for promotion (50ms? 100ms?); whether `derivations/index.ts` registers programmatically or declaratively; whether `appliesTo: BehaviorName[]` should be union or intersection semantics when multiple behaviors are listed.
+- Open sub-questions for the S7 walk: exact threshold for promotion (50ms? 100ms?); ~~whether `derivations/index.ts` registers programmatically or declaratively~~ (resolved 2026-05-11: programmatic, per Initial registry seed §"File layout"); whether `appliesTo: BehaviorName[]` should be union or intersection semantics when multiple behaviors are listed.
+- 2026-05-11: Seed catalog appended (Initial registry seed §). 11 derivations queued from M1-S6.5-prep + Friday handoff. Status stays `open` — Part 2 (materialization strategy) genuinely pending S7 walk. Part 1 (registry pattern) operates as accepted-in-practice for S6.5 scaffold.

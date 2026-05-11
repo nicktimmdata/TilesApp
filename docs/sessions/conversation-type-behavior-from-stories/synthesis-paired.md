@@ -81,6 +81,7 @@ Cross-cutting synthesis at bottom (`## Cross-cutting`).
 - **My-only:** Left all 4 clusters open without leans.
 - **His-only:** **Leans `list.reusable_template` config flag** (no new behavior). Explicit that the implicit-vs-explicit deadline-inheritance is the load-bearing UX call.
 - **Lean / synthesis:** **Adopt `list.reusable_template` flag** (no new behavior). Deadline-on-list = implicit propagation per story phrasing — needs alignment w/ story 24 `soft_due_hint` (display-not-inheritance) — see story 24.
+- **Post-deepdive update (2026-05-08, see `conversation-friday-logoff-deepdive/handoff.md`):** `list.reusable_template` flag **superseded** by universal `items.is_template` + pointer lineage (`cloned_from_id`, `origin_id` carry-forward) per T2 lock. Templates/cloning/recurrence collapse to one mechanism: clone w/ property fallback through `origin_id`. Two clone modes via payload (`use-template` = inherit nulls, `duplicate` = copy fields). Lazy materialization for ghost recurring cycles. Recurrence behavior-driven: `list + scheduled.recurrence` → clone-per-cycle; `scheduled.recurrence` alone → log-per-occurrence. (b) cluster **closed.** (a) deadline-propagation-mode UX call still genuinely open. Checklist (T1) reframed as system `property_def(name="checklist", type="json_array")` per dec-0014, not behavior.
 
 ### Story 10. Migraine tracking
 
@@ -233,7 +234,7 @@ Cross-cutting synthesis at bottom (`## Cross-cutting`).
 | 9 (Friday logoff list) | **Implicit inheritance** — list deadline applies to members | `list.deadline` propagates as soft member-deadline |
 | 24 (project) | **Display-only hint** — list deadline shown but children carry no deadline | `list.deadline` rendered in header only |
 
-Both modes must be specifiable. Lean: differentiator = `list.reusable_template` flag (story 9 = yes, story 24 = no) OR explicit `deadline_propagation` config.
+Both modes must be specifiable. ~~Lean: differentiator = `list.reusable_template` flag~~ — **superseded 2026-05-08 (T2 lock):** `is_template` is universal on items, not a list-specific flag, so it can't differentiate propagation mode. Differentiator now collapses to either (a) explicit `behavior_config.list.deadline_propagation` key (`inherit` vs `display_only`), or (b) derive from composition (story 9 = list+scheduled+completable + per-item due rendering vs story 24 = list+scheduled w/ header-only render). UX call still open.
 
 ### Cluster D field types (story 10 confirms)
 
