@@ -1,7 +1,7 @@
 # Conversation: dogfooding-parallel
 
 Started: 2026-05-07
-Parent: docs/sessions/conversation-type-behavior-from-stories.md (side-quest spin-off — dogfood failure surfaced there)
+Parent: docs/sessions/conversation-type-behavior-from-stories/running.md (side-quest spin-off — dogfood failure surfaced there)
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
 
@@ -9,7 +9,7 @@ Parent: docs/sessions/conversation-type-behavior-from-stories.md (side-quest spi
 
 ## State
 
-**Retro-open.** Thread already substantive — opened to capture two pieces of work that surfaced during `conversation-type-behavior-from-stories` execution on 2026-05-07:
+**Retro-open.** Thread already substantive — opened to capture two pieces of work that surfaced during `conversation-type-behavior-from-stories/running.md` execution on 2026-05-07:
 
 1. **Plan for folder-based conversation convention** (was: option B in chat). Sub-docs created under existing `conversation-{slug}-{suffix}.md` naming pattern collide with PM skill auto-detection — skills will pick up `walk-windowA.md`, `walk-windowB.md`, etc. as phantom open conversations. User's proposal: formal conversations become folders (`docs/sessions/conversation-{slug}/`), sub-docs live as siblings inside.
 2. **Dogfood lessons from parallel-windows attempt.** Two chat sessions tried to walk 26 user stories in parallel against one shared `## Drafts` matrix. Edit collisions, attribution drift, deleted parallel evidence, and unilateral leans all surfaced. Lessons captured in parent conversation State block (lines 78–86 at time of fork); duplicated here for visibility under `## Drafts → Dogfood lessons`.
@@ -92,7 +92,7 @@ Existing files at time of plan write: see `docs/sessions/conversation-*.md` glob
 
 ### Dogfood lessons from parallel-windows attempt (2026-05-07)
 
-Captured here for visibility; same content lives in parent `conversation-type-behavior-from-stories.md` State block. Feeds future "running parallel windows on the same slug" workflow design.
+Captured here for visibility; same content lives in parent `conversation-type-behavior-from-stories/running.md` State block. Feeds future "running parallel windows on the same slug" workflow design.
 
 1. **Shared `## Drafts` matrix → edit collisions.** Both windows tried to append to one table; concurrent writes triggered repeated "file modified since read" errors. **Fix:** each window writes to its OWN sub-doc from the start (`-windowA.md`, `-windowB.md`). Parent doc keeps an index pointing at sub-docs. Merge happens at synthesis time, not during walk.
 2. **State block got rewritten across windows, losing attribution.** Window split labels drifted (A/B/C → A/B/D + C → "this doc + other doc"). **Fix:** State block is append-only during parallel work; each window's findings get a fenced block tagged with author + timestamp; reconciliation is a separate explicit step.

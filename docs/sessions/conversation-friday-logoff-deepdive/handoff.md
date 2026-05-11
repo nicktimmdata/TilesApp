@@ -37,8 +37,8 @@ Side-quest of: `conversation-type-behavior-from-stories` (story 9 fork)
 1. `docs/sessions/conversation-friday-logoff-deepdive/running.md` — running doc; Drafts hold T1/T2 locks + CSV mapping.
 2. This handoff doc — terse re-entry summary.
 3. `user_inputs/FridayDeepDive.csv` — source user input that drove gap analysis.
-4. `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` — story 9 row + cross-cutting propagation table (parent thread synthesis).
-5. `docs/sessions/conversation-type-behavior-from-stories.md` — parent walk thread; story 9 row in `## Drafts` is the pre-fork baseline.
+4. `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — story 9 row + cross-cutting propagation table (parent thread synthesis).
+5. `docs/sessions/conversation-type-behavior-from-stories/running.md` — parent walk thread; story 9 row in `## Drafts` is the pre-fork baseline.
 6. `docs/sessions/M1-S6.5-prep.md` — destination for the locked behavior catalog updates.
 
 ## Key locked conventions / decisions
@@ -72,8 +72,8 @@ Side-quest of: `conversation-type-behavior-from-stories` (story 9 fork)
 - `docs/ui-map.md` — new surfaces: "Add checklist" card, template-promotion prompt (CSV 5.2), ghost-cycle rendering on date spine, tri-state status cycle (blank → green → red).
 - `docs/backlog.md` — candidate entries: multiple checklists per item; suggestions/data-quality nudges (CSV 4.1).
 - `docs/NORTHSTAR.md` — T2 architecture reinforces NS-1 (reuse: one mechanism unifies templates + cloning + recurrence) and NS-2 (earn: lazy materialization). No tension; no update required, but worth referencing in any T2-related ADR.
-- `docs/sessions/conversation-type-behavior-from-stories.md` — parent walk story-9 row in `## Drafts` is pre-fork baseline; should be updated w/ this session's locks before parent walk resumes at story 10.
-- `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` — cross-cutting "Two propagation modes" table needs revisit: implicit-inheritance (story 9) vs display-only-hint (story 24) still holds, but `list.reusable_template` flag was the prior synthesizing config — superseded by T2's universal `is_template` on items.
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` — parent walk story-9 row in `## Drafts` is pre-fork baseline; should be updated w/ this session's locks before parent walk resumes at story 10.
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — cross-cutting "Two propagation modes" table needs revisit: implicit-inheritance (story 9) vs display-only-hint (story 24) still holds, but `list.reusable_template` flag was the prior synthesizing config — superseded by T2's universal `is_template` on items.
 
 ## Suggested startup prompt for new chat
 

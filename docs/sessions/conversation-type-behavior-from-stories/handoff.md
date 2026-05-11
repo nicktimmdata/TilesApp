@@ -1,7 +1,7 @@
 # Conversation handoff: type-behavior-from-stories
 
 Wrapped: 2026-05-07 (temp)
-Running doc: `docs/sessions/conversation-type-behavior-from-stories.md`
+Running doc: `docs/sessions/conversation-type-behavior-from-stories/running.md`
 Side-quest of: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ---
@@ -9,8 +9,8 @@ Side-quest of: `docs/sessions/conversation-deepdive-item-types/running.md`
 ## What's done
 
 - **Walked all 26 walkable user-stories** (from `docs/user-stories.md`; 4 stories marked `*(planned — M1-S7/8/9/10)*` deferred). Consolidated matrix in running doc `## Drafts` covers all 26 rows w/ Type / Behaviors / Properties / Derivations / Notes.
-- **Window B did 3 sub-walks** (post-exposure 2nd-opinion reads of stories 1-13, 14-19, 20-26). Preserved as `-windowA.md` / `-windowB.md` / `-windowC.md`. His syntheses preserved as `-synthesis.md` (compromised post-hoc) + `-windowB-synthesis.md`.
-- **Paired row-by-row synthesis written:** `conversation-type-behavior-from-stories-paired-synthesis.md` — per-story convergent/divergent/lean reconciliation + cross-cutting locked-leans + 7 still-open Qs. Authoritative input for S6.5-prep + decision 0013.
+- **Window B did 3 sub-walks** (post-exposure 2nd-opinion reads of stories 1-13, 14-19, 20-26). Preserved as `walk-windowA.md` / `walk-windowB.md` / `walk-windowC.md`. His syntheses preserved as `synthesis.md` (compromised post-hoc) + `synthesis-windowB.md`.
+- **Paired row-by-row synthesis written:** `synthesis-paired.md` — per-story convergent/divergent/lean reconciliation + cross-cutting locked-leans + 7 still-open Qs. Authoritative input for S6.5-prep + decision 0013.
 - **Dogfood lessons captured** (running doc State block) for parallel-windows workflow. Shared-matrix model = failure pattern; per-window sub-doc is the fix; never delete parallel-walk evidence; synthesis only valid w/ 2 truly independent walks.
 - **Started 4-category walk-through** w/ user (1 story per turn, format locked). Stories 1, 2 presented in target format (chat history only — re-derivable from paired-synthesis).
 
@@ -23,17 +23,17 @@ Side-quest of: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ## Files touched
 
-- `docs/sessions/conversation-type-behavior-from-stories.md` — running doc; State + format spec + walk progress + index links to all sub-docs.
-- `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` — NEW. Authoritative per-story reconciliation + cross-cutting leans.
-- `docs/sessions/conversation-type-behavior-from-stories-windowA.md` / `-windowB.md` / `-windowC.md` — Window B's 3 sub-walks (preserved as 2nd-opinion artifacts).
-- `docs/sessions/conversation-type-behavior-from-stories-synthesis.md` — older single-walk synthesis (caveat'd as compromised, kept for record).
-- `docs/sessions/conversation-type-behavior-from-stories-windowB-synthesis.md` — Window B's own synthesis of his B-range walk.
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` — running doc; State + format spec + walk progress + index links to all sub-docs.
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — NEW. Authoritative per-story reconciliation + cross-cutting leans.
+- `docs/sessions/conversation-type-behavior-from-stories/walk-windowA.md` / `walk-windowB.md` / `walk-windowC.md` — Window B's 3 sub-walks (preserved as 2nd-opinion artifacts).
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis.md` — older single-walk synthesis (caveat'd as compromised, kept for record).
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-windowB.md` — Window B's own synthesis of his B-range walk.
 
 ## Files to read first (next agent)
 
 1. **This handoff doc.**
-2. **`conversation-type-behavior-from-stories-paired-synthesis.md`** — single source of truth for per-story leans + cross-cutting decisions + open Qs.
-3. **`conversation-type-behavior-from-stories.md`** — State block has format spec + walk progress + dogfood lessons; matrix in `## Drafts` for raw rows.
+2. **`synthesis-paired.md`** — single source of truth for per-story leans + cross-cutting decisions + open Qs.
+3. **`running.md`** — State block has format spec + walk progress + dogfood lessons; matrix in `## Drafts` for raw rows.
 4. **`docs/user-stories.md`** — story source (authoritative narrative; all H2 stories indexed in running doc walk).
 5. **`docs/decisions/0013-*.md`** (derivations registry) — locked-leans feed formal entries here on resume.
 
@@ -68,4 +68,4 @@ Side-quest of: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ## Suggested startup prompt for new chat
 
-> Resume conversation `type-behavior-from-stories`. Read this handoff + `conversation-type-behavior-from-stories-paired-synthesis.md` first; then running doc State for format spec. We're mid 4-category walk-through (Type / Behaviors / Properties / Derivations + S6.5 flag) of all 26 stories. Resume at **story 3** in the locked format (story description + synthesized findings + 4-category mapping + S6.5 work item), 1 story per turn for comment. After walk completes, route findings into M1-S6.5-prep, decision 0013, and drift flags surfaced in handoff.
+> Resume conversation `type-behavior-from-stories`. Read this handoff + `synthesis-paired.md` first; then running doc State for format spec. We're mid 4-category walk-through (Type / Behaviors / Properties / Derivations + S6.5 flag) of all 26 stories. Resume at **story 3** in the locked format (story description + synthesized findings + 4-category mapping + S6.5 work item), 1 story per turn for comment. After walk completes, route findings into M1-S6.5-prep, decision 0013, and drift flags surfaced in handoff.

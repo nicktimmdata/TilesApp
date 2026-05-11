@@ -21,7 +21,7 @@ Running doc: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ## What's next
 
-- **Resume in the child convo** (`conversation-type-behavior-from-stories.md`) — that's where the walk happens.
+- **Resume in the child convo** (`conversation-type-behavior-from-stories/running.md`) — that's where the walk happens.
 - **Walk `docs/user-stories.md` story-by-story.** Burn fast through closed ones; depth-pass on the ~18 with `Gaps surfaced`. Capture into the matrix in child convo's `## Drafts`.
 - **After matrix complete:** split into the 4 canonical homes per the placement table in S6.5-prep + child convo State.
 - **At S6.5 entry:** transition decision 0013 status `open → accepted` once registry shape locks.
@@ -30,7 +30,7 @@ Running doc: `docs/sessions/conversation-deepdive-item-types/running.md`
 ## Files touched
 
 - `docs/sessions/conversation-deepdive-item-types/running.md` — running doc, State + Drafts + Children populated.
-- `docs/sessions/conversation-type-behavior-from-stories.md` — new child convo, walk happens here.
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` — new child convo, walk happens here.
 - `docs/decisions/0013-derivations-registry.md` — new ADR, status:open, pinned 2026-05-06.
 - `docs/decisions/README.md` — index row added for 0013.
 - `docs/milestone-plan.md` — M1-S6.5 inserted; S7 line updated.
@@ -44,7 +44,7 @@ Running doc: `docs/sessions/conversation-deepdive-item-types/running.md`
 ## Files to read first (next agent)
 
 1. `docs/sessions/conversation-deepdive-item-types/running.md` — this convo's State + Children pointer.
-2. `docs/sessions/conversation-type-behavior-from-stories.md` — child convo where work continues; resume here via `/pm-conversation-resume type-behavior-from-stories`.
+2. `docs/sessions/conversation-type-behavior-from-stories/running.md` — child convo where work continues; resume here via `/pm-conversation-resume type-behavior-from-stories`.
 3. `docs/sessions/M1-S6.5-prep.md` — sprint home; output placement table.
 4. `docs/decisions/0013-derivations-registry.md` — the major output of this convo; read before walking stories so registry shape is loaded.
 5. `docs/user-stories.md` — the corpus the child convo walks through.
@@ -75,4 +75,4 @@ Running doc: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ## Suggested startup prompt for new chat
 
-> Resume `type-behavior-from-stories` via `/pm-conversation-resume type-behavior-from-stories`. That child convo drives the walk through `docs/user-stories.md` to populate the 4 catalogs (types / behaviors / properties / derivations) feeding M1-S6.5 planning. Read the child convo's State block first for resume entry. Parent deepdive (`deepdive-item-types`) is temp-wrapped — re-enter only if synthesis-level questions surface.
+> Resume `type-behavior-from-stories` via `/pm-conversation-resume type-behavior-from-stories`. That child convo drives the walk through `docs/user-stories.md` to populate the 4 catalogs (types / behaviors / properties / derivations) feeding M1-S6.5 planning. Read the child convo's State block first for resume entry (child folder: `docs/sessions/conversation-type-behavior-from-stories/running.md`). Parent deepdive (`deepdive-item-types`) is temp-wrapped — re-enter only if synthesis-level questions surface.

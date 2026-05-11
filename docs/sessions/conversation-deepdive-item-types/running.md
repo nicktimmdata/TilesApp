@@ -39,7 +39,7 @@ Started: 2026-05-06
 
 **Where we are right now:** Resuming deepdive 2026-05-06 in fresh chat. Walkthrough sibling complete; ready to drive types→ADR(s) and S7 scope. Old-naming `M1-deepdive-types.md` remains source-of-truth for parked items + history; new working state lives here.
 
-**Children:** type-behavior-from-stories (started 2026-05-06) — side-quest walk through all 25 user-stories to populate the 4 output catalogs (types / behaviors / properties / derivations). Drives M1-S6.5 cleanup-sprint planning phase. See `conversation-type-behavior-from-stories.md`.
+**Children:** type-behavior-from-stories (started 2026-05-06) — side-quest walk through all 25 user-stories to populate the 4 output catalogs (types / behaviors / properties / derivations). Drives M1-S6.5 cleanup-sprint planning phase. See `conversation-type-behavior-from-stories/running.md`.
 
 ---
 

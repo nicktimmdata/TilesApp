@@ -2,7 +2,7 @@
 
 Started: 2026-05-07
 Last resumed: 2026-05-07
-Parent: docs/sessions/conversation-type-behavior-from-stories.md
+Parent: docs/sessions/conversation-type-behavior-from-stories/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
 
@@ -10,7 +10,7 @@ Parent: docs/sessions/conversation-type-behavior-from-stories.md
 
 ## State
 
-**Purpose.** Side-quest fork from `conversation-type-behavior-from-stories` (4-category walk-through of all 26 user-stories). Story 9 ("Friday logoff: ad-hoc weekend work goals") surfaced more depth than fits in a 1-turn walk row — fork into its own thread for full mapping.
+**Purpose.** Side-quest fork from `conversation-type-behavior-from-stories/running.md` (4-category walk-through of all 26 user-stories). Story 9 ("Friday logoff: ad-hoc weekend work goals") surfaced more depth than fits in a 1-turn walk row — fork into its own thread for full mapping.
 
 **Inherited context (parent thread).** Parent walk maps each story to four output categories:
 
@@ -25,8 +25,8 @@ Walk scope = **identification only** (types / behaviors / properties / derivatio
 
 Authoritative inputs (read first on resume):
 - `docs/user-stories.md` "Friday logoff: ad-hoc weekend work goals" (story 9, ~lines 319-360).
-- `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` story 9 row + cross-cutting "Two propagation modes" table (story 9 implicit-inheritance vs story 24 display-only-hint).
-- `docs/sessions/conversation-type-behavior-from-stories.md` matrix row (story 9, in `## Drafts`).
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` story 9 row + cross-cutting "Two propagation modes" table (story 9 implicit-inheritance vs story 24 display-only-hint).
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` matrix row (story 9, in `## Drafts`).
 - `CLAUDE.md` Critical Rules 2 (lists are items) + 4 (event-sourced state) + 10 (JSON-first storage).
 - `docs/NORTHSTAR.md` (NS-1 reusable, NS-2 earn complexity, NS-4 state from events).
 

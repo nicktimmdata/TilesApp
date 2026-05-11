@@ -77,15 +77,15 @@ Children: friday-logoff-deepdive (started 2026-05-07)
 
 Both windows append rows to the matrix in `## Drafts`. Row key = story name → no collision. Final sort by line# after both windows finish.
 
-**Cross-window synthesis (2026-05-07):** [`conversation-type-behavior-from-stories-synthesis.md`](conversation-type-behavior-from-stories-synthesis.md). Cross-checks A/C/D findings, identifies convergent vs single-source primitives, resolves Cluster A open question (date- and count-bounded = separate composable behaviors), and proposes 6-phase S6.5 implementation order. **Caveat (post-hoc):** built on top of the consolidated matrix, NOT on two parallel walks. Several "leans" in §6 were unilateral calls by Window B — treat as data points pending group review, not group decisions. Read before writing M1-S6.5-prep scope.
+**Cross-window synthesis (2026-05-07):** [`synthesis.md`](synthesis.md). Cross-checks A/C/D findings, identifies convergent vs single-source primitives, resolves Cluster A open question (date- and count-bounded = separate composable behaviors), and proposes 6-phase S6.5 implementation order. **Caveat (post-hoc):** built on top of the consolidated matrix, NOT on two parallel walks. Several "leans" in §6 were unilateral calls by Window B — treat as data points pending group review, not group decisions. Read before writing M1-S6.5-prep scope.
 
 **Window B raw walk preserved:**
-- Rows: [`conversation-type-behavior-from-stories-windowB.md`](conversation-type-behavior-from-stories-windowB.md) (stories 14-19)
-- Synthesis: [`conversation-type-behavior-from-stories-windowB-synthesis.md`](conversation-type-behavior-from-stories-windowB-synthesis.md)
-- Window B's pass at A range (stories 1-13): [`conversation-type-behavior-from-stories-windowA.md`](conversation-type-behavior-from-stories-windowA.md)
-- Window B's pass at C range (stories 20-26): [`conversation-type-behavior-from-stories-windowC.md`](conversation-type-behavior-from-stories-windowC.md)
+- Rows: [`walk-windowB.md`](walk-windowB.md) (stories 14-19)
+- Synthesis: [`synthesis-windowB.md`](synthesis-windowB.md)
+- Window B's pass at A range (stories 1-13): [`walk-windowA.md`](walk-windowA.md)
+- Window B's pass at C range (stories 20-26): [`walk-windowC.md`](walk-windowC.md)
 
-**Paired row-by-row synthesis (2026-05-07):** [`conversation-type-behavior-from-stories-paired-synthesis.md`](conversation-type-behavior-from-stories-paired-synthesis.md). Per-story convergent / divergent / lean reconciliation of consolidated matrix vs Window B's three sub-walks. Cross-cutting locked-leans + 7 still-genuinely-open Qs. Authoritative input for S6.5-prep + decision 0013. **Caveat:** his sub-walks were post-exposure (not pristine parallel) — convergence = "survives informed second pass," not "two independent walks agreed."
+**Paired row-by-row synthesis (2026-05-07):** [`synthesis-paired.md`](synthesis-paired.md). Per-story convergent / divergent / lean reconciliation of consolidated matrix vs Window B's three sub-walks. Cross-cutting locked-leans + 7 still-genuinely-open Qs. Authoritative input for S6.5-prep + decision 0013. **Caveat:** his sub-walks were post-exposure (not pristine parallel) — convergence = "survives informed second pass," not "two independent walks agreed."
 
 **4-category review walk (in progress, 2026-05-07).** User-facing review of all 26 stories mapped to 4 architecture categories from the Output Placement table:
 
@@ -107,7 +107,7 @@ Both windows append rows to the matrix in `## Drafts`. Row key = story name → 
 - **S6.5:** specific work item(s) for prep doc / decision 0013 / migration / derivation lib.
 ```
 
-Pace: 1 story per turn for comment. Source = `conversation-type-behavior-from-stories-paired-synthesis.md`.
+Pace: 1 story per turn for comment. Source = `synthesis-paired.md`.
 
 **Walk progress (2026-05-07):**
 - Done in target format: stories 1, 2 (chat history only — not persisted; re-derive from paired-synthesis on resume).
@@ -129,6 +129,17 @@ Pace: 1 story per turn for comment. Source = `conversation-type-behavior-from-st
 - Reminder taxonomy — standalone type or sub-feature of another?
 - Bound-completion (date / count / either) — config on `completable` (lean) vs new behaviors? (Cluster A from parent deepdive)
 - Per-log metadata primitive (Cluster D from parent) — `items.features` JSON now, promote to `field_types` later? Confirm during walk.
+
+---
+
+## Sub-docs
+
+- `walk-windowA.md` — Window A's pass at stories 1-13
+- `walk-windowB.md` — Window B's pass at stories 14-19
+- `walk-windowC.md` — Window C's pass at stories 20-26
+- `synthesis.md` — first cross-window synthesis (caveat: built on consolidated matrix, not 2 independent walks)
+- `synthesis-windowB.md` — Window B's synthesis of his B-range walk
+- `synthesis-paired.md` — paired row-by-row synthesis (authoritative for S6.5-prep + dec-0013)
 
 ---
 

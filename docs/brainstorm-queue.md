@@ -43,7 +43,7 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 **One-liner:** `list` behavior opens a wide management surface: ordering, sort, completion-cascade semantics, hierarchy/circular-ref guards, lifecycle, list-level + per-membership properties, display ops, edge cases. Capture full surface before locking M1 schema for `item_memberships` and `list` config.
 
-**Source:** Story 7 deepdive in `docs/sessions/conversation-type-behavior-from-stories.md` 4-category walk (2026-05-07). User flagged "lots needs to happen with lists" — wants full surface explored, not just what story 7 paths state.
+**Source:** Story 7 deepdive in `docs/sessions/conversation-type-behavior-from-stories/running.md` 4-category walk (2026-05-07). User flagged "lots needs to happen with lists" — wants full surface explored, not just what story 7 paths state.
 
 **Status:** `exploring` (started 2026-05-08)
 
@@ -89,7 +89,7 @@ Brainstorm prompts:
 
 Adjacent existing work to load:
 - `docs/user-stories.md` stories 7 (Working with lists), 9 (Friday logoff), 23 (Lifetime aggregate), 24 (Organizing project) — each touches a different list-management facet.
-- `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` — story 7 row + cross-cutting "Two propagation modes" table (story 9 implicit-inheritance vs story 24 display-hint).
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — story 7 row + cross-cutting "Two propagation modes" table (story 9 implicit-inheritance vs story 24 display-hint).
 - `CLAUDE.md` Critical Rule 2 (lists are items, no separate table) + Rule 3 (behaviors orthogonal to labels) + Rule 10 (JSON-first storage).
 - `docs/data-model.md` — current `item_memberships` shape; `list` behavior blurb.
 - `docs/decisions/0006-detail-edit-architecture.md` — ListDetail vs ItemDetail split.

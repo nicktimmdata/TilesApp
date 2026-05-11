@@ -18,7 +18,7 @@ Side-quest of: `type-behavior-from-stories` (dogfood failure surfaced there)
 - **Decide routing** for the folder-convention plan: ADR via `/pm-decision-explore` (decision 0014) **OR** lighter-touch backlog item via `/pm-backlog-add`. Plan recommends backlog-item-no-ADR since the change is reversible (`git mv` undo).
 - **Audit pass** of all PM skill prompts for hardcoded `conversation-*.md` path references. Skills named in the plan section 2 are the obvious ones; spot-check brainstorm/backlog/decision/sprint-* skills for stragglers.
 - **Phase-1 execution** is low-risk (skills coexist with both flat + folder forms). Can be done as one PR. Migration of existing 7-10 flat-form conversation files = Phase 2-3.
-- **Handle parent linkage:** add `Children: dogfooding-parallel (started 2026-05-07)` line to `conversation-type-behavior-from-stories.md` State block when the user is OK touching it.
+- **Handle parent linkage:** add `Children: dogfooding-parallel (started 2026-05-07)` line to `conversation-type-behavior-from-stories/running.md` State block when the user is OK touching it.
 
 ## Files touched
 
@@ -29,8 +29,8 @@ Side-quest of: `type-behavior-from-stories` (dogfood failure surfaced there)
 ## Files to read first (next agent)
 
 1. `docs/sessions/conversation-dogfooding-parallel/running.md` — running doc + plan + dogfood lessons.
-2. `docs/sessions/conversation-type-behavior-from-stories.md` — parent context where dogfood failure happened (State block §"Dogfood lessons").
-3. `docs/sessions/conversation-type-behavior-from-stories-windowA.md` / `-windowB.md` / `-windowC.md` — concrete examples of the naming-collision problem the folder convention solves.
+2. `docs/sessions/conversation-type-behavior-from-stories/running.md` — parent context where dogfood failure happened (State block §"Dogfood lessons").
+3. `docs/sessions/conversation-type-behavior-from-stories/walk-windowA.md` / `walk-windowB.md` / `walk-windowC.md` — concrete examples of the naming-collision problem the folder convention solves.
 
 ## Key locked conventions / decisions
 
@@ -52,4 +52,4 @@ Side-quest of: `type-behavior-from-stories` (dogfood failure surfaced there)
 
 ## Suggested startup prompt for new chat
 
-> Pick up the `dogfooding-parallel` conversation. Plan for folder-based conversations (Option B from chat) is fully drafted in `docs/sessions/conversation-dogfooding-parallel.md` `## Drafts`. Decide routing first — ADR via `/pm-decision-explore` or lighter via `/pm-backlog-add`; plan recommends backlog (no ADR). Then sequence Phase 1 (skill updates with flat-form fallback) → Phase 2-3 (migrate existing files) → Phase 4 (drop fallback). Audit all PM skills for path references before Phase 1 ships.
+> Pick up the `dogfooding-parallel` conversation. Plan for folder-based conversations (Option B from chat) is fully drafted in `docs/sessions/conversation-dogfooding-parallel/running.md` `## Drafts`. Decide routing first — ADR via `/pm-decision-explore` or lighter via `/pm-backlog-add`; plan recommends backlog (no ADR). Then sequence Phase 1 (skill updates with flat-form fallback) → Phase 2-3 (migrate existing files) → Phase 4 (drop fallback). Audit all PM skills for path references before Phase 1 ships.
