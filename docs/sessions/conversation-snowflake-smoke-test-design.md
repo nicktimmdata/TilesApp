@@ -42,6 +42,8 @@ Brainstorm thread that walked the post-S6.5 data model into a Snowflake smoke-te
 
 Goal of the smoke test (per spec): iterate the post-S6.5 model in Snowflake with real user-story scenarios *before* committing to SQLite + mobile build. One DB per use case; parallel agents; compare phase brainstorm; canonical migrations port back to SQLite.
 
+Children: schema-dbml-adoption (started 2026-05-10) — adopt DBML as canonical schema source-of-truth; replace Mermaid + CONTEXT.md SQL DDL.
+
 ## Drafts
 
 _(none — all proposed edits landed in their canonical homes during the session: dec-0014, friday-logoff running doc + handoff, S6.5-prep, spec, plan, use-case template)_
