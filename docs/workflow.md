@@ -46,9 +46,9 @@ Per-thread, lifespan = one conversation arc.
 
 | Doc | Purpose | Skill writers |
 |---|---|---|
-| `docs/sessions/conversation-{slug}.md` | Running doc — `## State` / `## Parked` / `## Drafts` / `## Held` (ephemeral buffer) | /pm-conversation-start · /pm-conversation-resume · /pm-hold-this |
-| `docs/sessions/conversation-{slug}-{YYYYMMDD_HHMMSS}.md` | Timestamped child when one slug splits across multiple chats | /pm-conversation-start --from |
-| `docs/sessions/conversation-{slug}-handoff.md` | Terse re-entry summary for next chat | /pm-conversation-wrap |
+| `docs/sessions/conversation-{slug}/running.md` | Running doc — `## State` / `## Parked` / `## Drafts` / `## Held` (ephemeral buffer) | /pm-conversation-start · /pm-conversation-resume · /pm-hold-this |
+| `docs/sessions/conversation-{slug}/{sub-doc}.md` | Sub-doc inside conversation folder (parallel-walk windows, draft fragments, etc.) | Thread author |
+| `docs/sessions/conversation-{slug}/handoff.md` | Terse re-entry summary for next chat | /pm-conversation-wrap |
 | `docs/sessions/M{X}-S{Y}-prep.md` | Sprint prep (only file family using milestone-#) — accumulates before sprint, read-locked at /pm-sprint-start | /pm-sprint-plan-add · /pm-sprint-start · /pm-sprint-wrap |
 
 **Side-quest spin-off:** `/pm-conversation-start {slug} --from {parent-slug}` — writes `Parent:` line in new doc, appends child to parent's `Children:` list.
@@ -216,9 +216,9 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 | /pm-sprint-start | "start sprint", "begin S{N}", "/pm-sprint-start" | `M{X}-S{Y}-prep.md` (read+lock) |
 | /pm-sprint-wrap | "wrap sprint", "/pm-sprint-wrap" | `CLAUDE.md` (Current Status) · `workflow.md` (Last verified stamp) · commits · drift-flag `data-model.md` · `ui-map.md` · `NORTHSTAR.md` · `decisions/` · `backlog.md` |
 | /pm-sprint-plan-add | "forward-plan note for {sprint}", "this lands in S{N}", "/pm-sprint-plan-add" | `M{X}-S{Y}-prep.md` |
-| /pm-conversation-start | "/pm-conversation-start {slug}" | `conversation-{slug}.md` |
-| /pm-conversation-resume | "/pm-conversation-resume {slug}" | `conversation-{slug}.md` (Last resumed line) |
-| /pm-conversation-wrap | "/pm-conversation-wrap" (temp or permanent mode) | `conversation-{slug}-handoff.md` · drift-flag downstream docs |
+| /pm-conversation-start | "/pm-conversation-start {slug}" | `conversation-{slug}/running.md` |
+| /pm-conversation-resume | "/pm-conversation-resume {slug}" | `conversation-{slug}/running.md` (Last resumed line) |
+| /pm-conversation-wrap | "/pm-conversation-wrap" (temp or permanent mode) | `conversation-{slug}/handoff.md` · drift-flag downstream docs |
 | /pm-brainstorm-add | "queue this idea", "save as idea", "/pm-brainstorm-add" | `brainstorm-queue.md` |
 | /pm-brainstorm-explore | "brainstorm X", "/pm-brainstorm-explore" | `brainstorm-queue.md` (status + idea→brainstorm upgrade) · routes outputs |
 | /pm-backlog-add | "queue for backlog", "edge case", "tunable", "/pm-backlog-add" | `backlog.md` (any of 4 sections via section selector) |
@@ -230,7 +230,7 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 | /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` (status:open or status:accepted) · `decisions/README.md` (auto-maintained index) |
 | /pm | "/pm <free-form question>" | none — read-only meta-router. Reads `workflow.md`, returns recommendation, proposes addition if no fit. |
 | /pm-help | "/pm-help" | none — prints PM skill list + verb glossary + quick reference. |
-| /pm-hold-this | "hold this {fragment}" / "hold this - {fragment}" / "/pm-hold-this" | active `conversation-{slug}.md` `## Held` section (append). Auto-clears on next non-hold message. |
+| /pm-hold-this | "hold this {fragment}" / "hold this - {fragment}" / "/pm-hold-this" | active `conversation-{slug}/running.md` `## Held` section (append). Auto-clears on next non-hold message. |
 | /pm-in-flight | "/pm-in-flight", "what's in flight", "what's active" | none — read-only. Scans canonical sources (conversation files + handoff state, decisions/, brainstorm-queue, backlog needs-triage, user-stories maturity, prep docs, pin field across pinnable docs), prints 7-section active-state index. |
 
 ---
