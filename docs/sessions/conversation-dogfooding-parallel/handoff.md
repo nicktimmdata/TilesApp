@@ -1,7 +1,7 @@
 # Conversation handoff: dogfooding-parallel
 
 Wrapped: 2026-05-07 (temp)
-Running doc: `docs/sessions/conversation-dogfooding-parallel.md`
+Running doc: `docs/sessions/conversation-dogfooding-parallel/running.md`
 Side-quest of: `type-behavior-from-stories` (dogfood failure surfaced there)
 
 ---
@@ -22,13 +22,13 @@ Side-quest of: `type-behavior-from-stories` (dogfood failure surfaced there)
 
 ## Files touched
 
-- `docs/sessions/conversation-dogfooding-parallel.md` — scaffolded with full plan + dogfood lessons in `## Drafts`.
+- `docs/sessions/conversation-dogfooding-parallel/running.md` — scaffolded with full plan + dogfood lessons in `## Drafts`.
 - `docs/sessions/conversation-dogfooding-parallel-handoff.md` — this file.
 - *(Not touched but planned)* parent conversation State block — Children link pending user direction.
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-dogfooding-parallel.md` — running doc + plan + dogfood lessons.
+1. `docs/sessions/conversation-dogfooding-parallel/running.md` — running doc + plan + dogfood lessons.
 2. `docs/sessions/conversation-type-behavior-from-stories.md` — parent context where dogfood failure happened (State block §"Dogfood lessons").
 3. `docs/sessions/conversation-type-behavior-from-stories-windowA.md` / `-windowB.md` / `-windowC.md` — concrete examples of the naming-collision problem the folder convention solves.
 

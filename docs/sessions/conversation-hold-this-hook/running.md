@@ -26,7 +26,7 @@ Started: 2026-05-06
 
 **Design history (decision rationale, in case this comes up again):**
 1. **First cut:** holds appended to active conversation's `## Held` section. Active conv = most-recent-mtime `conversation-*.md` excluding `*-handoff.md`.
-2. **Failure:** smoke test bumped `conversation-deepdive-item-types.md` mtime → hook treated deepdive as active for an unrelated thread → LLM auto-cleared deepdive's pre-existing held fragments. User caught it. Restored.
+2. **Failure:** smoke test bumped `conversation-deepdive-item-types/running.md` mtime → hook treated deepdive as active for an unrelated thread → LLM auto-cleared deepdive's pre-existing held fragments. User caught it. Restored.
 3. **Pivot:** decoupled holds from conv docs. Considered `.claude/hold-buffer.md` (project-wide single file) and pointer-if-set-else-buffer hybrid. User pushed for per-chat isolation using Claude Code session_id (which UserPromptSubmit payload exposes).
 4. **Final:** per-session buffer `.claude/holds/{session_id}.md`. Clean isolation, no contamination, natural lifecycle.
 

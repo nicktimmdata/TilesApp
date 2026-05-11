@@ -2,7 +2,7 @@
 
 Wrapped: 2026-05-07 (temp)
 Running doc: `docs/sessions/conversation-type-behavior-from-stories.md`
-Side-quest of: `docs/sessions/conversation-deepdive-item-types.md`
+Side-quest of: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ---
 

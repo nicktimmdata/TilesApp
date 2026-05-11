@@ -89,7 +89,7 @@ If accepted (registry + Option A start, D as escape hatch):
 
 ## Notes
 
-- Source: `docs/sessions/conversation-deepdive-item-types.md` (2026-05-06).
+- Source: `docs/sessions/conversation-deepdive-item-types/running.md` (2026-05-06).
 - Pattern parallels: dbt semantic layer / LookML / Cube.js metric layer (data world); CQRS read models / projections (event-sourcing); selectors (Redux); computed properties (Vue/Ember); derived attributes (Rails).
 - Forward-plan note added to `docs/sessions/M1-S7-prep.md` to surface this at S7 entry.
 - Pin candidate: this decision ↔ `data-model.md` once registry shape is locked (interaction with NS-4 invariant).

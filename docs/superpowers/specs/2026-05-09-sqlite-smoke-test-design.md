@@ -254,7 +254,7 @@ Non-zero diff = a write skipped logging an event. Bug. The canary that distingui
 
 - Forked 2026-05-09 from [`2026-05-08-snowflake-smoke-test-design.md`](2026-05-08-snowflake-smoke-test-design.md) after `snow` CLI proved non-functional in the Claude Code shell sandbox (logging crash inside `secure_path.py` post-PEM-load; `cortex sql_execute` hard-blocked by auto-mode classifier).
 - Snowflake artifacts (`snowflake/`, `TilesAppSnowflake/TilesApp/`) preserved as historical reference. Port-back map in `snowflake/README.md` was used to mechanically translate the 13 SQL files into `sqlite-smoke/`.
-- Source brainstorm: `docs/sessions/conversation-snowflake-smoke-test-design.md` (2026-05-08).
+- Source brainstorm: `docs/sessions/conversation-snowflake-smoke-test-design/running.md` (2026-05-08).
 - Reverses Friday T1 lock (checklist as behavior) — recorded in dec-0014 Notes + handoff drift flags.
 - B′ refinement (decouple property storage from behavior ownership) and event_type generic vocab and T2 lineage orthogonality all surfaced during the prior brainstorm and locked in dec-0014.
 - data-model.md catalog update deferred to S6.5 walk per existing drift-flag pattern — sandbox findings will inform the catalog update.

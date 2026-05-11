@@ -1,7 +1,7 @@
 # Conversation handoff: deepdive-item-types
 
 Wrapped: 2026-05-06 (temp)
-Running doc: `docs/sessions/conversation-deepdive-item-types.md`
+Running doc: `docs/sessions/conversation-deepdive-item-types/running.md`
 
 ---
 
@@ -29,7 +29,7 @@ Running doc: `docs/sessions/conversation-deepdive-item-types.md`
 
 ## Files touched
 
-- `docs/sessions/conversation-deepdive-item-types.md` — running doc, State + Drafts + Children populated.
+- `docs/sessions/conversation-deepdive-item-types/running.md` — running doc, State + Drafts + Children populated.
 - `docs/sessions/conversation-type-behavior-from-stories.md` — new child convo, walk happens here.
 - `docs/decisions/0013-derivations-registry.md` — new ADR, status:open, pinned 2026-05-06.
 - `docs/decisions/README.md` — index row added for 0013.
@@ -43,7 +43,7 @@ Running doc: `docs/sessions/conversation-deepdive-item-types.md`
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-deepdive-item-types.md` — this convo's State + Children pointer.
+1. `docs/sessions/conversation-deepdive-item-types/running.md` — this convo's State + Children pointer.
 2. `docs/sessions/conversation-type-behavior-from-stories.md` — child convo where work continues; resume here via `/pm-conversation-resume type-behavior-from-stories`.
 3. `docs/sessions/M1-S6.5-prep.md` — sprint home; output placement table.
 4. `docs/decisions/0013-derivations-registry.md` — the major output of this convo; read before walking stories so registry shape is loaded.

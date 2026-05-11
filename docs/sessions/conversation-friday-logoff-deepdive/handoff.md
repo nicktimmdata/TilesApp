@@ -1,7 +1,7 @@
 # Conversation handoff: friday-logoff-deepdive
 
 Wrapped: 2026-05-07 (temp)
-Running doc: `docs/sessions/conversation-friday-logoff-deepdive.md`
+Running doc: `docs/sessions/conversation-friday-logoff-deepdive/running.md`
 Side-quest of: `conversation-type-behavior-from-stories` (story 9 fork)
 
 ---
@@ -28,13 +28,13 @@ Side-quest of: `conversation-type-behavior-from-stories` (story 9 fork)
 
 ## Files touched
 
-- `docs/sessions/conversation-friday-logoff-deepdive.md` — T1 lock, T2 lock, CSV mapping table, net session deltas added to `## Drafts`. Last-resumed line stamped.
+- `docs/sessions/conversation-friday-logoff-deepdive/running.md` — T1 lock, T2 lock, CSV mapping table, net session deltas added to `## Drafts`. Last-resumed line stamped.
 - `user_inputs/FridayDeepDive.csv` — read-only; user's expanded story-9 surface input.
 - (No code, schema, or other docs touched. Architecture docs out of date — see Drift flags.)
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-friday-logoff-deepdive.md` — running doc; Drafts hold T1/T2 locks + CSV mapping.
+1. `docs/sessions/conversation-friday-logoff-deepdive/running.md` — running doc; Drafts hold T1/T2 locks + CSV mapping.
 2. This handoff doc — terse re-entry summary.
 3. `user_inputs/FridayDeepDive.csv` — source user input that drove gap analysis.
 4. `docs/sessions/conversation-type-behavior-from-stories-paired-synthesis.md` — story 9 row + cross-cutting propagation table (parent thread synthesis).

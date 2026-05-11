@@ -1,7 +1,7 @@
 # Conversation handoff: snowflake-smoke-test-design
 
 Wrapped: 2026-05-10 (temp; re-wrap of 2026-05-09)
-Running doc: `docs/sessions/conversation-snowflake-smoke-test-design.md`
+Running doc: `docs/sessions/conversation-snowflake-smoke-test-design/running.md`
 
 ---
 

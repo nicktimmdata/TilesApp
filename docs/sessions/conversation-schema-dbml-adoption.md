@@ -2,7 +2,7 @@
 
 Started: 2026-05-10
 Last resumed: 2026-05-10
-Parent: docs/sessions/conversation-snowflake-smoke-test-design.md
+Parent: docs/sessions/conversation-snowflake-smoke-test-design/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
 
@@ -33,7 +33,7 @@ Side-quest spun off from `snowflake-smoke-test-design` after the brainstorm wrap
 - `CONTEXT.md §4` SQL DDL collapsed and links to schema.dbml.
 - dec-0014 §schema paragraphs reference schema.dbml.
 
-Parent thread resumes at parent's Track A (user-story walk) or Track B (S6.5 implementation plan) per `conversation-snowflake-smoke-test-design-handoff.md`.
+Parent thread resumes at parent's Track A (user-story walk) or Track B (S6.5 implementation plan) per `docs/sessions/conversation-snowflake-smoke-test-design/handoff.md`.
 
 ---
 
