@@ -1,80 +1,100 @@
 # Conversation handoff: friday-logoff-deepdive
 
-Wrapped: 2026-05-07 (temp)
+Wrapped: 2026-05-11 (permanent)
 Running doc: `docs/sessions/conversation-friday-logoff-deepdive/running.md`
-Side-quest of: `conversation-type-behavior-from-stories` (story 9 fork)
+Side-quest of: `conversation-type-behavior-from-stories` (story 9 fork — 4-category walk)
 
 ---
 
 ## What's done
 
-- **T1 SUPERSEDED 2026-05-08.** Original lock resurrected `checklist` as standalone behavior; user reframe (during Snowflake smoke-test brainstorm) routed it to a system-defined `property_def(name="checklist", type="json_array")` per dec-0014. Bullets = array entries in `item_properties.value_json` w/ stable IDs; per-bullet changes = `field_set` events. SCD snapshot persistence dropped in favor of fine-grained events (matches universal write-path invariant). M1-S6.5-prep "kill checklist behavior" line is therefore restored — checklist no longer in `behaviors[]`.
-- **T2 locked: templates / cloning / recurrence collapse to one mechanism.** Pointer-based lineage with property fallback to origin. UI hides joining; user feels "one list / one template."
-- **CSV gap analysis complete.** All 22 user-input rows from `user_inputs/FridayDeepDive.csv` map to the locked architecture. No new behaviors needed beyond `checklist`. No new event types.
-- **Recurrence machinery clarified:** `list + scheduled.recurrence` → clone-per-cycle; `scheduled.recurrence` alone → log-per-occurrence. Behavior-driven (Q1 (a) lock), no explicit `recurrence_mode` flag.
-- **Lazy materialization** for ghost cycles. Future cycles render from template + rule until user touches them.
-- **Drift identified** between this session's locks and existing arch docs — needs reconcile pass before S6.5 implementation.
+- **All 8 tensions closed.** T1 superseded by dec-0014 (checklist as `pd-checklist`); T2 locked into dec-0016 (universal pointer lineage); T7 closed (origin_id aggregate query); T3, T4, T5, T6, T8 walked and locked (loose direction) on 2026-05-11.
+- **dec-0016 born.** New ADR for item lineage architecture (`cloned_from_id`, `origin_id` carry-forward, `is_template` w/ uncertainty noted, `tracking_depth` — semantics now resolved as form-richness control). Locks templates / cloning / recurrence into one pointer-based mechanism w/ lazy materialization. Status: accepted, sprint M1-S6.5, revisit post-S6.5.
+- **dec-0013 seed expanded.** From 11 to 17 derivations + 1 parameterized view. Split `agedOut` → `windowClosed` (failure-mode, gates on NOT archived AND NOT complete) + `targetReached` (success-mode). Added `listCompletionState` + `listCompletionRate` + `v_list_completion_by_label`. Added `parentActiveOn` + `effectiveOccurrences` (T6 bounds helpers).
+- **CSV gap analysis (Friday deep dive, 22 rows) maps cleanly.** All rows route to existing architecture w/ no new behaviors required.
+- **Cross-cutting locks transferred** to parent thread `synthesis-paired.md` §"Friday-logoff deepdive locks (2026-05-11)" — 13 items consolidated for rollup to `conversation-deepdive-item-types`.
+- **Canonical doc reconcile complete.** 6 files updated across 2 batch commits: dec-0013, dec-0016, data-model.md (lt-scope addition), ui-map.md (List Detail expandable toggle for internal members), backlog.md (4 new entries from out-of-scope tail + Independent-mode item), M1-S6.5-prep.md (derivation views section + 4 new use-case conventions + migration 009 row).
 
 ## What's next
 
-- Walk remaining tensions T3-T8 (T7 closed in this session via `origin_id`):
-  - **T3.** Per-occurrence data home (effort, abandoned-reason — partially addressed via log_fields + action_log source).
-  - **T4.** "Internal to list" — partially addressed via 1.5 cascade lock; full walk still useful.
-  - **T5.** Aging-out semantics — partially resolved (derivation, not stored); full walk still useful.
-  - **T6.** Nested-item lifecycle on parent age-out — touched ("independent if child has own scheduled"), needs full walk.
-  - **T8.** Parent-vs-child rollup tracking — partially addressed via cycle membership + tracking_depth; full walk still useful.
-- Reconcile T1 `checklist` resurrection in `M1-S6.5-prep.md` (currently says "kill checklist").
-- Update parent thread (`conversation-type-behavior-from-stories`) story-9 row + paired-synthesis cross-cutting w/ this session's locks.
+- **Nothing in this thread.** Permanent wrap; no resume planned.
+- **Downstream consumers** of the work:
+  - Parent thread `conversation-type-behavior-from-stories` resumes 4-category walk at story 10 (synthesis-paired story-9 row + Two propagation modes table already updated 2026-05-08; cross-cutting locks consolidated 2026-05-11).
+  - M1-S6.5 sprint dispatch reads from canonical docs (dec-0013 seed, dec-0014, dec-0016, M1-S6.5-prep) — no round-trip through this conversation needed.
+  - Backlog entries surface via `/pm-in-flight` at sprint-start scans.
+- **Open Qs left as in-draft backlog inside running.md** (not routed out; will surface later if needed): pre-tap vs post-tap capture UX; `pd-note` promotion vs `action_logs.payload.note`; per_event derivation promotion threshold; custom-fields UX surface; per-occurrence editing surface for backfill.
 
 ## Files touched
 
-- `docs/sessions/conversation-friday-logoff-deepdive/running.md` — T1 lock, T2 lock, CSV mapping table, net session deltas added to `## Drafts`. Last-resumed line stamped.
-- `user_inputs/FridayDeepDive.csv` — read-only; user's expanded story-9 surface input.
-- (No code, schema, or other docs touched. Architecture docs out of date — see Drift flags.)
+- `docs/sessions/conversation-friday-logoff-deepdive/running.md` — full T1+T2 lock detail; CSV mapping table; T3-T8 walks each with 4-category mapping + verdicts; net session deltas.
+- `docs/sessions/conversation-friday-logoff-deepdive/handoff.md` — this file (rewrites prior temp-wrap).
+- `docs/decisions/0016-item-lineage-architecture.md` — created (T2 lock, dec-0016).
+- `docs/decisions/0013-derivations-registry.md` — Initial registry seed catalog + Notes timestamps.
+- `docs/decisions/0014-item-property-storage-architecture.md` — pre-existing; this thread references heavily but didn't author.
+- `docs/decisions/README.md` — index updated for dec-0016.
+- `docs/data-model.md` — `label_types` §"Labels (the three-layer pattern)" notes lt-scope S6.5 addition.
+- `docs/ui-map.md` — Modules table (checklist + ghost-cycle calendar), L114 supersede note, List Detail propagation/internal-members notes.
+- `docs/backlog.md` — 4 Needs-triage + 1 Build-when entries (multi-checklist, promote-bullet-to-real-item, suggestions/data-quality nudges, Independent-mode item, template-promotion clone dialog).
+- `docs/sessions/M1-S6.5-prep.md` — Derivation views section reflects dec-0013 changes; 4 new use-case conventions; migration 009 for lt-scope seed.
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` — story 9 row updated w/ post-fork resolution; State block child line stamped wrapped-permanent.
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — Story 9 entry + Two propagation modes table updated; new "Friday-logoff deepdive locks" sub-section under §Cross-cutting w/ 13 consolidated items.
+- `user_inputs/FridayDeepDive.csv` — read-only source for CSV gap analysis.
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-friday-logoff-deepdive/running.md` — running doc; Drafts hold T1/T2 locks + CSV mapping.
-2. This handoff doc — terse re-entry summary.
-3. `user_inputs/FridayDeepDive.csv` — source user input that drove gap analysis.
-4. `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — story 9 row + cross-cutting propagation table (parent thread synthesis).
-5. `docs/sessions/conversation-type-behavior-from-stories/running.md` — parent walk thread; story 9 row in `## Drafts` is the pre-fork baseline.
-6. `docs/sessions/M1-S6.5-prep.md` — destination for the locked behavior catalog updates.
+This handoff is the entry point. The full corpus this thread produced lives in canonical homes — no need to round-trip through the conversation doc unless excavating reasoning:
+
+1. **This handoff** — terse summary.
+2. `docs/decisions/0016-item-lineage-architecture.md` — T2 lock canonical home.
+3. `docs/decisions/0013-derivations-registry.md` §"Initial registry seed" — full derivation catalog including T5/T6/T8 additions.
+4. `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` §"Friday-logoff deepdive locks" — 13-item rollup w/ pointers back to original walks.
+5. `docs/sessions/M1-S6.5-prep.md` — sprint dispatch reads from here; reflects all conventions to codify.
+6. `docs/sessions/conversation-friday-logoff-deepdive/running.md` — only if you need original walk reasoning; otherwise canonical homes are authoritative.
 
 ## Key locked conventions / decisions
 
-- ~~`checklist` is a behavior (Google Keep card), not collapsed into `list`. Snapshot-on-close, SCD-style action_log persistence.~~ **SUPERSEDED 2026-05-08:** checklist is a system-defined `property_def(name="checklist", type="json_array")` per dec-0014. Bullets = array entries in `item_properties.value_json`. Per-bullet `field_set` events, not card snapshots.
-- `items.cloned_from_id` (FK), `items.origin_id` (FK, carry-forward), `items.is_template` (bool) — lineage primitives.
-- Property fallback on read: clone reads null fields from origin (1 hop).
-- Two clone modes (use-template = inherit / duplicate = independent) implemented via field population at clone time. User prompted at action.
-- Lazy materialization: ghost cycles until first user action. Smooth gradient (no row → all-null inherit → overrides → full duplicate).
-- Recurrence rule: `list + scheduled` → clone-per-cycle. Just `scheduled` → log-per-occurrence. Behavior-driven, no extra flag.
-- No tree-depth cap. No lineage-depth cap.
-- Aggregate stats: `WHERE id = X OR origin_id = X` single-pass query (origin_id is direct, no recursive CTE needed).
-- Provenance (default-vs-explicit assignment): `action_logs.payload.source` field, no new item field.
-- "Abandoned" state: not a new event_type or behavior. Status label axis values + cycle-window derivation handle it.
+(Full detail in synthesis-paired §"Friday-logoff deepdive locks" + per-walk sections of running.md.)
+
+- **Lineage primitives (dec-0016):** `items.cloned_from_id`, `items.origin_id` (carry-forward), `items.is_template`, `items.tracking_depth`. Templates / cloning / recurrence collapse to one mechanism. Lazy materialization on user touch.
+- **Property fallback on read:** clone reads null fields from `origin_id` (1 hop) per dec-0014 + dec-0016.
+- **Two clone modes via `payload.mode`:** `use-template` (inherit nulls) vs `duplicate` (independent). Both write `lifecycle:cloned` per dec-0014 invariant.
+- **Recurrence behavior-driven (no flag):** `list + scheduled.recurrence` → clone-per-cycle (heavy container); `scheduled.recurrence` alone → log-per-occurrence (lightweight). Same lazy principle, different artifact based on what state the item carries per-cycle.
+- **Three end-states mutually exclusive:** `complete`, `archived`, `windowClosed`. `windowClosed` gates on NOT archived AND NOT complete for clean analytics.
+- **Backfill via `event_at` credits the cycle containing event_at,** even if closed. Stats refresh retroactively.
+- **`tracking_depth` = form-richness control,** NOT write-path bypass. dec-0014 invariant preserved.
+- **Internal-members-via-Scope-label architectural pivot:** `lt-scope` label_axis (`internal` / `external`) on members; `behavior_config.list.child_visibility` is the cascade-default driver, NOT the filter mechanism.
+- **Cascade-at-write for ancestor edits:** archive / deadline edit / count-target edit / complete-mark propagate down to descendants w/ user-confirmation prompts. Read paths stay direct-parent-only.
+- **Nested item bounds enforcement via `effectiveOccurrences` helper:** consolidates pure rule generator + `parentActiveOn` filter; consumers can't forget the parent-bounds step. Multi-level depth handled by write-time cascade, NOT chain walk at read.
+- **Checklist = property (dec-0014):** `pd-checklist` json_array. Not a behavior. Multi-checklist deferred.
 
 ## Out of scope (queued separate)
 
-- T3, T4, T5, T6, T8 — remaining tensions from this thread; resume to walk.
-- Multiple checklists per item — v1 is single; multi-card later.
-- "Suggestions for tracking / data quality" (CSV 4.1) — meta UX, defer to later sprint.
-- Promote-bullet-to-real-item operation (CSV 2.6 sub-flavor) — architecture supports via lineage, op design deferred.
-- Decision 0013 derivations registry additions: `cycle_window`, `default_vs_explicit_rate`, `list_aged_out`, `soft_due_hint`. Should be added to ADR at S6.5 reconcile.
+- **Multiple checklists per item** — backlog Needs-triage.
+- **Promote checklist bullet to real item** — backlog Needs-triage.
+- **Suggestions / data-quality nudges (CSV 4.1)** — backlog Needs-triage.
+- **Template-promotion clone dialog (CSV 5.2)** — backlog Build-when (trigger: clone affordance lands as user-facing UI, likely M1-S6.5).
+- **Independent-mode item (opt-out from parent cascade)** — backlog Needs-triage.
+- **Pre-tap vs post-tap capture UX** — left as in-draft open Q in running.md T3 walk.
+- **Promote `action_logs.payload.note` to `pd-note`** — left as in-draft open Q in running.md T3 walk; light-decision candidate at S6.5 dispatch.
+- **Per_event derivation promotion threshold** — left as in-draft open Q in running.md T3 walk; append to dec-0013 Open Sub-Questions next reconcile.
+- **Custom fields UX surface (dec-0014 B′ unlocks)** — already in S6.5-prep "Open at sprint dispatch."
+- **Per-occurrence editing surface (story-16 backfill)** — left as in-draft open Q; flag in synthesis-paired §"Open questions still genuinely TBD" alongside story-16.
+- **Story 9 deadline-propagation mode UX call** — still genuinely TBD per synthesis-paired §"Open questions"; differentiator collapsed to either explicit `behavior_config.list.deadline_propagation` key or derive-from-composition; user call.
 
 ## Drift flags surfaced
 
-- ~~`docs/sessions/M1-S6.5-prep.md` — **MAJOR.** Currently scopes "kill checklist behavior." T1 lock resurrects it. Reconcile required before S6.5 implementation.~~ **RESOLVED 2026-05-08:** T1 superseded — `checklist` is a property_def, not a behavior. S6.5-prep "kill checklist behavior" line stands; reframed in dec-0014 as system `property_def`, not list+display-config.
-- `docs/data-model.md` — stale catalog (`recurring_habit` not yet renamed to `loggable`; `completable` missing; `checklist` still listed as behavior — per T1 supersede 2026-05-08 it's a `property_def` not a behavior, drop from behaviors catalog and add to property_defs seed instead). Needs full pass at S6.5 reconcile.
-- `docs/data-model.md` — new fields not reflected: `items.cloned_from_id`, `items.origin_id`, `items.is_template`, `items.tracking_depth`. Behavior-config additions: `list.child_visibility`. action_log payload `source` field.
-- `docs/decisions/` — candidate new ADR for lineage architecture (T2). OR extend decision 0013 to cover cycle-window + lineage-aggregate derivations.
-- `docs/decisions/0013-derivations-registry.md` — add `cycle_window`, `default_vs_explicit_rate`, `list_aged_out` derivations.
-- `docs/ui-map.md` — new surfaces: "Add checklist" card, template-promotion prompt (CSV 5.2), ghost-cycle rendering on date spine, tri-state status cycle (blank → green → red).
-- `docs/backlog.md` — candidate entries: multiple checklists per item; suggestions/data-quality nudges (CSV 4.1).
-- `docs/NORTHSTAR.md` — T2 architecture reinforces NS-1 (reuse: one mechanism unifies templates + cloning + recurrence) and NS-2 (earn: lazy materialization). No tension; no update required, but worth referencing in any T2-related ADR.
-- `docs/sessions/conversation-type-behavior-from-stories/running.md` — parent walk story-9 row in `## Drafts` is pre-fork baseline; should be updated w/ this session's locks before parent walk resumes at story 10.
-- `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — cross-cutting "Two propagation modes" table needs revisit: implicit-inheritance (story 9) vs display-only-hint (story 24) still holds, but `list.reusable_template` flag was the prior synthesizing config — superseded by T2's universal `is_template` on items.
+All drift landed across 3 commits today (2b96b1c initial drift reconcile + 16f9fc7 walk-in-running.md + 2c58208 canonical-doc reconcile). No outstanding drift. Per check at wrap time:
+
+- `docs/data-model.md` — current (lineage cols + `cardinality` + `item_properties` + `pd-checklist` seed + lt-scope note all present).
+- `docs/decisions/0013-derivations-registry.md` — current (seed catalog includes all 17 derivations + 1 view; Notes log 2026-05-11 updates).
+- `docs/decisions/0016-item-lineage-architecture.md` — current (created today; Leaves-open items resolved; labels-cascade Consequences note in).
+- `docs/decisions/README.md` — current (0016 indexed).
+- `docs/ui-map.md` — current (checklist module + ghost-cycle calendar + List Detail propagation + internal-members toggle notes all in).
+- `docs/backlog.md` — current (5 new entries from this thread).
+- `docs/sessions/M1-S6.5-prep.md` — current (derivation views section reflects splits + additions; 4 new conventions to codify; migration 009 row).
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` + `synthesis-paired.md` — current (story 9 row + Two propagation modes table + Friday-logoff locks sub-section all in).
+- `docs/NORTHSTAR.md` — NS-1 (reuse) + NS-2 (earn) + NS-4 (state from events) reinforced by every walk; no update required.
 
 ## Suggested startup prompt for new chat
 
-> Resume `friday-logoff-deepdive`. T1 SUPERSEDED 2026-05-08 (checklist = `property_def`, not behavior — see dec-0014 Notes). T2 (templates/cloning/recurrence collapse) still locked. CSV gap analysis done — all rows map. Read this convo's Drafts + handoff for net deltas. Remaining tensions: T3 (per-occurrence data home — note dec-0014 B′ resolves much of this), T4 (internal-to-list), T5 (aging-out), T6 (nested-item lifecycle), T8 (parent-vs-child rollup). data-model.md still needs reconcile before S6.5 ships (S6.5-prep already updated, T1-conflict resolved). Pick a tension to walk or address drift first.
+> This thread (`friday-logoff-deepdive`) is permanently wrapped — all 8 tensions closed, architecture landed in canonical docs. Don't resume here. If picking up downstream: (a) parent thread `conversation-type-behavior-from-stories` resumes 4-category walk at story 10 — read synthesis-paired.md §"Friday-logoff deepdive locks" first for cross-cutting context; (b) M1-S6.5 sprint dispatch reads from dec-0013 / dec-0014 / dec-0016 / M1-S6.5-prep — no round-trip through this conversation needed; (c) backlog entries (5 new from this thread) surface via `/pm-in-flight` at sprint-start.

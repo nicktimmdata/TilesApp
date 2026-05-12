@@ -244,11 +244,31 @@ Both modes must be specifiable. ~~Lean: differentiator = `list.reusable_template
 
 Hand-built first (S6.5 ships Migraine as a hand-configured Tracked Item w/ `behavior_config.log_fields[]`). Module catalog UI = M2+. User-defined modules = M2+.
 
+### Friday-logoff deepdive locks (2026-05-11, side-quest, wrapped permanent)
+
+Cross-cutting verdicts surfaced from the `conversation-friday-logoff-deepdive` side-quest (forked off story 9). Detail + reasoning in that conversation's wrapped handoff. Consolidated here for parent-walk rollup.
+
+1. **`agedOut` splits into `windowClosed` + `targetReached`** (T5 #1). Failure-mode vs success-mode end-states have different emotional semantics — different UI treatment possible while sharing dashboard-hide behavior. Both are derivations per dec-0013 seed.
+2. **Three end-states mutually exclusive** (T5 #2): `complete`, `archived`, `windowClosed`. Dashboard filter combines all three. `windowClosed` derivation gates on NOT archived AND NOT complete so analytics for "members of aged-out lists" exclude voluntary opt-outs cleanly.
+3. **Backfill via `event_at` credits the cycle containing it** (T5 #3) — backfill always credits the cycle window containing `event_at`, even if closed. Cycle stats refresh retroactively. Deadline edits = normal `field_set` events on `pd-scheduled_deadline`; audit trail free per dec-0014.
+4. **Aged-out is per-cycle, never per-item** (T5 #4): template/origin item never ages out — only specific cycle-clones do. View-dependent rendering: calendar shows past cycles + future ghosts; dashboard "active now" shows only currently-in-window cycle; sorted-by-date shows next upcoming.
+5. **List rollup = two derivations** (T8 #1): `listCompletionState` (binary: marked complete OR all members done by deadline) and `listCompletionRate` (`members_completed_by_deadline / total_members`). Both use `event_at`. Aggregates to `v_list_completion_by_label` parameterized view for story-9 "completion-rate-by-priority" query.
+6. **Rollup state = saved SQL views, not eager cache columns** (T8 #2): dec-0013 Option A default; promote to Option D only on measured pressure.
+7. **`tracking_depth` = form-richness control, NOT write-path bypass** (T8 #3): basic = log tap writes `pd-tap` event only; detailed = surfaces behavior's `optional_properties` capture form. Same data underneath. dec-0014 write-path invariant preserved.
+8. **Internal-members-via-Scope-label** (T4 walk, architectural pivot): per-member visibility = new `lt-scope` label_axis (`internal` / `external`), not a per-member property. `behavior_config.list.child_visibility` stays as cascade-default driver; views filter via `label_assignments` JOIN on Scope axis. Internal members are FULL items w/ full events. Lands in migration 009 per M1-S6.5-prep.
+9. **Cascade-at-write for ancestor edits** (T4 #6 + T6 #1): when ancestor changes (archive, deadline edit, count-target edit, complete-mark), app cascades to descendants with user-confirmation prompts. After cascade, descendants carry own correct state — read paths stay flat (direct-parent only).
+10. **Nested-item bounds enforcement via `effectiveOccurrences` helper** (T6 #1): all consumers (calendar, analytics, streak, notification scheduler, backfill UI) use `effectiveOccurrences(child, range)` which wraps pure rule generator + `parentActiveOn` filter. Pure generator stays available for debug. Multi-level enforcement = write-time cascade, NOT chain walk at read.
+11. **Per-occurrence data home = `cardinality=per_event` property_defs** (T3 walk, confirmation against dec-0014 B′): no new architecture. Effort, abandoned-reason, severity, mood, dose etc. all write as `field_set` events on per_event pds. `loggable.optional_properties` array shape surfaces capture form. 5 routing-only open Qs left in friday-logoff draft.
+12. **Lineage architecture** = dec-0016 (locked 2026-05-11). T2 universal pointer lineage (`cloned_from_id`, `origin_id`, `is_template`, `tracking_depth`) on `items`. Templates / cloning / recurring cycles collapse to one mechanism. Lazy materialization on user touch.
+13. **Checklist = property, not behavior** (T1 supersede 2026-05-08, dec-0014). `pd-checklist` (json_array) per item.
+
+**Backlog adds from friday-logoff:** multiple checklists per item, promote-bullet-to-real-item, suggestions/data-quality nudges, template-promotion clone dialog, independent-mode item (opt-out from parent cascade).
+
 ### Open questions still genuinely TBD
 
 1. **Story 1:** Default label values seeded at first launch?
 2. **Story 7:** Can `list` itself be `loggable`? Cluster review.
-3. **Story 9:** Implicit vs explicit deadline-inheritance — needs UX call (and consistency w/ story 24's hint-only mode).
+3. **Story 9:** Implicit vs explicit deadline-inheritance — needs UX call (and consistency w/ story 24's hint-only mode). [Note: `is_template` no longer the differentiator post-T2 lock; see Two propagation modes table above.]
 4. **Story 14:** Default policy for `allow_early_completion` boolean (or always per-item explicit)?
 5. **Story 17 + 19:** Series-split mechanism — item-clone vs versioned config?
 6. **Story 22:** "Continue past target" flag for count-bounded — lean no, validate.

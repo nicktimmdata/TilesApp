@@ -10,7 +10,7 @@ Parent: docs/sessions/conversation-deepdive-item-types/running.md
 
 ## State
 
-Children: friday-logoff-deepdive (started 2026-05-07)
+Children: friday-logoff-deepdive (started 2026-05-07, **WRAPPED PERMANENT 2026-05-11** — all 8 tensions closed; cross-cutting locks consolidated into `synthesis-paired.md` §"Friday-logoff deepdive locks"; net architecture deltas landed in dec-0013 / dec-0016 / data-model.md / ui-map.md / backlog.md / M1-S6.5-prep.md via reconcile commits 2b96b1c + 2c58208. dec-0016 (Item lineage architecture) born from T2 lock.)
 
 **Purpose.** Side-quest spinoff of `deepdive-item-types`. Walk all 25 user-stories in `docs/user-stories.md` to populate four output catalogs that drive M1-S6.5 (type/behavior cleanup) implementation. End-state: `data-model.md` + `ui-map.md` (or new `item-types.md`) + decision 0013 + `behavior_types` schemas all reflect the synthesized truth, ready for S6.5 code work.
 
