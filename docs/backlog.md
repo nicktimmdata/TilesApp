@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Independent-mode item (opt-out from parent cascade)
+
+**Surfaced:** 2026-05-11 from `conversation-friday-logoff-deepdive` T6 walk.
+
+T6 locked nested items as bounded within parent cycle (occurrences filtered by `parentActiveOn`; ancestor edits cascade down via prompt-then-apply). Some users will want a nested item that survives parent age-out / archive — e.g. "keep stretching every morning even on weekends with no goal list." Architectural shape: alternate relationship type linking to a former parent without inheriting bounds or cascade. Not blocking M1 — story 9 + current stories all use bounded parent-child. Refine when a real use case surfaces.
+
+Pointers: `docs/decisions/0016-item-lineage-architecture.md`; `docs/sessions/conversation-friday-logoff-deepdive/running.md` §"T6 walk" verdict #4.
+
+---
+
 ### Multiple checklists per item
 
 **Surfaced:** 2026-05-08 from `conversation-friday-logoff-deepdive`.

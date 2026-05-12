@@ -81,9 +81,13 @@ NS-1 is load-bearing here. The pre-fork lean ("list-specific template flag") wou
 
 **Leaves open:**
 - `is_template` — see Notes.
-- Orphan cycle behavior: nested recurring sub-task inside a Friday-logoff list. Does the sub-task survive parent age-out? Locked direction is "independent if child has own `scheduled`," but the full lifecycle walk (T6) is still open.
+- ~~Orphan cycle behavior: nested recurring sub-task inside a Friday-logoff list. Does the sub-task survive parent age-out? Locked direction is "independent if child has own `scheduled`," but the full lifecycle walk (T6) is still open.~~ **RESOLVED 2026-05-11** via T6 walk in `conversation-friday-logoff-deepdive`: nested item is bound within parent cycle window (overturns prior "independent" lean). Enforcement = direct-parent filter at read (`effectiveOccurrences` helper) + cascade-at-write for ancestor edits. Alternate "independent" mode deferred to backlog as opt-out from cascade.
 - Property-fallback depth: locked at one hop for now. If a clone-of-a-clone case proves common in dogfood, may extend or flatten by writing computed values into the intermediate row at clone time. Don't pre-build.
-- `tracking_depth` semantics: column shape locked, but what values mean (basic / detailed / TBD) is a separate behavior-catalog call in M1-S6.5.
+- ~~`tracking_depth` semantics: column shape locked, but what values mean (basic / detailed / TBD) is a separate behavior-catalog call in M1-S6.5.~~ **RESOLVED 2026-05-11** via T8 walk in `conversation-friday-logoff-deepdive`: `tracking_depth` = form-richness control (basic = `pd-tap` only on log; detailed = surfaces behavior's `optional_properties` capture form). NOT a write-path bypass — dec-0014 invariant preserved. Data-storage optimization (prune unused property capture for basic-tracked items) deferred as future build-when.
+
+**Labels-as-filter mechanism for `list.child_visibility` cascade (added 2026-05-11 via T4 walk):**
+
+Per dec-0001 / dec-0002 labels architecture: `behavior_config.list.child_visibility` (this ADR's locked config key) drives the cascade-default behavior at member-add time. The app reads `child_visibility` and applies a default value of a new "Scope" label_axis (values: `internal` / `external`, v1) to each new member item via `label_assignments`. Views (dashboard, search, date-spine, sorted lists) filter via label_assignments JOIN on the Scope axis, NOT by reading `child_visibility` directly. Per-member override = label edit on the member item — no schema change required. Internal members remain full items w/ full write-path-invariant events; visibility is purely a display filter.
 
 ## Notes
 

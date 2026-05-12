@@ -325,7 +325,7 @@ Trackers and habits share behaviors; `intent` (single value, tracker XOR habit, 
 
 ### Labels (the three-layer pattern)
 
-**`label_types`** — Categories of labels: `tag`, `priority`, `status`, etc. Carries cross-cutting policy: `allows_multiple` (can an entity have more than one of this type?), `applies_to` (which entity types this can label), `display_context` (where it surfaces in the UI — card, sidebar, widget, filter bar).
+**`label_types`** — Categories of labels: `tag`, `priority`, `status`, etc. Carries cross-cutting policy: `allows_multiple` (can an entity have more than one of this type?), `applies_to` (which entity types this can label), `display_context` (where it surfaces in the UI — card, sidebar, widget, filter bar). Seeded at M1-S6 per [dec-0002](decisions/0002-labels-default-types-and-seeds.md): `lt-tag` (allows_multiple), `lt-priority` (Low/Medium/High), `lt-status` (Open/Done). **S6.5 addition (per [dec-0016](decisions/0016-item-lineage-architecture.md) labels-as-filter mechanism, T4 walk 2026-05-11):** new `lt-scope` (`internal` / `external`) for list-member visibility filtering. `behavior_config.list.child_visibility` on the list item drives default-Scope-label assignment at member-add time; views filter via `label_assignments` JOIN on the Scope axis rather than scanning items.
 
 **`labels`** — Concrete label instances under a type — "Health" tag, "Critical" priority. This middle layer earns its existence because renaming one row updates everywhere it's assigned, instead of touching dozens of assignment rows.
 
