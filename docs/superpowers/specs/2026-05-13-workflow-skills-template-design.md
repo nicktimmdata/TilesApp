@@ -9,8 +9,10 @@ purpose: Package TilesApp's project-management workflow as a reusable template s
 ## Realized
 
 - Template repo: `https://github.com/nicktimmdata/claude-project-template` (private)
-- First smoke-test pass: 2026-05-13 (scripted bootstrap simulation; interactive `/start-sprint` verification pending fresh Claude Code session on a downstream clone)
-- First real-project bootstrap: (pending)
+- **v1** smoke-test pass: 2026-05-13 (scripted bootstrap simulation; 7 skills, 4 doc templates, single SmokeTest profile)
+- **v2** smoke-test pass: 2026-05-14 (`scripts/smoke-test.ps1`, 4 profiles all green: mobile-full / web-conv-dogfood / cli-conv-only / library-core-only). Final state at commit `35cb285`: 19 pm-* skills across 3 packs (core 13 + conversation 4 + dogfood 2), 4 new doc-spine templates (workflow / brainstorm-queue / user-stories / dogfooding-log), Mustache section processing for pack-conditional rendering, init-project Q10/Q11 pack toggles. See `docs/superpowers/plans/2026-05-14-workflow-skills-template-v2.md` for the v2 plan and `docs/decisions/0014-template-pack-model.md` for the pack-model decision.
+- Interactive `/pm-sprint-start` verification pending fresh Claude Code session on a downstream clone.
+- First real-project bootstrap: (pending — user choice when project #2 starts).
 
 ## Goal
 

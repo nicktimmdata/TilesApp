@@ -1,6 +1,6 @@
 # Conversation handoff: workflow-skills-template
 
-Wrapped: 2026-05-14 (temp)
+Wrapped: 2026-05-14 (v2 done — permanent for v1+v2 work; new chat can pick up for first-real-project bootstrap or v3 work)
 Running doc: (none — this thread ran without a prior `/pm-conversation-start`; this handoff IS the corpus record)
 
 ---
@@ -87,14 +87,145 @@ In this order — should take ~10-15 minutes:
 
 ```
 Resume the workflow-skills-template work. Read
-docs/sessions/conversation-workflow-skills-template/handoff.md first.
-Then look at the v1 plan + spec + current template repo state. The
-user wants a v2 implementation plan that (a) restores the pm- prefix
-on all skills, (b) ports the remaining ~13 pm-* skills from main
-TilesApp (`/Users/NickWork/Code/TilesApp/.claude/skills/pm-*`), and
-(c) handles subset selection + schema extensions + cross-ref policy
-for the larger ecosystem. Do NOT start porting code yet — produce the
-v2 plan and walk decisions first. Template repo is at
-`C:/Users/NickWork/Code/claude-project-template/` (separate repo,
-pushed to https://github.com/nicktimmdata/claude-project-template).
+docs/sessions/conversation-workflow-skills-template/handoff.md first
+(specifically the "v2 done" section). v2 is shipped on template repo
+main (HEAD 35cb285), 19 pm-* skills across 3 packs, 4-profile smoke
+test all green. Next moves are either:
+  (a) interactive verification of /pm-sprint-start, /pm-decision-explore
+      in a fresh Claude Code session on a downstream clone; OR
+  (b) first real-project bootstrap (project #2); OR
+  (c) v3 work — flag specifics in /pm with the user.
+Template repo: https://github.com/nicktimmdata/claude-project-template.
 ```
+
+---
+
+## v2 done (2026-05-14)
+
+User went to sleep mid-task; this work was executed solo per "make best
+guess, log concerns, we can review after" instruction.
+
+### What shipped
+
+- **Plan written:** [docs/superpowers/plans/2026-05-14-workflow-skills-template-v2.md](../../superpowers/plans/2026-05-14-workflow-skills-template-v2.md).
+- **ADR written:** [docs/decisions/0020-template-pack-model.md](../../decisions/0020-template-pack-model.md) — 3-pack model locked (Core 13 / Conversation 4 / Dogfood 2).
+- **Spec realized:** [docs/superpowers/specs/2026-05-13-workflow-skills-template-design.md](../../superpowers/specs/2026-05-13-workflow-skills-template-design.md) — `## Realized` section updated with v2 details.
+- **Template repo at HEAD `35cb285`** on main, pushed to GitHub. 13 v2 commits beyond v1's last commit (`1fcfa42`).
+
+### Pack model (final, per user redirect mid-session)
+
+User initially saw 3-pack proposal (core / narrative / dogfood). Pushed back:
+"Conversation handoff is more of a 'pack'. I wouldn't separate user stories
+and brainstorm — brainstorm feeds user stories and backlog. Combine narrative
+pack and core pack." Final landed model:
+
+- **Core (13 skills):** pm, pm-help, pm-in-flight, pm-sprint-{start,wrap,plan-add},
+  pm-decision-explore, pm-backlog-{add,explore}, pm-brainstorm-{add,explore},
+  pm-user-story-{add,explore}.
+- **Conversation pack (4 skills, opt-in default Y):** pm-conversation-{start,resume,wrap},
+  pm-hold-this (paired with hold-this.ps1 hook).
+- **Dogfood pack (2 skills, opt-in default = runtime_gate ≠ none):** pm-dogfood-{add,triage}.
+
+Total: 19 pm-* skills + init-project (self-deletes after bootstrap).
+
+### Doc-spine added
+
+4 new templates in template repo's `docs/`:
+- `workflow.template.md` — canonical routing source (pack-aware Mustache sections)
+- `brainstorm-queue.template.md` — concept entries scaffold
+- `user-stories.template.md` — narrative scaffold
+- `dogfooding-log.template.md` — friction log scaffold (only renders if dogfood pack on)
+
+### Schema additions to project.yml
+
+```yaml
+template_version: "2.0"
+
+packs:
+  conversation: true|false
+  dogfood: true|false
+
+paths:
+  workflow_doc: "docs/workflow.md"
+  brainstorm_queue: "docs/brainstorm-queue.md"
+  user_stories: "docs/user-stories.md"
+  backlog: "docs/backlog.md"
+  dogfooding_log: "docs/dogfooding-log.md"
+  decisions: "docs/decisions/"
+  northstar: "docs/NORTHSTAR.md"
+  milestone_plan: "docs/milestone-plan.md"
+  sessions_dir: "docs/sessions"
+  session_prep_dir: "docs/sessions"
+  holds_dir: ".claude/holds"
+```
+
+### Smoke test results (`scripts/smoke-test.ps1`)
+
+All 4 profiles GREEN on 2026-05-14, ~30 checks per profile:
+
+| Profile | Skills | Docs | Packs |
+|---|---|---|---|
+| mobile-full | 19 | 9 | all on |
+| web-conv-dogfood | 19 | 9 | all on |
+| cli-conv-only | 17 | 8 | conv on, dogfood off |
+| library-core-only | 13 | 8 | both off |
+
+Acceptance checks include: project.yml shape, zero orphan `{{project.X}}`
+placeholders, zero standalone Mustache pack tags post-render, pack-conditional
+skills present/absent per selection, doc files renamed correctly, workflow.md
+and pm-help reflect installed packs, clean working tree, init commit lands.
+
+### Concerns logged for user review
+
+These are calls I made while you were asleep. All low risk.
+
+1. **Mustache section blocks** — introduced `{{#packs.X}}…{{/packs.X}}` for pack-conditional content in pm/pm-help/pm-in-flight/workflow.md. New for v2. Init-project's Step B.5 documents the renderer behavior (~30 lines of agent instructions, no library). Alternative was ship-all + annotate; section blocks chosen for cleaner rendered output.
+
+2. **Dropped `Co-Authored-By: Claude` line** from pm-sprint-wrap.template. TilesApp version hardcodes Anthropic attribution; template just doesn't include it. Users add their own commit-trailer prefs.
+
+3. **Dropped "parallel-walk protocol" section** from workflow.md.template. TilesApp's source workflow.md documents a TilesApp-specific multi-window dogfood incident. Not generally portable; downstream projects discover this for themselves.
+
+4. **Dogfood pack default = `runtime_gate.mode ≠ none`.** Heuristic, not a rule. CLI projects with cli-smoke gates might still want dogfood. User overrides at Q11.
+
+5. **pm-user-story-add "Migraine tracking" example** genericized → "the existing entries in user_stories doc". Examples are illustrative not load-bearing.
+
+6. **No conversation pack doc-spine files.** Conversation skills write to `docs/sessions/conversation-{slug}/running.md` and `handoff.md` (per-thread files, created at thread-start). No template scaffold needed; `sessions/.gitkeep` from v1 covers it.
+
+7. **`{{project.git.coauthor}}` placeholder NOT added** (per concern #2 — no co-author line in template, so no placeholder needed).
+
+8. **pm-in-flight Pack notes subsection added** per your instruction. Explains conversation + dogfood pack-skip behavior to anyone reading the rendered SKILL.md.
+
+9. **Doc-template naming normalization.** v1 had inconsistent suffix conventions (root: `CLAUDE.md.template`; subdir: `NORTHSTAR.template.md`). My 4 new doc templates were initially `.md.template` (wrong); renamed to `.template.md` to match subdir convention. Root `CLAUDE.md.template` + `CONTEXT.md.template` untouched — they keep v1's `.md.template` convention. Both work via the substitution + rename steps in init-project.
+
+10. **ADR numbered 0020** (not 0007). Worktree branched from a point with only 6 ADRs; main has 19. 0020 is the next-free post-merge number to avoid future conflict. May need rename on merge if any 0007-0019 has been removed; check at merge time.
+
+11. **/pm-in-flight now has Dogfood log line** (net-new — TilesApp's pm-in-flight didn't have this section). Makes sense once dogfooding-log.md is part of doc-spine; gated on `{{#packs.dogfood}}` so non-dogfood projects don't see the row.
+
+### Out of scope (queued separate)
+
+- **Interactive skill-firing verification on downstream clone.** Smoke test is scripted, but a fresh Claude Code session on a clone is needed to verify /pm-sprint-start, /pm-decision-explore, /pm-conversation-start, etc. fire correctly with the substituted values. Worth doing before the second-real-project bootstrap.
+- **First real-project bootstrap.** Spec's `## Realized` lists this as `(pending)`. Will happen organically when you clone the template for project #2.
+- **Cross-platform hooks.** Hooks are PowerShell. Bash port queued mentally; not a blocker.
+- **Upgrade story for downstream projects.** README explicitly notes: when template changes, downstream projects DON'T auto-pull. Cherry-pick manually. Not a v2/v3 problem unless you prioritize it.
+
+### Drift flags
+
+- **TilesApp's `docs/decisions/`** — 0020 added. Other ADRs untouched.
+- **TilesApp's `docs/backlog.md`** — no new entries. v2 plan was self-contained; no items deferred.
+- **v1 plan stale.** `docs/superpowers/plans/2026-05-13-workflow-skills-template.md` covers T1-T15 (executed). T17 (full pm-* port) was mentioned but never executed there — realized in v2 plan instead. v1 plan can be retired or marked superseded; left as-is for now (corpus record of the v1 phase).
+
+### Files touched
+
+**TilesApp worktree (`claude/silly-mirzakhani-ad8041`):**
+- `docs/superpowers/plans/2026-05-14-workflow-skills-template-v2.md` (new, commit `0883a10`)
+- `docs/superpowers/specs/2026-05-13-workflow-skills-template-design.md` (Realized section updated for v2)
+- `docs/decisions/0020-template-pack-model.md` (new)
+- `docs/sessions/conversation-workflow-skills-template/handoff.md` (this file, v2 done section)
+
+**Template repo (`C:/Users/NickWork/Code/claude-project-template/`, pushed to GitHub):**
+- 13 v2 commits: `edd9aab` (pm- prefix restore) through `35cb285` (CLAUDE.md update). Full list via `git log 1fcfa42..main --oneline`.
+- 19 pm-* skill dirs + init-project
+- 4 new doc templates + 3 v1 doc templates + 0000 ADR template
+- 1 new `scripts/smoke-test.ps1` (501 lines, 4 profiles, ~30 acceptance checks each)
+- README + QUICKSTART rewritten for pack model
+- Template's own CLAUDE.md updated with v2 smoke-test history
