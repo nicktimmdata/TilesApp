@@ -6,6 +6,12 @@ source: TilesApp workflow stack (`.claude/skills/{start-sprint, wrap-sprint, dec
 purpose: Package TilesApp's project-management workflow as a reusable template so a second project can bootstrap with the same skills, doc structure, and conventions.
 ---
 
+## Realized
+
+- Template repo: `https://github.com/nicktimmdata/claude-project-template` (private)
+- First smoke-test pass: 2026-05-13 (scripted bootstrap simulation; interactive `/start-sprint` verification pending fresh Claude Code session on a downstream clone)
+- First real-project bootstrap: (pending)
+
 ## Goal
 
 Create a standalone template repository that, when cloned into a new project, produces a working `.claude/` skill suite (`start-sprint`, `wrap-sprint`, `decision`), supporting hooks, and a parameterized doc spine (CLAUDE.md, CONTEXT-equivalent, NORTHSTAR, milestone-plan, decisions/, sessions/, backlog) — all wired together and ready to use.
