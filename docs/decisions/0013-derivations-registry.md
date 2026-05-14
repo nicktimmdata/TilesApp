@@ -6,7 +6,7 @@ status: open
 north_stars: [1, 2, 4]
 ---
 
-> **Writer:** `/pm-decision-explore`. This file was hand-authored to capture the current guess during the deepdive-item-types conversation (2026-05-06) — refine via the skill at S7 entry. Skill manages frontmatter, status transitions, README index from then on.
+> **Writer:** `/pm-decision-explore`. This file was hand-authored to capture the current guess during the deepdive-item-types conversation (2026-05-06) — refine via the skill at S7 entry. Skill manages frontmatter + status transitions from then on.
 
 **Pinned:** 2026-05-06
 
@@ -96,7 +96,7 @@ TypeScript derivation names (camelCase) are canonical (the formula-of-record per
 | TS derivation | SQL view | Cardinality / inputs | Purpose | Source |
 |---|---|---|---|---|
 | `lastLogged` | `v_last_logged` | per item; reads `action_logs` w/ `event_type=field_set` AND `property_def_id=pd-tap` | "Xm ago" / last activity timestamp | 2026-05-06 deepdive |
-| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | manual mark-done state (`completable.bound`) — three contributors per dec-0013 spec, falls back only when no property exists. **Rewrite vs prior sketch — closes silent-miss risk surfaced in smoke test (amox scenario).** | 2026-05-09 smoke test |
+| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | predicate flips on **`complete OR windowClosed OR targetReached`** — three contributors each gating dashboard `WHERE NOT done` filter (`completable` mark, Cluster A `date-bounded` close, Cluster A `count-bounded` target hit). **Amended 2026-05-12 per Window B story 20/21/22 reviews — auto-archive lifecycle event dropped; bound-met cases flow into `done` derivation, not a separate `lifecycle:archived` event. Manual archive (user-driven) still emits `lifecycle:archived` (captures user intent).** Rewrite vs prior sketch — closes silent-miss risk surfaced in smoke test (amox scenario). | 2026-05-09 smoke test |
 | `periodCount` | `v_period_count` | per item per period window; reads `action_logs` w/ `pd-tap` | count of taps in current period (day / week / month) — primary input to goalMet. **Bug fix vs prior sketch:** Monday-of-week off-by-one — replace `date(d, 'weekday 1', '-7 days')` w/ `date(d, '-' || ((cast(strftime('%w', d) as int) + 6) % 7) || ' days')`. | 2026-05-09 smoke test |
 | `goalMet` | `v_goal_met` | per item; combines `periodCount` w/ active-goal resolution (window-aware) | does the item meet its goal for the current period? Feeds S7 goal surface. | 2026-05-09 smoke test |
 | `cycleWindow` | `v_cycle_window` | per (item, cycle); derives from `scheduled.recurrence` + cycle bounds | "what window does this occurrence belong to?" Underpins aged-out + period rollups. | Friday handoff |

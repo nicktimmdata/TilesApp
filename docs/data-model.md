@@ -34,7 +34,7 @@ erDiagram
 - **Dashed lines** (`..`) = logical link enforced in code, not by an FK. Used for: name-based JSON refs (`items.behaviors[]`, `behavior_types.required_properties[]`, `action_logs.behavior`), polymorphic refs (`label_assignments.entity_id` → one of items/goals/views; `views.scope_id` → varies by `scope_type`).
 - The two `items → item_memberships` edges are the same table used as both `parent_id` and `child_id` — the membership graph.
 - The two `items → action_logs` edges: `item_id` is *the entity acted on* (required); `source_list_id` is *the lens it was viewed through* (optional, analytics only).
-- The `property_defs → action_logs` edge is S6.5 NEW: required for `event_type='field_set'` rows, NULL for lifecycle/status_change.
+- The `property_defs → action_logs` edge is S6.5 NEW: required for `event_type='field_set'` rows, NULL for lifecycle events (per dec-0014 Amendment 2026-05-12).
 
 **Walked example (item → behavior → property):**
 
@@ -190,13 +190,13 @@ Table action_logs {
   actioned_at text [not null, note: 'when in user life — backdate-friendly']
   created_at text [not null, note: 'S6.5 NEW: when DB recorded the row. Diff vs actioned_at = backfill detection.']
   occurrence_id text [not null, note: 'S6.5 NEW: uuid minted at DAO write time. Shared by every row of one user action (multi-field write or single-field). COUNT(DISTINCT occurrence_id) WHERE item_id=X = total user actions on X.']
-  event_type text [not null, note: 'S6.5 NEW: field_set | lifecycle | status_change. (Prior `tap` value dropped; bare taps now write field_set on pd-tap.)']
+  event_type text [not null, note: 'S6.5 NEW: field_set | lifecycle. (Prior `tap` value dropped at smoke-test lock 2026-05-09; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12.)']
   property_def_id text [ref: > property_defs.id, note: 'S6.5 NEW: NOT NULL when event_type=field_set; NULL otherwise.']
   value_text text [note: 'S6.5 NEW: typed value column for field_set events (parallels item_properties)']
   value_num real [note: 'S6.5 NEW']
   value_date text [note: 'S6.5 NEW']
   value_json text [note: 'S6.5 NEW']
-  payload text [note: 'S6.5 RENAMED from `metadata`. S6.5 SCOPE NARROWED: JSON used only for event_type ∈ {lifecycle, status_change} (irregular-shapes channel). field_set events have payload IS NULL — values live in typed columns above.']
+  payload text [note: 'S6.5 RENAMED from `metadata`. S6.5 SCOPE NARROWED: JSON used only for event_type = `lifecycle` (irregular-shapes channel). field_set events have payload IS NULL — values live in typed columns above. (per dec-0014 Amendment 2026-05-12)']
   behavior text [note: 'S6.5 RESHAPED: now nullable. Behavior name driving this event (e.g. recurring_habit) when applicable. NULL for lifecycle events with no behavior context (e.g. clone, label_assigned).']
   source text [not null, note: 'tap | nfc | manual | system | scheduler']
   source_list_id text [ref: > items.id, note: 'analytics-only; nullable on parent delete']
@@ -309,7 +309,7 @@ Trackers and habits share behaviors; `intent` (single value, tracker XOR habit, 
 
 **`item_memberships`** — Directed graph edges between items. A row says "child item C appears inside parent list P." Self-referential because lists are themselves items. The DAO walks ancestry before each write to reject cycles (a list can't transitively contain itself). `display_config` lets a child item render differently in different parent lists.
 
-**`action_logs`** — Append-only event stream. One row per "thing happened." The single source of truth for current state — every `items` column flip, `item_properties` update, `label_assignments` insert MUST have a corresponding row written transactionally. Drop the caches, replay this log, rebuild the world. **S6.5 reshape:** typed value columns (`value_text` / `value_num` / `value_date` / `value_json`) replace nested-payload field storage; new `event_type` ∈ `{field_set, lifecycle, status_change}` (prior `tap` value dropped — bare taps now write `field_set` on `pd-tap`); new `occurrence_id` (uuid shared by every row of one user action); new `created_at` (DB record time, distinct from `actioned_at` user time, diff = backfill); `metadata` renamed to `payload` and scope-narrowed to lifecycle/status_change.
+**`action_logs`** — Append-only event stream. One row per "thing happened." The single source of truth for current state — every `items` column flip, `item_properties` update, `label_assignments` insert MUST have a corresponding row written transactionally. Drop the caches, replay this log, rebuild the world. **S6.5 reshape:** typed value columns (`value_text` / `value_num` / `value_date` / `value_json`) replace nested-payload field storage; new `event_type` ∈ `{field_set, lifecycle}` (prior `tap` value dropped — bare taps now write `field_set` on `pd-tap`; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12); new `occurrence_id` (uuid shared by every row of one user action); new `created_at` (DB record time, distinct from `actioned_at` user time, diff = backfill); `metadata` renamed to `payload` and scope-narrowed to lifecycle events.
 
 **`goals`** — Success criteria attached to a single item. An item can have multiple goals (daily, weekly, date-bounded override) — the DAO picks the active one for a given period at read time, based on `direction` and date window. Each goal is owned by exactly one item, so there's no junction table.
 

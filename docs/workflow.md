@@ -31,7 +31,7 @@ Long-lived, project-grade. Manual ownership unless noted.
 | `docs/milestone-plan.md` | Sprint sequencing | manual (legacy/history) |
 | `docs/data-model.md` | ER diagram + per-entity blurbs | manual; drift-flagged by /pm-sprint-wrap and /pm-conversation-wrap |
 | `docs/ui-map.md` | Screen map | manual; drift-flagged by /pm-sprint-wrap and /pm-conversation-wrap |
-| `docs/decisions/*.md` + `README.md` | ADRs + auto-maintained index | /pm-decision-explore |
+| `docs/decisions/*.md` | ADRs (frontmatter `summary` / `key_locks` / `open_specifics` = index; `README.md` carries grep recipes — not a hand-maintained table) | /pm-decision-explore |
 | `docs/backlog.md` | Vetted deliverables + symptoms + tunables (4 sections: Needs triage / Build-when / Edge cases / Tunables). Significant design decisions live in `docs/decisions/`, not here. | /pm-backlog-add · /pm-backlog-explore |
 | `docs/user-stories.md` | Drafted user scenarios | /pm-user-story-add · /pm-user-story-explore |
 | `docs/brainstorm-queue.md` | Concept entries (idea + brainstorm types) | /pm-brainstorm-add · /pm-brainstorm-explore |
@@ -112,7 +112,7 @@ How to start, work in, and wrap conversations and sprints. These are operational
 ### Escalation
 
 - **Brainstorm → decision** — when a `/pm-brainstorm-explore` walk reveals a real fork-in-the-road with NS tension or cascading dependencies, escalate to `/pm-decision-explore`.
-- **decisions/ status:open → /pm-decision-explore** — when a status:open ADR's `revisit_at` trigger fires (sprint label, dogfood threshold, etc.), re-invoke `/pm-decision-explore` to resolve. Skill flips status to `accepted` (or `superseded`/`deprecated`) and updates the README index.
+- **decisions/ status:open → /pm-decision-explore** — when a status:open ADR's `revisit_at` trigger fires (sprint label, dogfood threshold, etc.), re-invoke `/pm-decision-explore` to resolve. Skill flips status to `accepted` (or `superseded`/`deprecated`) in frontmatter; no separate index write.
 - **NS-tension trigger** — any time an option is in tension with one of the 6 north stars (see [NORTHSTAR.md](NORTHSTAR.md)), escalate to `/pm-decision-explore`. Otherwise just decide and move on.
 
 ### CLAUDE.md / workflow.md / memory — three-way split
@@ -219,7 +219,7 @@ All PM workflow skills follow `/pm-{domain}-{verb}` (compound domains allowed). 
 | Print active-state index across the project | /pm-in-flight |
 | Buffer a partial thought without responding yet | start message with "hold this..." (/pm-hold-this) |
 | See what's currently active across the project | /pm-in-flight |
-| Find an architectural decision | read `docs/decisions/README.md` |
+| Find an architectural decision | grep `docs/decisions/` frontmatter (`summary:` / `key_locks:` / `open_specifics:`); `README.md` has grep recipes |
 | Find the rules I should follow | read `CLAUDE.md` |
 | Find the doc/skill index | read `docs/workflow.md` (this) |
 
@@ -245,7 +245,7 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 | /pm-dogfood-triage | "/pm-dogfood-triage" | `dogfooding-log.md` (mark triaged) · routes to user-stories / brainstorm / backlog / forward-plan / decision |
 | /pm-user-story-add | "draft a user story", "/pm-user-story-add" | `user-stories.md` |
 | /pm-user-story-explore | "refine story X", "/pm-user-story-explore" | `user-stories.md` (refine paths/maturity/LOE) |
-| /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` (status:open or status:accepted) · `decisions/README.md` (auto-maintained index) |
+| /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` (status: draft/open/accepted/superseded/deprecated; frontmatter `summary` / `key_locks` / `open_specifics` mandatory for scope-honesty) |
 | /pm | "/pm <free-form question>" | none — read-only meta-router. Reads `workflow.md`, returns recommendation, proposes addition if no fit. |
 | /pm-help | "/pm-help" | none — prints PM skill list + verb glossary + quick reference. |
 | /pm-hold-this | "hold this {fragment}" / "hold this - {fragment}" / "/pm-hold-this" | active `conversation-{slug}/running.md` `## Held` section (append). Auto-clears on next non-hold message. |

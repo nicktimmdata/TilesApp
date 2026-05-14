@@ -235,6 +235,8 @@ These are the choices `migration_001_init.sql` and the DAO layer should commit t
 
 **JSON in SQLite = `TEXT` columns.** `JSON.stringify` on write, `JSON.parse` on read — both at the DAO boundary, never in screens. Keep payloads modest. Promote a hot field to a real column if a query starts hurting.
 
+**Per-item UI state goes in `pd-ui-*` property_defs.** When per-item UI preferences need to persist across sessions (aggregate-window selector, sort order, expanded panels, chart type, custom header copy), store them as property_defs with a `pd-ui-` name prefix and `cardinality=per_item`. Same write path (`field_set` event), same read path (`item_properties` cache + 1-hop `origin_id` fallback), same lineage semantics as domain properties. Default state = in-memory React (zero cost); promote to `pd-ui-*` only when persistence is needed. Prevents scatter across React state / AsyncStorage / ad-hoc tables when UI prefs accumulate. (Convention locked 2026-05-12 in `conversation-type-behavior-from-stories` story-23 review.)
+
 **Index strategy for `migration_001_init.sql`.** Create only the indexes the M1 query patterns actually need:
 
 ```sql
@@ -295,4 +297,4 @@ When ready to sync to cloud:
 
 *This document is the consolidated source of truth from the design conversation and dev plan. Update it when major decisions change. Keep it under version control.*
 
-*Carried-forward concerns (Needs-triage, build-when items, edge cases, tunables) live in [docs/backlog.md](docs/backlog.md). Architectural decisions — both pending (`status: open`) and resolved — live in [docs/decisions/](docs/decisions/), queryable by `sprint:` / `status:` frontmatter (index at `decisions/README.md`). Mushy "this might be a thing" framings live in [docs/brainstorm-queue.md](docs/brainstorm-queue.md). Behavioral rules and milestone plan live in [CLAUDE.md](CLAUDE.md). Operational workflow + skill catalog in [docs/workflow.md](docs/workflow.md).*
+*Carried-forward concerns (Needs-triage, build-when items, edge cases, tunables) live in [docs/backlog.md](docs/backlog.md). Architectural decisions — both pending (`status: open`) and resolved — live in [docs/decisions/](docs/decisions/), queryable by `summary:` / `key_locks:` / `open_specifics:` / `status:` / `sprint:` frontmatter (`docs/decisions/README.md` has grep recipes). Mushy "this might be a thing" framings live in [docs/brainstorm-queue.md](docs/brainstorm-queue.md). Behavioral rules and milestone plan live in [CLAUDE.md](CLAUDE.md). Operational workflow + skill catalog in [docs/workflow.md](docs/workflow.md).*

@@ -566,6 +566,28 @@ Dashboard → tonight's meal tile → arm → tap right half → tile pulses gre
 5. Recipe richness (steps, video, source URL) — out of scope for "basic."
 6. Recurring slot vs. recurring item — the meal item itself isn't recurring; the *slot assignment* is. New concept; no current primitive maps cleanly.
 
+### Suggested architecture (2026-05-11, type-behavior-from-stories review)
+
+Composition over dec-0017 catalog — **no new behaviors, no new tables**.
+
+- **Ingredient = item** (FK-to-items). Each ingredient is a real `items` row, reusable across meals + grocery + stockable (story 13).
+  - Behaviors: `per-log-fields` + `countable`.
+  - Per_event: `pd-quantity` (unsigned), `pd-purchase_kind` (purchase | usage).
+  - Per_item: `pd-par_level` (optional).
+  - Derivations: `lastPurchased`, `currentStock` (Σ purchase − Σ usage), `lastUsed`.
+  - Out-of-box ingredient template = preset behaviors + property_defs seeded at creation (module-install convention, story 25).
+- **Meal = list** (contains ingredient items) + optional `scheduled` (recurring) + optional `per-log-fields` (per-cook capture).
+- **Grocery list = derived view** over upcoming-week meals' ingredient unions. Read-only; user checks off = usage log w/ `event_type=purchase`.
+- **Weekly grid = bespoke UI surface** filtered to scheduled meal items (no schema).
+- **"Recurring slot" reframed:** scheduled meal IS the slot. No separate slot table.
+
+**Open UX calls (M2 meal-plan module):**
+1. Cook → auto-decrement ingredients (magical, brittle) vs manual usage log (honest, tedious).
+2. Add-ingredient flow — inline-create-or-pick w/ template defaults.
+3. Meal-as-list interaction — nav (story 7 default) vs arm-to-log-cook.
+
+**Status:** OPEN → **NONE (composition)**. All M1-catalog. Surface work M2+ (grid, ingredient UX, aggregation query).
+
 ---
 
 ## Grocery shopper companion
@@ -634,6 +656,35 @@ Shopping mode → "+" → type "Cilantro" → optional: add to Par list → log 
 6. Quantity in logs — `action_logs` is eventful with no count field; par list needs "+1 jar" / "-1 jar."
 7. Search/lookup of an arbitrary item mid-trip (not just par-list rows) — no global item search surface.
 
+### Suggested architecture (2026-05-12, type-behavior-from-stories review)
+
+Composition over dec-0017 catalog — **no new behaviors**. Aligned w/ story 12 ingredient primitive.
+
+- **Par-list item = Tracker** (`per-log-fields` + intent=tracker) + `countable` (stock-count tile). Same item shape as story 12 ingredient.
+- **Shopping list = List**.
+- **Shopping-mode = M2 bundled surface** (parallels meal-plan module). Not a primitive.
+- **`stockable` behavior rejected** — collapses to property_defs.
+
+**Property_defs (NEW, M2-deferred — not seeded in S6.5):**
+- per_item: `pd-par_level` (number).
+- per_event: `pd-quantity` (number, unsigned — Option B).
+- per_event: `pd-purchase_kind` (text enum: purchase | usage). Canonical name; cross-story w/ story 12.
+- optional per_event: `pd-store` (text).
+
+**Derivations (M2-deferred):**
+- `currentStock` (Σ purchase_qty − Σ usage_qty by `pd-purchase_kind`)
+- `lastPurchasedAt` (latest purchase event)
+- `daysSincePurchase`
+- `parDeficit` (par_level − currentStock)
+- Shopping-mode list = derived view over trip's purchase logs (NS-4 ✓, no separate write).
+
+**Open UX calls (M2 shopping module):**
+1. `pd-quantity` default value on auto-emit (+1 vs require input).
+2. Global item search mid-trip — whole `items` vs scoped.
+3. Auto-add-to-par toggle on unplanned-item add.
+
+**Status:** **NEW PROPERTY (M2-deferred).** No M1 catalog change. Migration 008 seed pattern validated (per_event property_defs are the extension surface).
+
 ---
 
 ## Completing a scheduled recurring item early
@@ -680,6 +731,30 @@ Item Detail → Edit → toggle "Allow early completion" → Save → future slo
 1. Per-item "allow early completion" flag on scheduled-recurring items — new field or `behavior_config` key.
 2. Slot resolution when an early log lands — which upcoming slot does it satisfy? Closest, next, by-rule? *(TBD.)*
 3. Refuse-vs-warn UX for blocked early taps.
+
+### Suggested architecture (2026-05-12, type-behavior-from-stories review)
+
+Composition over dec-0017 catalog. **No new behaviors.**
+
+- **Type:** Routine (`scheduled + completable`).
+- **Property:** `pd-allow_early` (per_item, 0/1) — already seeded in migration 008 per M1-S6.5-prep.
+
+**Tile-occurrence binding principle (NEW lock, 2026-05-12):**
+- **Tile = 1 occurrence.** Visible tile carries its `occurrence_date`. Tap satisfies THAT slot. NS-5 ✓ + NS-3 ✓.
+- **Slot-resolution moves from tap-time to render-time.** No invisible matching at tap.
+- Render-time question: which occurrences appear on which surface (today vs week vs month).
+
+**Render-policy (NEW open Q):**
+- `pd-week_view_mode` (per_item, enum: `compressed` | `expanded`) OR pure frequency-based derivation.
+- Default heuristic: daily/sub-daily → `compressed` (1 next + overdue marker); weekly+ → `expanded`.
+- Defer to render-layer design pass. Not S6.5 work.
+
+**Open UX calls:**
+1. Refuse-vs-warn for blocked early taps on tight items. Lean: toast + no-log.
+2. Create-time default — tight (`=0`) vs flexible (`=1`). Lean: explicit user pick, no global default.
+3. Week-view rendering policy for high-frequency items.
+
+**Status:** **NONE.** `pd-allow_early` already seeded. Tile-occurrence 1:1 principle = architectural lock w/o schema change.
 
 ---
 
@@ -731,6 +806,46 @@ Item Detail → ⋯ → Pause → "Indefinite" → Save → row dimmed; Resume f
 4. Streak math respects pause + exception + excused — three inputs.
 5. History-strip rendering: hit / miss / excused / non-day / paused — five states.
 
+### Suggested architecture (2026-05-12, type-behavior-from-stories review)
+
+**Major reframe: Interruption Event primitive unifies pause + EXDATE + excused.**
+
+Three gap concepts collapse to ONE primitive (M2):
+- Vacation 5/10-5/16 → date-ranged Interruption Event item.
+- Sick 5/10 → single-day Interruption Event item.
+- Sabbath / weekend exception → recurring Interruption Event item.
+- Holiday → recurring single-date Interruption Event item.
+
+**Shape (M2):**
+- Interruption Event = Calendar Event item w/ `scheduled` (range, optionally recurring) + `pd-pause_scope` (per_item, json: `all` | `specific_items` | `label_filter`).
+- `dayState(item, date)` derivation = "any Interruption Event w/ range covering date AND scope includes item?" → `paused`.
+- History strip resolves to 4 states: `hit | miss | paused | non-day` (excused = paused under this model).
+
+**Two creation paths, ONE storage shape:**
+- **Path A (top-down):** User picker → "Vacation 5/10-5/16" → visible item.
+- **Path B (ad-hoc bottom-up):** Habit detail → "excuse 5/10" → hidden/system Interruption Event scoped to this habit.
+
+**System-row visibility:**
+- Lean: `is_system` column on items (parallels existing `is_template` from dec-0016) OR `pd-visibility` per_item enum.
+- System rows hidden from main lists/search/calendar.
+- Bonus NS-1: ad-hoc system row can be **promoted** to user-visible later — flip flag, no migration.
+
+**Behaviors:** No new. Existing `scheduled`, `completable`, `per-log-fields` suffice.
+
+**Properties:**
+- `pd-recurrence` (existing, unchanged — EXDATE removed from fold plan).
+- M2 NEW: `pd-pause_scope`, `is_system` flag (or `pd-visibility`).
+
+**Lifecycle event vocabulary (dec-0014):** `lifecycle:pause_start/pause_end/excused` payload shapes still valid for direct-on-item events; Interruption Event primitive supersedes for unified path.
+
+**Open M2 Qs:**
+1. `is_system` column vs `pd-visibility` property.
+2. `pd-pause_scope` json grammar (`all` / `specific_items` / `label_filter`).
+3. Indefinite-pause: absence-of-end-event vs explicit `indefinite=true` flag. Lean: explicit.
+4. Promotion UX (system row → user-visible).
+
+**Status:** **NONE for M1.** Document Interruption Event primitive as M2 candidate in M1-S6.5-prep. Codify lifecycle payload shapes parallel to `cycle_skipped`.
+
 ---
 
 ## Backfilling past logs
@@ -773,6 +888,31 @@ Item Detail → history → tap a log entry → detail shows "Backfilled on {dat
 4. "Last logged" / current-period progress derivations must use event time, not creation time.
 5. Backfill + excused-miss interaction — backfilling a miss vs. marking it excused (see Pausing a habit story) are two different operations.
 
+### Suggested architecture (2026-05-12, type-behavior-from-stories review)
+
+Cross-cutting mechanic, not a primitive. **No new behaviors, no new schema** — dec-0014 reshape already covers it.
+
+- `action_logs.actioned_at` + `created_at` already in migration 007. Backfill detection = diff `actioned_at < created_at`; **no separate `is_backfilled` column**.
+- All `pd-tap`-reading derivations (`lastLogged`, `periodCount`, `done`) already use `actioned_at` per T5 lock #3. Backfill "just works."
+- Backfill credits cycle containing `actioned_at` (T5 #3 — even if cycle closed).
+
+**Backfilled-marker rule (resolved 2026-05-12):**
+- **Scheduled item:** `actioned_at` in current cycle window → on-time. Out-of-window → backfilled.
+- **Non-scheduled item:** marker doesn't apply — no cycle = no late notion.
+- Reuses `effectiveOccurrences` cycle math (S6.5 seed). No threshold constant, no new property.
+- Form-left-open edge: UX implementation — form re-fetches `actioned_at = now()` on submit, not on open.
+
+**Backfill ≠ excused** (gap 5):
+- Backfill = "I did it, I just didn't log in time" → real log w/ past `actioned_at`. Streak/stats credit.
+- Excused = "I didn't do it but it doesn't count" → Interruption Event per story 15. No log, no miss.
+- Two distinct operations; both work cleanly under current schema.
+
+**Open Qs (M2):**
+1. Multi-day week-grid UI for batch backfill. M1 ships single-day via tap-and-hold history strip cell.
+2. `pd-backfill_reason` (per_event, text) — capture mechanism: auto-empty vs prompt vs never. Defer until dogfood demands.
+
+**Status:** **NONE.** dec-0014 (migration 007) + T5 #3 already lock everything. S6.5 work = verify migration 007 lands + document cycle-relative marker convention.
+
 ---
 
 ## Customizing per-day times on a recurring item
@@ -814,6 +954,42 @@ Item Detail → upcoming slots → tap tomorrow 9pm → "Move slot" → 10pm →
 3. Schedule editor UI — much richer than current recurrence picker.
 4. Slot-aware "next up" derivation — display pulls from generated occurrences, not just a frequency.
 
+### Suggested architecture (2026-05-12, type-behavior-from-stories review)
+
+**Major reframe: `pd-recurrence` as fragment array** (replaces single-growing-grammar approach).
+
+```
+pd-recurrence = [
+  { source, period, schedule: [{day, time}, ...], valid_from, valid_to },
+  { source, period, schedule: [{day, time}, ...], valid_from, valid_to },
+  ...
+]
+```
+
+Each fragment tagged w/ source (how user built it) + period + schedule + validity window. `effectiveOccurrences(item, range)` aggregates fragments where `valid_from ≤ date ≤ valid_to`. Always-array shape — single-occurrence case = array of 1.
+
+**Wins:**
+- NS-1: one reusable primitive across stories 17, 18, 19.
+- NS-3: matches user mental model ("I added this schedule via X").
+- NS-4: fragments event-sourced via `field_set` on `pd-recurrence` (dec-0014).
+- **Story 19 collapses into same primitive** (per-instance override = fragment w/ `valid_from = valid_to = override_date`).
+
+**Locked sub-decisions:**
+- **Duplicates allowed** at same `(date, time)` w/ UI warning. Both render. Real case: 2 separate vitamin doses at 7am.
+- `period` stored explicitly, user-picked at create.
+- Fragment internal `id` likely needed (deferred).
+- Item-level flags (e.g., `allow_early` per story 14) stay item-level.
+
+**Deferred to brainstorm** (queued in `brainstorm-queue.md` 2026-05-12):
+- Source enum (custom / item-pick / template / module-install / interruption / ad-hoc-override / …).
+- Period taxonomy.
+- Storage shape (single json array vs lifecycle events vs field_set replay).
+- Migration from current single-rule `pd-recurrence`.
+- Edit/delete UX per source.
+- NS-2 cost on trivial daily case.
+
+**Status:** **OPEN → BRAINSTORM.** Synthesis at brainstorm-exploration resolution. `pd-recurrence` shape in migration 008 holds until then.
+
 ---
 
 ## Custom recurrence intervals
@@ -837,6 +1013,36 @@ A user wants recurrence rules richer than picking specific weekdays — every-N-
 #### Path: Monthly-by-weekday-position
 **Path Goal:** Pay rent first Monday of each month.
 "+" FAB → "Rent" → Routine → Monthly → First Monday → Save → calendar renders one slot per month on the right Monday, not weekly.
+
+---
+
+### Suggested architecture (2026-05-12, type-behavior-from-stories review)
+
+Pure `pd-recurrence` grammar extension. **No new behaviors, no new property_defs.**
+
+Three new rule shapes:
+- `interval` — `{kind: "interval", every: N, unit: "day", anchor: ISO_date}`
+- `byweekday[]` — `{kind: "weekdays", days: ["MO","WE","FR"]}`
+- `monthly_nth_weekday` — `{kind: "monthly_nth", nth: 1, weekday: "MO"}`
+
+**Under fragment-array reframe (story 17):** each rule shape = a fragment's `period` value or `schedule` sub-shape. Single brainstorm entry covers full taxonomy resolution.
+
+**Off-cycle vs non-day:**
+- Off-cycle = rule says no occurrence (this story).
+- Non-day = Interruption Event / EXDATE scope says skip (story 15).
+- Same render state from one angle; semantically distinct. `dayState` (S7+) discriminates.
+
+**S6.5 work:**
+- Extend `pd-recurrence` JSON Schema validation for 3 new shapes.
+- Implement parser in `effectiveOccurrences` (S6.5).
+- Monthly-nth render math may defer to S7 (calendar surface S7+).
+
+**Open Qs (lean-resolved):**
+1. Monthly-nth math: parser S6.5, render S7. Lean accepted.
+2. Every-N anchor: explicit `anchor` field; defaults to `pd-start_date` else `created_at`. Lean accepted.
+3. Editor UI: schema supports all S6.5; UI ships weekday-subset (already exists), every-N + monthly-nth S7+. Lean accepted.
+
+**Status:** **NONE.** Low-risk grammar extension; absorbed by fragment-array reframe.
 
 ---
 
@@ -1248,6 +1454,45 @@ Item Detail → history → list shows each log with its captured fields → opt
 3. Log-form rendering — arm+tap is single-step today; structured fields require an expanded form.
 4. Charting / history surface respecting custom fields — generic count chart insufficient.
 5. Foundation for tracker modules ("Installing a tracker module") — modules sit on top of this primitive.
+
+---
+
+## Follow-up data on a logged event
+
+A user wants to capture post-event measurements after the initial log — e.g., did the medication relieve the migraine four hours later, how was sleep that night. The follow-up attaches to the original event, not a new one.
+
+### Child stories
+
+- **Auto-prompted follow-up.** App schedules a push notification at a configured offset (e.g., 4h after a `pd-severity` log) asking for the follow-up field.
+- **Manual late-entry.** User opens a past event and adds a field without a prompt.
+- **In-notification quick entry.** *(Android expand vs iOS interactive: TBD per dec-0018.)*
+
+### Paths
+
+#### Path: Auto-prompted follow-up via push
+**Path Goal:** Answer a follow-up question pushed N hours after the original log.
+
+Initial log lands → app schedules notification at `event.actioned_at + pd-follow_up_offset` *(cardinality: TBD per dec-0018.)* → notification fires → user taps → app opens occurrence-detail form pre-filled with the prompted field → user enters value → Save → row added with same `occurrence_id`, later `actioned_at`.
+
+---
+
+#### Path: Manual late-entry from event history
+**Path Goal:** Add a missed measurement to a past event without a prompt.
+
+Open Item Detail → tap History → tap past event → "Add field" → pick property → enter value → Save → row added with same `occurrence_id`, later `actioned_at`.
+
+---
+
+#### Path: In-notification quick entry *(M1-S8 capability TBD)*
+**Path Goal:** Answer the follow-up without opening the app.
+
+Notification fires → user expands notification *(Android expand vs iOS interactive: TBD per dec-0018.)* → enters value inline → Submit → app records the row in background → notification clears.
+
+Gaps:
+1. `pd-follow_up_offset` cardinality — per property_def vs per item override. (dec-0018 leaves open.)
+2. In-notification quick-entry mechanism — Android expanded vs iOS interactive vs both with capability detection. (dec-0018 leaves open.)
+3. Follow-up discovery when notification dismissed without action — how does user find the unanswered prompt? (Inbox surface TBD, M1-S8.)
+4. Multi-follow-up per event — relief at 4h + sleep impact at 24h. Single offset per property_def vs sequence of offsets. (TBD.)
 
 ---
 

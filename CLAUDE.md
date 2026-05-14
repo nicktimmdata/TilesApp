@@ -118,7 +118,7 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. Full desi
 Six values to check product and data-model decisions against:
 **Reusable & modular** · **Earn complexity** · **User mental model wins** · **State from events** · **Constraints in code** · **Local-first & dogfood-first**.
 
-Full statements + tension tests in [docs/NORTHSTAR.md](docs/NORTHSTAR.md). Past decisions in `docs/decisions/` (index: `docs/decisions/README.md`).
+Full statements + tension tests in [docs/NORTHSTAR.md](docs/NORTHSTAR.md). Past decisions in `docs/decisions/` (per-ADR frontmatter `summary` / `key_locks` / `open_specifics` = index; `docs/decisions/README.md` has grep recipes).
 
 ## Workflow conventions
 

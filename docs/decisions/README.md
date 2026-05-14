@@ -1,23 +1,55 @@
-# Decisions index
+# Decisions
 
-Auto-maintained by `/pm-decision-explore`. Don't hand-edit.
+Architecture Decision Records (ADRs). **Per-ADR frontmatter IS the index** — no hand-maintained table.
 
-| ID | Title | Sprint | Status | NS tags |
-|---|---|---|---|---|
-| 0001 | [Labels are developer-only concept](0001-labels-are-developer-concept.md) | M1-S6 | accepted | NS-1, NS-3 |
-| 0002 | [Label default types and seeds](0002-labels-default-types-and-seeds.md) | M1-S6 | accepted | NS-1, NS-3 |
-| 0003 | [Interaction model](0003-interaction-model.md) | M1-S5 | accepted | NS-3, NS-8 |
-| 0004 | [Label surfaces](0004-label-surfaces.md) | M1-S6 | accepted | NS-1, NS-3 |
-| 0005 | [Hide done and archived from dashboard](0005-hide-done-and-archived-from-dashboard.md) | M1-S6 | accepted | NS-3 |
-| 0006 | [Detail screens vs EditItem architecture](0006-detail-edit-architecture.md) | M1-S6 | accepted | NS-1, NS-3, NS-8 |
-| 0007 | [Archive UX — remove from views vs visual decay](0007-archive-ux.md) | M1-S6 | open | NS-3 |
-| 0008 | [NFC tag binding cardinality & mutability](0008-nfc-tag-binding-cardinality.md) | M1-S4.7 | open | NS-1, NS-4 |
-| 0009 | [Replace native AlertDialog "+ New" picker with BottomSheet](0009-new-picker-bottom-sheet.md) | — | open | NS-3 |
-| 0010 | [Custom route stack vs. react-navigation](0010-route-stack-strategy.md) | — | open | NS-2 |
-| 0011 | [Capture-surface parity — write-path uniformity](0011-capture-surface-parity.md) | — | open | NS-3, NS-8 |
-| 0012 | [Pause/resume primitive shape](0012-pause-resume-primitive-shape.md) | — | open | NS-2, NS-3, NS-4 |
-| 0013 | [Derivations registry — formal pattern for derived item state](0013-derivations-registry.md) | M1-S7 | open | NS-1, NS-2, NS-4 |
-| 0014 | [Item property storage architecture](0014-item-property-storage-architecture.md) | M1-S6.5 | accepted | NS-1, NS-2, NS-4, NS-5 |
-| 0015 | [Routine / Tracker / Habit — 3 primitives with intent property](0015-intent-routine-tracker-habit-split.md) | M1-S6.5 | accepted | NS-1, NS-2, NS-3 |
-| 0016 | [Item lineage architecture (templates / cloning / recurrence)](0016-item-lineage-architecture.md) | M1-S6.5 | accepted | NS-1, NS-2, NS-4 |
-| 0017 | [User-facing creation taxonomy + behavior catalog reshape](0017-user-facing-creation-taxonomy.md) | M1-S6.5 | draft | NS-1, NS-2, NS-3 |
+## How to find a decision
+
+Each ADR carries:
+- `summary` — one sentence, what's locked (scope-honest)
+- `key_locks: []` — sub-decisions the ADR body actually locks (one bullet per lock; no compressing multi-topic ADRs into title)
+- `open_specifics: []` — carve-outs still soft (impl choices, deferred operations) — read this to know what's NOT yet pinned down
+- `status`, `sprint`, `north_stars`, `supersedes`, etc.
+
+Reader workflow = grep frontmatter → Read targeted ADR.
+
+### Common grep recipes
+
+```bash
+# All locked sub-decisions across every ADR
+grep -A20 "^key_locks:" docs/decisions/*.md
+
+# One-line summary per ADR
+grep -A1 "^summary:" docs/decisions/*.md
+
+# Pending decisions
+grep -l "^status: open" docs/decisions/*.md
+
+# ADRs touching a topic (e.g. checklist)
+grep -rl "checklist" docs/decisions/
+
+# Open specifics across all ADRs (carve-outs still soft)
+grep -A20 "^open_specifics:" docs/decisions/*.md
+
+# ADRs touching a given north star
+grep -l "north_stars: \[.*4.*\]" docs/decisions/*.md
+```
+
+Then `Read` the targeted ADR for full reasoning.
+
+## Why no index table
+
+Title alone can't capture multi-topic ADRs. e.g. dec-0014 ("Item property storage architecture") locks 11 sub-decisions spanning property storage, `action_logs` reshape, event_type vocab, `behavior_config` cache reframe, lineage columns, checklist shape, `pd-bound` drop, auto-archive collapse. A one-line title hides 10 of them.
+
+Hand-maintained tables drift, lose nuance, or grow unreadable at scale. Frontmatter scans give honest signal without the maintenance tax. Agents grep cheap (~match lines into context, not full files). Humans grep too, or browse `*.md` directly — filename slug suggests topic.
+
+## Writer
+
+`/pm-decision-explore` creates new ADRs + manages status/frontmatter transitions. No README maintenance.
+
+## Status vocabulary
+
+- `draft` — direction emerging, not yet committed
+- `open` — parked for later resolution; surfaces in `/pm-in-flight` Pending decisions
+- `accepted` — locked. May still carry `open_specifics` (soft carve-outs); reader checks frontmatter
+- `superseded` — replaced by later ADR (see `supersedes:` field on the new one)
+- `deprecated` — no longer relevant; underlying feature dropped

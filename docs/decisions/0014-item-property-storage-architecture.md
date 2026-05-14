@@ -3,12 +3,34 @@ id: 0014
 title: Item property storage architecture
 date: 2026-05-07
 status: accepted
+summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def."
+key_locks:
+  - "B′ property storage: property_defs global registry + item_properties per-item value cache + behavior_types.required_properties name-reference"
+  - "action_logs is source of truth; cache rebuildable from log replay (drop cache → replay → zero diff is load-bearing canary)"
+  - "action_logs schema reshape: typed value columns (value_text / value_num / value_date / value_json), occurrence_id UUID per user-action, created_at vs actioned_at split, property_def_id FK"
+  - "event_type vocab = {field_set, lifecycle} — 2-channel (amended 2026-05-12 from 3-channel; status_change collapsed into lifecycle)"
+  - "pd-tap system property_def auto-emitted on every user occurrence (counts symmetric: COUNT(DISTINCT occurrence_id) ≡ COUNT(*) WHERE property_def_id='pd-tap')"
+  - "behavior_config column reframed as denormalized read cache; mutations route through field_set events on pd-* property_defs (uniform write path)"
+  - "T2 lineage columns (cloned_from_id, origin_id, is_template, tracking_depth) stay as direct items columns — orthogonal to B′ (system-set identity data, FK semantics, hot read path)"
+  - "Checklist resolved as system property_def w/ type=json_array; bullets in value_json w/ stable IDs (NOT a behavior, NOT item rows per bullet — supersedes Friday T1)"
+  - "property_defs.cardinality = per_item | per_event; per-event values stay in action_logs (no separate cache table)"
+  - "pd-bound per_item property_def dropped — behaviors[] array is canonical bound-mode signal (amended 2026-05-12)"
+  - "Auto-archive collapses to done view semantics; no system-emitted lifecycle event for bound-met or completion — manual archive only (amended 2026-05-12)"
+open_specifics:
+  - "Orphan handling at last-behavior-removal: soft-keep vs hard-delete — local impl choice, not architectural"
+  - "Rebuild-script Phase A handler coverage extension to all event subtypes (set_template, label_assigned, set_recurs_with_parent, etc.) — mechanical impl TODO"
+  - "Compaction strategy trigger threshold (100k rows OR 200ms p95 query latency) — queued in backlog Build-when, not pre-built"
+  - "property_defs.type enum exhaustiveness — added json_array for checklist; may extend as new property shapes land"
+  - "behavior_types.required_properties / optional_properties JSON shape — name-array today; richer shape ({name, default}) deferred"
+  - "Checklist promote-bullet-to-item operation — queued in backlog Needs-triage; lineage primitives support but UX not designed"
+  - "Multiple checklists per item — queued in backlog Needs-triage; v1 = single (item, pd-checklist) row"
+  - "Downstream propagation of 2-channel event_type collapse to data-model.md / M1-S6.5-prep.md / smoke-test artifacts — tracked in side-quest conversation adr-status-accepted-principles"
 sprint: M1-S6.5
 revisit_at: M1-S6.5
 north_stars: [1, 2, 4, 5]
 ---
 
-> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter, status transitions, and the README index. Direct edits drift the corpus.
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
 
@@ -68,7 +90,7 @@ Friday-logoff deepdive (T3 walk: per-occurrence data home) surfaced ambiguity. E
 
 **Locked 2026-05-09 (post-SQLite-smoke-test):** B′ w/ `action_logs` as source of truth — `property_defs` global registry + `item_properties` per-item value cache + `behavior_types.required_properties` referencing by name; `action_logs` IS the state (cache derived from log); enumerated values stay in labels.
 
-**Write-path invariant.** Every item state change requires a corresponding `action_logs` event, transactional with any cache update. Update-without-event is forbidden. Concrete: property change → `field_set` event + `item_properties` update; status change → `status_change` event + cache; `items` column flip (e.g. `is_template`, `tracking_depth`) → `lifecycle` or `status_change` event + column update; clone → `lifecycle` event + `items` insert; label assign → `lifecycle` event + `label_assignments` insert. Drop the cache → replay `action_logs` rebuilds it. If a write skips the event, the cache is unrecoverable. This is NS-4 as load-bearing, not aesthetic.
+**Write-path invariant.** Every item state change requires a corresponding `action_logs` event, transactional with any cache update. Update-without-event is forbidden. Concrete: property change → `field_set` event + `item_properties` update; ~~status change → `status_change` event + cache~~ **AMENDED 2026-05-12 — status changes route through `lifecycle` (channel collapsed; see Amendment 2026-05-12 below)**; `items` column flip (e.g. `is_template`, `tracking_depth`) → `lifecycle` event + column update; clone → `lifecycle` event + `items` insert; label assign → `lifecycle` event + `label_assignments` insert. Drop the cache → replay `action_logs` rebuilds it. If a write skips the event, the cache is unrecoverable. This is NS-4 as load-bearing, not aesthetic.
 
 ### Resolved refinements (2026-05-09 smoke-test brainstorm)
 
@@ -82,13 +104,13 @@ The following details lift from "lean" to "locked" after the SQLite smoke-test s
 
 Canonical schema shapes (`property_defs.cardinality`, `item_properties` typed cols) in [`docs/data-model.md`](../data-model.md) §Properties + §Core domain.
 
-**2. `action_logs` schema reshape.** `event_type` vocab loses `'tap'` — drops to `{field_set, lifecycle, status_change}`. Field_set values promote out of nested JSON `payload` into typed columns on `action_logs`:
+**2. `action_logs` schema reshape.** `event_type` vocab loses `'tap'` — drops to ~~`{field_set, lifecycle, status_change}`~~ **AMENDED 2026-05-12 — collapsed to `{field_set, lifecycle}`; see Amendment 2026-05-12 below**. Field_set values promote out of nested JSON `payload` into typed columns on `action_logs`:
 - Drop nested `payload.{field, value_text, value_num, ...}` for the field_set case.
 - Add `property_def_id TEXT` (NOT NULL for `event_type='field_set'`; NULL otherwise) FK → `property_defs.id`.
 - Add `value_text`, `value_num REAL`, `value_date TEXT`, `value_json TEXT` (typed value columns parallel to `item_properties`).
 - Add `occurrence_id TEXT NOT NULL` (uuid minted at DAO write time; shared by every row of one user action — multi-field write or single-field, doesn't matter).
 - Add `created_at TEXT NOT NULL` (separate from `actioned_at`; backfill detection works on the diff). `actioned_at = when in user's life`; `created_at = when DB recorded`.
-- `payload TEXT` (JSON) column STAYS but is now used only for `lifecycle` and `status_change` events (the irregular-shapes channel). field_set events have `payload IS NULL`.
+- `payload TEXT` (JSON) column STAYS but is now used only for ~~`lifecycle` and `status_change` events~~ **`lifecycle` events (per Amendment 2026-05-12 — channel collapsed)** (the irregular-shapes channel). field_set events have `payload IS NULL`.
 - System property seeded: `pd-tap` (`cardinality=per_event`, `type=number`, `value_num=1`). DAO auto-emits one `field_set` row on `pd-tap` for every user occurrence-action, whether bare ("I had one, no details") or with fields. Counts symmetric: `COUNT(DISTINCT occurrence_id) WHERE item_id=X` ≡ `COUNT(*) WHERE item_id=X AND property_def_id='pd-tap'`.
 
 Shape (canonical): for each user action, DAO mints one `occurrence_id` uuid, writes one `field_set` row per property being set (always including `pd-tap`), all sharing the `occurrence_id`. Bare tap = 1 row (`pd-tap`). Tap + 3 fields = 4 rows.
@@ -116,6 +138,37 @@ Canonical framing of `behavior_config` as denormalized read cache in [`docs/data
 
 Locked. Implementation lands in M1-S6.5 migrations. Behavior catalog + property specs unblocked.
 
+### Amendment 2026-05-12 — `event_type` vocab collapse to 2 channels
+
+Surfaced in parent conversation `type-behavior-from-stories` during D5 synthesis (skip channel shape for story 19). User asked why `lifecycle` and `status_change` are separate channels. Investigation found the carve-out under-specified — both use the same `payload TEXT` JSON channel, share the same `(item_id, payload.action, actioned_at)` read pattern, and dec-0014 never drew a sharp semantic line. Per-feature read-pattern analysis (latest-property, history, occurrence-eligibility, paused-window, show/hide, lineage aggregate) showed only **two distinct query shapes**:
+
+- **A. Typed-value reads** — indexed on `(item_id, property_def_id, actioned_at)`; uses typed value columns. Drives all property reads (counts, custom field history, recurrence rule, last-logged, streaks).
+- **B. Verb-event reads** — indexed on `(item_id, payload.action, actioned_at)`; uses JSON payload. Drives all state-transition reads (pause window, skipped occurrences, archived state, abandoned reason, clone events, label assignments).
+
+`status_change` did not earn its own retrieval infrastructure — every query that would hit it queries identically to a `lifecycle` event (action-enum filter + time window). The original 3-channel split was over-engineered for the actual read patterns the app needs.
+
+**Locked change:** `event_type` vocab drops from `{field_set, lifecycle, status_change}` to **`{field_set, lifecycle}`**. All verb-driven state-transition events (including the previously-status_change examples like `abandoned` w/ reason) route through `lifecycle` with `payload.action` carrying the verb. No data migration needed — S6.5 has not yet shipped; smoke-test sandbox files (sqlite-smoke/, snowflake/) retain the 3-channel vocab as historical artifact and will be re-aligned if rerun (see side-quest convo `adr-status-accepted-principles` for the downstream-file audit pass).
+
+**Skip channel implication ~~RETRACTED 2026-05-13~~.** Earlier draft of this amendment claimed `lifecycle:occurrence_skipped` event supplants Window B's `pd-occurrence_skip` per_event pd. **Retracted** — that call thrashed the per-occurrence-data primitive question. Window B's original lock (3 per_event pds for story 19 — `pd-occurrence_actioned_at`, `pd-occurrence_skip`, `pd-occurrence_note` all keyed by `occurrence_id`) is restored as-is. The unified "per-occurrence-data primitive" question (whether ALL per-occurrence exception data lives on per_event pds vs lifecycle events vs hybrid) is reopened as brainstorm-queue entry "Occurrence-level scheduling exceptions" (added 2026-05-13). This amendment's scope is now strictly the 2-channel event_type vocab collapse — no implication for skip channel.
+
+**Out of scope of this amendment** (pushed to side-quest `adr-status-accepted-principles`): re-flagging dec-0014's status from `accepted` to a new under-validated category; ADR template changes; downstream propagation to data-model.md / M1-S6.5-prep.md / smoke-test files; broader audit pass on whether other recent ADRs (0013, 0015, 0016) need similar amendments.
+
+### Amendment 2026-05-12 — Auto-archive collapses to view semantics
+
+Surfaced in parent conversation `type-behavior-from-stories` Window B per-story review of story 20 (Date-bounded course) — user reframed: auto-archive on bound-met or completion is NOT a system-emitted lifecycle event. `done` derivation (already in dec-0013 first-citizens) flips when `complete OR windowClosed OR targetReached` — dashboard filters `WHERE NOT done` to hide the item. No automatic `lifecycle:archived` event fires on bound-met or completion. **Manual archive** (user-driven) IS still a `lifecycle:archived` event — captures user intent.
+
+**Locked change:** drops the cross-cutting "auto-archive cluster" lifecycle rule that earlier ADRs implied. Applies to all Cluster A behaviors (`date-bounded`, `count-bounded`) + `completable`. dec-0013 `done` predicate amendment (sibling amendment, same date) accepts the three bound-met / complete predicates as `done` contributors.
+
+**Implication:** migration plans drop any auto-archive lifecycle rule (M1-S6.5-prep.md amendments tracked in conversation handoff). T5 mutually-exclusive end-states rule (running.md State #6) updated inline.
+
+### Amendment 2026-05-12 — `pd-bound` property_def DROPPED entirely
+
+Surfaced in parent conversation `type-behavior-from-stories` Window B per-story review of story 22 (Time-and-count goal — either-bounded). The `pd-bound` per_item property_def (originally planned to carry the bound-mode flag: `none` / `date` / `count` / `either`) is **dropped entirely**. Presence of `date-bounded` and/or `count-bounded` in `behaviors[]` is canonical signal per NS-4 (state from events, plus state from composition). Adding a separate property to redundantly encode what the behaviors[] array already says violates NS-1 and NS-4.
+
+**Locked change:** migration 008 seed loses the `pd-bound` row. Read paths that need to know "is this item bounded" check `behaviors[]` for cluster-A membership directly. Resolution-state derived via `boundResolution` derivation (deferred S7, dec-0013), not stored as `pd-resolution_state`.
+
+**Implication:** stories 20 (date-bounded), 21 (count-bounded), and 22 (compose both) all reference behavior presence rather than `pd-bound`. M1-S6.5-prep.md migration 008 seed updated. Data-model.md §Properties (if it lists `pd-bound`) updated.
+
 ## Reasoning
 
 NS-1 + NS-5 push toward B (one primitive, RI on types/values). NS-2 pushes toward A or D (don't earn structure until query demands). The B→B′ refinement surfaced when the user pressed on a real tension: if `effort` is required by `loggable` *and* `completable`, where does it live? A duplicates it across `behavior_config` keys; B has the table but doesn't say *which behavior needs it*. B′ resolves both — properties belong to the item (not the behavior), and behaviors declare requirements via `required_properties` name lookup. Promotion (adding a behavior) reuses existing rows; no duplication. NS-3 is the deciding refinement: "fields belong to the item, behaviors decide if they're required" matches the user's mental model better than "fields are scoped to the behavior that introduced them."
@@ -126,8 +179,8 @@ C is still tempting (NS-1 ✓✓) but stretches user's "label" mental model — 
 
 ## Consequences
 
-- **Forecloses:** ad-hoc property scatter as long-term pattern; behavior-scoped duplication of shared fields (e.g. `effort`); per-event values living in two places (cache + log) with rebuild ambiguity; `event_type='tap'` as a separate vocabulary entry; nested-JSON storage for `field_set` values.
-- **Commits to:** two new tables (`property_defs`, `item_properties`); reshape of `action_logs` (typed value columns + `occurrence_id` + `created_at` + `property_def_id` FK; `payload` retained for `lifecycle`/`status_change` only); seeded system property `pd-tap`; `property_defs.cardinality` field; `behavior_config` column reframed as denormalized read cache (canonical state lives in property_defs + event log); `behavior_types` schema gains `required_properties` + `optional_properties` JSON columns; DAO uniformity (every write mints `occurrence_id`, emits at least one `field_set` on `pd-tap`); rebuild-from-log canary as a load-bearing test (drop cache → replay log → zero diff).
+- **Forecloses:** ad-hoc property scatter as long-term pattern; behavior-scoped duplication of shared fields (e.g. `effort`); per-event values living in two places (cache + log) with rebuild ambiguity; `event_type='tap'` as a separate vocabulary entry; `event_type='status_change'` as a separate vocabulary entry **(added 2026-05-12 per Amendment below)**; nested-JSON storage for `field_set` values.
+- **Commits to:** two new tables (`property_defs`, `item_properties`); reshape of `action_logs` (typed value columns + `occurrence_id` + `created_at` + `property_def_id` FK; `payload` retained for ~~`lifecycle`/`status_change`~~ **`lifecycle`** only **(per Amendment 2026-05-12)**); seeded system property `pd-tap`; `property_defs.cardinality` field; `behavior_config` column reframed as denormalized read cache (canonical state lives in property_defs + event log); `behavior_types` schema gains `required_properties` + `optional_properties` JSON columns; DAO uniformity (every write mints `occurrence_id`, emits at least one `field_set` on `pd-tap`); rebuild-from-log canary as a load-bearing test (drop cache → replay log → zero diff).
 - **Leaves open:** orphan handling at last-behavior-removal (soft-keep vs hard-delete — local choice, not architectural); rebuild-script Phase A handler coverage extension to all event subtypes (`set_template`, `label_assigned`, `set_recurs_with_parent`, etc.) — mechanical implementation TODO, not a model question.
 
 ## Notes
@@ -136,7 +189,7 @@ C is still tempting (NS-1 ✓✓) but stretches user's "label" mental model — 
 - B′ refinement surfaced 2026-05-08 during Snowflake smoke-test brainstorm — user pressed on the "behaviors own fields feels messy when items get promoted" tension. Decouple-storage-from-requirement was the unlock.
 - **Checklist resolved as system-defined `property_def` (reverses Friday T1 lock from 2026-05-07).** Not a behavior — too thin to earn `behavior_types` row + required_properties. Shape: `property_defs(name="checklist", type="json_array", validation={shape:[{id, text, checked, sort_order, parent_id}]})`. Bullets are array entries inside `item_properties.value_json`, never their own item rows (NS-2: don't earn item-rows-per-bullet). Bullet IDs stable so `field_set` events can reference bullets across reorders/edits/deletes. Per-bullet check/uncheck/add/edit/reorder = `field_set` event w/ `payload.bullet_id`. Cache rebuild = replay events ordered by `actioned_at`, materialize the array. Required `property_defs.type` extension: add `json_array`. Cascades: Friday T1 superseded, S6.5-prep "kill checklist" line restored, data-model.md reflects at S6.5 walk.
 - Related: dec-0001 (labels are developer-only concept), dec-0002 (label default types and seeds), dec-0013 (derivations registry).
-- Adjacent decision (lean-locked 2026-05-08): `action_logs.event_type` vocabulary is **generic** — small fixed set `tap` · `field_set` · `status_change` · `lifecycle`. Payload carries specifics. Same decoupling logic as B′ (vocab decouples from properties). New property/state = new payload field, never a new event_type. Typed alternative considered (`abandoned`, `completed`, `effort_set`, etc.) and rejected: pre-creates types (NS-2 ✗), grows w/ every property added (NS-1 ✗), only wins when external tools read event_type canonically (Postgres RLS, audit infra) — not applicable pre-cloud. Locks at S6.5 alongside parent decision.
+- Adjacent decision (lean-locked 2026-05-08, **vocab amended 2026-05-12 — see Amendment 2026-05-12 in Decision section above**): `action_logs.event_type` vocabulary is **generic** — small fixed set ~~`tap` · `field_set` · `status_change` · `lifecycle`~~ **`field_set` · `lifecycle`** (`tap` dropped at 2026-05-09 smoke-test lock; `status_change` collapsed into `lifecycle` at 2026-05-12 amendment). Payload carries specifics. Same decoupling logic as B′ (vocab decouples from properties). New property/state = new payload field, never a new event_type. Typed alternative considered (`abandoned`, `completed`, `effort_set`, etc.) and rejected: pre-creates types (NS-2 ✗), grows w/ every property added (NS-1 ✗), only wins when external tools read event_type canonically (Postgres RLS, audit infra) — not applicable pre-cloud.
 - Adjacent decision (lean-locked 2026-05-08): T2 lineage fields (`cloned_from_id`, `origin_id`, `is_template`, `tracking_depth`) **stay as direct columns on `items`** — orthogonal to B′. Reasons: (1) identity/structural data, not user-facing — system writes `origin_id` at clone time, user never sets it; B′ is for user-facing open fields (effort, abandoned_reason, notes). (2) FK semantics — `cloned_from_id` / `origin_id` reference `items.id`; `item_properties.value_text` would lose RI. (3) Hot read path — `is_template` filtered on every render, `origin_id` joined on every aggregate stat (per Friday handoff: "WHERE id = X OR origin_id = X single-pass query"); routing through `item_properties` adds a join per read for zero gain. NS-2 (earn complexity): direct columns earn keep on hot paths, properties earn theirs on user-defined extensibility — different jobs, different homes.
 - **2026-05-09 — locked from SQLite smoke-test brainstorm.** 3 parallel agents walked 48 scenarios across migraine, amoxicillin, weekend-tracker use cases. 37 Pass / 11 Awkward / 0 Blocked / 0 Abandoned. Convergence findings in `sqlite-smoke/runs/_compare-phase.md` (277 lines). Brainstorm walk recorded in `docs/sessions/conversation-snowflake-smoke-test-design.md` State block. Lifted six refinements from "lean" to "locked" — see Decision section §"Resolved refinements" above. The smoke-test confirmed the dec-0014 write-path invariant holds structurally: every column flip across all 3 runs traceable to a logged event. Rebuild canary's non-zero diffs were either agent-simulation artifacts (migraine wrote events but skipped synchronous cache during scenarios) or `rebuild_from_logs.sql` Phase-A handler-coverage gaps (amoxicillin + weekend-tracker) — not invariant violations.
 - Source brainstorm for the 2026-05-09 locks: `docs/sessions/conversation-snowflake-smoke-test-design/running.md`. Source spec: `docs/superpowers/specs/2026-05-09-sqlite-smoke-test-design.md`. Coordinator output: `sqlite-smoke/runs/_compare-phase.md`.

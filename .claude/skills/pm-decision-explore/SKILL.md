@@ -98,7 +98,8 @@ If no current sprint context exists (rare), treat as heavy.
 
 ### Status values (heavy only)
 
-- `accepted` — resolved.
+- `draft` — direction emerging, not yet committed.
+- `accepted` — resolved. May still carry `open_specifics:` (soft carve-outs); reader checks frontmatter.
 - `open` — parked for later resolution.
 - `superseded` — replaced by a later decision. Set `supersedes: NNNN` on the new
   file and update this one's status to `superseded`.
@@ -117,14 +118,22 @@ decisions worth revisiting at the end of a sprint or after dogfooding.
 id: NNNN
 title: <short noun phrase>
 date: YYYY-MM-DD
-status: open | accepted | superseded | deprecated
+status: draft | open | accepted | superseded | deprecated
+summary: <one sentence — scope-honest, what's locked>
+key_locks:
+  - "<sub-decision 1 — covers what the body actually locks>"
+  - "<sub-decision 2>"
+  - "<sub-decision N — one bullet per lock, no compressing multi-topic ADR into title>"
+open_specifics:  # optional — carve-outs still soft / deferred / impl-choice
+  - "<under-explored detail>"
+  - "<deferred operation>"
 sprint: M1-SX  (introduced in / most relevant to; optional)
 revisit_at: M1-SX | post-M1-SX | dogfood-week-X | M2  (optional)
 supersedes: NNNN  (optional)
 north_stars: [1, 3]  (which numbered NS principles applied; empty array if none)
 ---
 
-> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter, status transitions, and the README index. Direct edits drift the corpus.
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
 One sentence.
@@ -157,36 +166,25 @@ What this commits to. What it forecloses. What it leaves open.
 Optional — links to related discussion, follow-up decisions, etc.
 ```
 
-## Auto-maintain `docs/decisions/README.md` index
+## Index = per-ADR frontmatter (no hand-maintained table)
 
-After writing a heavy decision file, update `docs/decisions/README.md` so the index stays current. Index format (table):
+Frontmatter fields (`summary`, `key_locks`, `open_specifics`, `status`, `sprint`, `north_stars`) ARE the index. Reader workflow = grep frontmatter, Read targeted ADR. `docs/decisions/README.md` carries the grep recipes — not a table.
 
-```markdown
-# Decisions index
+Skill does NOT write to README.md. New ADR = write one file. Status change = update frontmatter in place. Done.
 
-| ID | Title | Sprint | Status | NS tags |
-|---|---|---|---|---|
-| 0001 | Labels are developer-only | M1-S6 | accepted | NS-3 |
-| 0002 | ... | ... | ... | ... |
-```
+### Scope honesty (mandatory `key_locks`)
 
-On every heavy write:
-- New decision → append a row.
-- Status change (`accepted` → `superseded` / `deprecated`) → update the row.
-- `supersedes: NNNN` set → update the superseded entry's status.
+`key_locks: []` MUST be scope-honest: cover every sub-decision the ADR body actually locks. Don't compress a multi-topic ADR into a one-line title — list each lock as its own bullet. Reader scanning frontmatter sees true scope without body read.
 
-If `decisions/README.md` doesn't exist, create it with the table header and the new row.
+When an amendment lands (status stays `accepted`, body gains new lock), add to `key_locks`. If the new lock has soft carve-outs, also add to `open_specifics`.
 
-### `status: open` is the canonical signal
+### `status: open` is canonical signal
 
-If a decision lands in `status: open`, the decision file's frontmatter IS the signal. `/pm-in-flight` Pending decisions section is derived from `docs/decisions/*.md` files with `status: open` at read time. No separate index write.
-
-When the status flips to `accepted` / `superseded` / `deprecated`, the decision automatically drops out of the Pending decisions section because the source criterion no longer matches.
+`/pm-in-flight` Pending decisions section derives from `docs/decisions/*.md` files with `status: open` at read time. Status flip = entry drops automatically.
 
 ## Recall
 
-When the user references a past decision in conversation, grep
-`docs/decisions/` for the relevant file and link it. The README index is the fast-path lookup; per-file frontmatter (`sprint:`, `status:`, `supersedes:`) is the fine-grained query surface.
+When the user references a past decision, grep `docs/decisions/` frontmatter (`summary:` / `key_locks:` / `open_specifics:`) for the topic. Read targeted ADR for full reasoning. README.md carries the grep recipes if you need them.
 
 ## When this skill should NOT fire
 

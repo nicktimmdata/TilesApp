@@ -181,7 +181,9 @@ render layer.
 
 **Open:** does a module need a backend marker, or is it a UI/template
 convention over existing primitives? Resolve when a second concrete tracker
-story (after migraine) lands.
+story (after migraine) lands. **Update 2026-05-12 per Window B story-25 review:** lock landed — modules ARE templates per dec-0016 (no new backend marker primitive); install = `lifecycle:cloned` event w/ `payload.mode=use-template`. Stock-vs-user-template distinction (label trick vs `items.source` col) parked here pending M2 catalog UI work.
+
+**Module install seeds per-event property_defs (M2 cross-link).** Per Window B story-25 + Window A stories 12 (meal-planning) + 13 (grocery-shopper) reviews: module install path needs to seed per-event `pd-*` property_defs (e.g. migraine module installs `pd-severity` / `pd-aura` / `pd-trigger` / `pd-dose` / `pd-mood`; shopping module installs `pd-purchase_kind` / `pd-quantity`). Reuse-by-name resolution at install time (dec-0014 B′ promotion flow). M1 ships hand-configured presets (migraine via story 10 manual setup); module catalog UX is M2+.
 
 **Related:** user feedback "I currently fake severity in Todoist by counting
 multiple logs in one day" (2026-05-04) — confirms per-log metadata is the
@@ -317,6 +319,30 @@ schemas (calendar perms, list perms, chore perms — 6 bespoke surfaces, none co
 
 **Today:** `alertable` config has `quiet_start` / `quiet_end`
 placeholders.
+
+---
+
+### People primitive — `people` table + role-based item association
+
+**Trigger:** When multi-user / family-mode work begins (M2+). Subject-of-tracking workflows (kid's ear infection course, partner's mood) demand it earlier than full sharing/permissions; if dogfood surfaces a strong subject-tracking need before family-mode, may land in late M1 or early M2.
+
+**Today:** No people primitive. Single-user "self" is implicit. Stories that need a subject (story 10 — migraine for self vs kid; story 11 — chore assignee) work around it via labels or notes.
+
+**Migration path:** New `people` table (`id`, `name`, `color`, optional `user_id` FK nullable). Role assignment via separate join table: `item_people(item_id FK, person_id FK, role TEXT)`. Roles include at least: `responsible_party`, `subject`, `observer`. Role vocabulary expands per dogfood. **Self-as-person:** in single-user M1, "me" is implicit and unmodeled. At M2 multi-user landing, a single `people` row representing "self" gets seeded; existing items default to `subject=self` for tracking purposes. People are NOT items — no items↔people circularity. Permissions (who can read/write) sit in a separate layer (see "Sharing / permissions model — M2 family-mode" backlog entry above) — people-table is identity-of-subject, not access-control.
+
+Pointers: `docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowA.md` story 11; `docs/brainstorm-queue.md` "Person / role assignment — assignee, subject, responsible party"; `docs/sessions/conversation-type-behavior-from-stories/synthesis-prep.md` resolution log §D8 (Window A locks).
+
+---
+
+### Interruption Event primitive — unify pause / EXDATE / excused
+
+**Trigger:** When pause/resume + recurrence-exception UX surfaces are built (M2 — pause workflow + advanced calendar). dec-0012 (pause-resume primitive shape) re-opens against this primitive at that point.
+
+**Today:** No unified primitive. Pause is hinted as a `lifecycle:pause_start` / `pause_end` event pair on the item itself (per dec-0014 vocab); EXDATE-style exceptions to recurrence rules sit in `pd-recurrence` config; excused-miss flagging on a single occurrence has no surfaced storage shape yet. Each path is a distinct mechanism for "this occurrence/window doesn't count."
+
+**Migration path:** New convention — Interruption Event is a Calendar Event item (`behaviors: ['scheduled']` w/ single occurrence or date range) carrying additional config: `pd-pause_scope` (per_item, json — `{item_ids[] | tag_id | global}` to define what it pauses), optional `is_system` flag (system-seeded interruptions like holidays — distinguished from user-created vacations). Two creation paths: (a) top-down "I'm on vacation Jan 1-10" picker creates the interruption + auto-scopes affected items; (b) ad-hoc bottom-up "skip this occurrence" promotes a single occurrence to an interruption event row when scope > a single date. One storage shape across pause + EXDATE + excused-miss. Compatible w/ dec-0018 (notification triggers) — alerts gate on `alertable` AND no overlapping interruption-event scope.
+
+Pointers: `docs/sessions/conversation-type-behavior-from-stories/review-windowA.md` story 15; `docs/decisions/0012-pause-resume-primitive-shape.md`; `docs/decisions/0018-notification-trigger-architecture.md`; `docs/sessions/conversation-type-behavior-from-stories/synthesis-prep.md` resolution log §D8.
 
 ---
 

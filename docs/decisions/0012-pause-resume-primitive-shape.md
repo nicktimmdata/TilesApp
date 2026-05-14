@@ -6,7 +6,7 @@ status: open
 north_stars: [2, 3, 4]
 ---
 
-> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter, status transitions, and the README index. Direct edits drift the corpus.
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 > **Terminology note (2026-05-11):** This ADR predates the routine / tracker / habit split — "habit" used below mostly means *routine* (scheduled yes/no) in the new framing, with streak/behavior-mod considerations being habit-specific. The pause/resume mechanic still applies to all three primitives; the streak-window concern is habit-specific. See `docs/sessions/conversation-habit-routine-tracker.md` 2026-05-11.
 

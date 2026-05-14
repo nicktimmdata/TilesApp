@@ -37,6 +37,94 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 ## Entries
 
+### Occurrence-level scheduling exceptions — unified primitive
+
+**Type:** `brainstorm`
+
+**One-liner:** Per-occurrence exceptions (skip / time-shift / note / forward-edit / annotation) need ONE consistent primitive. Currently split: skip locked as per_event pd by Window B; forward time-shift unresolved; notes locked as per_event pd. Question: does ALL per-occurrence exception data live on per_event property_defs (keyed by `occurrence_id`), or on `lifecycle` events, or something else?
+
+**Source:** `conversation-type-behavior-from-stories` synthesis session 2026-05-13. Surfaced via thrash on story 19 (forward time-shift) D5 reframing. User correction: "occurrence isn't materialized yet because it doesnt have to be but the existence of the occurence in the future is not imagined. Its a real future one. It exists. It can get notes. It can get many things." Frames per-occurrence-data as unified question, not a series of one-off channel calls.
+
+**Status:** `exploring` (started 2026-05-13 in `docs/sessions/conversation-occurrence-as-item-reframe/running.md`)
+
+**Pinned:** 2026-05-13
+
+**Notes:**
+
+Window B locked 3 per_event pds for story 19 (2026-05-12, restored after 2026-05-13 retraction): `pd-occurrence_actioned_at`, `pd-occurrence_skip`, `pd-occurrence_note`. Forward time-shift for not-yet-tapped occurrence (the M1 hole) is the gating use-case.
+
+Three primitive shapes on the table:
+
+- **A. All `per_event` property_defs** — every exception type is its own `pd-occurrence_*` (skip / time_override / note / status / ...) keyed by `occurrence_id`. NS-1 reuse of property infrastructure. Forward + backward unified (same column read regardless of whether `pd-tap` has fired for that occurrence_id).
+- **B. All `lifecycle` events** — `lifecycle:occurrence_{skipped, rescheduled, noted}` w/ payload. Sibling pattern to existing `cycle_skipped` (dec-0014 vocab). Each exception = its own action_logs row.
+- **C. Single `per_item` json blob** — `pd-occurrence_exceptions = [{date, skip?, note?, time?}]`. One array per item, mutated atomically.
+
+Decisions needed:
+- Which shape (A / B / C / hybrid)?
+- If A: do we keep `actioned_at` ambiguous (forward = planned shift, backward = actual correction) or split into two pds (`pd-occurrence_time_override` + `pd-occurrence_actioned_at`)?
+- If B: `payload.action` enum extension list (occurrence_skipped, occurrence_rescheduled, occurrence_noted, occurrence_set_field).
+- Migration 008 impact — current draft has Window B's 3 per_event pds; brainstorm outcome could replace / extend.
+
+Adjacent existing work to load:
+- `docs/decisions/0014-item-property-storage-architecture.md` — per_event property_defs shape + Amendment 2026-05-12 event_type vocab collapse. **The earlier "skip = lifecycle event" line in that amendment was retracted 2026-05-13** — don't follow that lean uncritically.
+- `docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowB.md` story 19 row — original Window B 3-pd lock + rejected options (typeless json, parallel occurrence_overrides table).
+- `docs/sessions/conversation-type-behavior-from-stories/handoff-walk-resumed-windowB.md` story 19 row (matrix) — current restored shape.
+- `docs/sessions/conversation-type-behavior-from-stories/synthesis-prep.md` Resolution log §D5 — captures the thrash + retraction.
+- `docs/brainstorm-queue.md` "Schedule fragment grammar — pd-recurrence as fragment array" — Q1 compositional fragments brainstorm. Related but separate (Q1 = additive schedule SOURCES; this entry = per-occurrence exceptions to a single rule). May converge in fragment-array walk if that lands.
+- `docs/user-stories.md` story 19 (Editing one instance vs whole series).
+
+**M1 implication:** gates migration 008 seed shape for occurrence-override pds AND `effectiveOccurrences` derivation read path. Must run before S6.5 code phase touches per-occurrence exception logic. NOT blocking S6.5 catalog seed (behavior_types) since current lock has 3 per_event pds in migration 008 — but the call may shift them.
+
+**Fresh-context recommendation:** this walk benefits from a clean session w/ full project scan (decisions/ + data-model.md + both windows' walk docs + synthesis-prep). Earlier session synthesizer thrashed by importing "state-transition" framing from pause/clone onto skip — fresh head avoids that pattern.
+
+---
+
+### Schedule fragment grammar — pd-recurrence as fragment array
+
+**Type:** `brainstorm`
+
+**One-liner:** Reframe `pd-recurrence` from "single rule with growing grammar" to "array of schedule fragments, each tagged with source, period, schedule shape, and validity window." Aggregation in `effectiveOccurrences`.
+
+**Source:** Story 17 review (multi-slot recurring) in `conversation-type-behavior-from-stories`, 2026-05-12. User reframe — wants traceability of how each fragment was created + composition over time. Collapses story 19 (per-instance override) into same primitive.
+
+**Status:** `untouched`
+
+**Notes:**
+
+User-proposed shape (verbatim sketch):
+```
+{ source: "custom", period: "range-recurring", schedule: [{day:Mon, time:7am}], valid_from: 1/1, valid_to: 2/1 }
+{ source: "item-pick", period: "weekly", schedule: [...], valid_from: ..., valid_to: ... }
+```
+"Everything should be arrays so doesn't matter if one or many but we should know how we got there."
+
+Locked sub-decisions at parent conversation (2026-05-12):
+- Conflict resolution: allow duplicates `(date, time)` w/ UI warning in fragment editor. Each tile independent (real case: 2 separate vitamin doses at 7am).
+- `period` stored explicitly, user-picked at create.
+- Fragment internal `id` likely needed for edit-targeting; defer until cross-story need surfaces.
+
+Brainstorm prompts:
+- Source enum vocabulary — what sources need to exist at M1 vs M2? `custom` / `item-pick` / `template` / `module-install` / `interruption` / `ad-hoc-override` … which are load-bearing?
+- Period taxonomy — `range-recurring` / `weekly` / `single` / `multi-day` / `open-ended` — what grammar covers all stories 17, 18, 19, 20-22, 24?
+- Schedule shape per source — does each source dictate its own sub-shape, or one universal `[{day, time}]` shape across all sources?
+- Storage shape — fragments as single `pd-recurrence` json array (mutations via `field_set`) vs fragments as `lifecycle:schedule_fragment_*` events (replayable per dec-0014)?
+- Migration story — existing items have `pd-recurrence` as single rule; how does fragment-array upgrade work without data loss?
+- Edit/delete affordances per source — does UI need separate editor per source type? How does user pick the right fragment to edit?
+- NS-2 earn complexity — when does the trivial daily case (`array of 1`) earn the overhead of fragment array? Verbosity cost vs M2 power.
+- Overlap with calendar-clutter (render layer) — fragment-array changes what `effectiveOccurrences` emits; render-side filtering still needed.
+
+Adjacent existing work to load:
+- `docs/sessions/conversation-type-behavior-from-stories/review-windowA.md` story 17 entry — source reframe
+- `docs/decisions/0014-item-property-storage-architecture.md` — per_item / per_event property_def architecture; field_set + lifecycle event vocabulary
+- `docs/decisions/0017-user-facing-creation-taxonomy.md` — `scheduled` behavior + 8-entry picker lock
+- `docs/sessions/M1-S6.5-prep.md` migration 008 — current `pd-recurrence` seed (per_item json)
+- `docs/brainstorm-queue.md` "Calendar clutter — diverge from iCal-style infinite recurrence" — render-side concern; tightly paired
+- `docs/user-stories.md` stories 17 (multi-slot), 18 (custom intervals), 19 (single-instance edit) — schedule-complexity story cluster
+
+Likely paired with "Calendar clutter" entry (render layer). Stories 17 + 19 collapse into this primitive if it lands.
+
+---
+
 ### List behavior — full management surface
 
 **Type:** `brainstorm`
@@ -75,6 +163,7 @@ Scope: list-level config + per-membership data + cascade rules + hierarchy guard
 8. **List-level config keys** — `name`, `description`, `icon/color`, `labels`, `deadline`, `reusable_template`, `auto_complete_when_children_done`, `default_sort` + direction, `show_in_dashboard`, `pin_to_top`, `loggable_as_list`, `cascade_archive_on_archive`.
 9. **Per-membership properties** — `position`, `required_for_completion`, `skipped`, `section_id` — all on `item_memberships` row, NOT on item.
 10. **Edge cases** — circular-ref attempt, archived item visibility within list, recurring item completion semantics in to-do list, "cannot complete now" as member-state vs item-state.
+11. **Project-as-module shape** (added 2026-05-12 from story-24 review) — "Project" reads as preshipped settings + fields + cascading rules optimized for PM workflows, NOT a new picker entry. Ships as default-installed module parallel to Migraine module convention (story 25). Composes from existing primitives (list + date-bounded + completable + children-as-To-Dos). Module-level concept: what does a module install actually do to a List parent — seed property_def values, lock certain config keys, pre-create child template, register custom view template? Same shape applies to Friday-logoff: also a module candidate.
 
 Brainstorm prompts:
 - **Cascade default:** opt-in flag per list, or always-on auto-complete-when-children-done? Affects every list-with-completable-children item.
@@ -86,6 +175,8 @@ Brainstorm prompts:
 - **Sub-list depth:** infinite OK, or cap at e.g. 5? UX clarity vs power-user reach.
 - **Recurring member completion semantics:** routine-in-todo-list — does "complete in this list" mean "log today" or "remove from list"? Mental-model fork (NS-3).
 - **Cascade archive:** when list archived, members survive vs archive too? Lean: members survive (reuse), unless `cascade_archive_on_archive` set.
+- **Parent→child override handling** (added 2026-05-12 from story-24 review): when child carries explicit value for a key the parent also defines (e.g., child `pd-end_date` while parent has list-deadline `pd-end_date` + propagation=inherit), what's the resolution rule? Does an override mean "opt out of inherit entirely for this child" or "amend this one key only, keep inheriting the rest"? Generalizes to any inheritable per_item property (deadline, recurrence, intent, etc.). Read-path needs a clear precedence: child explicit > parent inherit > parent default. Needs spec.
+- **`pd-deadline_propagation` shape** (added 2026-05-12 from story-24 review) — story 24 walk surfaced two propagation modes (story 9 `inherit` vs story 24 `display_only`). Lock attempt blocked pending this explore. Two propagation modes need explicit storage or composition-signal? If property_def, allowed_values, default-at-picker semantics, and interaction with override-handling above must resolve together.
 
 Adjacent existing work to load:
 - `docs/user-stories.md` stories 7 (Working with lists), 9 (Friday logoff), 23 (Lifetime aggregate), 24 (Organizing project) — each touches a different list-management facet.
@@ -100,7 +191,7 @@ Adjacent existing work to load:
 
 **Likely paired with** brainstorm queue entries above + story 24 "project module" capture-flow brainstorm. Multiple sessions may split this into per-cluster brainstorms (cascade / hierarchy / lifecycle / display).
 
-**M1 implication:** likely 4-6 schema decisions land here (item_memberships richness, list config keys, cascade default, circular-ref policy). S6.5-prep should consume the explore output before locking `behavior_types` seed for `list`.
+**M1 implication:** likely 4-6 schema decisions land here (item_memberships richness, list config keys, cascade default, circular-ref policy, **`pd-deadline_propagation` shape**, **parent→child override precedence rule**). **S6.5-prep MUST consume the explore output before locking `behavior_types` seed for `list`** AND the `pd-deadline_propagation` decision (story 24 walk attempted lock 2026-05-12 — blocked pending this explore session). Project-as-module shape feeds modules catalog work (story 25) but doesn't gate S6.5.
 
 ---
 

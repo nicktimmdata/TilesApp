@@ -1,0 +1,101 @@
+---
+id: 0018
+title: Notification trigger architecture + storage
+date: 2026-05-12
+status: open
+sprint: M1-S8
+revisit_at: pre-M1-S8
+north_stars: [1, 2, 3, 4]
+---
+
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
+
+## What's being decided
+
+How notification triggers and notification state are organized across the app — covering three trigger types (time-based, recurrence-based, event-relative), where pending notifications live, where past (fired/tapped/dismissed) notifications live, and how user actions link back to fired notifications for engagement queries.
+
+## Why now
+
+Surfaced 2026-05-12 in `conversation-type-behavior-from-stories` story-26 review. Late-arriving follow-up workflow ("did the medication relieve the migraine? push notification 4h after onset with quick-entry") raised three read-path questions:
+
+1. How does the app list pending notifications across items?
+2. How does the app know whether a past notification was actioned?
+3. How does an event-relative trigger ("offset from a specific log event") fit alongside the time-based + recurrence-based triggers already in scope?
+
+M1-S8 (Getting notified) implementation depends on this lock; running ahead without resolution risks a single-trigger-type implementation getting refactored when the other trigger types or read-path queries arrive.
+
+## Options considered
+
+### A — Unified on `alertable` + lightweight `notifications` table + `action_logs` lifecycle events (recommended)
+
+- **App:** Three notification trigger types all live on the existing `alertable` behavior.
+  - **Time-based** ("Remind me Tuesday 9am") uses `pd-alert_at` (per_item, date).
+  - **Recurrence-based** ("Habit alert at 8am daily") uses existing `pd-recurrence` + new `pd-alert_offset` (per_item, number — minutes offset from occurrence-time).
+  - **Event-relative** ("4h after migraine onset, ask about relief") uses new `pd-follow_up_offset` (cardinality TBD — see Leaves open).
+  - User mental model = "Reminder" picker entry (per dec-0017) maps to `alertable` behavior regardless of trigger flavor.
+- **Data:** New `notifications` table for pending state — `(id, item_id, scheduled_at, native_id, trigger_type, target_occurrence_id)`. Mirrors expo-notifications OS queue; cleared on fire/cancel. Past notifications = `action_logs` lifecycle events with `payload.action ∈ {notification_fired, notification_tapped, notification_dismissed}` and `payload.target_occurrence_id` linking to the originating event. Engagement query at read-time joins lifecycle row to response log via shared `occurrence_id`.
+- **North star fit:** NS-1 ✓ (one behavior unifies three trigger types); NS-2 partial (new table is real cost but lightweight + justified by cross-item pending queries); NS-3 ✓ (user concept "Reminder" stable across triggers); NS-4 ✓ (past notification state from action_logs lifecycle events — Critical Rule 4).
+- **Tradeoff:** New `notifications` table introduces a parallel state-store next to action_logs. Mitigated by: pending-only scope (fired notifications drop out of the table into action_logs); narrow row shape; queryability gain vs alternative OS-only async calls.
+
+### B — Pure event-sourced (no `notifications` table)
+
+- **App:** Same three trigger types on `alertable`. Pending notifications stored as `lifecycle:notification_scheduled` events in action_logs.
+- **Data:** No new table. Read pending = scan action_logs for `notification_scheduled` events that have no later `notification_fired` or `notification_cancelled` event with matching `native_id`. OS state mirrored via `native_id` payload field.
+- **North star fit:** NS-1 ✓; NS-2 ✓ (zero new schema); NS-4 strongest fit (strict Critical Rule 4); NS-3 same as A.
+- **Tradeoff:** Pending queries become "scan + filter unfired/uncancelled" — every cross-item pending list materialized at read time. Cancel-on-edit semantics require writing more lifecycle events for state that's inherently ephemeral. Loses index-friendliness vs a dedicated table indexed on `(scheduled_at, item_id)`.
+
+### C — Separate primitives per trigger type
+
+- **App:** Time-based triggers on `alertable`; recurrence-based on a new `recurring_alerts` table; event-relative as a third primitive (new behavior or new property cluster).
+- **Data:** Three separate storage paths. `alertable` covers time-based only; `recurring_alerts(item_id, rrule, alert_offset)` parallels; event-relative as its own scheme.
+- **North star fit:** NS-1 ✗ (fragmented — same user concept "I get reminded" split across primitives); NS-3 ✗ (fragmented mental model); NS-2 ✗ (more tables); NS-4 same as A.
+- **Tradeoff:** Each trigger type's schema is cleanest in isolation. But composition (a habit that needs both recurrence-based morning alerts AND event-relative follow-up alerts) requires multiple primitives instead of one behavior + config.
+
+### D — OS-only pending (no app-side pending table)
+
+- **App:** Same three trigger types on `alertable`. Pending state lives only in expo-notifications OS queue; app queries OS via `getAllScheduledNotificationsAsync()`.
+- **Data:** No new table for pending. Past = action_logs lifecycle events (same as A).
+- **North star fit:** NS-1 same as A; NS-2 ✓ (zero new schema); NS-3 same as A; NS-4 same as A.
+- **Tradeoff:** Cross-item pending queries require async OS call (no SQL JOIN to items). Cold-start recovery requires reading OS state + reconciling with item config — fragile when OS clears the queue (device restart on Android in some conditions). Hard to surface in debugging / settings views without query infrastructure.
+
+## Decision
+
+**Pending — parked open.** Recommended direction: A. Must resolve before M1-S8 implementation begins.
+
+## Reasoning
+
+A wins on read-path: lightweight `notifications` table makes "list all my pending reminders," "cancel everything for habit X," and "what fires in the next hour" each a single index-friendly query rather than an async OS scan (D) or a filter-scan over action_logs (B). NS-2 cost of one new table is justified by the cross-item query shape that recurs across multiple M1-S8 features (pending list, settings → "all reminders," cancel-on-disable, debugging surface, kiosk "what's next"). Past notifications stay event-sourced in action_logs per NS-4 + Critical Rule 4 — fired notifications are state that needs replay-from-log; pending notifications are ephemeral OS-queue state that needs queryability mirror. Two storage homes serve two distinct read shapes.
+
+## Consequences
+
+**Commits to (if A locks):**
+
+- Three notification trigger types as `alertable` behavior configurations. **No new behaviors.**
+- New `notifications` table (migration TBD — likely M1-S8-prep decision on number) with columns `(id, item_id, scheduled_at, native_id, trigger_type, target_occurrence_id)`. Indexed on `(scheduled_at)` and `(item_id)`.
+- `action_logs` lifecycle event vocab extended: `notification_fired`, `notification_tapped`, `notification_dismissed`. Payload carries `target_occurrence_id` for engagement linkage. Adds to the existing lifecycle vocab locked in dec-0014 (`pause_start, pause_end, excused, cycle_skipped, cloned, set_template, label_assigned, archived`).
+- New property_def `pd-follow_up_offset` for event-relative triggers.
+- New property_def `pd-alert_offset` for recurrence-based triggers.
+- New property_def `pd-alert_at` for time-based triggers.
+
+**Forecloses:**
+
+- Storing pending notifications inside action_logs lifecycle events (option B).
+- Splitting trigger types across separate behaviors / tables (option C).
+- OS-only pending state with no app-side mirror (option D).
+
+**Leaves open (to resolve at lock time, not at parking):**
+
+- **`pd-follow_up_offset` cardinality** — per property_def (all items sharing that per-event field use the same offset) vs per item (per-item override allowed) vs both (def-level default + per-item override). Lean = per property_def with optional per-item override.
+- **Cancel-on-edit semantics** — when user edits `pd-recurrence` on a habit, what happens to existing scheduled notifications? Reschedule cascade vs invalidate-and-rebuild. Likely behavior-code convention; not architectural for this decision but must be specified at lock.
+- **In-notification quick-entry UX** — Android expanded notification with form fields vs iOS interactive notification with action buttons vs both with capability detection. Likely M1-S8 implementation choice, not architecture.
+- **`trigger_type` allowed values + recurrence-based cascade** — how does a recurrence-based pending entry handle "schedule next occurrence after fire"? Same row updated vs new row written. Decide at lock.
+- **Native ID lifecycle on OS-queue purge** — Android may clear the OS notification queue on device restart in some configurations. Reconciliation strategy (read `notifications` table on cold start, re-register entries with `scheduled_at > now()`) needs spec.
+
+## Notes
+
+- Surfaced in `conversation-type-behavior-from-stories` story-26 review (`docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowB.md` §26).
+- Connects to story 18 (custom recurrence intervals) and story 17 (multi-slot recurring) — both produce pending notifications via recurrence-based trigger.
+- Connects to story 11 (kitchen display / kiosk mode) — kiosk surface may consume the pending-notifications query for "what's due next."
+- Action linkage via `target_occurrence_id` is the same primitive used for per-instance overrides (story 19 lock 2026-05-11) — reinforces `occurrence_id` as the canonical event-correlation field.
+- Late-arriving data on a logged event (story-26 sub-thread) is architecturally absorbed by dec-0014's `occurrence_id` + multi-row-per-occurrence pattern; the follow-up notification mechanism is the new piece this decision adds.
+- Must lock before M1-S8 begins. Per CLAUDE.md Critical Rule 8 (one session = one working feature), M1-S8 dispatch should not begin until this decision flips `open → accepted`.
