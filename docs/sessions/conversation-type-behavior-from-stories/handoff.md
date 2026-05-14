@@ -17,7 +17,7 @@ Child (wrapped permanent 2026-05-11): `docs/sessions/conversation-friday-logoff-
 - **`per-log-fields` new behavior** introduced (replaces `loggable` partial role): "advertises per-event capture form + `optional_properties` for trackers/habits." Routines do NOT carry it.
 - **`countable` retained** as behavior (user override of prior "collapse to property" lean). Gates tap-to-count UI / count display / count-based reporting.
 - **Final behavior catalog (8):** `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. No `loggable`.
-- **Soft-count-target semantics locked:** `done` derivation flips on target hit, but item stays active (more logs welcome). Hard bound = Cluster A `count-bounded` behavior (auto-archive).
+- **Soft-count-target semantics locked:** `done` derivation flips on target hit, but item stays active (more logs welcome). ~~Hard bound = Cluster A `count-bounded` behavior (auto-archive).~~ **Amended 2026-05-12 per Window B story 20/21/22 reviews:** Hard bound contributes to `done` derivation (`done = complete OR windowClosed OR targetReached`); dashboard filters `WHERE NOT done`. No auto-archive lifecycle event fires on bound-met or completion — auto-archive collapses to view semantics. Manual archive (user-driven) still emits `lifecycle:archived`.
 - **Matrix row 2 (Creating an item) rewritten** in `## Drafts` to reflect 8-entry picker + 8-behavior catalog + dec-0017 framing.
 - **Parallel-walk handoff brief written** (`handoff-walk-resumed.md`) — full briefing for 2 agents to walk stories 11-26 split A=11-18, B=19-26, w/ Architecture-impact tags + locked target format.
 - **Parallel walk executed** — both agents wrote sub-docs:

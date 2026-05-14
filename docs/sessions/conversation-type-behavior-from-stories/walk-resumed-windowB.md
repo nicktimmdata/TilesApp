@@ -27,10 +27,10 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - Add per-occurrence override storage primitive to S6.5-prep migration 008 seed list OR (cleaner) hold it open and decide at S6.5 dispatch — depends on Open Q 1 resolution.
   - Extend `effectiveOccurrences` derivation spec in dec-0013 seed to note "consumer merges override payloads from `action_logs` w/ rule output."
   - Document "this-and-future" series-split as dec-0016 clone-w/-mode pattern in M1-S6.5-prep §"Use-case-locked conventions" (already has the use-template vs duplicate row; add a "series-split-this-and-future" row pointing at `lifecycle:cloned` mode=use-template + end_date override on parent).
-- **Architecture impact:** `OPEN` — per-instance override shape (single-occurrence-id-based payload vs per_event property_def vs RFC 5545 RECURRENCE-ID parallel record) is genuinely undecided. dec-0016 absorbs "this-and-future" but not "this-only" single-occurrence shifts.
+- **Architecture impact:** `NEW PROPERTY` — per-instance override = typed per_event property_defs (option b, **LOCKED 2026-05-11 in per-story review**). dec-0016 absorbs "this-and-future" via `lifecycle:cloned` mode=use-template + `pd-end_date` on parent. No new table.
 - **Open Qs:**
-  1. **Per-instance override shape (TBD).** Three candidates: (a) `pd-occurrence_override` per_event json payload — flexible but typeless; (b) typed per_event property_defs per overrideable field (`pd-occurrence_actioned_at`, `pd-occurrence_skip`, `pd-occurrence_title`) — discoverable but ceremonial; (c) separate `occurrence_overrides(item_id, occurrence_id, payload_json)` table — purest RFC 5545 parallel, new schema. Cluster review at synthesis. Lean (single-walk = data point only): (b) typed per_event property_defs, fits dec-0014 invariant + queryable via existing index `(occurrence_id, property_def_id)`.
-  2. **Skip semantics:** is single-instance skip a `field_set` on `pd-occurrence_skip` per_event, OR a `lifecycle` event w/ `payload.action='occurrence_skipped'` + `payload.occurrence_id`? Aligns w/ existing M1-S6.5-prep §"Use-case-locked" weekend `cycle_skipped` pattern — argues `lifecycle` event. Single-walk lean (data point): `lifecycle:occurrence_skipped` event, consistent w/ weekend skip-a-weekend convention.
+  1. ~~**Per-instance override shape (TBD).**~~ **RESOLVED 2026-05-11 — option (b) typed per_event property_defs.** Seed at S6.5 migration 008: `pd-occurrence_actioned_at` (date, per_event), `pd-occurrence_skip` (number, per_event), `pd-occurrence_note` (text, per_event); add more `pd-occurrence_*` as override fields surface. Reasons: fits dec-0014 invariant ("events ARE state"), uses existing `(occurrence_id, property_def_id)` index, queryable typed cols, no new table/write path. Rejected: (a) typeless json scan no index help; (c) parallel `occurrence_overrides` table breaks dec-0014 + reintroduces `item_event_properties`-style source-of-truth ambiguity.
+  2. **Skip semantics:** is single-instance skip a `field_set` on `pd-occurrence_skip` per_event, OR a `lifecycle` event w/ `payload.action='occurrence_skipped'` + `payload.occurrence_id`? Aligns w/ existing M1-S6.5-prep §"Use-case-locked" weekend `cycle_skipped` pattern — argues `lifecycle` event. **Open at synthesis** — Q1 lock resolved override-payload shape but skip channel is a separate write-path call (field_set typed col vs lifecycle blob). Lean still: `lifecycle:occurrence_skipped`, matches `cycle_skipped` convention.
   3. **Apply-to picker copy** — "this only / this and future / all" wording is standard calendar app. UX call, not architecture. Defer to S7/S8 UI work.
   4. **Notification trigger sync** — when "this and future" splits the series, do scheduled notifications re-fire from the new item? Hooks into M1-S8 (Getting notified) — out of S6.5 scope.
 
@@ -48,8 +48,8 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - Per_item: `pd-recurrence` (json, cardinality=per_item, seeded migration 008) — the 2x/day rule.
   - Per_item: `pd-start_date` (date, cardinality=per_item, seeded migration 008) — course start.
   - Per_item: `pd-end_date` (date, cardinality=per_item, seeded migration 008) — course end. `date-bounded` behavior reads this to fire auto-archive.
-  - Per_item: `pd-bound` (cardinality=per_item, type=text, seeded migration 008) — completable bound mode (`date` here; `count` for story 21; null for manual-only).
-  - **NEW property_def candidate: `pd-auto_extension_rule`** (cardinality=per_item, type=text, allowed_values=`{strict, user_confirm, fixed}`). Lean: defer — start w/ hardcoded "strict 1:1" implementation in `date-bounded` behavior. Promote to property_def only if dogfood shows users want per-item config.
+  - ~~Per_item: `pd-bound`~~ **DROPPED 2026-05-12 in story-22 review.** Presence of `date-bounded` in `behaviors[]` is canonical signal (NS-4). Cross-cutting amendment.
+  - **NEW property_def `pd-auto_extension_rule`** (cardinality=per_item, type=text, allowed_values=`{strict, user_confirm, fixed}`). **LOCKED 2026-05-11 in per-story review — option B (property_def, not hardcoded).** Reason: user explicitly wants all three modes available long-term; plan now rather than ramp later. Default value at creation: `strict`. UI surface = creation-form advanced section + edit screen.
   - Auto-emit per_event: `pd-tap` on every dose log per dec-0014.
 - **Derivations (dec-0013 seed):**
   - `windowClosed` (S6.5 first-citizen) — `pd-end_date` passed + NOT archived AND NOT complete. Drives dashboard hide + analytics.
@@ -57,15 +57,16 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - `periodCount` (deferred S7) — `doses_taken / total_doses` shows count progress within the date window.
   - **NEW derivation candidate (S6.5):** `doseProgress` — `(taps_since_start_date) / (expected_doses_by_today)` for "behind by N doses" display. Could be a derivation OR a UI helper computed inline. Seed as TS derivation; promote to view if hot.
   - **NEW derivation candidate (defer S7):** `effectiveEndDate` — applies auto-extension rule. Reads `pd-end_date` (base) + delta from missed-doses count.
-  - **Cross-cutting (lifecycle rule, S6.5):** auto-archive on last expected dose logged. New lifecycle rule per shared cluster (20/21/22/24). Lands as cascade-at-write — when `targetReached` or `windowClosed` fires AND course is `completable` w/ `date-bounded`, app emits `lifecycle:archived` event automatically.
+  - **NO auto-archive lifecycle rule** (REFRAMED 2026-05-11 in per-story review). `done` is already a derivation per dec-0013 — once it flips, dashboard view filter `WHERE NOT done` hides the item. No separate `lifecycle:archived` event for the automatic case. **`date-bounded` and `count-bounded` contribute to `done` via their derivations** (`windowClosed`, `targetReached`), nothing more. Manual archive (user hits archive button) still a lifecycle event — that captures user intent — but auto-archive on bound-met collapses to view semantics. Cross-cutting cluster 20/21/22/24 no longer needs a shared lifecycle rule.
 - **S6.5 work:**
   - Add `date-bounded` behavior row to migration 006 (`behavior_types` seed) + spec `required_properties=[pd-end_date]` + `optional_properties=[pd-start_date, pd-auto_extension_rule]`. Per dec-0017 catalog.
-  - Spec auto-archive-on-completion lifecycle rule in M1-S6.5-prep §"Use-case-locked conventions" (cross-cutting cluster: 20/21/22/24).
+  - Spec `windowClosed` derivation contribution to `done` in dec-0013 seed (`done` first-citizen already exists; `date-bounded` extends its predicate chain).
+  - Document dashboard default filter `WHERE NOT done` in `ui-map.md` (covers both soft + hard bounds — no Cluster-A-specific code).
   - Add `doseProgress` (or alias `boundProgress`) derivation to dec-0013 seed list — S6.5 first-citizen if simple enough, otherwise defer S7.
-- **Architecture impact:** `NEW BEHAVIOR` — `date-bounded` per dec-0017 (already accounted for in the locked 8-behavior catalog). No new property beyond what's already in S6.5-prep migration 008 (existing `pd-start_date`, `pd-end_date`, `pd-bound` cover the core). `pd-auto_extension_rule` is a NEW PROPERTY candidate but lean = defer.
+- **Architecture impact:** `NEW BEHAVIOR + NEW PROPERTY` — `date-bounded` per dec-0017 (already in 8-behavior catalog). Adds `pd-auto_extension_rule` to S6.5-prep migration 008 seed (LOCKED in per-story review).
 - **Open Qs:**
-  1. **Auto-extension rule storage** — property_def vs hardcoded vs separate config? Synthesis-paired noted his lean: strict 1:1 default, user-confirmable override (one config knob). TBD: that knob = property_def or hardcoded.
-  2. **Cross-story auto-archive lifecycle rule** — owned at behavior-trigger level (each `date-bounded`/`count-bounded` fires its own archive event) OR at a generic `auto-archive-on-bound-met` cross-cutting rule? Architectural cleanliness Q. Lean (data point): per-behavior trigger, less coupling.
+  1. ~~**Auto-extension rule storage**~~ **RESOLVED 2026-05-11 — property_def `pd-auto_extension_rule`** (option B). All three modes (strict / user_confirm / fixed) supported long-term; plan now. Default at creation = `strict`. UI surface = creation-form advanced section + edit screen.
+  2. ~~**Cross-story auto-archive lifecycle rule**~~ **MOOT 2026-05-11 — collapsed to view semantics.** No auto-archive event fires on bound-met; `done` derivation + dashboard filter `WHERE NOT done` covers it. Cluster A behaviors just contribute predicates to `done`, nothing more. Manual archive still a lifecycle event when user hits the button — preserves user intent for that separate case.
 
 ---
 
@@ -80,13 +81,13 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
 - **Properties (property_defs, dec-0014 B′):**
   - Per_item: `pd-count_target` (cardinality=per_item, type=number, seeded migration 008) — the target number. `count-bounded` behavior `required_properties=[pd-count_target]`.
   - Per_item: `pd-intent` (cardinality=per_item, type=text, allowed_values=`{tracker, habit}`) — picker-set intent per dec-0015.
-  - Per_item: `pd-bound` (cardinality=per_item, type=text) — set to `count` here. (Per dec-0014 §"Resolved refinements" 3 — behavior config keys are pd-* with `cardinality=per_item`.)
+  - ~~Per_item: `pd-bound`~~ **DROPPED 2026-05-12 in story-22 review.** Presence of `count-bounded` in `behaviors[]` is canonical signal (NS-4). Cross-cutting amendment.
   - Auto-emit per_event: `pd-tap` on every count log per dec-0014. `countable` reads `COUNT(*) WHERE item_id=X AND property_def_id='pd-tap'` for lifetime count.
 - **Derivations (dec-0013 seed):**
   - `targetReached` (S6.5 first-citizen, per T5 walk) — `count_target` reached via `periodCount`-style sum (window-less version). This is the success-mode end-state. Triggers auto-archive.
   - `lastLogged` (S6.5 first-citizen).
   - `periodCount` (deferred S7) — but in window-less mode it's just lifetime count from `pd-tap`. May surface earlier if count-bounded ships in S6.5.
-  - **Cross-cutting (lifecycle rule, S6.5):** auto-archive on `targetReached` firing. Same cluster as story 20.
+  - **NO auto-archive lifecycle rule** (inherited from story-20 lock #6 amendment, 2026-05-11). `targetReached` contributes to `done` derivation; dashboard filter `WHERE NOT done` hides the item. No `lifecycle:archived` event fires automatically.
 - **S6.5 work:**
   - Add `count-bounded` behavior row to migration 006 (`behavior_types` seed) + `required_properties=[pd-count_target]`.
   - `pd-count_target` already seeded in S6.5-prep migration 008.
@@ -94,7 +95,7 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - No NEW properties — full coverage via existing seeds.
 - **Architecture impact:** `NEW BEHAVIOR` — `count-bounded` per dec-0017 (in the locked 8-behavior catalog). Nothing else new — all properties seeded, derivation already in dec-0013.
 - **Open Qs:**
-  1. **Continue-past-target flag?** Synthesis-paired noted his lean: "archive on first-fire, no flag." Single-walk = data point only. TBD at synthesis.
+  1. ~~**Continue-past-target flag?**~~ **RESOLVED 2026-05-12 — no flag.** Walk lean confirmed. Logging past target requires user action: raise `pd-count_target` OR remove `count-bounded` behavior. `done` derivation auto-hides on target-hit per story-20 reframe. Reasons: simplest mental model; user friction at the "I want more" moment forces explicit re-intent (matches NS-2 earn complexity); if dogfood shows people repeatedly raising target post-hoc, ramp later via `pd-allow_over_target` property_def.
   2. **Lifetime count scope** — story example "Catch 50 species" is naturally lifetime; "Ask out 10 girls" naturally lifetime. But user might want "10 in 90 days" hybrid (compose `count-bounded + date-bounded` = story 22). Confirms cluster compose path is right.
 
 ---
@@ -110,9 +111,9 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
 - **Properties (property_defs, dec-0014 B′):**
   - Per_item: `pd-count_target` (already seeded — number).
   - Per_item: `pd-end_date` (already seeded — date).
-  - Per_item: `pd-bound` (already seeded — set to... `either`? or duplicate as two bound entries?). **Open Q** — how does `pd-bound` represent compose-both case? Lean: either drop `pd-bound` (since presence of both behaviors is the signal), OR allow `pd-bound = 'either'` as a third value. Lean (data point): drop `pd-bound` — composition presence in `behaviors[]` is canonical signal per NS-4.
+  - ~~Per_item: `pd-bound`~~ **DROPPED 2026-05-12 per-story review.** Presence of `date-bounded` / `count-bounded` in `behaviors[]` is canonical signal (NS-4). `pd-bound` was redundant from start; compose case made redundancy obvious. **Cross-cutting amendment** — propagates to stories 20+21 + migration 008 seed (`pd-bound` row removed).
   - Per_item: `pd-intent` (tracker or habit).
-  - **NEW property_def candidate: `pd-resolution_state`** (cardinality=per_item, type=text, allowed_values=`{met_early, met_at_deadline, missed_at_deadline}`) — captures which archive variant. Or: derive from `targetReached.event_at` vs `windowClosed.event_at` (whichever fired first). Lean: derive, don't store. NS-4 wins.
+  - ~~**NEW property_def candidate: `pd-resolution_state`**~~ **REJECTED 2026-05-12 — derived, not stored.** `boundResolution(item_id)` reads `targetReached.actioned_at` vs `windowClosed.actioned_at` — whichever fired first determines `{met_early, met_at_deadline, missed_at_deadline, pending}`. NS-4 (state from events).
 - **Derivations (dec-0013 seed):**
   - `targetReached` (S6.5 first-citizen) — count hit; fires first → met_early archive.
   - `windowClosed` (S6.5 first-citizen) — deadline passed without target met → missed_at_deadline archive. Gates exclude archived/complete per T5 #2.
@@ -124,9 +125,9 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - **No NEW property_def** unless Open Q 1 surfaces resolution-state-as-stored decision.
 - **Architecture impact:** `NONE` — pure composition of dec-0017 behaviors. All properties seeded. Derivations either seeded or deferred S7. Cross-cutting lifecycle rule shared w/ cluster.
 - **Open Qs:**
-  1. **`pd-bound` representation in compose case** — `'either'` value vs drop entirely vs presence-driven (lean: presence-driven, NS-4). Confirm at synthesis.
-  2. **Resolution-state storage** — derived (lean) vs stored (`pd-resolution_state` property_def). Lean: derived. Both walks should compare.
-  3. **Met-early continue-past-target flag** (carried from story 21 Q1) — relevant here too; his lean "archive on first-fire" applies.
+  1. ~~**`pd-bound` representation in compose case**~~ **RESOLVED 2026-05-12 — DROPPED entirely.** Option (b) presence-driven. Cross-cutting amendment back to stories 20+21 + migration 008 seed.
+  2. ~~**Resolution-state storage**~~ **RESOLVED 2026-05-12 — derived via `boundResolution(item_id)`.** No `pd-resolution_state` property.
+  3. ~~**Met-early continue-past-target flag**~~ **RESOLVED via story 21 lock (2026-05-12):** no flag. `done` flips on first-firer; raise target or drop bound behavior to keep logging.
 
 ---
 
@@ -159,9 +160,9 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - Aggregate-window toggle = UI work; no derivation seed needed yet.
 - **Architecture impact:** `NONE` — composition + derivation pattern. No new behaviors, no new schema. Open primitive between List vs lineage variants is a UX/modeling choice, not a missing schema concept.
 - **Open Qs:**
-  1. **List variant vs lineage variant** — which is the canonical pattern? Story phrasing fits both. Lean (data point): start w/ List variant (matches story phrasing "child of lifetime tracker"); allow lineage variant for cases where user explicitly uses "new course based on this one" clone action. NOT mutually exclusive.
-  2. **Aggregate-window storage** — UI state only (lean) vs `pd-aggregate_window` per_item property_def. Defer until dogfood shows persistence demand.
-  3. **Aggregate query helpers** — `v_parent_aggregate(parent_id, agg_op, window)` parameterized view shape. Defer S7+ when courses count starts hitting hot-path query thresholds.
+  1. ~~**List variant vs lineage variant**~~ **RESOLVED 2026-05-12 — lineage variant canonical.** User mental model = template + clones, not container + drops. Reasoning: List variant is "weird" — chaining unrelated courses into an arbitrary container; lineage matches how user thinks ("this is another antibiotic course like the last one"). UX surfaces "save as template" / "start new course from this one" — does NOT suggest drag-into-list for course aggregation. List variant tolerated (user can still drop courses into a List manually — app doesn't prevent wrong things) but not the suggested path. dec-0016 lineage + `WHERE id=X OR origin_id=X` is the canonical aggregate query.
+  2. ~~**Aggregate-window storage**~~ **RESOLVED 2026-05-12 — UI-only state (Option A) for now.** When persistence is needed later, lands as `pd-ui-aggregate_window` per dec-0014 + new CONTEXT.md §7 convention. **Cross-cutting convention locked:** per-item UI state = `pd-ui-*` property_def family. Same write/read/lineage path as any property; no new mechanism. Prevents scatter across React state / AsyncStorage / ad-hoc tables.
+  3. ~~**Aggregate query helpers**~~ **DEFERRED S7+ per walk lean.** `v_parent_aggregate(parent_id, agg_op, window)` parameterized view shape — promote when courses-count hits hot-path threshold. NOT in S6.5 scope.
 
 ---
 
@@ -195,12 +196,12 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - **NEW property_def `pd-deadline_propagation`** — add to migration 008 seed list. Cardinality=per_item, type=text, allowed_values=`{inherit, display_only}`. Two-mode propagation locked per synthesis-paired's "Two propagation modes" table.
   - Document auto-complete cascade-at-write in M1-S6.5-prep §"Use-case-locked conventions."
   - Brainstorm-queue capture for "+ Project" picker shortcut (already in synthesis-paired story 24 row); not S6.5 code work, just a brainstorm log.
-- **Architecture impact:** `NEW PROPERTY` — `pd-deadline_propagation` resolves the two-propagation-modes Q from synthesis-paired. No new behaviors, no new migrations beyond migration 008 seed entry.
+- **Architecture impact:** `OPEN` — lock attempt 2026-05-12 BLOCKED pending broader brainstorm on parent→child defaults + override-handling pattern (which `pd-deadline_propagation` is one instance of). Routed to existing brainstorm entry "List behavior — full management surface" (extended 2026-05-12 w/ Project-as-module + override-handling + S6.5 hard block).
 - **Open Qs:**
-  1. **`pd-deadline_propagation` lock** — both walks must agree this is the right anchor. Single-walk lean (data point): yes, two modes need explicit storage; composition signal alone is fragile. Confirm at synthesis.
-  2. **Per-task start/end + dependencies (Gantt)** — out of M1. Park to backlog. Confirms gap 4 in story.
-  3. **Cross-project rollup ("all my projects" view)** — M2+. Park.
-  4. **"+ Project" picker shortcut** — brainstorm queue; not architectural for S6.5.
+  1. ~~**`pd-deadline_propagation` lock**~~ **DEFERRED 2026-05-12 to brainstorm session.** User reframed: question is broader than one property — need cross-project alignment on "parent List default → child item inherit/override" pattern. `pd-deadline_propagation` is one instance; same shape applies to recurrence, intent, etc. Brainstorm gates S6.5 `behavior_types[list]` seed lock.
+  2. **"+ Project" picker entry vs module** — user reframed: Project = module (preshipped fields + settings + cascading rules), NOT new picker entry. Composes from existing primitives. Ships as default-installed module parallel to Migraine module convention from story 25. Same shape applies to Friday-logoff. Captured in extended brainstorm entry; not S6.5 architecture.
+  3. **Per-task start/end + dependencies (Gantt)** — out of M1. Park to backlog. Confirms gap 4 in story.
+  4. **Cross-project rollup ("all my projects" view)** — M2+. Park.
 
 ---
 
@@ -235,12 +236,14 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - **No NEW migrations, no NEW behaviors, no NEW property_defs beyond what story 10 already seeds** for migraine.
   - Module catalog UI = M2+ (per gap 2).
   - User-defined modules + sharing = M2+ (per gap 5).
-- **Architecture impact:** `NONE` for M1 — module as convention sits on top of `per-log-fields` + per-event `property_defs` (dec-0014 + dec-0017). Story 25 confirms dec-0017's design intent: `per-log-fields.optional_properties` is the registration point. M2+ adds catalog UI + `modules` table (if needed) + user-defined modules — out of scope.
+- **Architecture impact:** `NONE` for M1 — module storage shape LOCKED 2026-05-12 as **template extension (option C)**: modules ARE templates per dec-0016. Stock module = `items` row w/ `is_template=true`, behaviors[] filled, per-event `pd-*` property_defs seeded. Install = clone w/ `lifecycle:cloned mode=use-template` per dec-0016. Same primitive as user "save as template." No new tables. Custom fields = `pd-*` property_defs (already canonical). Behavior preferences = `behavior_config` JSON (already canonical).
 - **Open Qs:**
-  1. **Module storage in M2** — `modules` table vs `behavior_config.module_id` tag vs preset catalog rows in app code. Synthesis-paired lean: preset catalog rows in app code (his commit; convention not schema). Defer M2.
-  2. **Custom render binding** — `view_template_id` foreign key vs convention-based ("module name = view name"). M2+.
-  3. **User-defined modules sharing** — out of scope. Park.
-  4. **Overlap w/ story 10 (Migraine concrete instance)** — confirmed: story 10 = concrete; story 25 = abstraction. No conflict.
+  1. ~~**Module storage in M2**~~ **RESOLVED 2026-05-12 — option C (template extension).** Rejected: (A) app-code preset (can't user-customize / fork), (B) isolated DDL clone (new tables / new primitive). C aligns w/ NS-1 + NS-2 + already-locked dec-0016 lineage. Modules are first-class items.
+  2. **Stock vs user-template distinction** — once stock modules ship, need a way to tell "this template came w/ the app" vs "user saved this from their work." Two candidates: (a) new `items.source` column (`'stock' | 'user'`); (b) label trick (system label "Module" assigned to stock-installed items). Lean (data point): defer — M1 ships migraine hand-configured (story 10), no shipped modules to distinguish from yet. M2 catalog UI work decides. **Park to backlog.**
+  3. **Custom render binding** — `view_template_id` FK vs convention ("module name = view name") vs `pd-ui-view_template` per the new UI-state convention (lock #8b 2026-05-12). M2+. Park.
+  4. **User-defined modules sharing** — out of scope. Park.
+  5. **Overlap w/ story 10 (Migraine concrete instance)** — confirmed: story 10 = concrete; story 25 = abstraction. No conflict.
+  6. **Connection to story 24 Project-as-module thread** — same primitive applies. Project module = template item w/ `behaviors=['list','date-bounded','completable']` + child template + propagation defaults. Brainstorm entry "List behavior — full management surface" already extended w/ Project-as-module surface map item (2026-05-12). When brainstorm runs, this storage shape is the proposed answer for "how do project modules persist."
 
 ---
 
@@ -275,6 +278,6 @@ Source-of-truth per row: synthesis-paired.md + dec-0017 framing applied.
   - **Chart per numeric field** = M2+ per gap 4.
 - **Architecture impact:** `NONE` — fully absorbed by dec-0014 B′ + dec-0017's `per-log-fields` behavior. All needed property_defs, columns, behaviors already in S6.5-prep scope. Story 26 is confirmation, not architecture-bending.
 - **Open Qs:**
-  1. **Tag single vs multi field type** — synthesis-paired Q7. Resolves cleanly via `property_defs.type=text` w/ `allowed_values` (single) vs `type=json_array` (multi). User picks at field def creation. **Lock candidate:** both supported via existing schema. Confirm at synthesis.
+  1. ~~**Tag single vs multi field type**~~ **RESOLVED 2026-05-12 — both supported via existing schema.** Single tag = `property_defs.type=text` + `allowed_values` (enum). Multi tag = `type=json_array` (stored in `action_logs.value_json`). User picks at field-def creation. Aura-style multi-symptom example demonstrates real need. No new schema work — both types already in dec-0014 reshape.
   2. **Per-item field defs UX** ("Add custom tracking fields" Path Goal) — surfaces in M2 dogfood; M1 ships hand-configured presets (per his story-25 commit lean) + the `pd-tracked_properties` machinery to support the UX when it lands.
-  3. **Log-form expanded-render trigger** — does presence of `per-log-fields` always expand the form, or only when `pd-tracked_properties` is non-empty? Lean (data point): only when non-empty; bare tap stays single-step.
+  3. ~~**Log-form expanded-render trigger**~~ **RESOLVED 2026-05-12 — expand only when `pd-tracked_properties` non-empty.** Bare `per-log-fields` w/ empty `pd-tracked_properties` → single-step tap (just `pd-tap`). Populated `pd-tracked_properties` → inline expanded form. Implementation: dispatch logic reads `pd-tracked_properties` at tap time (live) OR pre-bakes into tile config at item creation (cached). Lean = live read for simplicity; pre-bake only if perf matters. Either way, the user-pick is captured at tile creation: "tap behavior for this tile = quick-log OR quick-entry-form" — quick-entry-form becomes one of the tap-target options when item has `per-log-fields`.
