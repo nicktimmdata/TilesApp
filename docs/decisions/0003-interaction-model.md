@@ -3,6 +3,17 @@ id: 0003
 title: Two-tap interaction model with armed state
 date: 2026-05-02
 status: accepted
+summary: "Dashboard rows use two-tap-to-act with a visible armed state: tap 1 arms (shows (i) left / (+) right overlay), tap 2 picks destination; long-press = quick-details peek; NFC funnels through the same logAction as right-half tap."
+key_locks:
+  - "Two-tap-with-armed-state model chosen (option C) over single-tap-logs (A) and single-tap-opens (B)"
+  - "Tap 1 arms row with visible overlay showing (i) left-half + (+) right-half affordances"
+  - "Tap 2 left-half = open full detail; tap 2 right-half = log entry with soft-green success wash + \"Xm ago\" refresh"
+  - "Long-press (any state) = quick-details peek (back-side stats) — independent of arming"
+  - "Armed state disarms on 3s timeout, on tap-elsewhere, and is mutually exclusive across rows (arming B disarms A)"
+  - "NFC scans and any future trigger source (widget, voice, automation) funnel through the same logAction as right-half tap"
+  - "Destination surfaces (quick-details and full detail) are behavior-typed — content shaped by item's behaviors[]"
+open_specifics:
+  - "Per-behavior content of quick-details and full-detail surfaces filled in across later sessions (stubbed at first; Alert placeholder in M1-S4)"
 sprint: M1-S3
 north_stars: [3]
 ---

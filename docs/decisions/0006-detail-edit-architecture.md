@@ -3,6 +3,22 @@ id: 0006
 title: Detail screens are at-a-glance; editing lives on a separate EditItem screen
 date: 2026-05-04
 status: accepted
+summary: "Layer-1 drill-throughs (ItemDetail / ListDetail) stay at-a-glance read-only with chip strips + Edit affordance; Layer-2 EditItem is the unified edit surface for all items; long-press opens QuickActionSheet with Log/Archive/Edit; armed-overlay text is behavior-keyed; stepping-stone to future per-behavior fragments collapse."
+key_locks:
+  - "Two-layer split: Layer-1 drill-through (ItemDetail + ListDetail) read-only at-a-glance; Layer-2 EditItem unified edit surface"
+  - "New file `src/screens/EditItem.tsx` — sections: name, Tags, Priority, Status, Lists membership; Save/Cancel"
+  - "New file `src/components/QuickActionSheet.tsx` — long-press popup with 2 stat lines + Log / Archive / Edit"
+  - "Picker UIs move out of ItemDetail (supersedes part of 0004) — chips read-only on Layer-1, edits route to EditItem"
+  - "Long-press replaces 'Stats coming soon' Alert placeholder; stats = last-log timestamp + total log count (new `actionLogsDao.countByItemId`)"
+  - "Armed-overlay text behavior-keyed in ItemRow: `[ITEMS | LOG]` for list items, `[DETAILS | LOG]` otherwise (checks `behaviors.includes('list')`)"
+  - "Rename via EditItem in scope for S6; behavior-edit (changing behaviors[]) deferred to later sprint"
+  - "Archive UX via long-press → Archive uses existing `itemsDao.archiveItem`; items hide via existing `is_archived=0` filter"
+  - "Migration path to Option-B (single stacked-fragment screen) preserved — both Layer-1 screens collapse when per-behavior fragments become real"
+open_specifics:
+  - "Unarchive UI deferred — once archived, no in-S6 path back; revisit when archived-items view exists (see 0007)"
+  - "Behavior-edit (changing item's behaviors[]) deferred to later sprint with config-schema-validation work"
+  - "QuickActionSheet future expansion to behavior-aware menu entries (add nested, add reminder) — backlog"
+  - "Edit affordance migration when fragments land — may stay separate edit surface or scroll-to-edit-fragment; TBD"
 sprint: M1-S6
 north_stars: [1, 3, 8]
 ---

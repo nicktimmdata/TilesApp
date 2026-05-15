@@ -3,6 +3,18 @@ id: 0008
 title: NFC tag binding cardinality & mutability
 date: 2026-05-06
 status: open
+summary: "Whether one NFC sticker stays 1:1 to one item (today's `nfc_tags(tag_uid UNIQUE, item_id)`) or splits into `nfc_tags` + `nfc_tag_bindings` date-bounded shape mirroring `goals` — enabling multi-binding + rebind history; decision pending."
+key_locks:
+  - "Status: open; decision pending — two options framed (A stay 1:1, B split into tags + date-bounded bindings)"
+  - "Today's shipped state: `nfc_tags(tag_uid UNIQUE, item_id)` single row per UID; rebind silently overwrites"
+  - "Option-B reuses `goals` date-bounded pattern (CONTEXT.md §4) — `started_at` / `ended_at` per binding"
+  - "Trigger to formalize: list/label/goal layers stress 1:1, OR 'one sticker triggers N items' UX wanted"
+open_specifics:
+  - "Decision / Reasoning / Consequences sections all TBD until resolved"
+  - "Multi-binding scan behavior needs spec (N logs per scan vs single)"
+  - "`handleScan(uid)` rewrite: loop over `nfc_tag_bindings WHERE tag_id = ?` and write N action_logs"
+  - "Migration shape: existing `(tag_uid, item_id)` rows → `nfc_tags` + single binding row each with `started_at = imported_at`"
+  - "Conflict-prompt logic stays per-tag (already in code)"
 sprint: M1-S4.7
 revisit_at: M1-S4.7
 north_stars: [1, 4]

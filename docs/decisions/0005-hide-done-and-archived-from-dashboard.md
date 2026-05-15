@@ -3,6 +3,15 @@ id: 0005
 title: Hide Done and archived items from the dashboard by default
 date: 2026-05-04
 status: accepted
+summary: "Dashboard hardcodes hiding of items with Status=Done and is_archived=1 in M1-S6; no \"show all\" toggle yet; re-opening a Done item requires editing Status back to Open via ItemDetail."
+key_locks:
+  - "Hide Done + archived by default chosen (option B) over no-filter (A) or defer-until-M2 (C)"
+  - "Dashboard query clause: is_archived = 0 AND id NOT IN (items assigned to Status=Done)"
+  - "Hardcoded single behavior — no \"show all\" toggle UI in M1-S6"
+  - "Re-open UX = edit Status back to Open in ItemDetail (not optimized for; revisit only if dogfooding shows pain)"
+  - "Query is cheap because Status is single-select (at most one row per item in label_assignments)"
+open_specifics:
+  - "\"Show Done\" toggle deferred — when it lands, single state flag on dashboard screen, no schema change"
 sprint: M1-S6
 north_stars: [3]
 ---

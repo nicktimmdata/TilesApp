@@ -3,6 +3,16 @@ id: 0010
 title: Custom route stack vs. react-navigation
 date: 2026-05-06
 status: open
+summary: "Whether to keep the hand-rolled `Route[]` stack in `App.tsx` (push/back/resetToRoot + Android BackHandler, fine for current 5-route graph) or migrate to `react-navigation` for deep links / transitions / shared headers / modal-as-stack; decision pending — none of those triggers in flight today."
+key_locks:
+  - "Status: open; decision pending — two options framed (A stay custom, B migrate to react-navigation)"
+  - "Today's shipped state: custom `Route[]` stack in `App.tsx` with `push` / `back` / `resetToRoot` + Android `BackHandler`"
+  - "Current 5-route graph: Dashboard, ItemDetail, ListDetail, EditItem, ManageNFCTags, RegisterTag"
+  - "Trigger to formalize: any of deep linking, real slide transitions, shared headers across stacks, modal-as-stack semantics land"
+open_specifics:
+  - "Decision / Reasoning / Consequences sections all TBD until resolved"
+  - "Option-B cost: bundle size, vendor lock to RN navigation patterns, rewrite of all current nav calls"
+  - "Trigger watch: monitor new sprints introducing deep linking / transitions / modals"
 revisit_at: deep-link-or-shared-header-needed
 north_stars: [2]
 ---

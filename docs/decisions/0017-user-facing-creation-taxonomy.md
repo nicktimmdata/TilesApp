@@ -3,6 +3,28 @@ id: 0017
 title: User-facing creation taxonomy + behavior catalog reshape
 date: 2026-05-11
 status: draft
+summary: "Full 8-entry user-facing creation picker (Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit); drop loggable behavior as no-unique-signal pass-through; add tightly-scoped per-log-fields behavior for per-event capture-form declaration; tap-to-log mechanic reanchors to gesture-handler dispatch; pd-tap auto-emit gated by gesture context, not behavior flag; intent stays as property; dec-0015 (3-primitive recurring split) reframed as scope-clean sub-taxonomy."
+key_locks:
+  - "Option C chosen over status quo (A), full-picker-but-keep-loggable (B), and fold-per-log-fields-into-intent-property (D)"
+  - "8 user-facing creation picker entries: Note, To-Do, Calendar Event, List, Reminder, Routine, Tracker, Habit (full taxonomy table w/ default behaviors + composition extensions locked)"
+  - "loggable behavior DROPPED from catalog — no unique signal; every claimed responsibility reanchors elsewhere (dec-0014 write-path invariant + dec-0013 derivations + gesture-context)"
+  - "per-log-fields behavior ADDED — tightly scoped to 'this item advertises per-event capture form + optional_properties for tracker/habit primitives'"
+  - "Tap-to-log mechanic = pass-through dispatch via gesture handler composite predicate: 'tile tap = arm-to-log iff item has any tap-dispatch behavior (completable / countable / per-log-fields) AND lacks list behavior' — one TS function in gesture handler"
+  - "pd-tap auto-emit gated by gesture context (occurrence-action), NOT by item behavior flag — dec-0014 amendment"
+  - "Post-reshape catalog = 8 behaviors total: scheduled, completable, list, alertable, countable, date-bounded, count-bounded, per-log-fields"
+  - "intent property (carried from dec-0015) stays in item_properties as pd-intent; values {tracker, habit}; meaningful only on items w/ per-log-fields; user-picked at creation, editable; Routines do not carry intent"
+  - "Checklist is composition-only (pd-checklist json_array on To-Do, OR nested To-Dos under List) — never own picker entry"
+  - "Reminder picker entry creates Note (default) + alertable; voice-intent routing to To-Do/Event/Routine is out of M1"
+  - "Migration 006 (behaviors_reshape) reshape: drop loggable row, add per-log-fields row; cheapest moment to flip the call (migration unwritten)"
+  - "dec-0015 amendment: replace 'loggable + per-log fields' gate w/ 'per-log-fields behavior present'; dec-0014 amendment: pd-tap auto-emit clause clarified to gesture-context"
+  - "Forecloses: loggable as standalone behavior, Routine '+ loggable for archive' bolt-on pattern, tap-to-log as behavior-level signal"
+open_specifics:
+  - "Status = draft; locks at S6.5 walk end (target 2026-05-12 to 2026-05-14 depending on parallel-agent pacing); sections may shift as walk completes stories 11-26"
+  - "Final name for per-log-fields behavior (per-log-fields / trackable / capture-form / etc.) — picked during S6.5 catalog walk; draft uses per-log-fields for clarity-over-brevity"
+  - "Whether intent graduates to a behavior or stays as property — draft preserves dec-0015's property treatment"
+  - "To-Do default behaviors — completable alone vs completable + countable for tap-to-count default; draft locks completable alone"
+  - "Reminder voice-intent routing (note vs to-do vs event) — out of M1"
+  - "Module-install convention (story 25) feeding per-log-fields.optional_properties from module catalog — M2+"
 sprint: M1-S6.5
 revisit_at: M1-S6.5
 north_stars: [1, 2, 3]

@@ -3,7 +3,7 @@ id: 0014
 title: Item property storage architecture
 date: 2026-05-07
 status: accepted
-summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def."
+summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at)."
 key_locks:
   - "B′ property storage: property_defs global registry + item_properties per-item value cache + behavior_types.required_properties name-reference"
   - "action_logs is source of truth; cache rebuildable from log replay (drop cache → replay → zero diff is load-bearing canary)"
@@ -13,7 +13,10 @@ key_locks:
   - "behavior_config column reframed as denormalized read cache; mutations route through field_set events on pd-* property_defs (uniform write path)"
   - "T2 lineage columns (cloned_from_id, origin_id, is_template, tracking_depth) stay as direct items columns — orthogonal to B′ (system-set identity data, FK semantics, hot read path)"
   - "Checklist resolved as system property_def w/ type=json_array; bullets in value_json w/ stable IDs (NOT a behavior, NOT item rows per bullet — supersedes Friday T1)"
-  - "property_defs.cardinality = per_item | per_event; per-event values stay in action_logs (no separate cache table)"
+  - "property_defs.cardinality DROPPED — replaced by allowed_kinds JSON + defaulted_active_kinds JSON cols; pd reusable across kinds (e.g. pd-notes single def, NS-1 win) (amended 2026-05-14 per ADR 0019)"
+  - "Storage unification: all field_set values land in item_properties cache regardless of pd; action_logs becomes pure event/audit stream (no longer dual-purpose store for per_event values) (amended 2026-05-14 per ADR 0019)"
+  - "action_logs.payload extended to field_set rows w/ nested namespaced JSON shape {source_details, history, <future_ns>}; empty = NULL; INVERTS prior 'payload IS NULL for field_set' rule (amended 2026-05-14 per ADR 0019)"
+  - "pd-logged_at NOT seeded — collapses to action_logs.created_at per dec-0014 R' invariant; 3 time fields = pd-scheduled_at (planned) + pd-actioned_at (real) + created_at (logged) (amended 2026-05-14 per ADR 0019)"
   - "pd-bound per_item property_def dropped — behaviors[] array is canonical bound-mode signal (amended 2026-05-12)"
   - "Auto-archive collapses to done view semantics; no system-emitted lifecycle event for bound-met or completion — manual archive only (amended 2026-05-12)"
 open_specifics:
@@ -96,13 +99,15 @@ Friday-logoff deepdive (T3 walk: per-occurrence data home) surfaced ambiguity. E
 
 The following details lift from "lean" to "locked" after the SQLite smoke-test surfaced them across 3 parallel use-case agents (48 scenarios total: 37 Pass / 11 Awkward / 0 Blocked / 0 Abandoned).
 
-**1. Per-event vs per-item value semantics — Shape E.** Migraine surfaced that `item_properties` cache as "current state per (item, property)" works for set-once values (course_days, color) but breaks for per-occurrence values (severity-of-this-attack, mood-of-this-checkin). Resolution:
-- `property_defs` gains `cardinality TEXT NOT NULL ∈ {per_item, per_event}`. Examples: `pd-course_days` = `per_item`; `pd-severity` = `per_event`.
-- `item_properties` cache holds `per_item` values only.
-- `per_event` values stay in `action_logs` and are queried directly via the typed value columns (no separate `item_event_properties` cache table — the proposal made it into the compare-phase doc and was rejected before introduction; events ARE the read path).
-- Read paths supported by indexes `(item_id, property_def_id, actioned_at)` and `(occurrence_id, property_def_id)`.
+**1. ~~Per-event vs per-item value semantics — Shape E.~~ RESCINDED 2026-05-14 per ADR 0019 — replaced by occurrence-as-item materialization model.** ~~Migraine surfaced that `item_properties` cache as "current state per (item, property)" works for set-once values (course_days, color) but breaks for per-occurrence values (severity-of-this-attack, mood-of-this-checkin). Resolution:~~
+- ~~`property_defs` gains `cardinality TEXT NOT NULL ∈ {per_item, per_event}`. Examples: `pd-course_days` = `per_item`; `pd-severity` = `per_event`.~~
+- ~~`item_properties` cache holds `per_item` values only.~~
+- ~~`per_event` values stay in `action_logs` and are queried directly via the typed value columns (no separate `item_event_properties` cache table — the proposal made it into the compare-phase doc and was rejected before introduction; events ARE the read path).~~
+- ~~Read paths supported by indexes `(item_id, property_def_id, actioned_at)` and `(occurrence_id, property_def_id)`.~~
 
-Canonical schema shapes (`property_defs.cardinality`, `item_properties` typed cols) in [`docs/data-model.md`](../data-model.md) §Properties + §Core domain.
+**New model (per ADR 0019 + Amendment 2026-05-14 below):** `cardinality` enum DROPPED entirely. Per-occurrence values live on materialized occurrence-items (`kind='occurrence'`, `origin_id=parent`), each a normal `items` row w/ normal `item_properties` per_item values. `pd-severity`, `pd-aura`, etc. = per_item pds w/ `allowed_kinds=[occurrence]` (constraint, not storage routing). DAO uniformity: migraine occurrence ≡ recurring-event occurrence ≡ single-event occurrence ≡ to-do completion. All field_set values land in `item_properties`; `action_logs` is pure event/audit stream.
+
+~~Canonical schema shapes (`property_defs.cardinality`, `item_properties` typed cols) in [`docs/data-model.md`](../data-model.md) §Properties + §Core domain.~~ Updated canonical schema (post-ADR-0019) — `data-model.md` schema delta sweep pending.
 
 **2. `action_logs` schema reshape.** `event_type` vocab loses `'tap'` — drops to ~~`{field_set, lifecycle, status_change}`~~ **AMENDED 2026-05-12 — collapsed to `{field_set, lifecycle}`; see Amendment 2026-05-12 below**. Field_set values promote out of nested JSON `payload` into typed columns on `action_logs`:
 - Drop nested `payload.{field, value_text, value_num, ...}` for the field_set case.
@@ -110,7 +115,7 @@ Canonical schema shapes (`property_defs.cardinality`, `item_properties` typed co
 - Add `value_text`, `value_num REAL`, `value_date TEXT`, `value_json TEXT` (typed value columns parallel to `item_properties`).
 - Add `occurrence_id TEXT NOT NULL` (uuid minted at DAO write time; shared by every row of one user action — multi-field write or single-field, doesn't matter).
 - Add `created_at TEXT NOT NULL` (separate from `actioned_at`; backfill detection works on the diff). `actioned_at = when in user's life`; `created_at = when DB recorded`.
-- `payload TEXT` (JSON) column STAYS but is now used only for ~~`lifecycle` and `status_change` events~~ **`lifecycle` events (per Amendment 2026-05-12 — channel collapsed)** (the irregular-shapes channel). field_set events have `payload IS NULL`.
+- `payload TEXT` (JSON) column STAYS but is now used for ~~`lifecycle` and `status_change` events~~ **`lifecycle` events (per Amendment 2026-05-12 — channel collapsed)** AND ~~field_set events have `payload IS NULL`.~~ **field_set events (per Amendment 2026-05-14 — payload extends to field_set rows w/ nested namespaced shape `{source_details, history, <future_ns>}`; empty = NULL).**
 - System property seeded: `pd-tap` (`cardinality=per_event`, `type=number`, `value_num=1`). DAO auto-emits one `field_set` row on `pd-tap` for every user occurrence-action, whether bare ("I had one, no details") or with fields. Counts symmetric: `COUNT(DISTINCT occurrence_id) WHERE item_id=X` ≡ `COUNT(*) WHERE item_id=X AND property_def_id='pd-tap'`.
 
 Shape (canonical): for each user action, DAO mints one `occurrence_id` uuid, writes one `field_set` row per property being set (always including `pd-tap`), all sharing the `occurrence_id`. Bare tap = 1 row (`pd-tap`). Tap + 3 fields = 4 rows.
@@ -169,6 +174,41 @@ Surfaced in parent conversation `type-behavior-from-stories` Window B per-story 
 
 **Implication:** stories 20 (date-bounded), 21 (count-bounded), and 22 (compose both) all reference behavior presence rather than `pd-bound`. M1-S6.5-prep.md migration 008 seed updated. Data-model.md §Properties (if it lists `pd-bound`) updated.
 
+### Amendment 2026-05-14 — cardinality drop + payload extension + storage unification + pd-logged_at collapse
+
+Surfaced in side-quest conversation `occurrence-as-item-reframe` sessions 1+2 (2026-05-13/14). User walked the per-occurrence-data primitive question across migraine / recurring-event / single-event / to-do scenarios; resolved via occurrence-as-items-row model (each occurrence = own `items` row w/ `kind='occurrence'` + `origin_id=parent`, DAO-identical to single-event item, lazy materialization on occurrence-bound write at create). Promoted to ADR 0019 (status accepted, 23 key_locks).
+
+Four locked changes flow back to this ADR:
+
+**1. `property_defs.cardinality` col DROPPED entirely.** Replaced by two JSON cols:
+- `allowed_kinds JSON` — list of `items.kind` values where the pd CAN be set (constraint).
+- `defaulted_active_kinds JSON` — subset of `allowed_kinds`; pd auto-appears in default UI for that kind.
+
+| pd | allowed_kinds | defaulted_active_kinds |
+|---|---|---|
+| pd-notes | `[regular, occurrence]` | `[regular, occurrence]` |
+| pd-aura | `[occurrence]` | `[occurrence]` |
+| pd-tracker_color | `[regular]` | `[regular]` |
+| pd-occurrence_color | `[occurrence]` | `[]` (allowed, user opt-in) |
+| pd-tap | `[occurrence]` | `[occurrence]` |
+
+Wins: same pd reusable across kinds (pd-notes single def — NS-1 win, no 2x pds for same concept); two-axis control (allowed vs surfaced-by-default); forward-flex on new kinds. Behavior-context filtering (e.g. aura only surfaces on items whose parent has migraine-tracker behavior) lives in behavior catalog layer above `allowed_kinds` — orthogonal.
+
+**2. `action_logs.payload` SEMANTICS EXTENDED.** Payload now allowed on `field_set` rows w/ nested namespaced JSON shape `{source_details: {...}, history: {...}, <future_ns>: {...}}`. Empty payload = NULL (un-annotated field_set still has NULL — most writes). Use cases earn payload keys from dogfood signal (e.g. W7 cross-item batch provenance: `payload.source_details.batch_op_id` for "moved all tag=Morning Routine items back 30min"). **INVERTS** prior Resolved refinement #2 rule "field_set events have `payload IS NULL`."
+
+**3. Storage unification.** ALL `field_set` values land in `item_properties` cache regardless of pd. `action_logs` becomes pure event/audit stream — no longer dual-purpose store for "per_event" values. Per-occurrence values (e.g. migraine severity, aura type, occurrence note) live on the materialized occurrence-item's `item_properties` rows like any other per-item value. The Shape E "per_event values stay in action_logs and are queried directly" path (Resolved refinement #1) is RESCINDED.
+
+**4. `pd-logged_at` NOT seeded.** Per dec-0014 R′ invariant (`created_at != actioned_at` = backfill signal), `action_logs.created_at` already IS the "when user hit the log button in app" timestamp. Seeding a separate `pd-logged_at` pd duplicates `created_at` for zero gain. Locks 3 time fields: `pd-scheduled_at` (when planned), `pd-actioned_at` (when it really happened — backfill-friendly), `action_logs.created_at` (when user logged it). No `pd-logged_at` row in `property_defs`.
+
+**Implication:** key_locks updated (cardinality line removed; 4 new lines added — see frontmatter). Resolved refinements #1 RESCINDED (Shape E per_event split). Resolved refinements #2 INVERTED (field_set payload-IS-NULL rule → field_set payload allowed w/ nested namespaced shape). Migration 004 reshape (pending in M1-S6.5-prep.md): `property_defs.cardinality` drop, `allowed_kinds` + `defaulted_active_kinds` add. Migration 008 seed: per-occurrence pds (`pd-aura`, `pd-severity`, `pd-tap`, `pd-scheduled_at`, `pd-actioned_at`, `pd-occurrence_color`) seeded as `allowed_kinds=[occurrence]`; `pd-notes` single def w/ `allowed_kinds=[regular, occurrence]` (cross-kind reuse). `pd-logged_at` NOT seeded.
+
+**Out of scope of this amendment** (separately tracked):
+- ADR 0019 itself — source of truth, separately tracked.
+- dec-0016 amendment for `kind` enum + lineage dual-purpose + materialize_occurrence — separate sibling amendment.
+- dec-0013 amendment for derivations extensions (`effectiveOccurrences` child-overlay, `effectiveProperty` allowed_kinds filter, `done` predicate child-overlay) — separate sibling amendment.
+- `data-model.md` schema delta sweep — high-impact, announce-first per workflow, pending.
+- Behavior-context filtering layer above `allowed_kinds` — behavior catalog declares which pds it surfaces per item-context; M1 mechanics out-of-scope here.
+
 ## Reasoning
 
 NS-1 + NS-5 push toward B (one primitive, RI on types/values). NS-2 pushes toward A or D (don't earn structure until query demands). The B→B′ refinement surfaced when the user pressed on a real tension: if `effort` is required by `loggable` *and* `completable`, where does it live? A duplicates it across `behavior_config` keys; B has the table but doesn't say *which behavior needs it*. B′ resolves both — properties belong to the item (not the behavior), and behaviors declare requirements via `required_properties` name lookup. Promotion (adding a behavior) reuses existing rows; no duplication. NS-3 is the deciding refinement: "fields belong to the item, behaviors decide if they're required" matches the user's mental model better than "fields are scoped to the behavior that introduced them."
@@ -179,7 +219,7 @@ C is still tempting (NS-1 ✓✓) but stretches user's "label" mental model — 
 
 ## Consequences
 
-- **Forecloses:** ad-hoc property scatter as long-term pattern; behavior-scoped duplication of shared fields (e.g. `effort`); per-event values living in two places (cache + log) with rebuild ambiguity; `event_type='tap'` as a separate vocabulary entry; `event_type='status_change'` as a separate vocabulary entry **(added 2026-05-12 per Amendment below)**; nested-JSON storage for `field_set` values.
+- **Forecloses:** ad-hoc property scatter as long-term pattern; behavior-scoped duplication of shared fields (e.g. `effort`); per-event values living in two places (cache + log) with rebuild ambiguity; `event_type='tap'` as a separate vocabulary entry; `event_type='status_change'` as a separate vocabulary entry **(added 2026-05-12 per Amendment below)**; ~~nested-JSON storage for `field_set` values~~ **(reopened 2026-05-14 — payload extends to field_set rows w/ nested namespaced shape; see Amendment 2026-05-14)**; `property_defs.cardinality` enum as storage-routing primitive **(added 2026-05-14 per Amendment below — replaced by `allowed_kinds` + `defaulted_active_kinds` as constraint, not routing)**; per_event/per_item dual storage paths **(added 2026-05-14 — storage unified to `item_properties` cache for all field_set values)**.
 - **Commits to:** two new tables (`property_defs`, `item_properties`); reshape of `action_logs` (typed value columns + `occurrence_id` + `created_at` + `property_def_id` FK; `payload` retained for ~~`lifecycle`/`status_change`~~ **`lifecycle`** only **(per Amendment 2026-05-12)**); seeded system property `pd-tap`; `property_defs.cardinality` field; `behavior_config` column reframed as denormalized read cache (canonical state lives in property_defs + event log); `behavior_types` schema gains `required_properties` + `optional_properties` JSON columns; DAO uniformity (every write mints `occurrence_id`, emits at least one `field_set` on `pd-tap`); rebuild-from-log canary as a load-bearing test (drop cache → replay log → zero diff).
 - **Leaves open:** orphan handling at last-behavior-removal (soft-keep vs hard-delete — local choice, not architectural); rebuild-script Phase A handler coverage extension to all event subtypes (`set_template`, `label_assigned`, `set_recurs_with_parent`, etc.) — mechanical implementation TODO, not a model question.
 

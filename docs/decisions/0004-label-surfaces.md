@@ -3,6 +3,17 @@ id: 0004
 title: Where Tags / Priority / Status surface in the app
 date: 2026-05-04
 status: accepted
+summary: "Asymmetric surfacing per category: Settings has three rows, ItemDetail has three sections (read-only chips per 0006 addendum), Dashboard shows Priority chip only (Status/Tags don't surface), CreateItem captures all three at create time, and Done items hide from dashboard by default per 0005."
+key_locks:
+  - "Asymmetric per-category surfacing chosen (option B) over symmetric-all-three-on-dashboard (A) or defer-all (C)"
+  - "Settings: three rows (Tags / Priority / Status)"
+  - "ItemDetail: three sections (TAGS, PRIORITY, STATUS) above LISTS — read-only chips per 0006 addendum (pickers moved to EditItem)"
+  - "Dashboard ItemRow: Priority chip only; Status and Tags do NOT surface on rows"
+  - "CreateItem captures all three at create time (name + behaviors + priority + status + tags) — all optional, Tags = existing-only picker with empty-state hint to Settings"
+  - "Done items hide from dashboard by default (delegates to 0005)"
+  - "Filter UI (e.g. \"only High priority\") deferred to M2 custom views"
+open_specifics:
+  - "Status chip on Dashboard ItemRow: TBD mid-sprint — decide after seeing dashboard with Priority alone; add if small indicator feels needed while chip-strip code is fresh"
 sprint: M1-S6
 north_stars: [3, 8]
 ---

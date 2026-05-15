@@ -3,6 +3,27 @@ id: 0015
 title: Routine / Tracker / Habit — 3 primitives with intent property
 date: 2026-05-11
 status: accepted
+summary: "Three distinct user-facing primitives (Routine, Tracker, Habit) differentiated by a new single-value `intent` property on item (`tracker XOR habit`, only meaningful on items w/ `loggable + per-log fields`); Routine = `scheduled + completable` (no intent flag — schedule is the differentiator); Habit and Tracker share behaviors, intent gates UI affordances + analytics modules; no new behaviors, no new tables (reuses item_properties from dec-0014)."
+key_locks:
+  - "3 distinct user-facing primitives — Routine, Tracker, Habit — user picks at creation, editable later"
+  - "New single-value `intent` property on items, allowed values `{tracker, habit}` (XOR — not composable)"
+  - "Intent only meaningful on items with `loggable + per-log fields` behaviors; Routines don't carry intent"
+  - "Routine differentiator = `scheduled + completable` behaviors (schedule presence is the signal, no intent flag needed)"
+  - "Habit and Tracker share `loggable + per-log fields` behaviors — no parallel behavior trees (rejected option D)"
+  - "Intent gates UI rendering (streak chrome / correlation heatmap / adherence count) + analytics module surfacing"
+  - "Goals (M1-S7) attach to items regardless of intent; goal-meeting copy and streak math live behind `intent=habit` gate"
+  - "Habit-ness is explicit user input only — NOT derivable from goal-presence or any other behavior signal (rejected option B; bird-watching-tracker-with-goal counter-example)"
+  - "Storage substrate: `intent` lives in `item_properties` per dec-0014, single row, not a schema event"
+  - "Composition foreclosed: `intent=[tracker, habit]` on one item is not supported; users wanting both create two items + nest via `item_memberships`"
+  - "Doc terminology sweep completed same session — CONTEXT.md §4, data-model.md, 23 use-case doc edits aligned"
+open_specifics:
+  - "Whether `intent` change rewrites historical analytics surfaces (tracker → habit: retroactive streak vs zero-from-flip) — parked as UI-layer concern, addressable when goal/streak features land"
+  - "Preset architecture — distinct Routine/Tracker/Habit creation entries with pre-wired behaviors+intent, vs one universal `+ Item` form with picker; flagged as separate open decision"
+  - "Whether non-list items with members ('related items' pattern reusing `item_memberships`) need a list-vs-related differentiator on the membership row itself"
+  - "Habit Goal Mode semantics still moving (side-quest flag) — not locked in this ADR"
+  - "`recurring_habit` behavior literal rename deferred to M1-S6.5 sprint"
+  - "Creation-time UX for intent picker (sane default vs forced choice) — implementation TBD"
+  - "Companion 'Single-number tracker preset' (backlog Needs-triage) surfaced from this thread"
 sprint: M1-S6.5
 revisit_at: M2
 north_stars: [1, 2, 3]

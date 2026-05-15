@@ -3,6 +3,27 @@ id: 0018
 title: Notification trigger architecture + storage
 date: 2026-05-12
 status: open
+summary: "Notification triggers parked open w/ recommended direction A: unify three trigger types (time-based, recurrence-based, event-relative) on existing alertable behavior; pending state in new lightweight notifications table mirroring expo-notifications OS queue; past state event-sourced in action_logs via new lifecycle vocab (notification_fired / notification_tapped / notification_dismissed); engagement query joins via target_occurrence_id; three new property_defs (pd-alert_at, pd-alert_offset, pd-follow_up_offset)."
+key_locks:
+  - "Status = open / parked; recommended direction A; must resolve before M1-S8 implementation begins (per Critical Rule 8)"
+  - "Option A chosen as recommendation over pure-event-sourced (B), separate-primitives-per-trigger-type (C), and OS-only-pending (D)"
+  - "Three notification trigger types all live on the existing alertable behavior — no new behaviors: time-based (pd-alert_at, per_item date), recurrence-based (existing pd-recurrence + new pd-alert_offset, per_item number — minutes offset), event-relative (new pd-follow_up_offset)"
+  - "User mental model: 'Reminder' picker entry (per dec-0017) maps to alertable regardless of trigger flavor"
+  - "New notifications table for PENDING state only — columns (id, item_id, scheduled_at, native_id, trigger_type, target_occurrence_id); indexed on (scheduled_at) and (item_id); mirrors expo-notifications OS queue; cleared on fire/cancel"
+  - "Past notifications event-sourced in action_logs as lifecycle events: notification_fired, notification_tapped, notification_dismissed; payload carries target_occurrence_id for engagement linkage"
+  - "lifecycle vocab extended (adds to dec-0014's pause_start, pause_end, excused, cycle_skipped, cloned, set_template, label_assigned, archived)"
+  - "Engagement query = read-time JOIN of lifecycle row to response log via shared occurrence_id"
+  - "Two storage homes serve two distinct read shapes: pending = queryable mirror (table); past = event-sourced (action_logs) per NS-4 + Critical Rule 4"
+  - "Three new property_defs: pd-alert_at (time-based), pd-alert_offset (recurrence-based), pd-follow_up_offset (event-relative)"
+  - "Forecloses: storing pending notifications inside action_logs (B), splitting trigger types across separate behaviors/tables (C), OS-only pending w/ no app-side mirror (D)"
+open_specifics:
+  - "Final decision pending — A is recommended direction but not locked; must flip open → accepted before M1-S8 dispatch"
+  - "pd-follow_up_offset cardinality — per property_def vs per item vs both (def-level default + per-item override). Lean = per property_def w/ optional per-item override"
+  - "Cancel-on-edit semantics when user edits pd-recurrence on a habit — reschedule cascade vs invalidate-and-rebuild. Behavior-code convention; specify at lock"
+  - "In-notification quick-entry UX — Android expanded notification w/ form fields vs iOS interactive w/ action buttons vs both w/ capability detection. M1-S8 implementation choice"
+  - "trigger_type allowed values + recurrence-based cascade — same row updated vs new row written on 'schedule next occurrence after fire'. Decide at lock"
+  - "Native ID lifecycle on OS-queue purge — Android may clear OS queue on device restart; reconciliation strategy (read notifications table on cold start, re-register entries w/ scheduled_at > now()) needs spec"
+  - "Migration number for notifications table TBD (likely M1-S8-prep decision)"
 sprint: M1-S8
 revisit_at: pre-M1-S8
 north_stars: [1, 2, 3, 4]

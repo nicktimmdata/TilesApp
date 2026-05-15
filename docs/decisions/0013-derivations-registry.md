@@ -3,6 +3,38 @@ id: 0013
 title: Derivations registry — formal pattern for derived item state
 date: 2026-05-06
 status: open
+summary: "Registry pattern (Part 1) ACCEPTED in principle — `src/derivations/{name}.ts` per-derivation w/ pure compute, programmatic registration, behaviors-derivations contract; materialization strategy (Part 2) PENDING — defaulting to Option A (pure registry, no materialization) at S7 entry, Option D (hybrid promote-hot-paths) as escape hatch, Options B/C/E rejected; seed catalog of 17 derivations + 1 parameterized view locked for S6.5/S7 split. Amended 2026-05-14: 3 derivations EXTEND per ADR 0019 — effectiveOccurrences gains child-overlay, effectiveProperty gains allowed_kinds filter, done predicate gains child-overlay (multi-hop on recurring parents)."
+key_locks:
+  - "Part 1: registry pattern accepted — `Derivation<T>` declarations pair result type w/ behavior dependencies + source reads"
+  - "Part 2: Option A (pure registry, no materialization) is the default starting point; Option D (hybrid, per-derivation promotion on measured pressure) is the named escape hatch"
+  - "Option B (in-session cache) rejected — invalidation cost rarely beats indexed live queries at this scale"
+  - "Option C (full materialized read table) deferred — only if Option D's per-derivation promotion proves insufficient"
+  - "Option E (continuous projection / CQRS-strict) rejected — overkill for single-user local-first M1"
+  - "File layout locked (S6.5 entry): `src/derivations/types.ts` + `index.ts` (programmatic registration) + `{name}.ts` per derivation"
+  - "Behaviors-derivations contract: each derivation declares `appliesTo: BehaviorName[]` + `dependsOn` source enum"
+  - "Tests live per-derivation as pure-logic Jest units (CR9); UI consumers trust the formula"
+  - "Symmetric catalogs: `behavior_types` (write-side, DB seed) ↔ `derivations/index.ts` (read-side, code)"
+  - "Seed catalog (18 derivations + 1 parameterized view; 18th `isPaused` added 2026-05-14 per dec-0012 Option A lock): lastLogged, done, periodCount, goalMet, cycleWindow, windowClosed, targetReached, listCompletionState, listCompletionRate, parentActiveOn, effectiveOccurrences, softDueHint, defaultVsExplicitRate, effectiveConfig, effectiveProperty, propertyInScope, isPaused + v_list_completion_by_label"
+  - "S6.5 first citizens (10; isPaused added 2026-05-14): lastLogged, done, windowClosed, targetReached, effectiveConfig, effectiveProperty, propertyInScope, parentActiveOn, effectiveOccurrences, isPaused"
+  - "S7 deferred (7): periodCount, goalMet, cycleWindow, softDueHint, defaultVsExplicitRate, listCompletionState, listCompletionRate"
+  - "`done` derivation amended 2026-05-12: predicate flips on `complete OR windowClosed OR targetReached`; auto-archive lifecycle event dropped; manual archive still emits `lifecycle:archived`"
+  - "`agedOut` split into `windowClosed` + `targetReached` (T5 walk 2026-05-11) to distinguish failure-mode from success-mode end-states"
+  - "TypeScript derivation names (camelCase) are canonical formula-of-record; SQL `v_*` views are an impl choice for hot paths, not parallel source of truth"
+  - "`effectiveOccurrences(item_id, range)` EXTENDS w/ child-overlay (amended 2026-05-14 per ADR 0019): rule output + materialized children overlay via WHERE origin_id=parent AND kind='occurrence'. Per rule-output slot, use child's pds (e.g. pd-scheduled_at shift, is_archived skip) if materialized child exists for that slot; else use rule output. parentActiveOn filter still applies"
+  - "`effectiveProperty(item_id, property_def_id)` EXTENDS w/ allowed_kinds filter (amended 2026-05-14 per ADR 0019): when walking lineage, only consider pds whose allowed_kinds JSON includes resolving item's kind. Prevents pulling parent-only pds (e.g. pd-recurrence) onto kind='occurrence' children where they don't belong"
+  - "`done` predicate EXTENDS w/ child-overlay (amended 2026-05-14 per ADR 0019): on recurring parents, must consider materialized children's is_archived (skip semantics) — single-hop → multi-hop. Dashboard 'what's open' filter on recurring items affected"
+open_specifics:
+  - "Part 2 materialization strategy — genuinely pending S7 walk; Option A is the lean, not the lock"
+  - "Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk"
+  - "`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question"
+  - "Exact S6.5/S7 split of remaining 7 derivations — TBD at sprint dispatch"
+  - "`goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%` — deferred to M1-S7 entry, not seeded"
+  - "`softDueHint` propagation mode (implicit deadline inheritance vs display-only header hint) — differentiator still open per synthesis-paired table"
+  - "`defaultVsExplicitRate` — TS-only, no SQL view yet; data-quality nudges (CSV 4.1) deferred"
+  - "SQL view materialization layer in `sqlite-smoke/queries/` exists as eventual cache surface but not yet promoted to production"
+  - "Pin candidate: this decision ↔ data-model.md once registry shape is locked (NS-4 interaction)"
+  - "H3 perf smoke-test pending: child-overlay calendar query at M1 scale (~100s of items, ~10s of materialized overrides per power user). Back-of-envelope acceptable; verify before code phase. (added 2026-05-14)"
+  - "H4 streak semantics w/ skip — does materialized-and-skipped occurrence count as miss / excused / non-event? Punt to S7 streak spec. (added 2026-05-14)"
 north_stars: [1, 2, 4]
 ---
 
@@ -96,7 +128,7 @@ TypeScript derivation names (camelCase) are canonical (the formula-of-record per
 | TS derivation | SQL view | Cardinality / inputs | Purpose | Source |
 |---|---|---|---|---|
 | `lastLogged` | `v_last_logged` | per item; reads `action_logs` w/ `event_type=field_set` AND `property_def_id=pd-tap` | "Xm ago" / last activity timestamp | 2026-05-06 deepdive |
-| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | predicate flips on **`complete OR windowClosed OR targetReached`** — three contributors each gating dashboard `WHERE NOT done` filter (`completable` mark, Cluster A `date-bounded` close, Cluster A `count-bounded` target hit). **Amended 2026-05-12 per Window B story 20/21/22 reviews — auto-archive lifecycle event dropped; bound-met cases flow into `done` derivation, not a separate `lifecycle:archived` event. Manual archive (user-driven) still emits `lifecycle:archived` (captures user intent).** Rewrite vs prior sketch — closes silent-miss risk surfaced in smoke test (amox scenario). | 2026-05-09 smoke test |
+| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | predicate flips on **`complete OR windowClosed OR targetReached`** — three contributors each gating dashboard `WHERE NOT done` filter (`completable` mark, Cluster A `date-bounded` close, Cluster A `count-bounded` target hit). **Amended 2026-05-12 per Window B story 20/21/22 reviews — auto-archive lifecycle event dropped; bound-met cases flow into `done` derivation, not a separate `lifecycle:archived` event. Manual archive (user-driven) still emits `lifecycle:archived` (captures user intent).** Rewrite vs prior sketch — closes silent-miss risk surfaced in smoke test (amox scenario). **Amended 2026-05-14 per ADR 0019 — predicate EXTENDS w/ child-overlay (multi-hop on recurring parents): if parent has materialized children where `kind='occurrence' AND is_archived=1` for current period, those occurrences contribute to `done` rather than counting as miss. See Amendment 2026-05-14 below.** | 2026-05-09 smoke test |
 | `periodCount` | `v_period_count` | per item per period window; reads `action_logs` w/ `pd-tap` | count of taps in current period (day / week / month) — primary input to goalMet. **Bug fix vs prior sketch:** Monday-of-week off-by-one — replace `date(d, 'weekday 1', '-7 days')` w/ `date(d, '-' || ((cast(strftime('%w', d) as int) + 6) % 7) || ' days')`. | 2026-05-09 smoke test |
 | `goalMet` | `v_goal_met` | per item; combines `periodCount` w/ active-goal resolution (window-aware) | does the item meet its goal for the current period? Feeds S7 goal surface. | 2026-05-09 smoke test |
 | `cycleWindow` | `v_cycle_window` | per (item, cycle); derives from `scheduled.recurrence` + cycle bounds | "what window does this occurrence belong to?" Underpins aged-out + period rollups. | Friday handoff |
@@ -106,21 +138,76 @@ TypeScript derivation names (camelCase) are canonical (the formula-of-record per
 | `listCompletionRate` | `v_list_completion_rate` | per list item per cycle window; `members_completed_by_deadline / total_members` using `event_at` | completion rate of a list cycle. Aggregates to "completion-rate-by-priority across past Friday-logoff cycles" via `v_list_completion_by_label`. T8 walk verdict #1. | T8 walk |
 | (view-only) | `v_list_completion_by_label(template_id, label_axis, window)` | parameterized view; joins `listCompletionRate` per cycle to a label_axis (e.g. Priority) | "completion-rate-by-priority across all Friday-logoff cycles" — story 9 analytics query. T8 walk verdict #2. | T8 walk |
 | `parentActiveOn` | `v_parent_active_on(child_id, date)` | per (child item, candidate date); checks if any parent cycle of the direct membership-parent is active on that date | predicate used by `effectiveOccurrences` to filter child rule output by parent bounds (T6 walk verdict #1). Direct-parent-only — multi-level enforcement is via write-time cascade, not chain walk at read. | T6 walk |
-| `effectiveOccurrences` | `v_effective_occurrences(item_id, range)` | per (item, date range); rule-generator output filtered by `parentActiveOn` for each candidate | the consolidated helper all callers use to get a child item's visible occurrences (calendar render, analytics, streak, notification scheduling, backfill UI). Wraps pure rule generator + parent-bounds filter so callers can't forget the filter step. T6 walk verdict #1. | T6 walk |
+| `effectiveOccurrences` | `v_effective_occurrences(item_id, range)` | per (item, date range); rule-generator output + child-overlay (per ADR 0019) filtered by `parentActiveOn` for each candidate | the consolidated helper all callers use to get a child item's visible occurrences (calendar render, analytics, streak, notification scheduling, backfill UI). Wraps pure rule generator + child-overlay + parent-bounds filter so callers can't forget any step. T6 walk verdict #1. **Amended 2026-05-14 per ADR 0019 — child-overlay added: for each rule-output slot, check `WHERE origin_id=item_id AND kind='occurrence' AND original_slot=date`; use child's pds (shifted time, skip state) if present, else rule output. See Amendment 2026-05-14 below.** | T6 walk |
 | `softDueHint` | `v_soft_due_hint` | per item (child of `list+scheduled`); derives via `v_effective_property` w/ propagation mode | implicit deadline inheritance (story 9) vs display-only header hint (story 24). Differentiator currently open (see synthesis-paired "Two propagation modes" table). | Friday handoff |
 | `defaultVsExplicitRate` | (no view yet — TS-only candidate) | per (item, property); reads `action_logs.source ∈ {default, user-explicit}` | what % of values on this property were user-set vs defaulted? Surfaces data-quality nudges (CSV 4.1 deferred). | Friday handoff |
 | `effectiveConfig` | `v_effective_config(item_id, behavior, key)` | per (item, behavior, config key); 1-hop `origin_id` fallback | collapses dec-0016 lineage property-fallback into a reusable view. Bent for it across 14 smoke-test scenarios — promote to first-class derivation rather than re-derive per call site. | 2026-05-09 smoke test |
-| `effectiveProperty` | `v_effective_property(item_id, property_def_id)` | per (item, property_def); membership-tree walk for inherited per_item properties | weekend-deadline-inheritance lookup. Distinct from `effectiveConfig` — that's behavior_config keys; this is item_properties values. | 2026-05-09 smoke test |
+| `effectiveProperty` | `v_effective_property(item_id, property_def_id)` | per (item, property_def); membership-tree walk for inherited per_item properties | weekend-deadline-inheritance lookup. Distinct from `effectiveConfig` — that's behavior_config keys; this is item_properties values. **Amended 2026-05-14 per ADR 0019 — allowed_kinds filter added: when walking lineage, only consider pds whose `property_defs.allowed_kinds` includes resolving item's `kind`. Prevents pulling parent-only pds (e.g. pd-recurrence) onto kind='occurrence' children. See Amendment 2026-05-14 below.** | 2026-05-09 smoke test |
 | `propertyInScope` | `v_property_in_scope(item_id, property_def_id)` | per (item, property_def); timestamp-aware T2 (descendant inherits ancestor's `field_set` IFF `actioned_at <= descendant.created_at`) | guards against backfilled-after-clone propagation (weekend S11 scenario). Used by `done` rewrite to read inherited values correctly. | 2026-05-09 smoke test |
+| `isPaused` | `v_is_paused(item_id, asof_date)` | per (item, asof_date); reads last `event_type='lifecycle'` row w/ `payload.action ∈ {pause_start, pause_end}` ≤ asof | predicate: true iff last pause-related lifecycle event is `pause_start`. Powers notification suppression, dashboard hide/render-distinctly, `lastLogged` skip-paused-windows, calendar render. **Added 2026-05-14 per dec-0012 Option A lock** (pause/resume as lifecycle events; zero schema impact). S6.5 first citizen. Auto-resume: DAO emits `lifecycle:pause_end` when scheduled `payload.pause_end_at` time hits; derivation may also short-circuit (treat `now > pause_end_at` as resumed) for read-time accuracy between DAO emissions. | dec-0012 lock 2026-05-14 |
 
 **Not seeded (deferred to M1-S7 entry per original Decision):** `goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%`. Goals work introduces them as part of the S7 scope.
 
 **File layout (locked at S6.5 entry):**
 - `src/derivations/types.ts` — Derivation<T> shape + Context + DependsOn enum.
 - `src/derivations/index.ts` — programmatic registration (per Notes sub-question — declarative vs programmatic resolved as programmatic on the lean that adding a derivation should be one file write w/o touching a manifest).
-- `src/derivations/{name}.ts` — one file per derivation. First citizens land in S6.5 (`lastLogged`, `done`, `windowClosed`, `targetReached`, `effectiveConfig`, `effectiveProperty`, `propertyInScope`, `parentActiveOn`, `effectiveOccurrences`). Remaining (`periodCount`, `goalMet`, `cycleWindow`, `softDueHint`, `defaultVsExplicitRate`, `listCompletionState`, `listCompletionRate`) defer to S7 — exact split TBD at sprint dispatch.
+- `src/derivations/{name}.ts` — one file per derivation. First citizens land in S6.5 (`lastLogged`, `done`, `windowClosed`, `targetReached`, `effectiveConfig`, `effectiveProperty`, `propertyInScope`, `parentActiveOn`, `effectiveOccurrences`, `isPaused`). Remaining (`periodCount`, `goalMet`, `cycleWindow`, `softDueHint`, `defaultVsExplicitRate`, `listCompletionState`, `listCompletionRate`) defer to S7 — exact split TBD at sprint dispatch.
 
 **Materialization on seed:** all derivations ship as Option A (pure registry, no materialization). SQL views in `sqlite-smoke/queries/` exist as the eventual cache surface, but the TS derivation is canonical; views are an implementation choice for hot paths, not a parallel source of truth. Promotion (Option D) per-derivation triggers from measured pressure, not pre-emptive.
+
+## Amendment 2026-05-14 — derivations extend for child-overlay + allowed_kinds
+
+Surfaced in side-quest conversation `occurrence-as-item-reframe` sessions 1+2 + session 3 audit grenades #1-2 (2026-05-13/14). User walked the per-occurrence-data primitive question; resolved via occurrence-as-items-row model (each occurrence = own `items` row w/ `kind='occurrence'` + `origin_id=parent`, DAO-identical to single-event item). Promoted to ADR 0019 (status accepted, 23 key_locks). Three derivations in the seed catalog must EXTEND to handle the new model — without these extensions, calendar render, dashboard filtering, and lineage property reads all break silently on recurring parents with materialized children.
+
+**1. `effectiveOccurrences(item_id, range)` EXTENDS w/ child-overlay.**
+
+- **Old shape:** rule-generator output filtered by `parentActiveOn` for each candidate slot.
+- **New shape:** rule-generator output + materialized children overlay. For each rule-output date in range, check `WHERE origin_id=item_id AND kind='occurrence' AND original_slot=date` — if materialized child exists, use child's properties (shifted time via `pd-scheduled_at`, skip state via `is_archived`, etc.); else use rule output. `parentActiveOn` filter still applies on top.
+- **Pseudocode:**
+  ```ts
+  effectiveOccurrences(item_id, range): Occurrence[] {
+    const ruleSlots = generateFromRule(item_id, range);              // dec-0013 §"v_effective_occurrences"
+    const children = sql`SELECT * FROM items
+                         WHERE origin_id = ${item_id}
+                           AND kind = 'occurrence'
+                           AND original_slot BETWEEN ${range.start} AND ${range.end}`;
+    return ruleSlots
+      .map(slot => children.find(c => c.original_slot === slot.date) ?? slot)
+      .filter(o => parentActiveOn(o.id ?? item_id, o.date));
+  }
+  ```
+- **Read cost:** one additional indexed lookup on `(origin_id, original_slot)` per rule-output slot. Mitigated by composite index per dec-0016 amendment §10 (`idx_items_origin_id` + UNIQUE on `(origin_id, original_slot) WHERE kind='occurrence'`). H3 smoke-test pending before code phase (added to open_specifics).
+
+**2. `effectiveProperty(item_id, property_def_id)` EXTENDS w/ allowed_kinds filter.**
+
+- **Old shape:** membership-tree walk for inherited per_item properties; 1-hop `origin_id` fallback (and lineage walk for descendants).
+- **New shape:** when walking lineage, only consider pds whose `property_defs.allowed_kinds` JSON includes the resolving item's `kind` value. Prevents pulling parent-only pds (e.g. `pd-recurrence` on a recurring parent — `allowed_kinds=[regular]`) onto `kind='occurrence'` children where they don't apply.
+- **Why it matters:** without this filter, an occurrence-child querying for `pd-recurrence` would 1-hop fall back to parent and read the rule — semantically nonsense (the occurrence IS one slot in that rule, not subject to it). Filter prevents the bug class entirely.
+- **Pseudocode:**
+  ```ts
+  effectiveProperty(item_id, pd_id): Value | null {
+    const item = sql`SELECT kind FROM items WHERE id = ${item_id}`;
+    const pd = sql`SELECT allowed_kinds FROM property_defs WHERE id = ${pd_id}`;
+    if (!JSON.parse(pd.allowed_kinds).includes(item.kind)) return null;
+    // ... rest of lineage walk unchanged
+  }
+  ```
+
+**3. `done` predicate EXTENDS w/ child-overlay (multi-hop on recurring parents).**
+
+- **Old shape:** `complete OR windowClosed OR targetReached` — single-item evaluation.
+- **New shape:** on recurring parents (those w/ kind='regular' AND `pd-recurrence` set), must also consider materialized children's skip state. If parent has children where `kind='occurrence' AND is_archived=1` (skip), those occurrences flow into the `done` calculation for the current period rather than counting as miss.
+- **Why it matters:** dashboard "what's open" filter on a recurring item should hide it when the current period's occurrence is skipped (user excused themselves). Without child-overlay, parent's `done` stays false (parent itself isn't archived) — recurring item stays on dashboard even though its current cycle is excused.
+- **Audit findings (session 3 grenade #1):** single-hop → multi-hop. Performance: 1 additional query per recurring parent on dashboard render. Acceptable per H3 back-of-envelope (~100s of items, ~10s of materialized overrides per power user); verify in smoke test.
+
+**Implication:** key_locks updated (3 new lines added; seed catalog table rows annotated below). Migration 011+ (M1-S6.5 dispatch) implements these derivation extensions. Per Part 2 still-PENDING materialization strategy: derivations stay Option A (pure registry); promotion to Option D triggers only if measured read pressure surfaces.
+
+**Out of scope of this amendment** (separately tracked):
+- ADR 0019 itself — source of truth.
+- dec-0014 amendment for cardinality drop + payload extension + storage unification + pd-logged_at collapse.
+- dec-0016 amendment for `kind` enum + Path B+C templates + materialize_occurrence.
+- dec-0018 amendment for `target_occurrence_id` correlation reframe — deferred to M1-S8 dispatch.
+- H4 streak semantics w/ skip — punt to S7 streak spec (added to open_specifics).
 
 ## Notes
 

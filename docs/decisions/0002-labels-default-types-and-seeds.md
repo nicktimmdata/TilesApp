@@ -3,6 +3,18 @@ id: 0002
 title: Labels — default types and seed values for M1-S6
 date: 2026-05-03
 status: accepted
+summary: "M1-S6 ships exactly three built-in label types (Tags, Priority, Status) as is_system=1 with seeds — Tags empty, Priority = Low/Medium/High, Status = Open/Done — types protected but individual seeded labels user-editable."
+key_locks:
+  - "Three built-in label types ship in M1-S6: Tags, Priority, Status (option B) — not Tags-only, not five+"
+  - "All three types are is_system=1 (protected from deletion)"
+  - "is_system protection lives on the TYPE, not on individual labels — user can delete any seeded Low/Medium/High/Open/Done"
+  - "Seed values: Tags=none, Priority=Low/Medium/High (allows_multiple=false), Status=Open/Done (allows_multiple=false)"
+  - "Migration 003 seeds 3 label_types rows + 5 labels rows"
+  - "Folder stays out — lists already cover folder-like grouping"
+open_specifics:
+  - "Exact surface placement of each feature (Settings rows, ItemDetail sections, Dashboard chip strip) deferred to M1-S6 implementation chat"
+  - "allows_multiple=false semantics — replace existing assignment vs. error-and-require-explicit-unassign — open"
+  - "Whether ItemDetail is the assignment surface or a separate EditItem screen is built — open"
 sprint: M1-S6
 north_stars: [2, 3]
 ---

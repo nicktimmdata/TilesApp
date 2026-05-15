@@ -3,6 +3,16 @@ id: 0011
 title: Capture-surface parity — write-path uniformity
 date: 2026-05-06
 status: open
+summary: "Pending decision on whether all quick-capture surfaces (Siri/voice, share-sheet, widget) funnel through the same write pipeline as manual + NFC, or take leaner paths; three options (uniform pipeline w/ review queue, per-item defaults, hybrid inheritance) on the table; trigger to resolve is second quick-capture surface beyond NFC landing."
+key_locks:
+  - "Decision deferred — status open; trigger is queueing of surface 3 (Siri/voice, share-sheet, or widget per M1-S10)"
+  - "Today's pattern locked at 2 surfaces: manual (+ FAB) and NFC scan both funnel through same DAO write (validated M1-S4.6)"
+  - "Three options framed: A (uniform pipeline + 'needs review' queue), B (per-item quick_capture_defaults JSON), C (hybrid inheritance from context)"
+  - "North-star tensions named: NS-3 (consistent shape) vs NS-8 (fastest path) — each option resolves the tension differently"
+open_specifics:
+  - "Final option choice (A vs B vs C) — pending until surface 3 queues"
+  - "Inheritance rule design (option C) — flagged as its own downstream decision"
+  - "Whether 'needs review' queue (option A) becomes a permanent surface or a transitional one"
 revisit_at: second-quick-capture-surface-queued
 north_stars: [3, 8]
 ---

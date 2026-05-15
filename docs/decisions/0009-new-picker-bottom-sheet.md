@@ -3,6 +3,15 @@ id: 0009
 title: Replace native AlertDialog "+ New" picker with BottomSheet
 date: 2026-05-06
 status: open
+summary: "Whether the dashboard FAB '+ New' picker stays on native Android `AlertDialog` (today, 3-option hard cap) or migrates to the design system's custom RN `BottomSheet` primitive; decision pending — trigger is picker growing past 3 options."
+key_locks:
+  - "Status: open; decision pending — two options framed (A stay AlertDialog, B custom BottomSheet)"
+  - "Today's shipped state: `Alert.alert` in `App.tsx` with 'New item / Register NFC tag / Cancel' (M1-S4.5 required explicit `cancelable: true`)"
+  - "Option-B spec lives at `docs/design/project/menu-surfaces.jsx` BottomSheet primitive"
+  - "Trigger to formalize: picker grows past 3 options (Android AlertDialog hard cap) OR back-button quirk recurs"
+open_specifics:
+  - "Decision / Reasoning / Consequences sections all TBD until resolved"
+  - "Option-B impl cost: backdrop tap-to-dismiss, gesture-to-dismiss, height calc"
 revisit_at: picker-grows-past-3-options
 north_stars: [3]
 ---

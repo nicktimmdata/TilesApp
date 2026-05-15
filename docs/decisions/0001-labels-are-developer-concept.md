@@ -3,6 +3,14 @@ id: 0001
 title: "Label" is a developer concept, not a user-facing word
 date: 2026-05-03
 status: accepted
+summary: "\"Label\" is a code-side abstraction only; Tags / Priority / Status surface as three distinct user-visible features sharing one parameterized DAO + chip component, and the word \"label\" must never appear in user-facing strings."
+key_locks:
+  - "Surface Tags / Priority / Status as three separate user-visible features (option B), not a unified \"Labels\" feature"
+  - "Underlying schema stays unified: one labels system parameterized by label_type_id (shared DAO, shared chip component, shared parameterized management screen)"
+  - "Word \"label\" is forbidden in user-facing strings — code / comments / schema / dev-docs only"
+  - "Adding a new built-in category requires a new app version + migration (not user-facing UI)"
+open_specifics:
+  - "User-created custom enum properties: dispatch to labels table vs. future item-properties mechanism is explicitly deferred"
 sprint: M1-S6
 north_stars: [1, 3]
 ---

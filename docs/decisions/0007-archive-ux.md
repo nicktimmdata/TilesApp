@@ -3,6 +3,17 @@ id: 0007
 title: Archive UX — remove from views vs visual decay
 date: 2026-05-06
 status: open
+summary: "Whether `is_archived=1` items are removed from views entirely (today's hide-only), visually decayed (gray + strikethrough in list contexts only), or split into a three-state lifecycle (active/archived/trashed); decision pending — M1-S6 shipped hide-only, formalize before user muscle memory forms."
+key_locks:
+  - "Status: open; decision pending — three options framed (A hide-only, B per-surface visual decay, C three-state lifecycle)"
+  - "Today's shipped state: hide-only (`items.is_archived` boolean + `WHERE is_archived = 0` on every read)"
+  - "Trigger to formalize: third dogfood note of 'can't find archived thing' OR M2 views/filter UI work begins"
+  - "Revisit window: dogfood-week-1 OR M2-views-start"
+open_specifics:
+  - "Decision / Reasoning / Consequences sections all TBD until resolved"
+  - "Option-C requires schema migration mid-M1 (replace `is_archived` boolean with `archive_state` enum or two booleans)"
+  - "Option-B requires per-surface render forking (two render rules vs one)"
+  - "Dogfood signal is the gating data — capture via `/pm-dogfood-add`, triage via `/pm-dogfood-triage`"
 sprint: M1-S6
 revisit_at: dogfood-week-1 OR M2-views-start
 north_stars: [3]
