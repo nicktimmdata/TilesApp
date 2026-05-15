@@ -30,9 +30,9 @@ Pre-existing work before opening this doc:
 
 3. Walked #1 one-by-one w/ user. User instinct: "behavior felt correct when working w/ design team. Filtering/views friction." Built counter-arguments. **Parked w/ addendum** in brainstorm-queue.md (see Parked section).
 
-4. Walked #2 one-by-one. User said "lock this — apparently already prepped + associated decision." About to flip status `untouched` → `promoted-to-decision` via `/pm-brainstorm-explore`. **In progress.**
+4. Walked #2 one-by-one. User said "lock this — apparently already prepped + associated decision." Flipped status `untouched` → `promoted-to-decision` via `/pm-brainstorm-explore`. Cite: dec-0014 Amendment R' invariant (2026-05-14) + migration 007. Downstream Qs (streak math, pause-window crossover, NFC sync, edit-as-correction, mental-model UI) remain latent — non-blocking. **Done.**
 
-**Where we are right now:** mid-walk. #1 parked, #2 about to flip. #3-#9 still to walk one-by-one. User wants each w/ "more detail framing of intention" — restate original brainstorm intent, what it probed, what landed, gap remaining.
+**Where we are right now:** mid-walk. #1 parked, #2 flipped to `promoted-to-decision`. #3-#9 still to walk one-by-one. User wants each w/ "more detail framing of intention" — restate original brainstorm intent, what it probed, what landed, gap remaining.
 
 ---
 

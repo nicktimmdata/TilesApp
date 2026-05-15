@@ -275,7 +275,7 @@ Adjacent existing work to load:
 
 **Source:** user-stories conversation 2026-05-06 (`docs/sessions/conversation-user-stories/running.md`). Generalized from a narrower backlog edge case framing about backfill alone.
 
-**Status:** `untouched`
+**Status:** `promoted-to-decision` (promoted 2026-05-15 via brainstorm-status-drift-audit cross-check — already silently resolved 2026-05-14: dec-0014 Amendment R' invariant + migration 007 in `M1-S6.5-prep.md`. Schema: `action_logs.actioned_at` ("happened_at") + `action_logs.created_at` ("logged_at"); `created_at != actioned_at` = canonical backfill signal. `pd-logged_at` NOT seeded — collapses to `action_logs.created_at`. Downstream questions (streak-math interaction w/ backfilled logs, pause-window crossover per dec-0012, NFC offline-queue sync moment, edit-as-correction-event per NS-4, mental-model UI exposure) remain latent — downstream-from-primitive, not blocking S6.5.)
 
 **Notes:**
 
