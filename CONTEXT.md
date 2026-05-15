@@ -34,7 +34,7 @@ This single rule is what makes everything else possible: history, undo, analytic
 ### In scope for Phase 1
 - Android-only Expo app (single self-contained project)
 - **SQLite** for all persistence (`expo-sqlite`) — no Supabase, no Postgres, no API server
-- Item CRUD with the **behaviors** model (loggable, completable, scheduled, etc. — see §4 for the routine / tracker / habit user-facing primitives these compose into)
+- Item CRUD with the **behaviors** model (`per-log-fields`, `completable`, `scheduled`, etc. — see §4 for the 8-entry user-facing creation picker these compose into per [dec-0017](docs/decisions/0017-user-facing-creation-taxonomy.md))
 - **`behavior_types` table** for centralized behavior metadata, defaults, JSON Schema validation, and UI hints
 - Tap-to-log on item cards
 - **NFC tag registration + scan-to-log** (`react-native-nfc-manager`)
@@ -85,24 +85,33 @@ These are the calls worth getting right before any code is written. Everything e
 
 > **Column-level schema lives in [`docs/data-model.md`](docs/data-model.md)** — Mermaid diagram + paste-ready DBML block (with status notes for current vs S6.5 proposed shape) + entity blurbs. Update there when migrations land. This section keeps the **design rationale** behind the columns: why each table exists, what invariants it carries, what NOT to normalize until a query demands it. SQL DDL is intentionally not duplicated here.
 
-### User-facing primitives: routine / tracker / habit
+### User-facing creation picker (8 entries)
 
-Three distinct primitives compose from the same behavior catalog. Locked 2026-05-11 (see `docs/sessions/conversation-habit-routine-tracker/running.md`).
+Eight distinct entries in the "+ New" picker; each maps to a backend behavior composition. Locked per [dec-0017](docs/decisions/0017-user-facing-creation-taxonomy.md) (accepted 2026-05-15). Full table w/ composition extensions + user mental model lives in [`docs/data-model.md`](docs/data-model.md) §"User-facing creation picker"; condensed view here:
 
-| Primitive | Behaviors | Differentiator | App role |
-|---|---|---|---|
-| **Routine** | `scheduled + completable` (+ `loggable` for archive) | has schedule + binary completion is the point | "did you do it on time?" — adherence |
-| **Tracker** | `loggable + per-log fields` | `intent=tracker` | "what happened?" — descriptive + diagnostic analytics |
-| **Habit** | `loggable + per-log fields` | `intent=habit` (user-picked) | "change future behavior" — prescriptive (streaks, accountability) |
+| Picker entry | Default behaviors | Intent |
+|---|---|---|
+| **Note** | _(text only)_ | — |
+| **To-Do** | `completable` | — |
+| **Calendar Event** | `scheduled` (single) + `alertable` | — |
+| **List** | `list` | — |
+| **Reminder** | _(UX route — creates Note + `alertable`)_ | — |
+| **Routine** | `scheduled + completable` | — (schedule is differentiator) |
+| **Tracker** | `per-log-fields` | `pd-intent=tracker` |
+| **Habit** | `per-log-fields` | `pd-intent=habit` |
 
-Trackers and habits share behaviors; they're distinguished by an `intent` property on the item (single value, `tracker XOR habit`, user-picked at creation, user-editable later). Goal-presence does **not** make a tracker into a habit — a bird-watching tracker with a "100 species this year" goal stays a tracker. Intent does not compose on one item; if a user wants both surfaces (e.g., a sleep tracker plus behavior-mod for sleep), they create two items and nest via `item_memberships`. Habit-only features (streaks, accountability nudges, progress-to-target) and tracker-only features (trigger correlation, heatmaps, life-list) gate by `intent`.
+Routine / Tracker / Habit = recurring-event intent split within the 8-entry picker (per [dec-0015 Amendment 2026-05-15](docs/decisions/0015-intent-routine-tracker-habit-split.md)). Trackers + Habits share `per-log-fields`; `pd-intent` property (single value, `tracker XOR habit`, user-picked at creation, editable) is the distinguisher. Goal-presence does NOT make a Tracker into a Habit (bird-watching tracker w/ "100 species this year" goal stays a Tracker). Intent does not compose on one item; for both surfaces, create two items and nest via `item_memberships`. Habit-only features (streaks, accountability, progress-to-target) and Tracker-only features (trigger correlation, heatmaps, life-list) gate by `pd-intent`.
+
+**`loggable` behavior DROPPED** (dec-0017 lock #5): tap-to-log = pass-through dispatch over composed behaviors (`completable` / `countable` / `per-log-fields`), gated by gesture-context (right-half tap, NFC, log button) per [dec-0014 Amendment 2026-05-15](docs/decisions/0014-item-property-storage-architecture.md).
+
+**Behavior catalog post-reshape (8 behaviors):** `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. (`recurring_habit` + `checklist` + `loggable` DROPPED; `list` seed BLOCKED on brainstorm "List behavior — full management surface" per Window B story 24.)
 
 ### The `items` row
 
-`behavior_config` example for a 3x/day routine:
+`behavior_config` example for a 3x/day routine (denormalized read cache per dec-0014 R′; canonical values live as `pd-*` `property_defs` w/ `field_set` events):
 ```json
 {
-  "recurring_habit": { "action_unit": "dose", "increment": 1 },
+  "scheduled":       { "recurrence": "daily", "slots": ["08:00", "14:00", "20:00"] },
   "alertable":       { "threshold_hours": 20, "channels": ["push"] }
 }
 ```
@@ -113,8 +122,8 @@ Trackers and habits share behaviors; they're distinguished by an `intent` proper
 
 **Per-behavior UI surfaces.** Beyond `ui_schema` (which drives config forms), each behavior eventually contributes two render fragments tied to the gesture model (CLAUDE.md → Design → Interaction model):
 
-1. **Quick details (back-side of a row/tile)** — shown via long-press. `recurring_habit` shows streak/period count; `scheduled` (date-timer) shows time-remaining; `alertable` shows next-fire + last ack; `countable` shows running totals; etc.
-2. **Full detail / dashboard view** — shown via the left-half tap. The item's full screen, with reporting and editing surfaces shaped by the behavior (a routine's calendar/streak vs. a date-timer's countdown UI vs. a checklist's child status grid; trackers and habits further specialize the loggable surface per `intent`).
+1. **Quick details (back-side of a row/tile)** — shown via long-press. `scheduled` shows streak/period count (for recurring) or time-remaining (for single-event); `alertable` shows next-fire + last ack; `countable` shows running totals; `per-log-fields` shows latest captured field values; etc.
+2. **Full detail / dashboard view** — shown via the left-half tap. The item's full screen, with reporting and editing surfaces shaped by the behavior (a routine's calendar/streak vs. a date-timer's countdown UI vs. a list's child status grid; trackers and habits further specialize the `per-log-fields` surface per `pd-intent`).
 
 These don't live in the schema — they belong in a per-behavior render registry (TBD, likely keyed on `behavior_types.name` with composable fragments when an item has multiple behaviors). The gesture wiring lands in S4 with stubbed destinations; per-behavior surfaces fill in across later milestones.
 
@@ -150,7 +159,7 @@ This is what lets the same Amoxicillin item show "compact, count only" inside Ev
 
 ### The `action_logs` row
 
-**Why `behavior` is on every log row.** An item can have multiple behaviors (e.g. `['recurring_habit', 'alertable']`). The log row records *which* behavior triggered, so a tap on a `recurring_habit` and a checklist completion on the same item are distinguishable in history and analytics.
+**Why `behavior` is on every log row.** An item can have multiple behaviors (e.g. `['scheduled', 'completable', 'alertable']`). The log row records *which* behavior triggered, so a `scheduled` tap and a `completable` mark-done on the same item are distinguishable in history and analytics.
 
 **Why `source_list_id` is optional.** It's the lens (list) the user was viewing when they tapped — useful for "do I take my meds more reliably from Everyday or from Priority?" Pure analytics, never affects correctness, never required by the write path.
 
