@@ -75,6 +75,24 @@ Adjacent existing work to load:
 - `docs/sessions/M1-S6.5-prep.md` migration 008 — pd-notes seed shape.
 - `docs/decisions/0015-intent-routine-tracker-habit-split.md` — `intent` property; possible Note intent value?
 
+**2026-05-15 addendum — design-team friction signal (mid-S6.5 cross-check):**
+
+Locked call (pd-notes universal property, no catalog row) inherited the cons B-reading flagged. Design-team intuition was "Note is a kind" — felt correct in workflow. Surfaced friction: filter + view layer can't cleanly distinguish "item IS a Note" vs "item HAS notes attached."
+
+Counter to original cons:
+- "2 paths violates NS-1" = false collapse. Two paths answer two ORTHOGONAL questions: `'notes' IN behaviors` = "is a Note"; `pd-notes` value present = "has notes attached." Example: tracker w/ note attached = `behaviors=[scheduled, countable]` + `pd-notes="ran out of paper"`. Not a note, has notes. Both valid.
+- "Behavior adds no logic" — wrong. `behavior_config.notes` carries note-specific UI config (default visibility, format, pin-to-top) w/ no other home in property-only model.
+
+Strengthened arguments for behavior:
+- **Filter:** `WHERE 'notes' IN behaviors` clean + indexable vs verbose `EXISTS (SELECT ... pd-notes ... value_text != '')` w/ dedupe.
+- **"+ Note" picker re-find:** clean target vs fragile "items w/ empty behaviors AND pd-notes" (collides w/ mid-edit stripped items).
+- **Accretion frame (ADR 0019 "Note → +loggable → +completable..."):** needs Note as starting base. Empty-behaviors isn't a thing to accrete onto.
+- **NS-3:** user mental model — "Note is a kind" — wins.
+
+**Reframed verdict:** NOT clean `promoted-to-decision`. Locked call resolved schema but inherited filter/view friction. Likely walk outcome = 9th behavior in catalog (amends dec-0017 lock #5). Possibly behavior + property BOTH (orthogonal questions).
+
+**Walk readiness checklist:** load this addendum + ADR 0019 + dec-0017 lock #5 + dec-0014 amend 2026-05-14 + design-team friction context. Fork to test = "behavior + property both" vs "behavior replaces property" vs "stay locked, accept filter friction."
+
 **Side-quest of:** `conversation-occurrence-as-item-reframe` session 2 unifying frame.
 
 **M1 implication:** if landed, amends dec-0017 (9th behavior) + migration 006 seed. Out-of-scope for ADR 0019 lock — separate thread.
