@@ -127,6 +127,13 @@ key_locks:
 open_specifics:  # optional — carve-outs still soft / deferred / impl-choice
   - "<under-explored detail>"
   - "<deferred operation>"
+affected_files:  # mandatory — every canonical doc / section this ADR's locks require editing. One bullet per target. Read by /pm-conversation-wrap verification gate; permanent-wrap blocks if targets unresolved.
+  - "docs/data-model.md#<section-anchor> — <one-line: what changes>"
+  - "CONTEXT.md#<section-anchor> — <one-line: what changes>"
+  - "docs/ui-map.md#<section-anchor> — <one-line: what changes>"
+  - "docs/decisions/NNNN-<other-adr>.md — <one-line: amendment needed>"
+  - "docs/sessions/M{X}-S{Y}-prep.md — <one-line: scope/migration shift>"
+  - "docs/backlog.md — <one-line: M2+ add(s)>"
 sprint: M1-SX  (introduced in / most relevant to; optional)
 revisit_at: M1-SX | post-M1-SX | dogfood-week-X | M2  (optional)
 supersedes: NNNN  (optional)
@@ -176,7 +183,23 @@ Skill does NOT write to README.md. New ADR = write one file. Status change = upd
 
 `key_locks: []` MUST be scope-honest: cover every sub-decision the ADR body actually locks. Don't compress a multi-topic ADR into a one-line title — list each lock as its own bullet. Reader scanning frontmatter sees true scope without body read.
 
-When an amendment lands (status stays `accepted`, body gains new lock), add to `key_locks`. If the new lock has soft carve-outs, also add to `open_specifics`.
+When an amendment lands (status stays `accepted`, body gains new lock), add to `key_locks`. If the new lock has soft carve-outs, also add to `open_specifics`. If the amendment requires editing new canonical docs not already listed, add to `affected_files`.
+
+### Affected-files manifest (mandatory `affected_files`)
+
+`affected_files: []` MUST list every canonical doc/section the ADR's locks require editing. Drift detection depends on this — `/pm-conversation-wrap` verification gate reads this list, greps each target for the lock signal, reports landed-vs-missed. Permanent-wrap blocks if unresolved.
+
+Each entry shape: `"path#anchor — one-line: what changes"`. The `#anchor` is the markdown heading slug (lowercase, hyphenated) when targeting a specific section; omit for whole-file targets. The `— what changes` clause must be specific enough that a grep can verify (e.g., "rewrite 3-entry primitives list to 8-entry per dec-0017", not "update primitives").
+
+Common targets:
+- `docs/data-model.md` — schema / behaviors / properties / derivations sections
+- `CONTEXT.md` — §-rewrites (user-facing primitives, behaviors catalog)
+- `docs/ui-map.md` — creation entries, screen surfaces
+- Other `docs/decisions/*.md` — when ADR-A's lock requires amending ADR-B
+- `docs/sessions/M{X}-S{Y}-prep.md` — migration scope shifts
+- `docs/backlog.md` — M2+ adds queued by this lock
+
+If an ADR is principle-locked / specifics-open (e.g. `accepted-principles` style — see dec-0014 amendments), list affected_files known at principle-lock time and update on specifics-lock. Empty `affected_files: []` is valid only when the ADR is purely procedural (no canonical-doc footprint) — rare; default to scope-check first.
 
 ### `status: open` is canonical signal
 

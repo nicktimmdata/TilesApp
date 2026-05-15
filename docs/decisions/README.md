@@ -8,6 +8,7 @@ Each ADR carries:
 - `summary` — one sentence, what's locked (scope-honest)
 - `key_locks: []` — sub-decisions the ADR body actually locks (one bullet per lock; no compressing multi-topic ADRs into title)
 - `open_specifics: []` — carve-outs still soft (impl choices, deferred operations) — read this to know what's NOT yet pinned down
+- `affected_files: []` — every canonical doc/section this ADR's locks require editing. Read by `/pm-conversation-wrap` verification gate; permanent-wrap blocks if targets unresolved. Drift-detection mechanism.
 - `status`, `sprint`, `north_stars`, `supersedes`, etc.
 
 Reader workflow = grep frontmatter → Read targeted ADR.
@@ -29,6 +30,12 @@ grep -rl "checklist" docs/decisions/
 
 # Open specifics across all ADRs (carve-outs still soft)
 grep -A20 "^open_specifics:" docs/decisions/*.md
+
+# Affected-files manifest across all ADRs (drift-detection feed)
+grep -A20 "^affected_files:" docs/decisions/*.md
+
+# ADRs that touch a specific canonical doc (drift target)
+grep -l "data-model.md" docs/decisions/*.md
 
 # ADRs touching a given north star
 grep -l "north_stars: \[.*4.*\]" docs/decisions/*.md
