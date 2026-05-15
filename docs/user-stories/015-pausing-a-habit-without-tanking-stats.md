@@ -77,7 +77,7 @@ Three gap concepts collapse to ONE primitive (M2):
 - **Path B (ad-hoc bottom-up):** Habit detail → "excuse 5/10" → hidden/system Interruption Event scoped to this habit.
 
 **System-row visibility:**
-- Lean: `is_system` column on items (parallels existing `is_template` from dec-0016) OR `pd-visibility` per_item enum.
+- Lean: `is_system` column on items (parallels existing items-side-table patterns like `templates` from [ADR 0019](../decisions/0019-occurrence-as-item.md)) OR `pd-visibility` per-item property.
 - System rows hidden from main lists/search/calendar.
 - Bonus NS-1: ad-hoc system row can be **promoted** to user-visible later — flip flag, no migration.
 

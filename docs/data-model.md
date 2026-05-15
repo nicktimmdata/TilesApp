@@ -15,8 +15,10 @@ erDiagram
     items |o--o{ action_logs : "source_list_id"
     items |o--o{ nfc_tags : "binds"
     items ||--o{ item_properties : "item_id"
+    items |o--o| templates : "promoted_to_template (S6.5 NEW, ADR 0019)"
+    items ||--o{ items : "origin_id / cloned_from_id (clone-of AND occurrence-of, kind disambiguates, ADR 0019)"
     property_defs ||--o{ item_properties : "property_def_id"
-    property_defs ||--o{ action_logs : "property_def_id (field_set events)"
+    property_defs ||--o{ action_logs : "property_def_id (field_set events; payload allowed per dec-0014 Amendment 2026-05-14)"
     label_types ||--o{ labels : "type → instances"
     labels ||--o{ label_assignments : "assigns"
     items ||..o{ behavior_types : "items.behaviors[] / items.behavior_config{} (by name)"
@@ -34,12 +36,14 @@ erDiagram
 - **Dashed lines** (`..`) = logical link enforced in code, not by an FK. Used for: name-based JSON refs (`items.behaviors[]`, `behavior_types.required_properties[]`, `action_logs.behavior`), polymorphic refs (`label_assignments.entity_id` → one of items/goals/views; `views.scope_id` → varies by `scope_type`).
 - The two `items → item_memberships` edges are the same table used as both `parent_id` and `child_id` — the membership graph.
 - The two `items → action_logs` edges: `item_id` is *the entity acted on* (required); `source_list_id` is *the lens it was viewed through* (optional, analytics only).
-- The `property_defs → action_logs` edge is S6.5 NEW: required for `event_type='field_set'` rows, NULL for lifecycle events (per dec-0014 Amendment 2026-05-12).
+- The `property_defs → action_logs` edge is S6.5 NEW: required for `event_type='field_set'` rows, NULL for lifecycle events (per dec-0014 Amendment 2026-05-12). `payload` now allowed on field_set rows w/ nested namespaced shape per dec-0014 Amendment 2026-05-14 (was lifecycle-only).
+- The `items → templates` edge is S6.5 NEW (ADR 0019 Path B+C hybrid): zero-or-one templates row per item. Template promotion = explicit user action; auto-promote deferred to dogfood. Replaces dropped `is_template` flag.
+- The recursive `items → items` edge (`origin_id` + `cloned_from_id`) carries BOTH clone-of AND occurrence-of relations per ADR 0019; `items.kind` enum (`regular | occurrence`) disambiguates at query.
 
 **Walked example (item → behavior → property):**
 
-1. `items.behaviors = '["loggable"]'` → name lookup in `behavior_types`.
-2. `behavior_types(name="loggable").required_properties = '["effort"]'` → name lookup in `property_defs`.
+1. `items.behaviors = '["per-log-fields"]'` → name lookup in `behavior_types`.
+2. `behavior_types(name="per-log-fields").required_properties = '["effort"]'` → name lookup in `property_defs`.
 3. `property_defs(name="effort")` → typed value lives in `item_properties(item_id="migraine", property_def_id="pd-effort", value_num=4)`.
 
 Three name-based lookups (dashed), one FK lookup (solid).
@@ -59,7 +63,7 @@ Column-level truth. Paste into [dbdiagram.io](https://dbdiagram.io/d) for the re
 
 ```dbml
 // TilesApp schema — DBML source of truth.
-// Source decisions: dec-0001, dec-0002 (labels) · dec-0013 (derivations) · dec-0014 (item property storage architecture — B′ + write-path invariant)
+// Source decisions: dec-0001, dec-0002 (labels) · dec-0012 (pause/resume = lifecycle events) · dec-0013 (derivations) · dec-0014 (item property storage architecture — B′ + write-path invariant; Amendment 2026-05-14: cardinality drop + payload extension + storage unification + pd-logged_at collapse) · dec-0016 (lineage architecture; Amendment 2026-05-14: kind enum + templates side table + materialize_occurrence + lineage dual-purpose + original_slot) · dec-0017 (8-behavior catalog; loggable DROPPED post-lock) · dec-0019 (occurrence-as-item — lazy materialization + uniform DAO)
 
 Project tilesapp {
   database_type: 'SQLite'
@@ -82,17 +86,21 @@ Table items {
   behaviors text [not null, default: '[]', note: 'JSON array of behavior_types.name strings']
   behavior_config text [not null, default: '{}', note: 'S6.5 SCOPE NARROWED: denormalized read cache only. Canonical mutable behavior params live in property_defs (pd-recurrence, pd-count_target, pd-recurs_with_parent, ...) + action_logs field_set events. Drop the cache, replay log, rebuild.']
   is_archived integer [not null, default: 0]
-  cloned_from_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): immediate source clone. System-set at clone time; user never edits. Direct column not property — FK semantics + hot read path per dec-0014.']
-  origin_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): root of lineage chain. Used for "WHERE id=X OR origin_id=X" single-pass aggregates.']
-  is_template integer [not null, default: 0, note: 'S6.5 NEW (T2 lineage): 1 = template item, filtered out of normal item lists.']
+  cloned_from_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): immediate source clone. System-set at clone time; user never edits. Direct column not property — FK semantics + hot read path per dec-0014. DUAL-PURPOSE per ADR 0019: also references parent on materialized occurrence rows (kind disambiguates).']
+  origin_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): root of lineage chain. Used for "WHERE id=X OR origin_id=X" single-pass aggregates. DUAL-PURPOSE per ADR 0019: also references parent definition on materialized occurrence rows; aggregate-by-origin query unchanged.']
+  kind text [not null, default: 'regular', note: 'S6.5 NEW (ADR 0019, replaces is_template INTEGER): regular | occurrence. Path B+C hybrid — template enum value DROPPED (template intent lives in templates side table). CHECK(kind IN (regular, occurrence)). Dashboard: WHERE kind=regular. Calendar children of parent: WHERE kind=occurrence AND origin_id=parent.']
+  original_slot text [note: 'S6.5 NEW (ADR 0019): ISO 8601 datetime, frozen rule-slot at materialization time. CHECK constraint: NULL for kind=regular, NOT NULL for kind=occurrence. Independent from pd-scheduled_at (user-shiftable per-occurrence override). Enables (a) race-safe materialization via UNIQUE partial index (origin_id, original_slot) WHERE kind=occurrence; (b) off-rule child detection when rule shrinks below; (c) stable identity after user time-shifts pd-scheduled_at.']
   tracking_depth integer [note: 'S6.5 NEW (T2 lineage): 1=basic, 2=detailed, etc.; null = default.']
   created_at text [not null]
 
-  Note: 'Universal item row: routines, trackers, habits, tasks, lists, goal-containers. User-facing primitive (routine / tracker / habit) is determined by behaviors[] + `intent` property — see CONTEXT.md §4 "User-facing primitives". T2 lineage cols (cloned_from_id, origin_id, is_template, tracking_depth) are direct columns per dec-0014 — system-set identity data, not user-facing open fields. FK semantics on lineage refs; hot read path on is_template / origin_id.'
+  Note: 'Universal item row: routines, trackers, habits, tasks, lists, goal-containers, materialized occurrences. User-facing primitive (routine / tracker / habit) determined by behaviors[] + `intent` property — see CONTEXT.md §4. T2 lineage cols (cloned_from_id, origin_id, kind, original_slot, tracking_depth) are direct columns per dec-0014/0016/0019 — system-set identity data, hot read paths. **ADR 0019 reframe (2026-05-14):** is_template INTEGER DROPPED → kind TEXT enum {regular, occurrence} (Path B+C); template intent migrates to templates side table. Materialized occurrence = kind=occurrence + origin_id=parent_definition + cloned_from_id=parent_definition + original_slot=frozen_rule_slot. DAO-identical to single-event item. Lazy materialization on first occurrence-bound write at create. CHECK constraint: (kind=regular AND original_slot IS NULL) OR (kind=occurrence AND original_slot IS NOT NULL). UNIQUE partial index (origin_id, original_slot) WHERE kind=occurrence enforces race-safe materialization (single occurrence per parent+slot).'
 
   Indexes {
     user_id
     is_archived
+    kind [name: 'idx_items_kind', note: 'S6.5 NEW (ADR 0019): dashboard hot read WHERE kind=regular']
+    (kind, origin_id) [name: 'idx_items_kind_origin', note: 'S6.5 NEW (ADR 0019): calendar hot read WHERE kind=occurrence AND origin_id=parent']
+    origin_id [name: 'idx_items_origin_id', note: 'S6.5 NEW (ADR 0019): lineage aggregate WHERE id=X OR origin_id=X']
   }
 }
 
@@ -146,6 +154,20 @@ Table goals {
   }
 }
 
+Table templates {
+  item_id text [pk, ref: > items.id, note: 'S6.5 NEW (ADR 0019, migration 010). PK = FK to items.id. One row per item iff user explicitly promoted to template.']
+  promoted_at text [not null, note: 'S6.5 NEW: when user promoted this item to template']
+  promoted_by text [note: 'S6.5 NEW: user_id triggering promotion (audit; defer to dogfood for cross-user need)']
+  clone_count integer [not null, default: 0, note: 'S6.5 NEW: incremented ONLY on user-initiated use-template + duplicate clones; NOT on materialize_occurrence (recurrence is not templating). Hybrid C+D auto-promote threshold may key off this in dogfood.']
+  last_cloned_at text [note: 'S6.5 NEW: most-recent clone timestamp; powers template-picker ORDER BY recently-used']
+
+  Note: 'S6.5 NEW (ADR 0019, Path B+C hybrid). Thin side table for template intent — REPLACES items.is_template flag (Path A foreclosed: kind=template enum value dropped). Promotion = explicit user action at M1 (Save as Template UI gesture); auto-promote-on-Nth-clone deferred to dogfood. Picker UX: SELECT items.* FROM items JOIN templates ON items.id=templates.item_id ORDER BY templates.last_cloned_at DESC. Drop-table = drop template UX, no item data lost (pure UX-state cache).'
+
+  Indexes {
+    last_cloned_at [name: 'idx_templates_last_cloned', note: 'DESC ordering for picker; per ADR 0019']
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Property storage (dec-0014 B′)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -156,11 +178,12 @@ Table property_defs {
   type text [not null, note: 'S6.5 NEW: text | number | date | json_array']
   validation text [note: 'S6.5 NEW: type-specific rule (e.g. "1..5" for number, JSON shape spec for json_array)']
   allowed_values_json text [note: 'S6.5 NEW: optional enum constraint; null = unbounded']
-  cardinality text [not null, note: 'S6.5 NEW: per_item | per_event. per_item caches in item_properties. per_event lives only in action_logs (events ARE the read path).']
+  allowed_kinds text [not null, default: '[]', note: 'S6.5 NEW (ADR 0019, REPLACES cardinality): JSON array of items.kind values where pd CAN be set (constraint). e.g. pd-notes = [regular, occurrence] (cross-kind reusable, NS-1 win); pd-aura = [occurrence]; pd-recurrence = [regular].']
+  defaulted_active_kinds text [not null, default: '[]', note: 'S6.5 NEW (ADR 0019): subset of allowed_kinds; pd auto-appears in default UI for that kind. e.g. pd-occurrence_color allowed_kinds=[occurrence] defaulted_active_kinds=[] (allowed, user opt-in only).']
   is_system integer [not null, default: 0, note: 'S6.5 NEW: 1 for seeded defs (pd-tap, pd-checklist, ...) — protects from user delete']
   created_at text [not null]
 
-  Note: 'S6.5 NEW. Global property registry. RI surface for typed values. Seeded defs include pd-tap (per_event, number, value_num=1 — auto-emitted on every user action) and pd-checklist (per_item, json_array — supersedes "checklist" behavior, see dec-0014 Notes).'
+  Note: 'S6.5 NEW. Global property registry. RI surface for typed values. **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED entirely. Per_event/per_item storage routing collapsed to single path — all field_set values land in item_properties cache regardless of pd (storage unification). `allowed_kinds` + `defaulted_active_kinds` JSON cols replace cardinality as kind-level constraint (which items.kind can carry the pd) + UI-default control. Same pd reusable across kinds (NS-1: pd-notes single def, not 2x pds). Behavior-context filtering (e.g. aura surfaces only on items whose parent has migraine-tracker behavior) is separate layer above allowed_kinds — behavior catalog declares which pds it surfaces per item-context. Seeded defs include pd-tap (allowed_kinds=[occurrence], number, value_num=1 — auto-emitted on user occurrence-action), pd-checklist (allowed_kinds=[regular, occurrence], json_array — supersedes "checklist" behavior), pd-notes (allowed_kinds=[regular, occurrence], text — cross-kind), per-occurrence pds (pd-scheduled_at, pd-actioned_at, pd-aura, pd-severity, pd-occurrence_color — allowed_kinds=[occurrence]). DROPPED 2026-05-14: pd-occurrence_skip, pd-occurrence_note, pd-occurrence_actioned_at (W-B trio replaced by per-item pds on materialized child), pd-bound (behaviors[] is canonical bound-mode signal), pd-logged_at (collapses to action_logs.created_at per dec-0014 R invariant).'
 }
 
 Table item_properties {
@@ -172,7 +195,7 @@ Table item_properties {
   value_json text [note: 'S6.5 NEW: used by type=json_array (e.g. checklist bullets array)']
   updated_at text [not null, note: 'S6.5 NEW']
 
-  Note: 'S6.5 NEW. Per-item value cache for property_defs where cardinality=per_item. Derived from action_logs field_set events; rebuildable by replaying the log. Per-event values do NOT cache here — query action_logs directly.'
+  Note: 'S6.5 NEW. Per-item value cache for ALL field_set values regardless of pd (storage unification per ADR 0019, 2026-05-14). Derived from action_logs field_set events; rebuildable by replaying the log. **ADR 0019 reframe:** previously held per_item values only; per_event values stayed in action_logs as primary read path. Now collapsed — all field_set values land here. Per-occurrence values (e.g. migraine severity, aura type) live on the materialized occurrence-items row (kind=occurrence) like any per-item value. action_logs is pure event/audit stream (no longer dual-purpose store).'
 
   Indexes {
     (item_id, property_def_id) [pk]
@@ -196,13 +219,13 @@ Table action_logs {
   value_num real [note: 'S6.5 NEW']
   value_date text [note: 'S6.5 NEW']
   value_json text [note: 'S6.5 NEW']
-  payload text [note: 'S6.5 RENAMED from `metadata`. S6.5 SCOPE NARROWED: JSON used only for event_type = `lifecycle` (irregular-shapes channel). field_set events have payload IS NULL — values live in typed columns above. (per dec-0014 Amendment 2026-05-12)']
-  behavior text [note: 'S6.5 RESHAPED: now nullable. Behavior name driving this event (e.g. recurring_habit) when applicable. NULL for lifecycle events with no behavior context (e.g. clone, label_assigned).']
+  payload text [note: 'S6.5 RENAMED from `metadata`. **S6.5 RESHAPED (per dec-0014 Amendment 2026-05-14):** previously lifecycle-only — that rule INVERTED. Now allowed on BOTH event_type=lifecycle AND event_type=field_set rows. Field_set payload uses nested namespaced shape `{source_details: {...}, history: {...}, <future_ns>: {...}}`; empty = NULL (most field_set rows still NULL). Lifecycle payload still carries `action` verb + verb-specific shape. Use cases earn payload keys from dogfood (e.g. W7 cross-item batch provenance: payload.source_details.batch_op_id).']
+  behavior text [note: 'S6.5 RESHAPED: now nullable. Behavior name driving this event (e.g. per-log-fields) when applicable. NULL for lifecycle events with no behavior context (e.g. clone, label_assigned).']
   source text [not null, note: 'tap | nfc | manual | system | scheduler']
   source_list_id text [ref: > items.id, note: 'analytics-only; nullable on parent delete']
   note text [note: 'free-text annotation; orthogonal to property values']
 
-  Note: 'Immutable domain events. State derives from this stream — every items column flip, item_properties update, label_assignments insert MUST have a corresponding action_logs row written transactionally. Drop the caches, replay this log, rebuild the world. (dec-0014 write-path invariant.)'
+  Note: 'Immutable domain events. State derives from this stream — every items column flip, item_properties update, label_assignments insert MUST have a corresponding action_logs row written transactionally. Drop the caches, replay this log, rebuild the world. (dec-0014 write-path invariant; Amendment 2026-05-14: payload extended to field_set rows w/ namespaced shape + storage unification via item_properties cache — action_logs now pure event/audit stream. dec-0012 lock 2026-05-14: pause/resume = event_type=lifecycle w/ payload.action ∈ {pause_start, pause_end}. ADR 0019 reframe 2026-05-14: materialized occurrence-children logged on own id; lineage cols dual-purpose.)'
 
   Indexes {
     (item_id, actioned_at) [name: 'idx_action_logs_item_actioned']
@@ -295,33 +318,35 @@ Three distinct primitives compose from the behavior catalog. Differentiated by b
 
 | Primitive | Behaviors | Differentiator | App role |
 |---|---|---|---|
-| **Routine** | `scheduled + completable` (+ `loggable` for archive) | has schedule + binary completion is the point | adherence — "did you do it on time?" |
-| **Tracker** | `loggable + per-log fields` | `intent=tracker` | descriptive/diagnostic — "what happened?" |
-| **Habit** | `loggable + per-log fields` | `intent=habit` (user-picked) | prescriptive — "change future behavior" (streaks, accountability) |
+| **Routine** | `scheduled + completable` | has schedule + binary completion is the point | adherence — "did you do it on time?" |
+| **Tracker** | `per-log-fields` | `intent=tracker` | descriptive/diagnostic — "what happened?" |
+| **Habit** | `per-log-fields` | `intent=habit` (user-picked) | prescriptive — "change future behavior" (streaks, accountability) |
 
-Trackers and habits share behaviors; `intent` (single value, tracker XOR habit, user-picked) is the distinguisher. Goal-presence does not make a tracker into a habit. To get both surfaces on one concept, create two items and nest via `item_memberships`.
+Trackers and habits share behaviors; `intent` (single value, tracker XOR habit, user-picked) is the distinguisher. Goal-presence does not make a tracker into a habit. To get both surfaces on one concept, create two items and nest via `item_memberships`. **dec-0017 lock #5 (2026-05-11):** `loggable` behavior DROPPED — tap-to-log is pass-through dispatch over composed behaviors, not a behavior itself. Old "Tracker = loggable + per-log fields" framing is stale — `per-log-fields` is the only required behavior.
 
 ### Core domain
 
-**`items`** — The universal entity. Every routine, tracker, habit, task, list, container, or alert source is one row. What an item *acts like* is determined by its `behaviors[]` array (e.g., `["recurring_habit", "alertable"]`) plus the `intent` property (when applicable). A single item can play multiple roles, and a tap from any context fires an event on the same row — no duplication when an item appears in multiple lists. **S6.5 reframe:** `behavior_config` is now a denormalized read cache only — canonical mutable behavior params (recurrence, count_target, etc.) live in `property_defs` + `action_logs` `field_set` events. Drop the cache, replay log, rebuild ([dec-0014](decisions/0014-item-property-storage-architecture.md) write-path invariant).
+**`items`** — The universal entity. Every routine, tracker, habit, task, list, container, alert source, OR materialized occurrence is one row. What an item *acts like* is determined by its `behaviors[]` array (e.g., `["scheduled", "completable", "alertable"]`) plus the `intent` property (when applicable). A single item can play multiple roles, and a tap from any context fires an event on the same row — no duplication when an item appears in multiple lists. **S6.5 reframe:** `behavior_config` is now a denormalized read cache only — canonical mutable behavior params (recurrence, count_target, etc.) live in `property_defs` + `action_logs` `field_set` events. Drop the cache, replay log, rebuild ([dec-0014](decisions/0014-item-property-storage-architecture.md) write-path invariant). **ADR 0019 reframe (2026-05-14):** `is_template INTEGER` DROPPED → `kind TEXT` enum `{regular, occurrence}` (Path B+C hybrid; template intent migrates to `templates` side table). New `original_slot TEXT` column (NULL for regular, NOT NULL for occurrence — frozen rule-slot at materialization). Each occurrence of a recurring item = its own `items` row (kind=occurrence, origin_id=parent_definition, cloned_from_id=parent_definition), DAO-identical to single-event item. Lazy materialization on first occurrence-bound write at create. UNIQUE partial index `(origin_id, original_slot) WHERE kind='occurrence'` enforces race-safety. Cascade-on-delete default = delete-forward (past preserved, future stops; see ADR 0019).
 
-**`behavior_types`** — Catalog of canonical behaviors with their default config, JSON Schema validators, and UI hints. Designed to hold six rows: `list`, `recurring_habit`, `checklist`, `alertable`, `scheduled`, `countable`. Items reference these by name via `items.behaviors[]` JSON — there's no foreign key, but the names must match for behavior merging to resolve. **S6.5 NEW cols:** `required_properties` + `optional_properties` JSON arrays of `property_defs.name` strings. Resolver looks up by name and reuses existing `item_properties` row if present (B′ promotion semantics).
+**`behavior_types`** — Catalog of canonical behaviors with their default config, JSON Schema validators, and UI hints. **dec-0017 lock #5 (2026-05-11):** 8-row catalog locked: `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. (Old "six rows" framing stale; `recurring_habit` + `checklist` DROPPED; `loggable` also DROPPED post-lock — tap-to-log is pass-through dispatch, not a behavior. `list` seed BLOCKED on brainstorm "List behavior — full management surface".) Items reference these by name via `items.behaviors[]` JSON — there's no foreign key, but the names must match for behavior merging to resolve. **S6.5 NEW cols:** `required_properties` + `optional_properties` JSON arrays of `property_defs.name` strings. Resolver looks up by name and reuses existing `item_properties` row if present (B′ promotion semantics).
 
 **`item_memberships`** — Directed graph edges between items. A row says "child item C appears inside parent list P." Self-referential because lists are themselves items. The DAO walks ancestry before each write to reject cycles (a list can't transitively contain itself). `display_config` lets a child item render differently in different parent lists.
 
-**`action_logs`** — Append-only event stream. One row per "thing happened." The single source of truth for current state — every `items` column flip, `item_properties` update, `label_assignments` insert MUST have a corresponding row written transactionally. Drop the caches, replay this log, rebuild the world. **S6.5 reshape:** typed value columns (`value_text` / `value_num` / `value_date` / `value_json`) replace nested-payload field storage; new `event_type` ∈ `{field_set, lifecycle}` (prior `tap` value dropped — bare taps now write `field_set` on `pd-tap`; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12); new `occurrence_id` (uuid shared by every row of one user action); new `created_at` (DB record time, distinct from `actioned_at` user time, diff = backfill); `metadata` renamed to `payload` and scope-narrowed to lifecycle events.
+**`action_logs`** — Append-only event stream. One row per "thing happened." The single source of truth for current state — every `items` column flip, `item_properties` update, `label_assignments` insert MUST have a corresponding row written transactionally. Drop the caches, replay this log, rebuild the world. **S6.5 reshape:** typed value columns (`value_text` / `value_num` / `value_date` / `value_json`) replace nested-payload field storage; new `event_type` ∈ `{field_set, lifecycle}` (prior `tap` value dropped — bare taps now write `field_set` on `pd-tap`; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12); new `occurrence_id` (uuid shared by every row of one user action); new `created_at` (DB record time, distinct from `actioned_at` user time, diff = backfill); `metadata` renamed to `payload`. **dec-0014 Amendment 2026-05-14:** `payload` semantics INVERTED — was lifecycle-only; now also allowed on field_set rows w/ nested namespaced JSON shape `{source_details, history, <future_ns>}`; empty = NULL. Most field_set writes still have NULL payload; use cases (e.g. cross-item batch provenance via `payload.source_details.batch_op_id`) earn keys from dogfood. **dec-0012 lock (2026-05-14):** pause/resume = `event_type=lifecycle` with `payload.action ∈ {pause_start, pause_end}`; zero schema impact. **Storage unification (ADR 0019):** action_logs is now PURE event/audit stream — no longer dual-purpose store for per_event values; all field_set values land in item_properties cache regardless of pd.
 
 **`goals`** — Success criteria attached to a single item. An item can have multiple goals (daily, weekly, date-bounded override) — the DAO picks the active one for a given period at read time, based on `direction` and date window. Each goal is owned by exactly one item, so there's no junction table.
 
-### Properties (S6.5 NEW — dec-0014 B′)
+**`templates`** — **S6.5 NEW (ADR 0019, migration 010, Path B+C hybrid).** Thin side table for template intent. Replaces `items.is_template` flag (Path A foreclosed: `kind='template'` enum value dropped from `items.kind`). PK = `item_id` (FK to `items.id`). One row per item iff user explicitly promoted it to template via "Save as Template" UI gesture. Promotion = explicit user action at M1; auto-promote-on-Nth-clone deferred to dogfood. `clone_count` incremented on user-initiated `use-template` + `duplicate` clones only — NOT on `materialize_occurrence` (recurrence is not templating; otherwise a daily habit logged 365 times = template w/ 365 clones, nonsense). Picker UX: `SELECT items.* FROM items JOIN templates ON items.id=templates.item_id ORDER BY templates.last_cloned_at DESC`. Volume <100 rows/user (templates are rare); trivial. Drop-table = drop template UX, no item data lost.
 
-**`property_defs`** — Global registry of typed properties. One row per "kind of value an item can carry" (e.g. `pd-effort`, `pd-severity`, `pd-recurrence`, `pd-tap`). Carries `type` (text / number / date / json_array), `validation`, optional enum (`allowed_values_json`), and `cardinality` (`per_item` caches in `item_properties`; `per_event` lives only in `action_logs`). Seeded defs include `pd-tap` (auto-emitted on every user action) and `pd-checklist` (supersedes prior "checklist" behavior).
+### Properties (S6.5 NEW — dec-0014 B′; ADR 0019 reframe 2026-05-14)
 
-**`item_properties`** — Per-item value cache for `cardinality=per_item` properties. PK = `(item_id, property_def_id)`. Typed value columns parallel to `action_logs`. Derived from `field_set` events; rebuildable by replay. Per-event values (e.g. severity-of-this-attack) skip this cache entirely — query `action_logs` directly.
+**`property_defs`** — Global registry of typed properties. One row per "kind of value an item can carry" (e.g. `pd-effort`, `pd-severity`, `pd-recurrence`, `pd-tap`, `pd-notes`). Carries `type` (text / number / date / json_array), `validation`, optional enum (`allowed_values_json`). **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED. Replaced by `allowed_kinds` (JSON array of `items.kind` values where pd CAN be set; constraint) + `defaulted_active_kinds` (subset; auto-appears in default UI). Same pd reusable across kinds (NS-1 win: `pd-notes` single def w/ `allowed_kinds=[regular, occurrence]` rather than two parallel pds). Seeded defs include `pd-tap` (`allowed_kinds=[occurrence]`, auto-emitted on user occurrence-action), `pd-checklist` (`allowed_kinds=[regular, occurrence]`, supersedes prior "checklist" behavior), `pd-notes` (cross-kind text), per-occurrence pds (`pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, `pd-occurrence_color` — `allowed_kinds=[occurrence]`). **DROPPED 2026-05-14:** W-B's 3 per_event pds (`pd-occurrence_skip`, `pd-occurrence_note`, `pd-occurrence_actioned_at`) — replaced by per-item pds on materialized occurrence-child; `pd-bound` (`behaviors[]` is canonical bound-mode signal); `pd-logged_at` (collapses to `action_logs.created_at`).
+
+**`item_properties`** — Per-item value cache for ALL `field_set` values regardless of pd (storage unification per ADR 0019, 2026-05-14). PK = `(item_id, property_def_id)`. Typed value columns parallel to `action_logs`. Derived from `field_set` events; rebuildable by replay. **ADR 0019 reframe:** previously held per_item values only (per_event lived in action_logs as primary read). Now collapsed — all field_set values land here. Per-occurrence values (e.g. migraine severity, aura type) live on the materialized occurrence-item's row (`kind='occurrence'`) like any per-item value. `action_logs` is pure event/audit stream.
 
 ### NFC
 
-**`nfc_tags`** — Maps physical NFC tag UIDs to items. One row per registered sticker. `item_id` is `ON DELETE SET NULL` so deleting an item leaves the tag re-bindable. Today the model is 1:1 (one tag → one item); a future split into `nfc_tags` + `nfc_tag_bindings` is documented in [docs/backlog.md](backlog.md) for when multi-binding is wanted.
+**`nfc_tags`** — Maps physical NFC tag UIDs to items. One row per registered sticker. `item_id` is `ON DELETE SET NULL` so deleting an item leaves the tag re-bindable. Today the model is 1:1 (one tag → one item); a future split into `nfc_tags` + `nfc_tag_bindings` is documented in [docs/backlog.md](backlog.md) for when multi-binding is wanted. **Open decision: [dec-0008](decisions/0008-nfc-tag-binding-cardinality.md) (status=open, revisit at M1-S4.7)** — 1:1 vs N:M+history split. Current shape stays until trigger.
 
 ### Labels (the three-layer pattern)
 

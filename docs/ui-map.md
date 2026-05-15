@@ -92,8 +92,8 @@ flowchart TD
 
 | Module | Renders for items w/ |
 |---|---|
-| `history` | `loggable` (timeline of `action_logs`) |
-| `calendar` | `scheduled` (recurrence grid / upcoming slots). For `list + scheduled.recurrence` items, also renders ghost future cycles on the date spine until first user touch materializes them as real rows (per [decision 0016](decisions/0016-item-lineage-architecture.md) lazy materialization). |
+| `history` | any item with `action_logs` entries (timeline of events; `loggable` behavior dropped per dec-0017 lock #5 — tap-to-log is pass-through dispatch, history renders whenever events exist) |
+| `calendar` | `scheduled` (recurrence grid / upcoming slots). For `list + scheduled.recurrence` items, also renders virtual future occurrences on the date spine (no row written) until a user gesture writes occurrence-bound data, which lazy-materializes them as real `kind='occurrence'` rows (per [ADR 0019](decisions/0019-occurrence-as-item.md) + [dec-0016](decisions/0016-item-lineage-architecture.md) amendment 2026-05-14). |
 | `goal-report` | `date-bounded` and/or `count-bounded` (progress vs target) |
 | `task-progress` | `list` w/ `completable` children (X / Y done) |
 | `checklist` | items w/ a `pd-checklist` property row (per [decision 0014](decisions/0014-item-property-storage-architecture.md)). Renders the bullets array w/ check / add / reorder / nest. Distinct from `task-progress` — checklist is content on the item, not child item rows. |

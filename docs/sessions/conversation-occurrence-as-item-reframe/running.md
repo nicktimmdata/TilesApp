@@ -1,7 +1,7 @@
 # Conversation: occurrence-as-item-reframe
 
 Started: 2026-05-13
-Last resumed: 2026-05-13
+Last resumed: 2026-05-14 (session 5)
 Parent: docs/sessions/conversation-type-behavior-from-stories/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). Direct edits to `## State` / `## Parked` / `## Drafts` expected as conversation evolves.
@@ -233,6 +233,72 @@ _(none yet)_
 - Under Shape D: yes — they're replaced by per_item pds on the materialized occurrence-item (`pd-scheduled_at`, `pd-notes`, `lifecycle:archived`).
 - **Confirms migration 008 seed change** — drop `pd-occurrence_actioned_at`, `pd-occurrence_skip`, `pd-occurrence_note` from per_event pd list.
 - `pd-tap` (per_event, system) STAYS — it's the canonical "user action happened" event, not a per-occurrence override.
+
+### ADR 0019 + downstream amendment drafts (2026-05-14)
+
+Stubs for `/pm-decision-explore` to promote. Sourced from sessions 1+2 locks (handoff §"What's done" + §"Drift flags surfaced") + audit findings (3 parallel investigators, 2026-05-14) + held-buffer ACKs.
+
+#### ADR 0019 (NEW) — Occurrence-as-item: lazy materialization + uniform DAO
+
+- **What's being decided.** Where per-occurrence exception data lives across all four occurrence types (migraine log, recurring-event occurrence, single-event occurrence, to-do completion) — and how the storage shape unifies vs differentiates them.
+- **Decision.** Each occurrence = own `items` row (`kind='occurrence'`, `origin_id=def`). DAO-identical to single-event item. Lazy materialization = pure optimization (row created iff occurrence-bound property must be written at create — session 2 lock A). Untouched future occurrences stay virtual; derivation infers state from rule + absence-of-log.
+- **Amends:** dec-0014 (cardinality drop, payload→field_set, item_properties as single store), dec-0016 (kind enum replaces is_template, materialize_occurrence as 3rd cloned.mode, lineage cols dual-purpose), dec-0013 (effectiveOccurrences child-overlay, effectiveProperty allowed_kinds filter, done predicate child-overlay).
+- **Locks (A-F per session 2):** A. materialization trigger (occurrence-bound write at create). B. 3 distinct time pds (`pd-scheduled_at` planned / `pd-actioned_at` real / created_at = logged-button — `pd-logged_at` NOT seeded, collapses to created_at per held ACK 2026-05-14). C. occurrence-of relation reuses `cloned_from_id` + `origin_id` (kind disambiguates). D. cardinality DROPPED → `allowed_kinds` + `defaulted_active_kinds` JSON cols. E. DAO uniformity confirmed across 4 occurrence types. F. list nesting orthogonal via `item_memberships`.
+- **Template handling LOCKED 2026-05-14: Path B + Path C hybrid.** `kind` enum = `{regular, occurrence}` (template value DROPPED). Templates handled via thin side table `templates(item_id PK, promoted_at, promoted_by, clone_count, last_cloned_at)`. Promotion = explicit user action at M1 (auto-promote on Nth clone deferred to dogfood). Picker UX: `SELECT items.* FROM items JOIN templates ...`. Migration 005 unblocked; new migration 010 creates templates table.
+- **Materialize_occurrence inheritance LOCKED 2026-05-14:** use-template-style via dec-0016 1-hop origin_id fallback. (a) **Identity fields** (name, behaviors[], pd-recurrence, etc.) — stored on parent only; occurrence reads via fallback. (b) **Occurrence-only pds** (`allowed_kinds=[occurrence]`: pd-scheduled_at, pd-aura, pd-severity, pd-occurrence_color, pd-actioned_at) — start fresh; no parent value to fall back to. (c) **Cross-kind pds** (e.g. pd-notes, allowed_kinds includes both): start fresh on occurrence; 1-hop fallback to parent if occurrence has none. Parent's pd-notes = "standing note" surfaced on every occurrence by default; occurrence's pd-notes masks. (d) **Implied defaults**: pd-scheduled_at on materialized child defaults to matched rule slot (derived, not stored unless user shifts). Edge cases punted to dogfood.
+- **Tap-matching LOCKED 2026-05-14: ±10% recurrence-interval window.** When user taps parent recurring item w/ no occurrence selected, find rule outputs within ±10% of recurrence interval (24h recurrence → 2.4h window). Match closest if any in window; else target NEXT future occurrence. UX shows matched occurrence (toast/snackbar w/ date+time) so user knows which got logged. Tweakable per behavior; non-architectural.
+- **Concurrent materialization LOCKED 2026-05-14:** UNIQUE constraint on `(origin_id, original_slot) WHERE kind='occurrence'`. Second concurrent write sees first's row, upserts onto it. No double-materialization.
+- **Cascade-on-delete LOCKED 2026-05-14: default = delete-forward** (calendar-event pattern). Past occurrences preserved (history, stats). Future materialized + virtual occurrences stop. Hard-delete UI prompts: "delete past too?" (Y/N), "preserve stats?" (Y/N if stats tracking enabled). Soft-delete default = parent archived; past untouched; future virtual occurrences stop generating. Type-specific overrides possible (defer to behavior catalog walk).
+- **`templates.clone_count` LOCKED 2026-05-14:** incremented only on user-initiated clones (`use-template`, `duplicate`). NOT on `materialize_occurrence` (recurrence isn't templating; otherwise daily habit logged 365 times = template w/ 365 clones, nonsense).
+- **Open before code phase:** dec-0018 amendment for `target_occurrence_id` correlation reframe (small, deferred to M1-S8 dispatch).
+- **NS fit:** NS-1 ✓✓ (DAO uniformity, single storage path); NS-2 ✓ (lazy materialization defers row creation; cardinality 1 col dropped, allowed_kinds 2 cols added — net +1 col, but storage paths down 1); NS-4 ✓ (state still derived from log via item_properties cache); CR2 ✓✓ (most faithful expression of "items are universal").
+- **Forecloses:** per_event property storage path (W-B's 3 per_event pds dropped); cardinality enum routing; W-B's hybrid tap-on-parent / overrides-on-child shape; forward-shift unresolved (was PENDING in S6.5-prep).
+
+#### dec-0014 amendment (2026-05-14) — cardinality drop + payload extension + storage unification
+
+- **Surfaced in:** `conversation-occurrence-as-item-reframe` sessions 1+2.
+- **Locked changes:**
+  1. `property_defs.cardinality` col DROPPED entirely. Replaced by 2 JSON cols: `allowed_kinds` (kinds where pd CAN be set, constraint) + `defaulted_active_kinds` (subset; auto-appears in default UI for that kind).
+  2. `action_logs.payload` SEMANTICS EXTENDED. Now allowed on `field_set` rows w/ nested namespaced JSON shape `{source_details, history, <future_ns>}`. Empty = NULL. WAS lifecycle-only per Resolved refinements #2 — that rule SUPERSEDED.
+  3. **Storage unification.** ALL `field_set` values land in `item_properties` cache regardless of pd. `action_logs` becomes pure event/audit stream (no longer dual-purpose store for "per_event" values).
+  4. `pd-logged_at` NOT seeded — collapses to `action_logs.created_at` per dec-0014 R' invariant (`created_at != actioned_at` = backfill signal). 3 time pds reduce to 2 + 1 col reuse.
+- **Implication:** key_locks line "property_defs.cardinality = per_item | per_event" REMOVED. Resolved refinements #1 (Per-event vs per-item value semantics) RESCINDED — replaced by occurrence-as-item materialization model. Resolved refinements #2 `field_set` payload-IS-NULL rule INVERTED.
+- **Out of scope (this amendment):** ADR 0019 itself (separate doc). Behavior-context filtering layer above `allowed_kinds` (catalog declares which pds it surfaces; allowed_kinds is global pd-level constraint).
+
+#### dec-0016 amendment (2026-05-14) — kind enum + 3rd clone mode + lineage dual-purpose
+
+- **Surfaced in:** `conversation-occurrence-as-item-reframe` sessions 1+2.
+- **Locked changes:**
+  1. `items.is_template INTEGER` REPLACED by `items.kind TEXT NOT NULL DEFAULT 'regular'`. **Enum value list LOCKED 2026-05-14: `{regular, occurrence}` (Path B + Path C hybrid).** Template intent migrates to thin side table `templates(item_id PK, promoted_at, promoted_by, clone_count, last_cloned_at)` — explicit user promotion at M1; auto-promote on Nth clone deferred to dogfood. Resolves dec-0016 Notes §"Uncertainty on is_template" — surfacing the "drop later" outcome earlier than dogfood.
+  2. `lifecycle:cloned.mode` enum gains 3rd value: `materialize_occurrence` (alongside `use-template`, `duplicate`). Payload also carries `original_slot` datetime for materialized occurrences.
+  3. `cloned_from_id` + `origin_id` lineage cols are now DUAL-PURPOSE: serve clone-of relation AND occurrence-of relation. `kind` enum disambiguates at query (`WHERE kind='occurrence' AND origin_id=X` for all occurrences across all clones of definition X). NO new FK col.
+  4. New indexes required: `idx_items_kind`, composite `(kind, origin_id)`, `idx_items_origin_id` (hot-read paths per session 2 grenade #5).
+- **Implication:** key_locks line "Four new columns on items: ..., is_template (soft promotion flag — see open_specifics), ..." → kind enum replaces. Notes §"Uncertainty on is_template" UPDATED with Path A vs B framing and lean-B-as-M1-default rationale. Lazy materialization key_lock SHARPENED to "row created iff occurrence-bound property must be written at create."
+- **Path A vs B decision needed before migration 005 ships.**
+
+#### dec-0013 amendment (2026-05-14) — derivations extend for child-overlay + allowed_kinds
+
+- **Surfaced in:** `conversation-occurrence-as-item-reframe` session 1 + audit grenades #1-2 (2026-05-14).
+- **Locked changes:**
+  1. `effectiveOccurrences(item_id, range)` derivation EXTENDS w/ child-overlay. Old: rule output filtered by `parentActiveOn`. New: rule output + materialized children overlay via `WHERE origin_id=parent`. For each rule-output date, check if materialized child exists for that slot — use child's properties (e.g. shifted time, skip-state) if present, else use rule output.
+  2. `effectiveProperty(item_id, property_def_id)` derivation EXTENDS w/ `allowed_kinds` filter. When walking lineage, only consider pds whose `allowed_kinds` includes the resolving item's `kind`. Prevents pulling parent-level pds (e.g. `pd-recurrence`) onto kind=occurrence children where they don't belong.
+  3. `done` derivation predicate EXTENDS w/ child-overlay (audit grenade #1). Currently `complete OR windowClosed OR targetReached`. Now must also consider materialized child's `is_archived` (skip semantics) when reading on a recurring parent. Single-hop → multi-hop. Dashboard "what's open" filter on recurring items affected.
+- **Performance smoke test (H3 from session 1):** child-overlay calendar query at M1 scale (~100s of items, ~10s of materialized overrides per power user) — acceptable per back-of-envelope; verify before code phase.
+
+#### dec-0018 amendment (2026-05-14) — `target_occurrence_id` reframe (small)
+
+- **Surfaced in:** audit grenade #3 (2026-05-14, session 2).
+- **Issue:** dec-0018 (status=open) heavily depends on `occurrence_id` as canonical event-correlation key (key_locks: "Engagement query = read-time JOIN of lifecycle row to response log via shared occurrence_id"; Notes L120: "reinforces `occurrence_id` as the canonical event-correlation field"). New occurrence-as-item model replaces with `item_id` (materialized child) OR `(parent_id, scheduled_at)` tuple (ghost pre-materialization).
+- **Locked changes:** notifications table `target_occurrence_id` col REFRAMED — for materialized occurrence: `target_item_id` (the child's items.id); for ghost: composite `(target_parent_id, target_scheduled_at)`. Engagement query JOIN restructured to handle both. action_logs lifecycle payload `target_occurrence_id` similarly reframed.
+- **Status:** dec-0018 stays `open` (was already pre-lock); amendment lands as part of A-direction lock when M1-S8 dispatches. Held ACK 2026-05-14: "small key issue. not a problem."
+
+### Other follow-ups (low priority)
+
+- `data-model.md` schema delta sweep — pending ADR 0019 lock (high-impact doc, announce-first per workflow).
+- `docs/user-stories.md` find-replace pass — story 5 L829 `is_template` → `kind`; story 18 L1475/L1492 `cardinality` terminology refresh.
+- `docs/ui-map.md` L89 (ListDetail) reword for child-visibility post-locks; L96 calendar wording refined per session 2 lock A.
+- `CONTEXT.md §4 (schema)` — quick grep + amend if `is_template` / `cardinality` referenced.
+- `docs/brainstorm-queue.md` entry "Occurrence-level scheduling exceptions" status flip `exploring` → `promoted-to-decision` via `/pm-brainstorm-explore` skill (Writers block requires it).
 
 ---
 
