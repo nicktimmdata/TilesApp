@@ -8,6 +8,8 @@ Started: 2026-05-15
 
 ## State
 
+Children: ../conversation-property-inheritance-model/running.md (started 2026-05-15)
+
 **Goal:** cycle through open brainstorm-queue entries to find ones that may have been silently resolved (or partially resolved) by recent S6.5-prep work + ADRs without the brainstorm entry being status-updated. Specifically: "items made it to decisions without realizing overlap with brainstorm."
 
 **Retro-open context (this session, 2026-05-15):**
