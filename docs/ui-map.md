@@ -74,7 +74,24 @@ flowchart TD
 
 **Dashboard** — the always-present root. Lists all items + lists. Entry point for creating new items and navigating into details. Drawer toggle in header (left), settings access via drawer footer, FAB for "+ New." NFC scans and dev sim-scan funnel through here when no other screen is active.
 
-**Create Item** — form for adding a new item: name, behaviors, optional Priority / Status / Tags assignments at create time (per [decision 0004](decisions/0004-label-surfaces.md), NS-8). Pushed via the dashboard FAB. Returns to dashboard on save or cancel.
+**Create Item** — form for adding a new item. Starts with the **8-entry picker** per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) (accepted 2026-05-15); FAB **+ New** opens the picker. Each entry pre-wires backend default behaviors + surfaces composition extensions in the form below the picker.
+
+| Picker entry | User mental model | Form-time composition extensions | Notes |
+|---|---|---|---|
+| **Note** | "Write something down." | + reminder (= `alertable`); + log-form (= `per-log-fields`, rare) | Title + body only by default |
+| **To-Do** | "Do this once, mark done." | + deadline (= `scheduled`); + reminder; + checklist (`pd-checklist`); + count target (`pd-count_target`); + tap-to-count (`countable`) | Default = `completable` only |
+| **Calendar Event** | "On a specific date/time." | + mark-attended (= `completable`); + recurring (`scheduled.recurrence` sub-form toggle); + count target | Default = `scheduled` (single) + `alertable` |
+| **List** | "Group several items." | + schedule (= list-as-routine, e.g. Friday-logoff bundle) | Container; tap = navigate |
+| **Reminder** | "Be reminded of something." | UX route — creates Note + `alertable` by default; voice-intent routing to To-Do / Event / Routine = M2+ | Always lives as child of host item |
+| **Routine** | "Do this on a schedule, don't miss." | + count daily reps (`countable`); recurrence config inline | `scheduled + completable` (schedule presence = differentiator vs Tracker/Habit) |
+| **Tracker** | "Record what happened." | + count surface (`countable`); + periodic reset (`scheduled.recurrence`); + per-event fields (severity, dose, mood, etc.) | Sets `pd-intent=tracker` |
+| **Habit** | "Change my future behavior — streaks, accountability." | + tap-to-count (`countable`); + daily/weekly window (`scheduled.recurrence`); + count target (`pd-count_target`) | Sets `pd-intent=habit` (user-picked) |
+
+**Composition-only (NOT picker entries):** Checklist = `pd-checklist` property on a To-Do, OR formal nested To-Dos under a List. Never own picker entry per dec-0017 lock #8.
+
+Form also collects: name + optional Priority / Status / Tags assignments at create time (per [decision 0004](decisions/0004-label-surfaces.md), NS-8). Returns to dashboard on save or cancel.
+
+**Tap-to-log mechanic (post-create).** Once an item exists, tap-to-log fires based on **gesture-context** (right-half tap, NFC scan, log button) — NOT a behavior flag (`loggable` dropped per dec-0017 lock #5). Gesture handler composite predicate: "tile tap = arm-to-log iff item has any tap-dispatch behavior (`completable` / `countable` / `per-log-fields`) AND lacks `list` behavior" (per [dec-0014 Amendment 2026-05-15](decisions/0014-item-property-storage-architecture.md)).
 
 **Edit Item** — Layer-2 edit surface for any item: rename, Tags / Priority / Status assignments, lists membership. Reached from three places: (1) ItemDetail's ⋯ menu "Edit item", (2) ListDetail's ⋯ menu "Edit properties", (3) the long-press QuickActionSheet on any row's "Edit" button. Save commits diffs; Cancel discards. Shape will eventually fold into ItemDetail when per-behavior fragments arrive — see [decision 0006](decisions/0006-detail-edit-architecture.md).
 
