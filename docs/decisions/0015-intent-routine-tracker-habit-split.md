@@ -3,7 +3,7 @@ id: 0015
 title: Routine / Tracker / Habit — 3 primitives with intent property
 date: 2026-05-11
 status: accepted
-summary: "Three distinct user-facing primitives (Routine, Tracker, Habit) differentiated by a new single-value `intent` property on item (`tracker XOR habit`, only meaningful on items w/ `loggable + per-log fields`); Routine = `scheduled + completable` (no intent flag — schedule is the differentiator); Habit and Tracker share behaviors, intent gates UI affordances + analytics modules; no new behaviors, no new tables (reuses item_properties from dec-0014)."
+summary: "Three distinct user-facing primitives (Routine, Tracker, Habit) differentiated by a new single-value `intent` property on item (`tracker XOR habit`, only meaningful on items w/ `loggable + per-log fields`); Routine = `scheduled + completable` (no intent flag — schedule is the differentiator); Habit and Tracker share behaviors, intent gates UI affordances + analytics modules; no new behaviors, no new tables (reuses item_properties from dec-0014). Amended 2026-05-15: scope-cleaned as recurring-event intent split (NOT full primitive taxonomy — full picker = 8 entries per dec-0017); `loggable + per-log fields` gate phrase RE-READS as `per-log-fields behavior present` post-dec-0017 catalog reshape."
 key_locks:
   - "3 distinct user-facing primitives — Routine, Tracker, Habit — user picks at creation, editable later"
   - "New single-value `intent` property on items, allowed values `{tracker, habit}` (XOR — not composable)"
@@ -16,12 +16,14 @@ key_locks:
   - "Storage substrate: `intent` lives in `item_properties` per dec-0014, single row, not a schema event"
   - "Composition foreclosed: `intent=[tracker, habit]` on one item is not supported; users wanting both create two items + nest via `item_memberships`"
   - "Doc terminology sweep completed same session — CONTEXT.md §4, data-model.md, 23 use-case doc edits aligned"
+  - "Scope-cleaned 2026-05-15 per dec-0017: 3 primitives = recurring-event intent split, NOT full user-facing picker — full picker = 8 entries per dec-0017 §User-facing creation picker"
+  - "`loggable + per-log fields` gate phrase amended 2026-05-15 per dec-0017 → re-read as `per-log-fields behavior present`; body phrasing retained as historical, amendment carries modern phrasing"
 open_specifics:
   - "Whether `intent` change rewrites historical analytics surfaces (tracker → habit: retroactive streak vs zero-from-flip) — parked as UI-layer concern, addressable when goal/streak features land"
-  - "Preset architecture — distinct Routine/Tracker/Habit creation entries with pre-wired behaviors+intent, vs one universal `+ Item` form with picker; flagged as separate open decision"
+  - "Preset architecture — RESOLVED 2026-05-15 per dec-0017 §User-facing creation picker — 8 distinct picker presets w/ pre-wired behaviors+intent, NOT one universal form. Routine/Tracker/Habit are 3 of the 8 entries."
   - "Whether non-list items with members ('related items' pattern reusing `item_memberships`) need a list-vs-related differentiator on the membership row itself"
   - "Habit Goal Mode semantics still moving (side-quest flag) — not locked in this ADR"
-  - "`recurring_habit` behavior literal rename deferred to M1-S6.5 sprint"
+  - "~~`recurring_habit` behavior literal rename deferred to M1-S6.5 sprint~~ RESOLVED 2026-05-15 per dec-0017: `loggable` (the rename target) dropped from catalog entirely; `recurring_habit` row in behavior_types simply DELETES in migration 006 reshape, no rename needed."
   - "Creation-time UX for intent picker (sane default vs forced choice) — implementation TBD"
   - "Companion 'Single-number tracker preset' (backlog Needs-triage) surfaced from this thread"
 sprint: M1-S6.5
@@ -94,6 +96,27 @@ NS-1 forced rejection of (D) — parallel behaviors with identical shape are dup
 - Whether `intent` change rewrites historical analytics surfaces (e.g., flip tracker → habit: does a streak appear retroactively, or zero-from-flip?). Conversation parked this as not impacting data model — addressable at UI layer when goal/streak features land.
 - Preset architecture: are Routine / Tracker / Habit creation entries distinct presets with pre-wired behaviors + intent, or one universal `+ Item` form with behavior + intent picker? Separate open decision.
 - Whether non-list items with members ("related items" pattern, reusing `item_memberships`) need a list-vs-related differentiator on the membership row itself.
+
+## Amendment 2026-05-15 — scope-clean as recurring-event intent split + gate phrase rename
+
+Surfaced in parent conversation `type-behavior-from-stories` walk-end synthesis 2026-05-15. dec-0017 (User-facing creation taxonomy + behavior catalog reshape, accepted 2026-05-15) reframed the user-facing creation picker: full picker = 8 entries (Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit), not 3. dec-0015's "3 distinct user-facing primitives" was scope-overstated — actually distinguishes recurring-event intent (Routine vs Tracker vs Habit) within the broader 8-entry picker, not the full taxonomy. dec-0017 also dropped `loggable` from the behavior catalog entirely (replaced by `per-log-fields`); dec-0015's references to `loggable + per-log fields` gate need phrase update.
+
+**Locked changes.**
+
+1. **Scope-clean.** "3 distinct user-facing primitives" READS as "3 user-facing primitives **for recurring-event items**" — NOT the full picker. Full picker = 8 entries per dec-0017 §"User-facing creation picker" table. Note / To-Do / Calendar Event / List / Reminder are NEW picker entries dec-0015 did not address. dec-0015's body locks survive: Routine = `scheduled + completable`; Tracker / Habit share `per-log-fields`; `intent` property differentiates Tracker vs Habit.
+
+2. **Gate phrase rename.** Body references to "items w/ `loggable + per-log fields`" READ as "items w/ `per-log-fields` behavior present" post-dec-0017 lock #5 (`loggable` dropped, `per-log-fields` added as the registration carrier for per-event capture form). Phrasing change only — semantics identical (gate fires when the registration carrier is present). Body lines 6, 10, 12, 61, 62 retain historical phrasing; this amendment carries the modern phrasing.
+
+3. **`recurring_habit` rename open_specific RESOLVED.** Original open_specific "`recurring_habit` behavior literal rename deferred to M1-S6.5 sprint" — closed by dec-0017 dropping `loggable` (the rename target) entirely. M1-S6.5 migration 006 reshape simply DELETES the `recurring_habit` row from `behavior_types` (no rename) and adds the `per-log-fields` row.
+
+4. **Preset architecture open_specific RESOLVED.** Original open_specific "distinct Routine/Tracker/Habit creation entries with pre-wired behaviors+intent, vs one universal `+ Item` form with picker" — answered by dec-0017 §"User-facing creation picker (8 entries)" table. 8 distinct picker presets w/ pre-wired backend default behaviors + composition extensions, NOT one universal form. Routine / Tracker / Habit are 3 of the 8 entries.
+
+**Implication.** key_locks updated (2 new lines: scope-clean + gate phrase). open_specifics pruned (2 resolved entries marked w/ strikethrough). No body re-write; historical phrasing retained as record. CONTEXT.md §4 + data-model.md §"User-facing primitives" 3→8 rewrites are separate canonical-doc edits per dec-0017 `affected_files` — NOT this ADR's scope.
+
+**Out of scope of this amendment** (separately tracked):
+- dec-0017 itself — source of truth for 8-entry picker + behavior catalog reshape.
+- CONTEXT.md / data-model.md / ui-map.md rewrites — separate canonical doc edits per dec-0017 `affected_files`.
+- dec-0014 amendment for `pd-tap` gesture-context gate — sibling amendment, separate file.
 
 ## Notes
 
