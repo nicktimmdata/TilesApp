@@ -312,17 +312,30 @@ Table views {
 
 ## Entities
 
-### User-facing primitives (routine / tracker / habit)
+### User-facing creation picker (8 entries)
 
-Three distinct primitives compose from the behavior catalog. Differentiated by behaviors + `intent`. Locked 2026-05-11 (see `docs/sessions/conversation-habit-routine-tracker/running.md`).
+Eight distinct entries appear in the "+ New" picker. Each maps to a backend behavior composition; user picks intent + composition extensions at creation, editable later. Locked per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) (accepted 2026-05-15) — supersedes the prior 3-entry framing (Routine / Tracker / Habit), which scope-cleans as the recurring-event intent split within this broader picker (per [dec-0015 Amendment 2026-05-15](decisions/0015-intent-routine-tracker-habit-split.md)).
 
-| Primitive | Behaviors | Differentiator | App role |
-|---|---|---|---|
-| **Routine** | `scheduled + completable` | has schedule + binary completion is the point | adherence — "did you do it on time?" |
-| **Tracker** | `per-log-fields` | `intent=tracker` | descriptive/diagnostic — "what happened?" |
-| **Habit** | `per-log-fields` | `intent=habit` (user-picked) | prescriptive — "change future behavior" (streaks, accountability) |
+| Picker entry | Backend default behaviors | Intent | Composition extensions | User mental model |
+|---|---|---|---|---|
+| **Note** | _(text only; no behaviors needed for v1)_ | — | + `alertable` (reminder attached); + `per-log-fields` if user later wants tap-to-log read events (rare) | "I want to write something down." |
+| **To-Do** | `completable` | — | + `scheduled` (deadline); + `alertable`; + `pd-checklist` property; + `pd-count_target` (soft target); + `countable` (tap-to-count surface) | "I want to do this thing once and mark it done." |
+| **Calendar Event** | `scheduled` (single occurrence) + `alertable` | — | + `completable` (mark attended); + `scheduled.recurrence` (recurring via sub-form toggle); + `pd-count_target` (e.g. ship orders Sun 1-3) | "I want this on a specific date/time." |
+| **List** | `list` | — | + `scheduled + completable` (list-as-routine, e.g. Friday-logoff bundle) | "I want to group several items." |
+| **Reminder** | _(UX route only — creates Note (default) + `alertable`; voice-intent may route to To-Do / Event / Routine, M2+)_ | — | Always lives as child of host item | "I want to be reminded of something." |
+| **Routine** | `scheduled + completable` | — (schedule is the differentiator) | + `countable` (count daily reps); + recurrence config | "I want to do this on a schedule and not miss." |
+| **Tracker** | `per-log-fields` | `pd-intent=tracker` | + `countable`; + `scheduled.recurrence` (periodic reset); + per-event `property_defs` (severity, dose, mood, etc.) | "I want to record what happened." |
+| **Habit** | `per-log-fields` | `pd-intent=habit` (user-picked) | + `countable` (tap-to-count habit); + `scheduled.recurrence` (daily/weekly window); + `pd-count_target` | "I want to change my future behavior — streaks, accountability." |
 
-Trackers and habits share behaviors; `intent` (single value, tracker XOR habit, user-picked) is the distinguisher. Goal-presence does not make a tracker into a habit. To get both surfaces on one concept, create two items and nest via `item_memberships`. **dec-0017 lock #5 (2026-05-11):** `loggable` behavior DROPPED — tap-to-log is pass-through dispatch over composed behaviors, not a behavior itself. Old "Tracker = loggable + per-log fields" framing is stale — `per-log-fields` is the only required behavior.
+**Composition-only (NOT picker entries):**
+- **Checklist** — `pd-checklist` (json_array) on a To-Do, OR formal nested To-Dos under a List. Never own creation entry per dec-0017 lock #8.
+
+Routine / Tracker / Habit share carriers and differ by intent + schedule:
+- Trackers and Habits share `per-log-fields` behavior; `pd-intent` property (single value, `tracker XOR habit`, user-picked, lives in `item_properties` w/ `allowed_kinds=[regular]`) is the distinguisher. Goal-presence does NOT make a Tracker into a Habit (per [dec-0015](decisions/0015-intent-routine-tracker-habit-split.md)).
+- Routine differentiator = `scheduled + completable` composition — schedule presence is the signal, no intent flag needed.
+- To get both Tracker + Habit surfaces on one concept, create two items and nest via `item_memberships`.
+
+**`loggable` behavior DROPPED** (dec-0017 lock #5, accepted 2026-05-15): tap-to-log mechanic = pass-through dispatch over composed behaviors (`completable` / `countable` / `per-log-fields`), gated by gesture-context (right-half tap, NFC, log button) per [dec-0014 Amendment 2026-05-15](decisions/0014-item-property-storage-architecture.md). Not a behavior in its own right.
 
 ### Core domain
 
