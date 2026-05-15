@@ -4,7 +4,7 @@ Carried-forward concerns: needs-triage captures, open design decisions, edge cas
 
 **Sections (4):**
 1. **Needs triage** — vetted past brainstorm, not yet refined into Build-when / Edge case / Tunable. Entries here are starter-shape — refine via `/pm-backlog-explore`.
-2. **Build-when items** — clear-trigger work items (deliverables).
+2. **Build-when items** — accepted deliverables. `Trigger:` may be a sharp condition (`when clone UI lands`), a milestone (`post-M1`), or a soft queue marker (`anytime`, `next-capacity`) for accepted-but-unscheduled work.
 3. **Edge cases to watch** — symptoms / corner cases worth remembering. Passive watch list, not TODOs.
 4. **Tunables** — parameters / thresholds to revisit.
 
@@ -83,6 +83,18 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 ---
 
 ## Build-when items
+
+### Chores / family-task tracker module (preset template)
+
+**Trigger:** Build-when capacity allows; dep = People primitive lands first (own Build-when entry below). Optionally further dep on module-install template UX shipping (M2+ per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) lock 8c — M1 ships modules hand-configured).
+
+**Today:** No preset. User must hand-compose: parent List w/ `count-bounded` + child items w/ `completable + scheduled.recurrence` + Reward tag + manual assignee labeling.
+
+**Migration path:** Template item in `templates` side-table per [dec-0019](decisions/0019-occurrence-as-item.md) (Path C) w/ pre-wired behaviors `list + completable + count-bounded`; child template-items each carry `completable + scheduled.recurrence` (recurring chore); pre-seeded `pd-assignee` (once People primitive lands) + `pd-reward_count`; pre-attached Labels (Chore + Reward tag presets). Install = `lifecycle:cloned mode=use-template` per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) lock 8c. Reward star aggregate UX = composition recipe (parent List `lifecycle:completed` events aggregated per actor; once People primitive + `actor_user_id` wired, dashboard query becomes `COUNT(lifecycle:completed events WHERE label=Reward AND actor=kid)`).
+
+**Pointers:** `docs/user-stories/011-family-chores-on-a-kitchen-display.md`; `docs/backlog.md` "People primitive" Build-when (dep); `docs/brainstorm-queue.md` L380 chore-motivation flag (orthogonal, may collapse into module config); `docs/decisions/0017-user-facing-creation-taxonomy.md` lock 8c (module storage = template extension); `docs/decisions/0019-occurrence-as-item.md` (lazy materialization).
+
+---
 
 ### Template-promotion clone dialog (use-template vs duplicate)
 
