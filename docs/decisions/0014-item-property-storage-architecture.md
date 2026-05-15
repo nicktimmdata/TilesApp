@@ -3,13 +3,14 @@ id: 0014
 title: Item property storage architecture
 date: 2026-05-07
 status: accepted
-summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at)."
+summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at). Amended 2026-05-15: pd-tap auto-emit gate clarified as gesture-context (gesture handler classifies user action as occurrence vs edit vs nav), not item behavior flag — closes the loop after dec-0017 dropped `loggable` from the behavior catalog."
 key_locks:
   - "B′ property storage: property_defs global registry + item_properties per-item value cache + behavior_types.required_properties name-reference"
   - "action_logs is source of truth; cache rebuildable from log replay (drop cache → replay → zero diff is load-bearing canary)"
   - "action_logs schema reshape: typed value columns (value_text / value_num / value_date / value_json), occurrence_id UUID per user-action, created_at vs actioned_at split, property_def_id FK"
   - "event_type vocab = {field_set, lifecycle} — 2-channel (amended 2026-05-12 from 3-channel; status_change collapsed into lifecycle)"
   - "pd-tap system property_def auto-emitted on every user occurrence (counts symmetric: COUNT(DISTINCT occurrence_id) ≡ COUNT(*) WHERE property_def_id='pd-tap')"
+  - "pd-tap auto-emit gate = gesture-context (gesture handler classifies user action as occurrence-action vs edit vs nav), NOT a behavior flag on the item — clarified 2026-05-15 per dec-0017 amendment, after `loggable` dropped from catalog"
   - "behavior_config column reframed as denormalized read cache; mutations route through field_set events on pd-* property_defs (uniform write path)"
   - "T2 lineage columns (cloned_from_id, origin_id, is_template, tracking_depth) stay as direct items columns — orthogonal to B′ (system-set identity data, FK semantics, hot read path)"
   - "Checklist resolved as system property_def w/ type=json_array; bullets in value_json w/ stable IDs (NOT a behavior, NOT item rows per bullet — supersedes Friday T1)"
@@ -208,6 +209,22 @@ Wins: same pd reusable across kinds (pd-notes single def — NS-1 win, no 2x pds
 - dec-0013 amendment for derivations extensions (`effectiveOccurrences` child-overlay, `effectiveProperty` allowed_kinds filter, `done` predicate child-overlay) — separate sibling amendment.
 - `data-model.md` schema delta sweep — high-impact, announce-first per workflow, pending.
 - Behavior-context filtering layer above `allowed_kinds` — behavior catalog declares which pds it surfaces per item-context; M1 mechanics out-of-scope here.
+
+### Amendment 2026-05-15 — pd-tap auto-emit gate clarified as gesture-context
+
+Surfaced in parent conversation `type-behavior-from-stories` walk-end synthesis 2026-05-15. dec-0017 (User-facing creation taxonomy + behavior catalog reshape, accepted 2026-05-15) dropped `loggable` from the behavior catalog entirely — no unique signal, every claimed responsibility reanchored elsewhere. The dropped `loggable` behavior had implicitly carried the "is this an action that should auto-emit `pd-tap`?" gate. Post-drop, the gate needs an explicit home.
+
+**Locked change.** The `pd-tap` auto-emit trigger is **gesture-context**, NOT a behavior-level flag on the item. The DAO writes a `pd-tap` `field_set` row when the gesture handler classifies the user's action as an occurrence-action (right-half tap, NFC scan, log button press, etc.) — NOT when "the item has the `loggable` behavior" (loggable no longer exists in the catalog). The gesture handler holds the composite predicate per dec-0017 lock #5: "tile tap = arm-to-log iff item has any tap-dispatch behavior (`completable` / `countable` / `per-log-fields`) AND lacks `list` behavior." Auto-emit fires once the gesture is classified as occurrence-action; the dispatch predicate determines whether the gesture reaches the auto-emit path.
+
+**Read-path implication.** Resolved refinement #2 line 119 ("DAO auto-emits one `field_set` row on `pd-tap` for every user occurrence-action") reads cleanly post-amendment — "user occurrence-action" = gesture-classified, not behavior-classified. No body re-write needed; this amendment is the clarification of WHAT triggers the classification.
+
+**Implication.** key_locks updated (one new line citing gesture-context gate). No migration impact (mechanical change in gesture-handler code, not schema). Symmetric-counts canary (line 12 lock — `COUNT(DISTINCT occurrence_id) ≡ COUNT(*) WHERE property_def_id='pd-tap'`) unchanged.
+
+**Out of scope of this amendment** (separately tracked):
+- dec-0017 itself — source of truth for `loggable` drop + 8-behavior catalog + tap-dispatch predicate.
+- Behavior catalog reshape — locked in dec-0017.
+- `ui-map.md` gesture-handler / creation-entries section — separate canonical doc edit per dec-0017 `affected_files`.
+- `dec-0015` amendment for scope-clean + gate phrase rename — sibling amendment, separate file.
 
 ## Reasoning
 
