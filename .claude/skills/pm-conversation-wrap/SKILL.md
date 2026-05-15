@@ -60,6 +60,28 @@ Cross-reference proposed changes (drafts + locked decisions in convo) against:
 
 Output the drift flags as a list. Do NOT auto-edit those docs — surface and ask.
 
+### 2c. Verification gate — affected_files audit (Pillar 3)
+
+For each ADR locked / amended / drafted during this conversation thread, read its `affected_files: []` frontmatter manifest. For each entry:
+
+1. **Grep the target file** for the lock signal described in the `— what changes` clause. Signal can be:
+   - A frontmatter status flip (e.g. `status: draft` → `status: accepted`)
+   - A heading rewrite (e.g. `## User-facing primitives` body changed from 3-entry to 8-entry shape)
+   - An amendment block (e.g. `### Amendment YYYY-MM-DD —` added to another ADR)
+   - A new section / table / row (e.g. backlog M2+ entry headline present)
+   - A migration line / behavior_types seed change (M1-S6.5-prep.md)
+2. **Report per target**: `✅ landed` / `❌ missed` / `⚠️ partial (cite line)`.
+3. **Sum**: `{N} landed / {M} missed / {K} partial` across all manifests.
+
+**Permanent wrap BLOCKED if any target is missed.** Surface the drift map. User options:
+- Apply missing edits now (route through writer skill for canonical docs; direct Edit for amendments).
+- Demote permanent → temp wrap; pending edits queued in `## Parked` of running doc for next resume.
+- Override (rare; only if manifest entry is genuinely stale and ADR will be amended to drop it).
+
+Temp wrap does NOT block on missed targets — drift map still surfaces (informational); resumer picks up.
+
+ADRs without `affected_files` frontmatter: flag as "manifest missing — Pillar 1 violation" but don't block. Older ADRs predating the manifest convention show up here; treat as backlog cleanup, not a wrap gate.
+
 ### 3. Write the handoff doc
 
 **Path resolution:**
@@ -100,9 +122,20 @@ Running doc: `docs/sessions/conversation-{slug}/running.md`
 
 {Things explicitly deferred — pointers to where they live}
 
+## Affected-files verification (Pillar 3)
+
+{Per-ADR landed/missed/partial map from step 2c. Format:
+
+`dec-NNNN`:
+- ✅ `docs/data-model.md#section` — landed (cite line)
+- ❌ `CONTEXT.md#section` — missed
+- ⚠️ `docs/ui-map.md#section` — partial (cite line)
+
+Totals: `{N} landed / {M} missed / {K} partial`. For temp wrap, missed = resume queue. For permanent wrap, this section must be all-landed before reaching this step.}
+
 ## Drift flags surfaced
 
-{From step 2 — each as: `doc/path — reason`}
+{From step 2b — each as: `doc/path — reason`. Distinct from affected-files verification: drift flags = canonical-doc concerns NOT declared in any ADR manifest (catches new shape uncovered during convo). Manifest entries that fail verification belong in the section above.}
 
 ## Suggested startup prompt for new chat
 
@@ -128,3 +161,4 @@ Output: "Conversation `{slug}` {temp|permanent}-wrapped. Handoff: `docs/sessions
 - Don't auto-apply drift-flag changes to downstream docs. Surface, ask, only act on confirmation. (Announce-first for high-impact docs — CLAUDE.md / NORTHSTAR.md / decisions/ / data-model.md.)
 - Don't generate the next-chat startup prompt as a sales pitch — keep it terse and load-bearing.
 - Don't permanently wrap if Drafts has unresolved chunks — flag them and ask if the user wants to resolve, drop, or migrate to backlog before the wrap.
+- **Don't permanently wrap if affected-files audit (step 2c) shows any `❌ missed` target.** Pillar 3 gate. Demote to temp or land the missing edits first. The verification map is the unblock signal — don't claim "wrapped" before targets resolve.
