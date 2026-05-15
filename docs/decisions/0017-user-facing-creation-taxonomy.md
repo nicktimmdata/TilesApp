@@ -2,7 +2,7 @@
 id: 0017
 title: User-facing creation taxonomy + behavior catalog reshape
 date: 2026-05-11
-status: draft
+status: accepted
 summary: "Full 8-entry user-facing creation picker (Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit); drop loggable behavior as no-unique-signal pass-through; add tightly-scoped per-log-fields behavior for per-event capture-form declaration; tap-to-log mechanic reanchors to gesture-handler dispatch; pd-tap auto-emit gated by gesture context, not behavior flag; intent stays as property; dec-0015 (3-primitive recurring split) reframed as scope-clean sub-taxonomy."
 key_locks:
   - "Option C chosen over status quo (A), full-picker-but-keep-loggable (B), and fold-per-log-fields-into-intent-property (D)"
@@ -19,12 +19,17 @@ key_locks:
   - "dec-0015 amendment: replace 'loggable + per-log fields' gate w/ 'per-log-fields behavior present'; dec-0014 amendment: pd-tap auto-emit clause clarified to gesture-context"
   - "Forecloses: loggable as standalone behavior, Routine '+ loggable for archive' bolt-on pattern, tap-to-log as behavior-level signal"
 open_specifics:
-  - "Status = draft; locks at S6.5 walk end (target 2026-05-12 to 2026-05-14 depending on parallel-agent pacing); sections may shift as walk completes stories 11-26"
-  - "Final name for per-log-fields behavior (per-log-fields / trackable / capture-form / etc.) — picked during S6.5 catalog walk; draft uses per-log-fields for clarity-over-brevity"
-  - "Whether intent graduates to a behavior or stays as property — draft preserves dec-0015's property treatment"
-  - "To-Do default behaviors — completable alone vs completable + countable for tap-to-count default; draft locks completable alone"
-  - "Reminder voice-intent routing (note vs to-do vs event) — out of M1"
+  - "Reminder voice-intent routing (note vs to-do vs event) — out of M1, M2+ backlog"
   - "Module-install convention (story 25) feeding per-log-fields.optional_properties from module catalog — M2+"
+affected_files:
+  - "docs/data-model.md#user-facing-primitives — rewrite 3-entry primitives list to 8 entries per Decision §User-facing creation picker table"
+  - "docs/data-model.md#4-behaviors — drop loggable row, add per-log-fields row (final 8 behaviors)"
+  - "CONTEXT.md#4-user-facing-primitives — expand 3 → 8 entries; behaviors list reshape to 8"
+  - "docs/ui-map.md#creation-entries — add 8-picker creation surface section + composition extensions table"
+  - "docs/decisions/0014-item-property-storage-architecture.md — amendment: pd-tap auto-emit gate = gesture-context, not behavior flag"
+  - "docs/decisions/0015-intent-routine-tracker-habit-split.md — amendment: scope-clean as 'recurring-event intent split' (not full primitive taxonomy); replace 'loggable + per-log fields' gate w/ 'per-log-fields behavior present'"
+  - "docs/decisions/0013-derivations-registry.md — appliesTo refs: drop loggable filter on lastLogged/periodCount/goalMet (universal or wrap as isTrackable derivation)"
+  - "docs/sessions/M1-S6.5-prep.md — migration 006 reshape: drop loggable INSERT, add per-log-fields INSERT; behavior_types.optional_properties registration target = per-log-fields"
 sprint: M1-S6.5
 revisit_at: M1-S6.5
 north_stars: [1, 2, 3]
@@ -158,4 +163,5 @@ Two cleaner anchors instead of one muddy one.
 - Source: `docs/sessions/conversation-type-behavior-from-stories/running.md` (resume on 2026-05-11), `debate-loggable-defend.md` + `debate-loggable-drop.md` (round 1 debate, 2026-05-11).
 - Round 1 of the debate established that some row MUST exist (DAO gesture-dispatch + NFC + derivation `appliesTo` need a lookup key). Round 2 was skipped after user reframed: tap-to-log is pass-through dispatch, not primitive — concession #1 from Agent B (rename to a more accurate label) absorbed into the C decision (drop `loggable`, add `per-log-fields`).
 - Related: dec-0013 (derivations registry — `lastLogged` / `periodCount` / `goalMet` now read pd-tap from any item, no `appliesTo: [loggable]` filter); dec-0014 (write-path invariant — clarify pd-tap auto-emit gate is gesture-context, not behavior); dec-0015 (3-primitive split scope-clean as recurring-event intent split, full picker is broader); dec-0016 (lineage architecture — unchanged by this decision).
-- This decision is in draft. Sections may shift as the walk completes stories 11-26. Lock target: end of S6.5 catalog walk (likely 2026-05-12 to 2026-05-14 depending on parallel-agent pacing).
+- **Accepted 2026-05-15.** Walk completed 2026-05-12 (stories 11-18 via `review-windowA.md`, stories 19-26 via `handoff-walk-resumed-windowB.md`). All 6 original open_specifics resolved or deferred-by-design: walk-end gate met; per-log-fields default name held (no rename surfaced); intent stays as property (`pd-intent`); To-Do default = completable alone; Reminder voice-intent + Module-install convention deferred M2+ (kept in open_specifics).
+- **dec-0019 downstream interaction (2026-05-14).** dec-0019 (Occurrence-as-item) reanchored per-occurrence-data storage primitive and superseded W-B's Story 19 per_event pds lock (`pd-occurrence_skip` / `pd-occurrence_note` / `pd-occurrence_actioned_at` DROPPED; replaced by materialized occurrence-item w/ `is_archived` + `pd-notes` + `pd-scheduled_at`). dec-0019 also dropped `property_defs.cardinality` enum in favor of `allowed_kinds[]` + `defaulted_active_kinds[]` JSON cols, and replaced `items.is_template` w/ `items.kind` enum + `templates` side-table. **None of these amendments change dec-0017's locks** — 8-entry picker + 8-behavior catalog + `per-log-fields` ADD + `loggable` DROP all hold. dec-0017 body references to `cardinality=per_event` / `cardinality=per_item` re-read as `allowed_kinds=[occurrence]` / `allowed_kinds=[regular]` post-dec-0019.
