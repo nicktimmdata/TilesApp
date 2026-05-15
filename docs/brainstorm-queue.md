@@ -1,6 +1,6 @@
 # Brainstorm Queue
 
-Loose feature concepts and ideas that haven't been thought through yet. Upstream of `user-stories.md`, `backlog.md`, and `decisions/`. Each entry is raw — a "what if we did X" thread that needs thought-partnering before it can become a story, decision, or backlog entry.
+Loose feature concepts and ideas that haven't been thought through yet. Upstream of `docs/user-stories/`, `backlog.md`, and `decisions/`. Each entry is raw — a "what if we did X" thread that needs thought-partnering before it can become a story, decision, or backlog entry.
 
 **Writers:** `/pm-brainstorm-add` (capture new entry — idea or brainstorm type) · `/pm-brainstorm-explore` (walk an entry; updates status, upgrades idea→brainstorm, routes outputs). Skill required for new entries and status changes; direct edits OK for typo / restructure of existing entries.
 
@@ -25,7 +25,7 @@ After running, update the entry's **Status** field.
 
 - `untouched` — not yet brainstormed
 - `exploring` — actively in flight (surfaces in `/pm-in-flight` Active brainstorms section, derived live)
-- `promoted-to-story` — written into `user-stories.md`
+- `promoted-to-story` — written as new file in `docs/user-stories/`
 - `promoted-to-decision` — ADR opened in `decisions/`
 - `promoted-to-backlog` — entry added to `backlog.md`
 - `forward-plan` — captured in a sprint prep doc
@@ -37,6 +37,50 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 ## Entries
 
+### Notes as behavior — primitive vs property
+
+**Type:** `brainstorm`
+
+**One-liner:** Should `notes` be a row in `behavior_types` catalog (alongside scheduled / completable / list / etc.), or stay as pd-notes property only? ADR 0019's unifying frame ("Note → +loggable → +completable → +scheduled → +recurrence") positions Note as a starting primitive, but dec-0017 8-behavior lock doesn't include notes. Tension worth walking.
+
+**Source:** `conversation-occurrence-as-item-reframe` session 2 (2026-05-14) — unifying frame surfaced "Note" as accretion-starting-point. Currently captured only via pd-notes (cross-kind property, `allowed_kinds=[regular, occurrence]`, NS-1 single-def win per ADR 0019). dec-0017 lock #5 (2026-05-11) locked 8 behaviors — `notes` not among them.
+
+**Status:** `untouched`
+
+**Pinned:** 2026-05-14
+
+**Notes:**
+
+Three readings:
+
+- **A. Note = absence-of-behaviors.** `items.behaviors=[]` + pd-notes default-active. No catalog row. Zero schema cost; composes w/ accretion. Cons: "absence" fragile signal; "+ Note" creation surface has nothing to dispatch on.
+- **B. `notes` is catalog behavior.** `behavior_types` row `{name: 'notes', required_properties: ['pd-notes']}`. Items opt in via `behaviors[]`. Pros: explicit catalog; "+ Note" has clean dispatch. Cons: NS-1 ✗ 2nd path (pd-notes still on non-note items); behavior adds almost no logic.
+- **C. `notes` as ABILITY behavior.** Catalog row gates whether item CAN have pd-notes (replaces cross-kind allowed_kinds). Pros: explicit opt-in. Cons: notes ~universal; opt-in friction.
+
+Brainstorm prompts:
+- Mental model: user thinks "taking a note" as DISTINCT primitive from "tracking X w/ a note attached"? Yes → behavior. No → property.
+- ADR 0019 §key_locks "DAO uniformity across 4 occurrence types" — does Note become 5th? Or stay outside matrix?
+- Does "+ Note" creation entry (dec-0017) need a behavior to dispatch on, or can it dispatch on `behaviors=[]`?
+- NS-1: 2 notes paths (behavior + property both) — earnable, or violation?
+- NS-2: behavior adds logic beyond "has notes"? If no, empty wrapper.
+- Composition: Note + scheduled = "note w/ reminder." Differs from "scheduled item w/ notes filled in"?
+- Cross-kind pds — pd-notes `allowed_kinds=[regular, occurrence]`; behavior add changes semantics?
+- 9th behavior in catalog: amends dec-0017's 8-lock.
+
+Adjacent existing work to load:
+- `docs/decisions/0017-user-facing-creation-taxonomy.md` — 8-behavior catalog lock (#5, 2026-05-11). `notes` NOT in locked set.
+- `docs/decisions/0019-occurrence-as-item.md` — unifying frame "Note → +loggable → +completable → +scheduled → +recurrence."
+- `docs/decisions/0014-item-property-storage-architecture.md` — pd-notes cross-kind property post-2026-05-14.
+- `docs/sessions/conversation-occurrence-as-item-reframe/running.md` §"Session 2 locks" — frame source.
+- `docs/sessions/M1-S6.5-prep.md` migration 008 — pd-notes seed shape.
+- `docs/decisions/0015-intent-routine-tracker-habit-split.md` — `intent` property; possible Note intent value?
+
+**Side-quest of:** `conversation-occurrence-as-item-reframe` session 2 unifying frame.
+
+**M1 implication:** if landed, amends dec-0017 (9th behavior) + migration 006 seed. Out-of-scope for ADR 0019 lock — separate thread.
+
+---
+
 ### Occurrence-level scheduling exceptions — unified primitive
 
 **Type:** `brainstorm`
@@ -45,9 +89,7 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 **Source:** `conversation-type-behavior-from-stories` synthesis session 2026-05-13. Surfaced via thrash on story 19 (forward time-shift) D5 reframing. User correction: "occurrence isn't materialized yet because it doesnt have to be but the existence of the occurence in the future is not imagined. Its a real future one. It exists. It can get notes. It can get many things." Frames per-occurrence-data as unified question, not a series of one-off channel calls.
 
-**Status:** `exploring` (started 2026-05-13 in `docs/sessions/conversation-occurrence-as-item-reframe/running.md`)
-
-**Pinned:** 2026-05-13
+**Status:** `promoted-to-decision` (promoted 2026-05-14: 1 decision (ADR 0019 — Occurrence-as-item: lazy materialization + uniform DAO), 3 ADR amendments (dec-0014 cardinality drop + payload extension + storage unification + pd-logged_at collapse; dec-0016 kind enum + Path B+C templates + materialize_occurrence + lineage dual-purpose; dec-0013 derivations extend for child-overlay + allowed_kinds), 1 new migration (010 templates side table) + 4 reshaped (004 / 005 / 007 / 008) in M1-S6.5-prep.md. Walk doc: `docs/sessions/conversation-occurrence-as-item-reframe/`. Source decision: Window B's 3 per_event pds proven insufficient for forward time-shift (no occurrence_id pre-tap); 4-occurrence-type unification surfaced occurrence-as-items-row as resolving primitive. Options A/B/C all replaced — none of the original 3 shapes won; new shape = "each occurrence = own items row, DAO-identical to single-event item, lazy materialization as pure optimization." W-B's 3 per_event pds DROPPED entirely.)
 
 **Notes:**
 
@@ -71,7 +113,7 @@ Adjacent existing work to load:
 - `docs/sessions/conversation-type-behavior-from-stories/handoff-walk-resumed-windowB.md` story 19 row (matrix) — current restored shape.
 - `docs/sessions/conversation-type-behavior-from-stories/synthesis-prep.md` Resolution log §D5 — captures the thrash + retraction.
 - `docs/brainstorm-queue.md` "Schedule fragment grammar — pd-recurrence as fragment array" — Q1 compositional fragments brainstorm. Related but separate (Q1 = additive schedule SOURCES; this entry = per-occurrence exceptions to a single rule). May converge in fragment-array walk if that lands.
-- `docs/user-stories.md` story 19 (Editing one instance vs whole series).
+- `docs/user-stories/019-editing-one-instance-vs-the-whole-series.md` (US-019).
 
 **M1 implication:** gates migration 008 seed shape for occurrence-override pds AND `effectiveOccurrences` derivation read path. Must run before S6.5 code phase touches per-occurrence exception logic. NOT blocking S6.5 catalog seed (behavior_types) since current lock has 3 per_event pds in migration 008 — but the call may shift them.
 
@@ -119,7 +161,7 @@ Adjacent existing work to load:
 - `docs/decisions/0017-user-facing-creation-taxonomy.md` — `scheduled` behavior + 8-entry picker lock
 - `docs/sessions/M1-S6.5-prep.md` migration 008 — current `pd-recurrence` seed (per_item json)
 - `docs/brainstorm-queue.md` "Calendar clutter — diverge from iCal-style infinite recurrence" — render-side concern; tightly paired
-- `docs/user-stories.md` stories 17 (multi-slot), 18 (custom intervals), 19 (single-instance edit) — schedule-complexity story cluster
+- `docs/user-stories/` US-017 (multi-slot), US-018 (custom intervals), US-019 (single-instance edit) — schedule-complexity story cluster
 
 Likely paired with "Calendar clutter" entry (render layer). Stories 17 + 19 collapse into this primitive if it lands.
 
@@ -179,7 +221,7 @@ Brainstorm prompts:
 - **`pd-deadline_propagation` shape** (added 2026-05-12 from story-24 review) — story 24 walk surfaced two propagation modes (story 9 `inherit` vs story 24 `display_only`). Lock attempt blocked pending this explore. Two propagation modes need explicit storage or composition-signal? If property_def, allowed_values, default-at-picker semantics, and interaction with override-handling above must resolve together.
 
 Adjacent existing work to load:
-- `docs/user-stories.md` stories 7 (Working with lists), 9 (Friday logoff), 23 (Lifetime aggregate), 24 (Organizing project) — each touches a different list-management facet.
+- `docs/user-stories/` US-007 (Working with lists), US-009 (Friday logoff), US-023 (Lifetime aggregate), US-024 (Organizing project) — each touches a different list-management facet.
 - `docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md` — story 7 row + cross-cutting "Two propagation modes" table (story 9 implicit-inheritance vs story 24 display-hint).
 - `CLAUDE.md` Critical Rule 2 (lists are items, no separate table) + Rule 3 (behaviors orthogonal to labels) + Rule 10 (JSON-first storage).
 - `docs/data-model.md` — current `item_memberships` shape; `list` behavior blurb.
@@ -237,7 +279,7 @@ Adjacent existing work to load:
 - `CONTEXT.md` §events — current single-`timestamp` shape.
 - `docs/decisions/0012-pause-resume-primitive-shape.md` — paused-window log semantics.
 - `docs/decisions/0011-capture-surface-parity.md` — capture surfaces with possible offline/queued path.
-- `docs/user-stories.md` "Backfilling past logs" (session 3 entry) — the user-facing surface that motivated this.
+- `docs/user-stories/016-backfilling-past-logs.md` (US-016) — the user-facing surface that motivated this.
 
 Likely M1 implication: minimal — single-column timestamp is fine until backfill UI ships. M2+ if NFC offline queue or sync arrives.
 
@@ -398,7 +440,7 @@ Brainstorm prompts:
 - Role: a column on a join table (`item_people(item_id, person_id, role)`), or a separate label_type per role, or a single "people" label_type with a role attribute on the assignment?
 - Cardinality: one item → many people in many roles, OR one person → many items? Both, but which surface drives the UX?
 - Relationship to per-person color (Bite 14 brainstorm) — same color palette? Person color = top-level-org color when person is the org axis?
-- Migraine story (existing in user-stories.md) — kid's ear-infection course tracks **subject = kid** even though kid isn't an app user. Validates "person ≠ user"
+- Migraine story (US-010 in `docs/user-stories/`) — kid's ear-infection course tracks **subject = kid** even though kid isn't an app user. Validates "person ≠ user"
 - Chore rotation: "whose turn?" derived from `action_logs.last_actor` over the assigned-people set (parked discussion in deepdive already noted)
 - Privacy / sharing implication when a person IS a user — does linking them grant read access? (M2 family-mode territory)
 - M1 implication: if `person` is its own entity, does M1 ship a single hardcoded "self" person, or skip until M2? Affects whether assignment fields are designed-for-future or punted entirely

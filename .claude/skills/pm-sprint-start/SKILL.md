@@ -83,7 +83,7 @@ Read in parallel:
 - All files in `docs/pm-decision-explores/` with `status: open` (regardless of
   sprint — the triage step in Step 2 handles relevance).
 - **Pinned entries** across `brainstorm-queue.md`, `backlog.md` Needs-triage,
-  `user-stories.md` (grep for `**Pinned:**` body line). Surface any pinned
+  `docs/user-stories/*.md` (grep for `**Pinned:**` body line). Surface any pinned
   entries relevant to this sprint's scope as candidate inputs to the plan.
 
 Output a one-screen summary:

@@ -41,7 +41,7 @@ Before drafting, load enough context to fill the **Adjacent existing work** sect
 3. **`docs/data-model.md`** + **`docs/ui-map.md`** — to spot relevant existing primitives.
 4. **`docs/decisions/`** — grep for related ADRs (don't re-litigate locked calls).
 5. **`docs/backlog.md`** — to spot existing build-when entries that touch the same area.
-6. **`docs/user-stories.md`** — to spot existing story coverage.
+6. **`docs/user-stories/`** (index in `README.md`) — to spot existing story coverage.
 7. **`docs/sessions/M1-deepdive-types.md` parked discussions** — to spot related parked threads.
 8. **`/pm-in-flight`** (or scan canonical sources) — to spot active deep-dives that touch the area.
 

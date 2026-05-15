@@ -29,7 +29,7 @@ Cluster entries by tag (`surface:dashboard`, `flow:tap-to-log`, etc.) or by emer
 
 ### 3. Route each cluster
 
-Dogfooding is *real-life user stories* — most clusters route to user-stories. Check user-stories.md first.
+Dogfooding is *real-life user stories* — most clusters route to user-stories. Check `docs/user-stories/` (index in `README.md`) first.
 
 For each cluster, propose a home:
 - **Maps to existing user story** → `/pm-user-story-explore` (refine an existing entry — add path, sharpen arrow, attach maturity tag).

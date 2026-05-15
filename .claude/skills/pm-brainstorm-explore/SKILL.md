@@ -34,7 +34,7 @@ Before the first round of thought-partnering, load these so judgments are ground
 2. **`docs/NORTHSTAR.md`** — for tension checks during framing.
 3. **`docs/data-model.md`** + **`docs/ui-map.md`** — to ground "where would this live".
 4. **`docs/decisions/`** — grep for related ADRs (don't re-decide locked choices).
-5. **`docs/user-stories.md`** — to spot existing story coverage.
+5. **`docs/user-stories/`** (index in `README.md`) — to spot existing story coverage.
 6. **`docs/backlog.md`** — to spot existing build-when entries.
 7. **`/pm-in-flight`** (or scan canonical sources) + **`sessions/M1-deepdive-types.md` parked discussions** — to spot related in-flight threads.
 
@@ -126,7 +126,7 @@ After the user lands on a move:
 >
 > User: "(a) — parse from name, fallback to form if parse fails."
 >
-> **Round 3 (land):** "Sounds like a user-story candidate, not a decision (no NS tension). I'll hand off to `/pm-user-story-add` to draft directly into `user-stories.md`, mark queue entry `promoted-to-story`. Sound right?"
+> **Round 3 (land):** "Sounds like a user-story candidate, not a decision (no NS tension). I'll hand off to `/pm-user-story-add` to draft as a new file under `docs/user-stories/`, mark queue entry `promoted-to-story`. Sound right?"
 >
 > User: "Yes."
 >

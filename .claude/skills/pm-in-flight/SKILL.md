@@ -22,10 +22,10 @@ Print active-state across the project. Read-only — derived from canonical sour
 | Active conversations | `docs/sessions/conversation-*/running.md`. Sub-state: **active** if no companion handoff; **paused** if companion `handoff.md` exists with `Wrapped: ... (temp)` header. **Excluded** if companion handoff has `Wrapped: ... (permanent)`. Pull `Started:` + first 1-2 lines of `## State`. |
 | Pending decisions | `docs/decisions/*.md` with `status: open` in frontmatter **and no `**Pinned:**` body line** (pinned decisions surface in Pinned section only — avoids duplication). Footer: counts of `deferred` / `accepted` / `deprecated` for context, plus pinned-count rollover. |
 | Active brainstorms | `docs/brainstorm-queue.md` entries with `Status: exploring`. Summary line: untouched count by type (`N idea + N brainstorm queued`). |
-| Stories in draft | `docs/user-stories.md` entries with frontmatter `maturity: Draft`. (Maturity tag format extension queued — section renders `_(none)_` until tagging lands.) |
+| Stories in draft | `docs/user-stories/*.md` entries with frontmatter `status: new` or `status: shaped` (un-sprinted drafts). Pull `id`, `title`, and 1-line hook from H1 paragraph. |
 | Forward-plan watch | `docs/sessions/M{X}-S{Y}-prep.md` `## Forward-plan notes` (only for sprints not yet started — `/pm-sprint-start` lock = excluded). |
 | Backlog needs-triage | `docs/backlog.md` `## Needs triage` section. Count only, no listing. Build-when / Edge cases / Tunables explicitly skipped (dormant by design). |
-| Pinned | Aggregated across `docs/brainstorm-queue.md`, `docs/backlog.md` Needs-triage, `docs/user-stories.md`, `docs/decisions/*.md` (status:open only) — entries with body line `**Pinned:** YYYY-MM-DD`. List name + source-doc tag + pin date. |
+| Pinned | Aggregated across `docs/brainstorm-queue.md`, `docs/backlog.md` Needs-triage, `docs/user-stories/*.md`, `docs/decisions/*.md` (status:open only) — entries with body line `**Pinned:** YYYY-MM-DD`. List name + source-doc tag + pin date. |
 
 ## Flow
 
@@ -56,7 +56,7 @@ Active brainstorms ({N}):
 _{X} idea + {Y} brainstorm queued (untouched) — see brainstorm-queue.md_
 
 Stories in draft ({N}):
-- {Story title} — {one-line hook}. user-stories.md
+- {US-NNN} {Story title} — {one-line hook}. docs/user-stories/NNN-{slug}.md
 - ...
 
 Forward-plan watch ({N}):
@@ -73,7 +73,7 @@ Pinned ({N}):
 **Empty-section rules:**
 - Active conversations / Pending decisions / Forward-plan watch / Pinned — render `_(none)_` under heading when 0.
 - Active brainstorms — render `_(none active) — N idea + N brainstorm queued in brainstorm-queue.md_` when 0 exploring; full summary line always shown.
-- Stories in draft — render `_(none)_` when 0 (today's pre-tagging state).
+- Stories in draft — render `_(none)_` when 0.
 - Backlog needs-triage — single-line render even at 0 (`Backlog needs-triage: 0 pending. backlog.md`).
 
 ### 3. Don't write
@@ -89,4 +89,4 @@ Pinned ({N}):
 - Don't filter for "stale-by-age" — show everything that matches the source criteria. Triage age in `/pm-sprint-wrap` Step 3 sweep, not here.
 - Don't fire on every "where were we?" — sometimes the answer is a single canonical file (a specific conversation handoff) and `/pm-in-flight` is overkill.
 - Don't surface backlog Build-when / Edge cases / Tunables — dormant by design until trigger fires.
-- Don't read `*-user-stories-backlog.md` files — superseded by `user-stories.md` `maturity:` field.
+- Don't read `*-user-stories-backlog.md` files — superseded by `docs/user-stories/*.md` `status:` frontmatter.

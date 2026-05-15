@@ -33,7 +33,7 @@ Long-lived, project-grade. Manual ownership unless noted.
 | `docs/ui-map.md` | Screen map | manual; drift-flagged by /pm-sprint-wrap and /pm-conversation-wrap |
 | `docs/decisions/*.md` | ADRs (frontmatter `summary` / `key_locks` / `open_specifics` = index; `README.md` carries grep recipes — not a hand-maintained table) | /pm-decision-explore |
 | `docs/backlog.md` | Vetted deliverables + symptoms + tunables (4 sections: Needs triage / Build-when / Edge cases / Tunables). Significant design decisions live in `docs/decisions/`, not here. | /pm-backlog-add · /pm-backlog-explore |
-| `docs/user-stories.md` | Drafted user scenarios | /pm-user-story-add · /pm-user-story-explore |
+| `docs/user-stories/` (per-file `NNN-{slug}.md` + `README.md` index) | Drafted user scenarios w/ frontmatter `status: new\|shaped\|planned\|held\|resolved` | /pm-user-story-add · /pm-user-story-explore |
 | `docs/brainstorm-queue.md` | Concept entries (idea + brainstorm types) | /pm-brainstorm-add · /pm-brainstorm-explore |
 | `docs/dogfooding-log.md` | Append-only friction capture | /pm-dogfood-add · /pm-dogfood-triage |
 | `docs/workflow.md` (this) | Doc + skill catalog | manual + /pm-sprint-wrap stamps `Last verified` |
@@ -90,7 +90,7 @@ How to start, work in, and wrap conversations and sprints. These are operational
 | Symptom to watch passively | backlog Edge cases (`/pm-backlog-add`) |
 | Param/threshold to revisit | backlog Tunables (`/pm-backlog-add`) |
 | Significant architectural choice (NS tension or cascading deps) — fork-in-the-road | `/pm-decision-explore` writes `decisions/NNNN-*.md` (status:open if deferred, status:accepted if resolved in-walk) |
-| User scenario (problem-space) | user-stories.md (`/pm-user-story-add`) |
+| User scenario (problem-space) | `docs/user-stories/NNN-{slug}.md` (`/pm-user-story-add`) |
 | "This lands in S{N}" | `/pm-sprint-plan-add` (writes to sprint prep) |
 | Mid-dogfood friction | dogfooding-log.md (`/pm-dogfood-add`) |
 | Genuinely doesn't fit any of above | Run `/pm` — proposes a new home or a workflow addition |
@@ -107,7 +107,7 @@ How to start, work in, and wrap conversations and sprints. These are operational
 - **Pre-sprint accumulation** — `/pm-sprint-plan-add` writes notes to `M{X}-S{Y}-prep.md` over time. Brainstorm outputs and deferred decisions route into prep.
 - **Sprint start** — `/pm-sprint-start` reads the prep doc, walks final scope review, locks the plan. Prep is read-only thereafter.
 - **Mid-sprint scope shifts** — update CLAUDE.md Current Status block or note in the active conversation doc. Don't edit the locked prep.
-- **Sprint wrap** — `/pm-sprint-wrap` runs full workflow check: cross-references commits + prep against brainstorm-queue, `decisions/` status:open ADRs (any `revisit_at` triggered?), forward-plan watch, conversation Parked items, user-stories.md. Flags drift in data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md. Stamps `Last verified` on workflow.md. Updates CLAUDE.md Current Status.
+- **Sprint wrap** — `/pm-sprint-wrap` runs full workflow check: cross-references commits + prep against brainstorm-queue, `decisions/` status:open ADRs (any `revisit_at` triggered?), forward-plan watch, conversation Parked items, `docs/user-stories/` (flips `status: planned` matching this sprint → `resolved/shipped`). Flags drift in data-model.md / ui-map.md / NORTHSTAR.md / decisions/ / backlog.md. Stamps `Last verified` on workflow.md. Updates CLAUDE.md Current Status.
 
 ### Escalation
 
@@ -147,7 +147,7 @@ When running 2+ chat windows on the same conversation slug (parallel walks), fol
 
 ### Pinning entries (cross-doc signal)
 
-Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, `user-stories.md`, and `decisions/*` (status:open only) can be pinned to surface in `/pm-in-flight` Pinned section.
+Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, `docs/user-stories/*.md`, and `decisions/*` (status:open only) can be pinned to surface in `/pm-in-flight` Pinned section.
 
 **Schema:** body line `**Pinned:** YYYY-MM-DD` directly below the entry's identifying fields (Status / Surfaced / Title) — or, in `decisions/*` single-entry files, directly below the writer-block blockquote and above `## What's being decided`. Truthy date doubles as flag + staleness signal.
 
@@ -157,7 +157,7 @@ Entries in `brainstorm-queue.md`, `backlog.md` Needs-triage, `user-stories.md`, 
 |---|---|
 | `brainstorm-queue.md` | "Walk this next" — only meaningful for `untouched` / `exploring` status |
 | `backlog.md` Needs-triage | "Refine this next" — only meaningful in Needs-triage; stripped on promotion to Build-when / Edge case / Tunable |
-| `user-stories.md` | "Develop this next" — orthogonal to maturity tag (when format extension lands); both can coexist |
+| `docs/user-stories/*.md` | "Develop this next" — orthogonal to `status:` frontmatter; both can coexist |
 | `decisions/*` (status:open) | "Walk / resolve this next" — stripped on transition to `accepted` / `rejected` / `superseded` |
 
 **Lifecycle:**
@@ -243,8 +243,8 @@ Single source of truth for "who writes what." DRY — referenced by /pm-sprint-w
 | /pm-backlog-explore | "refine backlog item", "/pm-backlog-explore" | `backlog.md` (refine Needs-triage → Build-when / Edge case / Tunable; escalate to `/pm-decision-explore` if fork-in-road) |
 | /pm-dogfood-add | "log friction", "/pm-dogfood-add" | `dogfooding-log.md` (append) |
 | /pm-dogfood-triage | "/pm-dogfood-triage" | `dogfooding-log.md` (mark triaged) · routes to user-stories / brainstorm / backlog / forward-plan / decision |
-| /pm-user-story-add | "draft a user story", "/pm-user-story-add" | `user-stories.md` |
-| /pm-user-story-explore | "refine story X", "/pm-user-story-explore" | `user-stories.md` (refine paths/maturity/LOE) |
+| /pm-user-story-add | "draft a user story", "/pm-user-story-add" | `docs/user-stories/NNN-{slug}.md` (new file w/ `status: new` + README index update) |
+| /pm-user-story-explore | "refine story X", "/pm-user-story-explore" | `docs/user-stories/NNN-*.md` (refine paths, graduate `status`, add `related_to`, append `## Suggested architecture`) |
 | /pm-decision-explore | fork-in-the-road moment, "/pm-decision-explore" | `decisions/NNNN-*.md` (status: draft/open/accepted/superseded/deprecated; frontmatter `summary` / `key_locks` / `open_specifics` mandatory for scope-honesty) |
 | /pm | "/pm <free-form question>" | none — read-only meta-router. Reads `workflow.md`, returns recommendation, proposes addition if no fit. |
 | /pm-help | "/pm-help" | none — prints PM skill list + verb glossary + quick reference. |

@@ -67,7 +67,7 @@ Skills:
   /pm-hold-this           Buffer a fragment without responding yet.
 
 Pin:    body line `**Pinned:** YYYY-MM-DD` in entries of brainstorm-queue.md
-        / backlog.md Needs-triage / user-stories.md. Surfaces in /pm-in-flight
+        / backlog.md Needs-triage / docs/user-stories/. Surfaces in /pm-in-flight
         Pinned section. See workflow.md "Pinning entries". Direct edit OK.
 
 Index:  docs/workflow.md  ·  Active state:  /pm-in-flight  ·  Rules:  CLAUDE.md

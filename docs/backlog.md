@@ -68,7 +68,7 @@ Pointers: `docs/decisions/0013-derivations-registry.md` §"Initial registry seed
 
 Pre-wired creation entry that bundles `loggable + per-log fields (type: number) + unit config + number-pad capture surface + history-by-value chart`. Foundation: Cluster D primitive (per-log structured fields, story 26). Narrower / earlier-shipping than full Tracker-modules bundle — covers weight, height, sleep hours, fever temp, weigh-in, etc. Distinct from "+1 count" loggable.
 
-Pointers: `docs/user-stories.md` "Child stats tracking"; `docs/user-stories.md` "Capturing details when I log" (Cluster D foundation); `docs/backlog.md` "Tracker modules" (broader bundling pattern this would feed).
+Pointers: `docs/user-stories/028-child-stats-tracking.md` (US-028); `docs/user-stories/026-capturing-details-when-i-log.md` (US-026, Cluster D foundation); `docs/backlog.md` "Tracker modules" (broader bundling pattern this would feed).
 
 ---
 
@@ -78,7 +78,7 @@ Pointers: `docs/user-stories.md` "Child stats tracking"; `docs/user-stories.md` 
 
 Recurrence editor today supports fixed weekday lists. Users want every-N-day cycles ("vitamin every 3 days"), weekday subsets as primary rule (not exception), and monthly-by-weekday-position ("first Monday"). Per-instance time slots covered separately by "Customizing per-day times on a recurring item." Refine to Build-when when recurrence editor lands.
 
-Pointers: `docs/user-stories.md` "Custom recurrence intervals"; `docs/user-stories.md` "Different slots per weekday".
+Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs/user-stories/017-customizing-per-day-times-on-a-recurring-item.md` (US-017, different slots per weekday).
 
 ---
 

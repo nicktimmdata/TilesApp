@@ -2,6 +2,7 @@
 
 Started: 2026-05-12 (renamed 2026-05-12 from `conversation-user-story-format-adr-style` — scope broadened from single doc-format question to umbrella covering three workflow refinements surfaced during the type-behavior-from-stories review)
 Parent: ../conversation-type-behavior-from-stories/running.md
+Last resumed: 2026-05-14
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
 
@@ -33,6 +34,22 @@ Triggered by accreted state in `docs/user-stories.md` (31 stories w/ title marke
 6. Skill surface — `/pm-user-story-add` (already exists) updates; new skill for status transition? Or fold into add?
 
 **Not in scope (within Scope 1).** The `pd-ui-*` convention or any user-stories.md content edits. This is meta about structure, not stories themselves.
+
+**Locks (2026-05-14).** Decision: **go** on split-only migration. No story-shape overhaul.
+
+- **Naming.** `docs/user-stories/NNN-{slug}.md` — 3-digit zero-padded.
+- **ID.** `US-NNN` prefix in frontmatter + citations (e.g., `US-001`).
+- **Frontmatter (min required):** `id`, `title`, `date`, `status`. Conditional: `sprint`, `held_for`, `resolution`.
+- **Frontmatter (optional):** `related_to` — list mixing `dec-NNNN` / `M{X}-S{N}` / `US-NNN` tags. Tagged-prefix convention disambiguates type w/o separate fields. Applied to US-016 pilot (dec-0014, M1-S6.5).
+- **Status vocab.** `new / shaped / planned / held / resolved`.
+  - `new` — drafted, not yet reviewed. Default from `/pm-user-story-add`.
+  - `shaped` — narrative reviewed + locked (workshop-iteration semantic, not "approved for build"). Promoted by `/pm-user-story-explore`.
+  - `planned` — assigned to sprint; `sprint:` required.
+  - `held` — paused; `held_for:` required (free text — e.g. `M2-needs-people-primitive`, `awaiting-decision-NNNN`).
+  - `resolved` — terminal; `resolution: shipped | dropped | superseded` required.
+- **Monolith fate.** Delete clean post-migration. No stub redirect — live refs updated in-migration; archived convo docs find via git history.
+- **Migration phases.** (1) Pilot 4 stories — lock format. (2) Migrate remaining 27 + retarget skills (`pm-user-story-{add,explore}`, `pm-sprint-{wrap,start}`, `pm-in-flight`) + update CLAUDE.md / workflow.md paths. (3) Verify (grep, smoke tests).
+- **Pilot picks.** Cover 4 status states: First launch (`resolved/shipped`), Setting and tracking goals (`planned/M1-S7`), Family chores on kitchen display (`held/M2-needs-people-primitive`), Backfilling past logs (`shaped`).
 
 ### Scope 2 — Workflow rules → hooks (auto-trigger drift-prone rules)
 
@@ -113,7 +130,52 @@ _(none — all currently-surfaced scopes are in State)_
 
 ## Drafts
 
-_(none)_
+**Scope 1 — Phase 2 complete (2026-05-14).** Migration landed. Monolith deleted.
+
+- `docs/user-stories/` — 32 per-story files + README index w/ full inventory.
+- **Skills retargeted:** `pm-user-story-add` (new file output + README append + `status: new` default), `pm-user-story-explore` (per-file edit + status graduation table), `pm-sprint-{wrap,start}` (frontmatter `sprint:` scan replaces title-marker grep), `pm-in-flight` ("Stories in draft" reads `status: new\|shaped`; Pinned aggregates across per-file).
+- **Catalogs updated:** `pm-help`, `pm-brainstorm-add`, `pm-brainstorm-explore`, `pm-dogfood-triage` path refs.
+- **Canonical doc path refs updated:** `CLAUDE.md`, `docs/workflow.md` (catalog + routing tables + Pin section + sprint-lifecycle), `docs/brainstorm-queue.md` (7 refs incl. story-N → US-NNN), `docs/backlog.md` (2 refs), `docs/decisions/0016-item-lineage-architecture.md`, `docs/sessions/M1-S6.5-prep.md`.
+- **Status vocab applied:** `resolved/shipped` × 8 (M1-S1-S6 stories), `planned` × 4 (M1-S7-S10 explicitly marked), `held` × 1 (US-011 Family chores, `held_for: M2-needs-people-primitive`), `shaped` × 19 (default for un-sprinted reviewed stories).
+- **Remaining stale refs (intentional):** 41 hits in archived `conversation-*/handoff.md`, `conversation-*/running.md` from prior threads, `docs/design/handoff-drafts/*.md` (design snapshots, designer reads as-is), `.claude/worktrees/*`, `docs/superpowers/plans|specs/*`. Surgical-change principle — historical narrative preserved.
+
+**Phase 3 verify:** Live canonical grep returns no `user-stories.md` hits. Per-file inventory matches 32. Smoke tests (run `/pm-user-story-add` on a test story; `/pm-in-flight`; `/pm-sprint-wrap` dry on M1-S6) deferred until skill re-fire opportunity.
+
+**Open follow-ups:**
+1. Sprint assignments for US-001 through US-007 are best-guesses (`M1-S1` through `M1-S5`) — user may want to correct via `/pm-user-story-explore` if exact sprint history matters.
+2. Handoff-drafts `(SN)` annotations diverge from new `US-NNN` IDs. Cosmetic mismatch; leave unless drift causes confusion.
+
+---
+
+### Scope 1 — DONE. Scope 3 — DONE. Scope 2 next.
+
+**Scope 3 — Invariant gate. Shipped 2026-05-14.**
+
+- **File:** `docs/invariants.md` written. Format (Trigger / Verdict / Cite / Example kill) preserved; entry titles rewritten in product-owner language after user feedback "i'm not sure i know what the other 6 even mean".
+- **v1 entries (3, lean by intent):**
+  - inv-001 — Logs source of truth; every state change writes event (NS-4, CR4). Reframed from "no derived state as column" → user's correct framing: tables can cache, but state must be re-derivable from logs.
+  - inv-002 — Items universal; no separate items-variant table (CR2, NS-1).
+  - inv-003 — User-facing strings use user-language (NS-3).
+- **Candidates section (6 entries deferred):** CR5 migrations, NS-5 DB constraints, dec-0019 tile=occurrence, dec-0001 label-in-UI, NS-6 cloud-sync, dec-0017 catalog adds, NS-2 premature abstraction, dec-0014 new-column-vs-property-def. Rationale: PM-user not audience for engineering-domain entries OR YAGNI (not recurring noise source yet).
+- **CLAUDE.md gate rule added** (Workflow conventions, after "Read the doc header"): "Before surfacing any question, option, or proposal, scan `docs/invariants.md`. Contradicts → reject silently w/ cite. Resolved → answer inline w/ cite. Genuinely new → surface."
+- **Resolved Open Qs:** initial seed list (3 entries). Drift management (v1: manual + sprint-wrap Pass C cadence). Context-window degradation (accept as v1 cost; keep file ≤6 entries). Escape hatch (phrase-level: "file anyway"). Failure-mode tracking (dogfood-only v1).
+
+**Scope 2 — Workflow rules → hooks. Shipped 2026-05-14.**
+
+- **Pivot.** User clarified hook mental model: UserPromptSubmit reminders injected every turn (like CAVEMAN MODE / CHUNK DISCIPLINE), not pre-tool-use blocks. Simpler. Matched existing `.claude/hooks/chunk-discipline.ps1` pattern.
+- **Files:** `.claude/hooks/workflow-rules.ps1` (new) + `.claude/settings.json` (registered alongside chunk-discipline).
+- **5 reminders injected every turn:**
+  - INVARIANTS: Scan docs/invariants.md before surfacing proposals
+  - WRITERS: Canonical docs name writer skill in `**Writers:**` block; route through it
+  - CONVO DOC: Open /pm-conversation-start reactively at 2nd doc edit / 2nd skill / >1 session
+  - TRIAGE: Don't ask "where does this go?" — decide + write + announce
+  - ANNOUNCE: For CLAUDE.md / NORTHSTAR.md / decisions/ / data-model.md — confirm before write
+- **Smoke test:** `pwsh -File .claude/hooks/workflow-rules.ps1` outputs valid JSON.
+- **Open Q (deferred):** more rules may surface from drift observation — add to workflow-rules.ps1 as they arise. Removed candidates this round: Drafts-to-files (no clean trigger), Caveman/Chunk (already hooked).
+
+---
+
+### All scopes done. Conversation ready for permanent wrap.
 
 ---
 

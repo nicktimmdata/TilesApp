@@ -1,38 +1,52 @@
 ---
 name: pm-user-story-explore
-description: Refine existing user-story entry. Triggers: "/pm-user-story-explore", "refine story X".
+description: Refine existing user-story entry. Triggers: "/pm-user-story-explore", "refine story X", "graduate story status".
 ---
 
 # /pm-user-story-explore
 
-Refine one existing user-stories.md entry. Adds paths, sharpens arrows, attaches maturity tags.
-
-> **Status: barebones.** Paired with story-format extension (Maturity / LOE / plausibility fields) which is queued separate from the workflow refactor. Internals refine when format extension lands.
+Refine one existing `docs/user-stories/NNN-*.md` entry. Adds paths, sharpens arrows, graduates status, attaches related-to cross-refs.
 
 ## When to fire
 
 - User invokes `/pm-user-story-explore`.
-- User says: "refine that story", "add a path to X story", "let's flesh out the {X} user story".
+- User says: "refine that story", "add a path to X story", "let's flesh out the {X} user story", "graduate story to shaped", "mark X as planned".
 
 **Don't fire** for new stories — that's `/pm-user-story-add`.
 
 ## Inputs
 
-- The story title or path-name to refine. If user doesn't name one, list current stories and ask.
+- The story ID (`US-NNN`), title, or slug to refine. If user doesn't name one, list current stories from `docs/user-stories/README.md` and ask.
 
-## Rough flow (refine after format extension lands)
+## Status graduation
 
-### 1. Read existing entry
+Status moves forward only:
 
-Load the story from `docs/user-stories.md`. Note current paths.
+| From | To | Required additions |
+|---|---|---|
+| `new` | `shaped` | none — narrative confirmed reviewed |
+| `shaped` | `planned` | `sprint: M{X}-S{N}` in frontmatter |
+| `shaped` | `held` | `held_for: <reason>` in frontmatter |
+| `planned` / `held` | `resolved` | `resolution: shipped \| dropped \| superseded` in frontmatter |
+| `held` | `planned` / `shaped` | reverse on unblock; keep `held_for` history in commit message |
+
+Update both file frontmatter AND README index row on every status flip.
+
+## Flow
+
+### 1. Locate file
+
+Read `docs/user-stories/NNN-{slug}.md`. If user gives title only, grep README index for slug.
 
 ### 2. Identify refinement type
 
-- Add a new path — most common.
-- Sharpen an existing path's arrow chain.
-- Attach maturity / LOE / plausibility tags (when format extension lands).
-- Add child-stories bullets for cross-link.
-- **Pin / unpin** — add or remove `**Pinned:** YYYY-MM-DD` line directly under the title. Pin orthogonal to maturity (both can coexist). Pin surfaces in `/pm-in-flight` Pinned section.
+- **Add a new path** — most common.
+- **Sharpen an existing path's arrow chain.**
+- **Graduate status** (see table above).
+- **Add `related_to` cross-refs** — append `dec-NNNN` / `M{X}-S{N}` / `US-NNN` tags.
+- **Append `## Suggested architecture` section** — when an ADR walk resolved the story's gaps. Cite the ADR + lock date.
+- **Add child-stories bullets** for cross-link.
+- **Pin / unpin** — add or remove `**Pinned:** YYYY-MM-DD` line directly under H1. Pin surfaces story in `/pm-in-flight` Pinned section.
 
 ### 3. Workshop in chat
 
@@ -40,14 +54,18 @@ Per `/pm-user-story-add` voice rules: general-user voice, factual narrative, fix
 
 ### 4. Write
 
-Edit the story in place. Maintain horizontal-rule separators between paths.
+Edit the story file in place. Maintain horizontal-rule separators between paths.
+
+**On status flip:** update frontmatter, then update the matching row in `docs/user-stories/README.md` `## Index` table (status column + sprint column + notes column).
 
 ### 5. Announce
 
-Output: "Refined `{story title}` — {what changed}."
+Output: "Refined `US-NNN {title}` — {what changed}. Status: {old → new if flipped}."
 
 ## What NOT to do
 
-- Don't change the story's title or core narrative paragraph during a refinement — that's a rewrite, not a refinement.
-- Don't add maturity / LOE tags before the format extension lands. Note as TODO instead.
+- Don't change the story's title or core narrative paragraph during a refinement — that's a rewrite, not a refinement. Title change means new slug, broken cross-refs.
+- Don't graduate `new` → `planned` or `resolved` in one hop. Always pass through `shaped` first (workshop iteration must happen).
 - Don't add paths that duplicate an existing path's Path Goal — propose merging instead.
+- Don't strip a `## Suggested architecture` section that's already there — append updates, don't replace history.
+- Don't flip status without updating the README index. The two surfaces stay in lockstep.

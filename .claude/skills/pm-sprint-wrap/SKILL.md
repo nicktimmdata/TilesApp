@@ -103,8 +103,8 @@ f. **`docs/brainstorm-queue.md`** — entries whose topic the sprint touched. Pr
 g. **`docs/decisions/` status:open ADRs** — any whose `revisit_at` trigger fired this sprint. Surface for resolution via `/pm-decision-explore` (Pass D below).
 h. **Forward-plan watch** (run `/pm-in-flight` or scan prep docs) — any note addressed to this sprint. Mark resolved (delete in prep doc) or carry forward.
 i. **Active conversation `## Parked` items** (this sprint's convo + any side-quests still active) — walk each. Unblocked by what shipped → resolve. Should migrate → propose route (brainstorm / backlog / decisions / forward-plan / drop).
-j. **`docs/user-stories.md`** — scenarios covered by what shipped (note coverage); uncovered paths (flag).
-k. **Pinned entries** across `brainstorm-queue.md`, `backlog.md` Needs-triage, `user-stories.md` (grep `**Pinned:**`) — surface pins addressed by what shipped (unpin) or stale (>6 months unpin or re-confirm). Stale-pin sweep: future TODO; for now, surface any pin date older than ~3 months for user attention.
+j. **`docs/user-stories/`** — stories with `status: planned` + `sprint: M{X}-S{Y}` matching this sprint → flip to `status: resolved` + `resolution: shipped` (update both file frontmatter and `docs/user-stories/README.md` Index row). Also note uncovered paths from shipped scenarios.
+k. **Pinned entries** across `brainstorm-queue.md`, `backlog.md` Needs-triage, `docs/user-stories/*.md` (grep `**Pinned:**`) — surface pins addressed by what shipped (unpin) or stale (>6 months unpin or re-confirm). Stale-pin sweep: future TODO; for now, surface any pin date older than ~3 months for user attention.
 
 **Pass C — Structural-doc drift (announce-first; propose, don't auto-edit):**
 
