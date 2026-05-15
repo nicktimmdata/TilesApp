@@ -44,7 +44,7 @@ Write `docs/sessions/conversation-{slug}/running.md`:
 Started: {today YYYY-MM-DD}
 {Parent: ../conversation-{parent-slug}/running.md  — only if --from given}
 
-> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
+> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
 
 ---
 
@@ -66,10 +66,26 @@ _(none)_
 
 ---
 
+## Working artifact
+
+_(none)_
+
+---
+
 ## Held
 
 _(none)_
 ```
+
+## Section semantics — Drafts vs Working artifact
+
+The two pre-locked-content sections serve different stages:
+
+- **`## Drafts`** — exploration / matrix / option-comparison. Freeform shape. Used while shape is still uncertain. May contain rejected options, debate residue, before-and-after sketches. Typical examples: option-A/B/C tables, "what if X" sketches, story-by-story matrices during catalog walks.
+
+- **`## Working artifact`** — locked content in **target canonical-doc shape**. Verbatim the block(s) that will land in `docs/data-model.md` / `CONTEXT.md` / `docs/ui-map.md` / new ADR body / etc. when the convo wraps. Discipline shift from Drafts: once a lock matures past matrix/exploration, the locked content is rewritten into the exact shape of its canonical home so wrap = block-move, not re-derive.
+
+This couples to Pillar 1 (ADR `affected_files` manifest) — each `affected_files` entry typically corresponds to one block in `## Working artifact`. Easy to spot drift between manifest and artifact: if `affected_files` lists 5 targets but `## Working artifact` has 2 blocks, 3 are not yet shaped.
 
 ### 3. Side-quest linkage (if `--from`)
 
