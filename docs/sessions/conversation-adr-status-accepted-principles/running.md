@@ -1,7 +1,7 @@
 # Conversation: adr-status-accepted-principles
 
 Started: 2026-05-12
-Last resumed: 2026-05-13
+Last resumed: 2026-05-14
 Parent: ../conversation-type-behavior-from-stories/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The four sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` are expected as the conversation evolves.
@@ -27,8 +27,9 @@ Parent: ../conversation-type-behavior-from-stories/running.md
 - `docs/decisions/0014-item-property-storage-architecture.md` — frontmatter backfilled as exemplar (11 key_locks, 8 open_specifics, writer-note resync)
 
 **Open follow-up:**
-- **Backfill 17 remaining ADRs** with `summary` + `key_locks` + `open_specifics`: 0001-0013, 0015-0018. Stage: do as separate audit pass, not in this side-quest. Lean shape per ADR = 10-30 min depending on body length and amendment count.
+- ~~Backfill 17 remaining ADRs~~ **DONE 2026-05-14** — 4 parallel agents, all 17 ADRs (0001-0013, 0015-0018) have `summary` + `key_locks` + `open_specifics`. Spot-check counts: dec-0013 = 15 key_locks / 9 open_specifics (derivations registry breadth), dec-0015 = 11/7 (Routine/Tracker/Habit), dec-0016 = 13/4, dec-0017 = 13/6 (still `draft`), dec-0018 = 11/7 (still `open`). Status=open ADRs (0007-0010, 0018) captured framed options as key_locks; Decision/Reasoning TBD landed in open_specifics.
 - **Downstream-file audit (separate from status work, paired with this side-quest)** — dec-0014 2-channel `event_type` collapse needs propagation to data-model.md / M1-S6.5-prep.md / type-behavior running.md + handoff-walk-resumed-windowB.md + synthesis-prep.md / smoke-test artifacts (6 files). Tracked below — execute on resume.
+  - **2026-05-14: PARKED.** Parent convo `type-behavior-from-stories` has D5 (skip channel) + synthesis-prep in flight; dec-0015 (Routine/Tracker/Habit) flagged "still moving" (intent property semantics, Habit Goal Mode). Propagating event_type vocab to downstream files now risks re-doing same 6 files when parent convo settles. Hold until parent convo wraps.
 
 **Why surfaced now (historical).** Drift risk: downstream work (skills, schemas, code, other ADRs) references `accepted` ADRs as if every specific within them was deeply explored. But several recent ADRs (dec-0013, dec-0014, dec-0015, dec-0016, dec-0017-draft) locked principles with open specifics that haven't been validated against real usage yet. Resolved by `open_specifics:` frontmatter field — soft carve-outs surface at grep time, no status vocab change needed.
 

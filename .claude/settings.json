@@ -15,6 +15,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/NickWork/Code/TilesApp/.claude/hooks/convo-lock-reminder.ps1\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

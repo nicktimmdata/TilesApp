@@ -34,15 +34,19 @@ Side-quest of `type-behavior-from-stories`. Opened 2026-05-12 to scope which Cla
 
 ## Bundle inventory — coverage ranking (2026-05-14)
 
-Top 3 bundles to commission (coverage × stability × design-richness):
+Top 5 bundles to commission (coverage × stability × design-richness):
 
 1. **Build-a-tracker (custom field builder)** — ~8 stories direct, schema LOCKED (dec-0014). Most novel design work.
 2. **Item Detail + tile composition** (checklist tile / past-logs tile / count tile / add-remove tiles) — 17/31 stories. Schema behind each tile locked via dec-0014; tile catalog itself fresh.
 3. **Settings drawer + Global Settings nest** (Manage Tags/Priority/Status/NFC/Export) — ~10/31 stories touch settings. Direction C nav LOCKED. Mechanical wins.
+4. **Create-item flow (8-entry picker)** — touches every creation path; taxonomy LOCKED via dec-0017. Picker entries + behavior defaults table fully specified. Added 2026-05-14.
+5. **Calendar views (global month + per-item + backfill + apply-to picker)** — stories 6/8/9/16/17. Single time anchor LOCKED (T5 #3); 4-state day model LOCKED (dec-0011). Added 2026-05-14.
 
 **Deferred:**
 - **Dashboard** — user flagged too many open Qs; defer.
 - **List landing + recurring prev/next nav** — `list` behavior BLOCKED on brainstorm-queue entry "List behavior — full management surface" (Window B story 24 review 2026-05-12). Designing landing before list semantics resolve = rework risk.
+- **Edit-item form** — sibling to Create-item; could pair w/ #4. Defer until Create lands.
+- **Capture / log-time form** — pairs w/ Build-a-tracker output; design after #1 returns.
 - Goals, Reminder UX, Filter/Views — gated on S7/S8.2/S10 sprints.
 - Module catalog, Gantt, Shopping mode, Meal grid, Kiosk, Interruption Event UI — M2.
 
@@ -69,8 +73,10 @@ _(none)_
 - `docs/design/handoff-drafts/01-build-a-tracker.md` — Build-a-tracker (log template builder) commissioning brief. Locked framing: log-template (per_event) vs item-settings (per_item) split, global vs this-tracker-only reuse scope. Open Qs are small (pre-shipped catalog seed, reuse-scope visual, drag-vs-arrows, etc.) — fold into design pass.
 - `docs/design/handoff-drafts/02-item-detail-tiles.md` — Item Detail screen as identity-zone + composable tiles zone. Tile catalog v1: Past Logs, History Strip, Count, Goal Progress, Course Progress, Checklist, Next Up, Member List, Lifetime Aggregate, Field Summary, Notes. Tile-config persistence shape (`pd-ui-tiles` vs ephemeral) deferred to agent — let UX choice drive storage commitment.
 - `docs/design/handoff-drafts/03-settings-drawer.md` — Drawer + Global Settings tree (Direction C). Sub-surfaces: Labels (Tags/Priority/Status), NFC, Data (Export), Display, About. Push-vs-modal entry deferred to agent — mock both candidates, user picks from visual.
+- `docs/design/handoff-drafts/04-create-item.md` — "+ New" picker (8 entries: Note, To-Do, Calendar Event, List, Reminder, Routine, Tracker, Habit) + per-entry create forms. Taxonomy + behavior defaults LOCKED via dec-0017. Tracker/Habit hand off to bundle 01 for log-template setup. Added 2026-05-14.
+- `docs/design/handoff-drafts/05-calendar-views.md` — Global month view + per-item calendar + backfill (tap-and-hold) + apply-to picker (this only / this and future / all). 4-state day model LOCKED (dec-0011: hit/miss/paused/non-day); single time anchor LOCKED (`actioned_at`). Added 2026-05-14.
 
-**Stance:** small Qs intentionally NOT locked in drafts (#1 reuse-scope visual + autocomplete; #2 persistence shape + push-vs-modal). Agent to surface options through design itself rather than text decisions.
+**Stance:** small Qs intentionally NOT locked in drafts (#1 reuse-scope visual + autocomplete; #2 persistence shape + push-vs-modal; #4 picker layout + grouping; #5 day-cell density + heatmap-deferral). Agent to surface options through design itself rather than text decisions.
 
 ---
 
