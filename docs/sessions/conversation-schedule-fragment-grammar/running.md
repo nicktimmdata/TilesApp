@@ -27,7 +27,11 @@ Data-model shape resolved. Source/period/schedule-shape vocab + UI affordances s
 
 **Vocab defaults (low-priority, applied 2026-05-16):**
 - **Source enum:** M1 = `custom` only. M2 = `template` / `module-install` / `interruption` / `item-pick` (defer until those features land). `ad-hoc-override` DROPPED — single-occurrence edits go through occurrence-row materialization per ADR 0019, not new fragment.
-- **Period / schedule-shape / UI affordances:** deferred — apply defaults pass when product features need them.
+- **Period taxonomy:** M1 = `weekly` (covers daily, every-Tue, multi-slot) + `single` (one-off scheduled event). M2 = `range-recurring` w/ bounded validity, `multi-day` (courses), `open-ended` (ongoing).
+- **Schedule shape per source:** universal `[{day, time}]` array. Per-source sub-shapes deferred until M2 source values land.
+- **UI affordances per source:** moot at M1 (only `custom`). Revisit when M2 sources land.
+- **NS-2 earn-complexity:** answered implicitly — array shape committed; trivial daily = `[{rule}]`; earns keep on multi-rule cases (vitamin doses, doctor protocols, list-inheritance).
+- **Calendar-clutter render overlap:** separate brainstorm-queue entry, render-layer concern. No-op in this thread.
 
 **Forward-plan to M1-S6.5:** materialization handler architecture (queue location, idempotency check mechanism) — handler design carve-out at dispatch.
 
