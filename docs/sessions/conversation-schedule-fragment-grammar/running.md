@@ -25,6 +25,10 @@ Data-model shape resolved. Source/period/schedule-shape vocab + UI affordances s
 - Mig 008: `pd-recurrence` validation = `array<RuleObj>`. Bracket-char cost pre-launch.
 - `effectiveOccurrences` derivation: union-of-rules loop, allow duplicates per overlap lock. Perf ~linear; M1-acceptable.
 
+**Vocab defaults (low-priority, applied 2026-05-16):**
+- **Source enum:** M1 = `custom` only. M2 = `template` / `module-install` / `interruption` / `item-pick` (defer until those features land). `ad-hoc-override` DROPPED — single-occurrence edits go through occurrence-row materialization per ADR 0019, not new fragment.
+- **Period / schedule-shape / UI affordances:** deferred — apply defaults pass when product features need them.
+
 **Forward-plan to M1-S6.5:** materialization handler architecture (queue location, idempotency check mechanism) — handler design carve-out at dispatch.
 
 **dec-0018 follow-up:** notification trigger needs `target_rule_id` alongside `target_occurrence_id` reframe — bundled into deferred M1-S8 amendment.
