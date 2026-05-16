@@ -22,6 +22,26 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Meal-plan module (preset template — weekly grid + ingredient + grocery aggregate)
+
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-012 source).
+
+Pre-shipped module for meal planning (Monday dinner = lasagna, Wed = tacos, etc.) w/ grocery-list roll-up. Committed in principle — composition over locked primitives + module template. NOT YET READY — open design Qs from US-012: ingredient primitive shape (sub-items vs `pd-ingredients` json vs Tag=Ingredient link); recurring-slot grammar (slot ≠ item, slot has its own recurrence). Needs user-story triage + likely a brainstorm-queue walk on ingredient primitive before Build-when shape locks.
+
+Pointers: `docs/user-stories/012-basic-meal-planning.md` (source story — needs triage); `docs/decisions/0019-occurrence-as-item.md` (slot vs occurrence model); `docs/decisions/0017-user-facing-creation-taxonomy.md` lock 8c (module storage = template extension).
+
+---
+
+### Chores / family-task tracker module (preset template)
+
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-011 source).
+
+Pre-shipped tracker module preset for chore/family-task workflows. Committed in principle — composition over locked primitives (parent List w/ `count-bounded` + child `completable + scheduled.recurrence` chores + Reward tag aggregate per actor via People primitive). NOT YET READY — needs user-story triage on US-011 to define full module shape (assignee UX, reward thresholds, rotation rules, kid-vs-parent display). Promote to Build-when after `/pm-backlog-explore` walk against US-011.
+
+Pointers: `docs/user-stories/011-family-chores-on-a-kitchen-display.md` (source story — needs triage); `docs/backlog.md` "People primitive" Build-when (dep); `docs/decisions/0017-user-facing-creation-taxonomy.md` lock 8c (module = template extension).
+
+---
+
 ### Independent-mode item (opt-out from parent cascade)
 
 **Surfaced:** 2026-05-11 from `conversation-friday-logoff-deepdive` T6 walk.
@@ -83,18 +103,6 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 ---
 
 ## Build-when items
-
-### Chores / family-task tracker module (preset template)
-
-**Trigger:** Build-when capacity allows; dep = People primitive lands first (own Build-when entry below). Optionally further dep on module-install template UX shipping (M2+ per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) lock 8c — M1 ships modules hand-configured).
-
-**Today:** No preset. User must hand-compose: parent List w/ `count-bounded` + child items w/ `completable + scheduled.recurrence` + Reward tag + manual assignee labeling.
-
-**Migration path:** Template item in `templates` side-table per [dec-0019](decisions/0019-occurrence-as-item.md) (Path C) w/ pre-wired behaviors `list + completable + count-bounded`; child template-items each carry `completable + scheduled.recurrence` (recurring chore); pre-seeded `pd-assignee` (once People primitive lands) + `pd-reward_count`; pre-attached Labels (Chore + Reward tag presets). Install = `lifecycle:cloned mode=use-template` per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) lock 8c. Reward star aggregate UX = composition recipe (parent List `lifecycle:completed` events aggregated per actor; once People primitive + `actor_user_id` wired, dashboard query becomes `COUNT(lifecycle:completed events WHERE label=Reward AND actor=kid)`).
-
-**Pointers:** `docs/user-stories/011-family-chores-on-a-kitchen-display.md`; `docs/backlog.md` "People primitive" Build-when (dep); `docs/brainstorm-queue.md` L380 chore-motivation flag (orthogonal, may collapse into module config); `docs/decisions/0017-user-facing-creation-taxonomy.md` lock 8c (module storage = template extension); `docs/decisions/0019-occurrence-as-item.md` (lazy materialization).
-
----
 
 ### Template-promotion clone dialog (use-template vs duplicate)
 
