@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Multi-day backfill week-grid UI
+
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-016 source).
+
+UX-only convenience surface — week-grid lets user backfill multiple past days at once (vs current "one log at a time"). No model impact: schema foundation already locks at S6.5 (`action_logs.actioned_at` + `is_backfilled` flag per dec-0014 + running.md lock 8e cycle-relative backfill rule). Obvious need; just hasn't been built. NOT YET READY — needs US-016 triage on grid affordances (tap-each-cell vs drag-fill vs paste), week-vs-month default, conflict UX when backfilled log collides w/ existing one.
+
+Pointers: `docs/user-stories/016-backfilling-past-logs.md` (source story — needs triage); `docs/decisions/0014-item-property-storage-architecture.md` (action_logs schema reshape); `docs/sessions/conversation-type-behavior-from-stories/running.md` lock 8e (cycle-relative backfill rule).
+
+---
+
 ### Shopping-mode UX + stockable surface (par list + purchase/usage tracking)
 
 **Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-013 source).
