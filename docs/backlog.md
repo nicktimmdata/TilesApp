@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Shopping-mode UX + stockable surface (par list + purchase/usage tracking)
+
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-013 source).
+
+Pre-shipped tracker module preset + dedicated shopping-mode UX (mid-trip item search, par-list visualization, meal-plan integration). Committed in principle — likely composition over `per-log-fields` + `pd-par_level` (per_item) + `pd-purchase_kind` (per_event, already locked per dec-0014 lock 8f / pd rename from event_type) + `pd-quantity` (per_event) + derived `currentStock` derivation. NOT YET READY — needs US-013 triage on shopping-mode UX detail (search affordances, mid-trip meal-plan re-aggregation, handheld surface) + confirmation that `stockable` collapses to composition (no new behavior). May couple w/ meal-plan module entry (shared ingredient primitive Q).
+
+Pointers: `docs/user-stories/013-grocery-shopper-companion.md` (source story — needs triage); `docs/decisions/0014-item-property-storage-architecture.md` (pd-purchase_kind rename per running.md lock 8f); `docs/decisions/0017-user-facing-creation-taxonomy.md` lock 8c (module storage = template extension); `docs/backlog.md` "Meal-plan module" Needs-triage (potential shared ingredient primitive).
+
+---
+
 ### Meal-plan module (preset template — weekly grid + ingredient + grocery aggregate)
 
 **Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-012 source).
