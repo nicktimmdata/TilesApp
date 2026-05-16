@@ -21,9 +21,9 @@ Pre-existing work before opening this doc:
 
 | # | Brainstorm | Verdict | Driver cites |
 |---|---|---|---|
-| 1 | Notes as behavior | FULL OVERLAP (but locked call inherited friction — see Parked) | ADR 0019; dec-0017 lock #5; dec-0014 amend 2026-05-14; S6.5-prep mig 008 |
+| 1 | Notes as behavior | RESOLVED 2026-05-16 out-of-band via sidebar debate (Advocate/Skeptic/Judge) — B verdict: pd-notes stays universal property, no `behavior_types` catalog row. Status flipped `dropped`. Re-open trigger captured in `backlog.md` Edge cases ("Item-detail composition-predicate confusion"). | ADR 0019; dec-0017 lock #5; dec-0014 amend; dec-0020 (owns future surface-scoped UI knobs); `brainstorm-queue.md` #1 status block |
 | 2 | Dual timestamps | FULL OVERLAP | mig 007; dec-0014 R'; data-model.md:214 |
-| 3 | List behavior — full management surface | PARTIAL (5 of 11 surface items resolved; 2 blockers open) | dec-0019; dec-0016 amend; dec-0017 #5; S6.5-prep:97,134,142,149-150 |
+| 3 | List behavior — full management surface | PARTIAL — Tier 1 + Tier 2 sub-locks captured; remaining open surface (10 Qs: per-membership shape, list-level config keys, hierarchy, lifecycle, display, logging, edge cases, project-as-module) spawned side convo `list-surface-coverage` 2026-05-16. None blocking S6.5 (mig 006 list seed UNBLOCKED under YAGNI). Brainstorm stays `exploring`. | dec-0019; dec-0016 amend; dec-0017 #5; S6.5-prep:97,134,142,149-150 |
 | 4 | Right-tap on list — log-only vs cascade-children | RESOLVED 2026-05-16 via dec-0020 (cascade-on-tap = `object_settings` key w/ per-key `PRECEDENCE` const, item>mode); brainstorm-queue entry flipped `promoted` | dec-0017 #5; dec-0020 |
 | 5 | Status rollup for nested items | DROPPED 2026-05-16 per user — premise (`recurring_habit` parent) moot post dec-0017 lock #5; concrete rollup case not pressing. Revisit if surfaces in dogfood/build. | dec-0017 #5; #3 Tier 2 |
 | 6 | Antibiotic two-layer + behavior-conflict | DROPPED 2026-05-16 per user — reframed to generic "template + per-person aggregation over time"; covered by `origin_id` chain + dec-0013 derivations modulo People primitive (M2+, `backlog.md:390`). Surfaces naturally w/ People work. | dec-0014/0016; dec-0013; backlog.md:390 |
@@ -35,13 +35,13 @@ Pre-existing work before opening this doc:
 
 4. Walked #2 one-by-one. User said "lock this — apparently already prepped + associated decision." Flipped status `untouched` → `promoted-to-decision` via `/pm-brainstorm-explore`. Cite: dec-0014 Amendment R' invariant (2026-05-14) + migration 007. Downstream Qs (streak math, pause-window crossover, NFC sync, edit-as-correction, mental-model UI) remain latent — non-blocking. **Done.**
 
-**Where we are right now:** 9 of 9 walked. #1 parked (Notes-as-behavior — finalize later), #2 flipped `promoted-to-decision`, #3 partial-locks captured (status STAYS `exploring` — Tier 1 collapsed, Tier 2 sub-locks captured, remaining: list-level config keys / membership ops UI / ordering / display / edge cases — none blocking S6.5), #4 RESOLVED via dec-0020, #5 dropped (premise moot post dec-0017 #5), #6 dropped (reframed generic; covered modulo People primitive M2+), #7 spawned side convo `schedule-fragment-grammar` 2026-05-16 (brainstorm stays `untouched` pending side-convo outcome), #8 SAFE-TO-DEFER confirmed via subagent (stays `untouched`, no write), #9 flipped `dropped` (superseded by backlog chore tracker `backlog.md:80`). Side convos: `property-inheritance-model` perm-wrapped 2026-05-15, `ui-object-architecture` perm-wrapped 2026-05-16 (dec-0020), `schedule-fragment-grammar` open 2026-05-16. **Audit cycle complete.**
+**Where we are right now:** 9 of 9 walked. **All remaining open items now have homes outside this thread.** #1 RESOLVED out-of-band via sidebar debate (B verdict, `dropped`), #2 `promoted-to-decision`, #3 remaining surface spawned side convo `list-surface-coverage` (brainstorm stays `exploring`), #4 RESOLVED via dec-0020, #5 dropped, #6 dropped, #7 spawned side convo `schedule-fragment-grammar` (brainstorm stays `untouched`), #8 SAFE-TO-DEFER (stays `untouched`), #9 dropped (superseded by backlog `backlog.md:80`). Side convos: `property-inheritance-model` perm-wrapped 2026-05-15, `ui-object-architecture` perm-wrapped 2026-05-16 (dec-0020), `schedule-fragment-grammar` open 2026-05-16, `list-surface-coverage` open 2026-05-16. **Audit cycle complete — ready to wrap.**
 
 ---
 
 ## Parked
 
-- **#1 Notes as behavior — primitive vs property** — locked call inherited filter/view friction design team flagged. Addendum written to `docs/brainstorm-queue.md` entry (post-Adjacent-work block, pre-Side-quest-of). Status STAYS `untouched`. Likely next walk = 9th behavior in catalog (amends dec-0017 lock #5); possibly behavior+property both (orthogonal questions: "is a Note" vs "has notes attached"). User said: "will want to finalize and apply later."
+_(none — #1 Notes-as-behavior resolved 2026-05-16 out-of-band via sidebar debate, B verdict, status `dropped`. See matrix row #1.)_
 
 ---
 
