@@ -412,7 +412,7 @@ Likely M1 implication: minimal — single-column timestamp is fine until backfil
 
 **Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04). Validates against family-app feature surfaces (Cozi, Cozyla, Hearth, Skylight).
 
-**Status:** `untouched`
+**Status:** `dropped` 2026-05-16: superseded by backlog "Chores / family-task tracker module (preset template)" (Needs-triage, `docs/backlog.md:80`) — backlog item already owns M2+ readiness intent (composition pattern + US-011 gate). No standalone brainstorm value-add. Source: drift-audit walk #9 (`docs/sessions/conversation-brainstorm-status-drift-audit/`).
 
 ---
 

@@ -9,7 +9,7 @@ Last resumed: 2026-05-16
 
 ## State
 
-Children: ../conversation-property-inheritance-model/running.md (perm-wrapped 2026-05-15) · ../conversation-projected-data-model-drift/running.md (started 2026-05-15) · ../conversation-ui-object-architecture/running.md (perm-wrapped 2026-05-16, dec-0020 accepted)
+Children: ../conversation-property-inheritance-model/running.md (perm-wrapped 2026-05-15) · ../conversation-projected-data-model-drift/running.md (started 2026-05-15) · ../conversation-ui-object-architecture/running.md (perm-wrapped 2026-05-16, dec-0020 accepted) · ../conversation-schedule-fragment-grammar/running.md (started 2026-05-16)
 
 **Goal:** cycle through open brainstorm-queue entries to find ones that may have been silently resolved (or partially resolved) by recent S6.5-prep work + ADRs without the brainstorm entry being status-updated. Specifically: "items made it to decisions without realizing overlap with brainstorm."
 
@@ -27,15 +27,15 @@ Pre-existing work before opening this doc:
 | 4 | Right-tap on list — log-only vs cascade-children | RESOLVED 2026-05-16 via dec-0020 (cascade-on-tap = `object_settings` key w/ per-key `PRECEDENCE` const, item>mode); brainstorm-queue entry flipped `promoted` | dec-0017 #5; dec-0020 |
 | 5 | Status rollup for nested items | PARTIAL (`recurring_habit` dropped; `v_list_completion_state` locked; cascade direction open). Dep on #3. | dec-0013; S6.5-prep:124-125,145,150 |
 | 6 | Antibiotic two-layer + behavior-conflict | PARTIAL (origin_id lineage + 3 bounded behaviors locked; motivation half = entry 13) | dec-0016 amend; dec-0017 #5 |
-| 7 | Schedule fragment grammar | NO OVERLAP — explicitly deferred; ADR 0019 agnostic | conv type-behavior synthesis-prep Q1 |
-| 8 | Item motivation framing | NO OVERLAP — dec-0015 `intent` ≠ motivation | dec-0015 amend 2026-05-15 |
-| 9 | Chore primitives | NO OVERLAP — readiness forecast, M2+ | — |
+| 7 | Schedule fragment grammar | NO schema overlap, BUT real design Qs open — spun side convo `schedule-fragment-grammar` 2026-05-16 to deep-dive (fork: lock grammar now before mig 008 hardens vs accept single-rule M1 + draft M2 migration path). Brainstorm stays `untouched` pending side-convo outcome. | conv type-behavior synthesis-prep Q1; mig 008 single-rule seed |
+| 8 | Item motivation framing | NO OVERLAP — SAFE-TO-DEFER (subagent audit 2026-05-16). Schema fit when re-triggered = `pd-motivation` property_def (mirrors `pd-intent`, no schema/ADR conflict). Re-trigger: chore/family-mode design lands. Stays `untouched`. | dec-0015 amend 2026-05-15; mig 008 seed does NOT need pd-motivation |
+| 9 | Chore primitives | OVERLAP w/ backlog — superseded. Status flipped `dropped` 2026-05-16; backlog "Chores / family-task tracker module (preset template)" (`backlog.md:80`, Needs-triage, gates US-011 walk) owns same M2+ readiness intent. | `backlog.md:80`; dec-0017 lock 8c (module = template extension) |
 
 3. Walked #1 one-by-one w/ user. User instinct: "behavior felt correct when working w/ design team. Filtering/views friction." Built counter-arguments. **Parked w/ addendum** in brainstorm-queue.md (see Parked section).
 
 4. Walked #2 one-by-one. User said "lock this — apparently already prepped + associated decision." Flipped status `untouched` → `promoted-to-decision` via `/pm-brainstorm-explore`. Cite: dec-0014 Amendment R' invariant (2026-05-14) + migration 007. Downstream Qs (streak math, pause-window crossover, NFC sync, edit-as-correction, mental-model UI) remain latent — non-blocking. **Done.**
 
-**Where we are right now:** 4 of 9 walked. #1 parked, #2 flipped to `promoted-to-decision`, #3 partial-locks captured (Tier 1 collapsed via property-inheritance-model loose lock, Tier 2 sub-locks: completion cascade prompt-on-situation w/ 100%-completable auto-cascade exception, cascade_archive YES+warn, recurring-in-list dropped as not-load-bearing M1). #4 RESOLVED 2026-05-16 via dec-0020 (cascade-on-tap = `object_settings` key + per-key `PRECEDENCE` const); brainstorm-queue entry flipped `promoted` from `ui-object-architecture` permanent-wrap. Side convos: `property-inheritance-model` permanent-wrapped 2026-05-15 (no list-axis inheritance in M1; `origin_id`-axis kept); `ui-object-architecture` permanent-wrapped 2026-05-16 (dec-0020). #5-#9 still to walk.
+**Where we are right now:** 7 of 9 walked. #1 parked, #2 flipped `promoted-to-decision`, #3 partial-locks captured, #4 RESOLVED via dec-0020, #7 spawned side convo `schedule-fragment-grammar` 2026-05-16 (brainstorm stays `untouched`; design Qs deferred to that thread), #8 SAFE-TO-DEFER confirmed via subagent (stays `untouched`, no write), #9 flipped `dropped` (superseded by backlog chore tracker `backlog.md:80`). Side convos: `property-inheritance-model` perm-wrapped 2026-05-15, `ui-object-architecture` perm-wrapped 2026-05-16 (dec-0020), `schedule-fragment-grammar` open 2026-05-16. #5 + #6 still to walk.
 
 ---
 
