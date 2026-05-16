@@ -253,6 +253,23 @@ Adjacent existing work to load:
 
 **M1 implication:** likely 4-6 schema decisions land here (item_memberships richness, list config keys, cascade default, circular-ref policy, **`pd-deadline_propagation` shape**, **parent→child override precedence rule**). **S6.5-prep MUST consume the explore output before locking `behavior_types` seed for `list`** AND the `pd-deadline_propagation` decision (story 24 walk attempted lock 2026-05-12 — blocked pending this explore session). Project-as-module shape feeds modules catalog work (story 25) but doesn't gate S6.5.
 
+**2026-05-15 addendum — partial locks from drift-audit cross-check:**
+
+**Tier 1 collapsed via YAGNI lock from another thread (cite TBD):** no direct property inheritance until invalidated. Items carry own values; bounds enforced at write time vs direct parent only.
+
+- **Parent→child override precedence rule** → moot (no inheritance to precede)
+- **`pd-deadline_propagation` shape** → moot (no propagation; just write-time bounds, e.g. child due_date ≤ parent due_date)
+
+Side-quest convo `property-inheritance-model` opened + temp-wrapped 2026-05-15 (superseded). Surviving locks from that thread: source-marker pattern is OUT; end_date vs due_date are distinct semantics (lists have due_date, not end_date — drift flag on mig 008).
+
+**Tier 2 sub-decisions locked:**
+
+- **Completion cascading default:** prompt-when-situation-arises, no global auto-cascade. Auto-complete parent ONLY if 100% of children are completable AND all complete. Most lists have mixed-completability children — user won't notice complete state unless viewing list detail, so silent default is fine.
+- **`cascade_archive_on_archive`:** YES + warn. User can promote child out (de-nest to top-level) before confirming archive cascade to save it.
+- **Recurring member in to-do list:** DROPPED as not load-bearing for M1. Defer until dogfood surfaces a real instance. Was: "complete in this list" = log today vs remove from list?
+
+**Status STAYS `exploring`** — Tier 1 collapsed via YAGNI, Tier 2 sub-locks captured above. Remaining open: list-level config keys (mostly UI), membership ops UI, ordering/sort UX, display modes, edge cases. None blocking S6.5 mig 006 `list` seed under YAGNI lock. `list` seed in mig 006 can proceed w/ minimal `behavior_config.list` shape (just enough for cascade-completion default + cascade-archive flag).
+
 ---
 
 ### Calendar clutter — diverge from iCal-style infinite recurrence
