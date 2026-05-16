@@ -145,7 +145,7 @@ Adjacent existing work to load:
 
 **Source:** Story 17 review (multi-slot recurring) in `conversation-type-behavior-from-stories`, 2026-05-12. User reframe — wants traceability of how each fragment was created + composition over time. Collapses story 19 (per-instance override) into same primitive.
 
-**Status:** `untouched`
+**Status:** `promoted-to-decision` (2026-05-16 — ADR 0019 Amendment 2026-05-16 + dec-0014 Amendment 2026-05-16; scope = data-model shape only, source/period vocab open)
 
 **Notes:**
 
@@ -156,17 +156,27 @@ User-proposed shape (verbatim sketch):
 ```
 "Everything should be arrays so doesn't matter if one or many but we should know how we got there."
 
-Locked sub-decisions at parent conversation (2026-05-12):
+Locked sub-decisions at parent conversation (2026-05-12, reaffirmed 2026-05-16):
 - Conflict resolution: allow duplicates `(date, time)` w/ UI warning in fragment editor. Each tile independent (real case: 2 separate vitamin doses at 7am).
 - `period` stored explicitly, user-picked at create.
-- Fragment internal `id` likely needed for edit-targeting; defer until cross-story need surfaces.
+- ~~Fragment internal `id` likely needed for edit-targeting; defer until cross-story need surfaces.~~ **LOCKED 2026-05-16** — stable uuid `id` per fragment inside `value_json` (multi-rule scenario surfaced the cross-story need).
+
+**Data-model locks (2026-05-16 via `conversation-schedule-fragment-grammar`):**
+- `pd-recurrence` shape: `Rule` → `Rule[]` (each fragment carries uuid `id`).
+- Mutations: `field_set` whole-array replace; optional `payload.source_details.rule_id` provenance.
+- UNIQUE partial index `(origin_id, original_slot) WHERE kind='occurrence'` DROPPED — race-safety = app-level materialization handler keyed by `(origin_id, rule_id, slot)`.
+- `lifecycle:cloned.payload.mode='materialize_occurrence'` carries `rule_id`.
+- Multi-rule overlap allowed w/ UI warning. Stats roll up to origin (no per-rule reporting).
+- See ADR 0019 Amendment 2026-05-16 + dec-0014 Amendment 2026-05-16 + M1-S6.5-prep migrations 005 + 008.
+
+**Still open (NOT data-model shape):**
 
 Brainstorm prompts:
 - Source enum vocabulary — what sources need to exist at M1 vs M2? `custom` / `item-pick` / `template` / `module-install` / `interruption` / `ad-hoc-override` … which are load-bearing?
 - Period taxonomy — `range-recurring` / `weekly` / `single` / `multi-day` / `open-ended` — what grammar covers all stories 17, 18, 19, 20-22, 24?
 - Schedule shape per source — does each source dictate its own sub-shape, or one universal `[{day, time}]` shape across all sources?
-- Storage shape — fragments as single `pd-recurrence` json array (mutations via `field_set`) vs fragments as `lifecycle:schedule_fragment_*` events (replayable per dec-0014)?
-- Migration story — existing items have `pd-recurrence` as single rule; how does fragment-array upgrade work without data loss?
+- ~~Storage shape — fragments as single `pd-recurrence` json array (mutations via `field_set`) vs fragments as `lifecycle:schedule_fragment_*` events (replayable per dec-0014)?~~ **LOCKED 2026-05-16** — `field_set` whole-array replace; `lifecycle:schedule_fragment_*` vocab REJECTED.
+- ~~Migration story — existing items have `pd-recurrence` as single rule; how does fragment-array upgrade work without data loss?~~ **N/A pre-launch** — mig 008 seeds `array<RuleObj>` validation from start.
 - Edit/delete affordances per source — does UI need separate editor per source type? How does user pick the right fragment to edit?
 - NS-2 earn complexity — when does the trivial daily case (`array of 1`) earn the overhead of fragment array? Verbosity cost vs M2 power.
 - Overlap with calendar-clutter (render layer) — fragment-array changes what `effectiveOccurrences` emits; render-side filtering still needed.

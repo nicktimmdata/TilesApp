@@ -3,7 +3,7 @@ id: 0014
 title: Item property storage architecture
 date: 2026-05-07
 status: accepted
-summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at). Amended 2026-05-15: pd-tap auto-emit gate clarified as gesture-context (gesture handler classifies user action as occurrence vs edit vs nav), not item behavior flag — closes the loop after dec-0017 dropped `loggable` from the behavior catalog."
+summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at). Amended 2026-05-15: pd-tap auto-emit gate clarified as gesture-context (gesture handler classifies user action as occurrence vs edit vs nav), not item behavior flag — closes the loop after dec-0017 dropped `loggable` from the behavior catalog. Amended 2026-05-16: pd-recurrence shape Rule → Rule[] (array of rule fragments w/ stable uuid ids); mutations via field_set whole-array replace; optional payload.source_details.rule_id provenance."
 key_locks:
   - "B′ property storage: property_defs global registry + item_properties per-item value cache + behavior_types.required_properties name-reference"
   - "action_logs is source of truth; cache rebuildable from log replay (drop cache → replay → zero diff is load-bearing canary)"
@@ -20,6 +20,7 @@ key_locks:
   - "pd-logged_at NOT seeded — collapses to action_logs.created_at per dec-0014 R' invariant; 3 time fields = pd-scheduled_at (planned) + pd-actioned_at (real) + created_at (logged) (amended 2026-05-14 per ADR 0019)"
   - "pd-bound per_item property_def dropped — behaviors[] array is canonical bound-mode signal (amended 2026-05-12)"
   - "Auto-archive collapses to done view semantics; no system-emitted lifecycle event for bound-met or completion — manual archive only (amended 2026-05-12)"
+  - "pd-recurrence shape = Rule[] (array of rule fragments), not single Rule (amended 2026-05-16 per ADR 0019 amendment 2026-05-16). Each fragment has stable uuid id inside value_json. Mutations = field_set whole-array replace events; per-rule audit via optional payload.source_details.rule_id. New event vocab (lifecycle:rule_*) REJECTED — stays inside 2-channel {field_set, lifecycle}. Precedent: checklist bullet ids."
 open_specifics:
   - "Orphan handling at last-behavior-removal: soft-keep vs hard-delete — local impl choice, not architectural"
   - "Rebuild-script Phase A handler coverage extension to all event subtypes (set_template, label_assigned, set_recurs_with_parent, etc.) — mechanical impl TODO"
@@ -209,6 +210,26 @@ Wins: same pd reusable across kinds (pd-notes single def — NS-1 win, no 2x pds
 - dec-0013 amendment for derivations extensions (`effectiveOccurrences` child-overlay, `effectiveProperty` allowed_kinds filter, `done` predicate child-overlay) — separate sibling amendment.
 - `data-model.md` schema delta sweep — high-impact, announce-first per workflow, pending.
 - Behavior-context filtering layer above `allowed_kinds` — behavior catalog declares which pds it surfaces per item-context; M1 mechanics out-of-scope here.
+
+### Amendment 2026-05-16 — pd-recurrence shape `Rule` → `Rule[]` (fragment grammar)
+
+Surfaced in side-quest conversation `schedule-fragment-grammar` (2026-05-16). Multi-rule-per-origin scenario (one item carries multiple stacked recurrence rules, e.g. vitamin daily 7am + Tue/Thu extra dose) drove the shape change. Full reasoning + cross-cuts in ADR 0019 Amendment 2026-05-16.
+
+**Locked change.**
+
+- `pd-recurrence` validation reshapes from `RuleObj` to `array<RuleObj>`. Trivial daily case writes `[{rule}]` (single-element array). Empty array allowed (no recurrence).
+- Each rule object inside the array carries stable internal `id: string` (uuid, minted at create, persisted inside `value_json`). Enables edit/delete event targeting via log replay. Precedent: dec-0014 checklist bullet ids ("Bullet IDs stable so `field_set` events can reference bullets across reorders/edits/deletes").
+- Mutations land as `field_set { property_def_id: 'pd-recurrence', value_json: [...all rules] }` — whole-array replace, NOT per-rule events. Optional `payload.source_details.rule_id` + verb (`added`/`edited`/`removed`) for per-rule audit grain.
+- New event vocab (`lifecycle:rule_added/edited/removed`) **REJECTED** per dec-0014 Notes ("new property = new payload field, never new event_type"). Stays inside locked 2-channel `{field_set, lifecycle}`.
+
+**Read-path implication.** `item_properties.value_json` cell for `pd-recurrence` holds the array. Latest-value reads unchanged (cache rebuild = latest array wins). Historical rule queries via timestamp-aware `effectiveProperty('pd-recurrence', asof)` return the active array at that time; per-rule history reconstructible by diffing successive array snapshots OR (if annotation present) filtering `payload.source_details.rule_id`.
+
+**Implication.** Migration 008 reshape: `pd-recurrence` row's validation cell changes from single-rule JSON Schema to `array<RuleObj>` schema (single-rule case = array of 1). Pre-launch, bracket-char cost only — no item-data migration. `effectiveOccurrences` derivation extends w/ multi-rule union loop (separate dec-0013 amendment). Materialization handler keys on `(origin_id, rule_id, slot)` — handler design = M1-S6.5 forward-plan.
+
+**Out of scope of this amendment** (separately tracked):
+- ADR 0019 Amendment 2026-05-16 — full cross-cut (UNIQUE index drop, materialize event payload extension, multi-rule overlap lock).
+- dec-0013 amendment for `effectiveOccurrences` multi-rule union — separate sibling amendment if needed; current `effectiveOccurrences` extension language tolerates rule iteration without re-amendment.
+- Source enum vocab / period taxonomy / schedule-shape-per-source — open Qs in `conversation-schedule-fragment-grammar` running.md State.
 
 ### Amendment 2026-05-15 — pd-tap auto-emit gate clarified as gesture-context
 

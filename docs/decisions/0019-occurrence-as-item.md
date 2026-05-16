@@ -3,7 +3,7 @@ id: 0019
 title: Occurrence-as-item — lazy materialization + uniform DAO
 date: 2026-05-14
 status: accepted
-summary: "Each occurrence of a recurring item is its own items row (kind=occurrence, origin_id=def), DAO-identical to single-event item; lazy materialization on first occurrence-bound write at create; templates handled via thin side table (Path B+C hybrid, not a kind enum value); amends dec-0014 (cardinality drop, payload→field_set, storage unification), dec-0016 (kind enum replaces is_template, materialize_occurrence as 3rd cloned.mode, lineage cols dual-purpose), dec-0013 (3 derivation extensions for child-overlay + allowed_kinds filter); resolves the forward-time-shift breakage that originally surfaced via W-B's per_event pds."
+summary: "Each occurrence of a recurring item is its own items row (kind=occurrence, origin_id=def), DAO-identical to single-event item; lazy materialization on first occurrence-bound write at create; templates handled via thin side table (Path B+C hybrid, not a kind enum value); amends dec-0014 (cardinality drop, payload→field_set, storage unification), dec-0016 (kind enum replaces is_template, materialize_occurrence as 3rd cloned.mode, lineage cols dual-purpose), dec-0013 (3 derivation extensions for child-overlay + allowed_kinds filter); resolves the forward-time-shift breakage that originally surfaced via W-B's per_event pds. Amended 2026-05-16: pd-recurrence shape Rule → Rule[] (multi-rule per origin item); UNIQUE partial index (origin_id, original_slot) DROPPED — race-safety moved to app-level materialization handler keyed by (origin_id, rule_id, slot); lifecycle:cloned payload.mode=materialize_occurrence extends to carry rule_id."
 key_locks:
   - "Each occurrence = own items row (kind='occurrence', origin_id=def). DAO-identical to single-event item. Lazy materialization = pure optimization, not a semantic difference."
   - "Materialization trigger: occurrence row created iff occurrence-bound property must be written at create. Scheduled event w/ start_time → materialize at create (DAO-symmetric N=1/N=2). Bare loggable upgrade → no occurrence until first log."
@@ -15,8 +15,12 @@ key_locks:
   - "lifecycle:cloned.mode enum gains 3rd value: materialize_occurrence (alongside use-template, duplicate). Payload also carries original_slot datetime."
   - "3 distinct time fields, no overlap: pd-scheduled_at (planned), pd-actioned_at (real-world time, backfill-friendly), action_logs.created_at (canonical 'when user hit log button'). pd-logged_at NOT seeded — collapses to created_at per dec-0014 R' invariant (created_at != actioned_at = backfill signal)."
   - "Untouched past/future = virtual (no row, no event). Derivation infers state from rule + absence-of-log. NO system-emitted 'missed' event."
-  - "Materialized children identified by (origin_id, original_slot) frozen at materialization time. Off-rule children (rule shrank below) stay as orphans, render distinctly. UNIQUE constraint on (origin_id, original_slot) WHERE kind='occurrence' enforces single occurrence per parent+slot (race-safe)."
-  - "items.original_slot TEXT (ISO 8601 datetime) — frozen rule-slot at materialization time; populated from matched rule output. NULL for kind='regular', NOT NULL for kind='occurrence' (CHECK constraint). Independent from pd-scheduled_at (user-shiftable override). Enables: (a) race-safe materialization via UNIQUE partial index; (b) off-rule child detection when rule shrinks below; (c) stable identity after user time-shifts pd-scheduled_at. Frozen — rule mutations DON'T invalidate; child renders distinctly if off-rule."
+  - "Materialized children identified by (origin_id, original_slot) frozen at materialization time. Off-rule children (rule shrank below) stay as orphans, render distinctly. ~~UNIQUE constraint on (origin_id, original_slot) WHERE kind='occurrence'~~ DROPPED 2026-05-16 — race-safety moved to app-level materialization handler keyed by (origin_id, rule_id, slot). Two stacked rules firing same slot can legitimately produce two child rows (allow-overlap lock 2026-05-12)."
+  - "items.original_slot TEXT (ISO 8601 datetime) — frozen rule-slot at materialization time; populated from matched rule output. NULL for kind='regular', NOT NULL for kind='occurrence' (CHECK constraint). Independent from pd-scheduled_at (user-shiftable override). Enables: ~~(a) race-safe materialization via UNIQUE partial index~~ DROPPED 2026-05-16 (handler now owns race-safety); (b) off-rule child detection when rule shrinks below; (c) stable identity after user time-shifts pd-scheduled_at. Frozen — rule mutations DON'T invalidate; child renders distinctly if off-rule."
+  - "pd-recurrence shape: Rule[] (array of rule fragments), NOT single Rule (locked 2026-05-16). Each fragment carries stable internal id (uuid, minted at create, persisted inside value_json). Mutations via field_set whole-array replace events on pd-recurrence; per-rule provenance optionally annotated in payload.source_details.rule_id. New event vocab (lifecycle:rule_*) REJECTED — stays inside 2-channel {field_set, lifecycle} per dec-0014. Empty array allowed (item has no recurrence)."
+  - "Multi-rule overlap at same (date, time) slot ALLOWED w/ UI warning (locked 2026-05-12, reaffirmed 2026-05-16). Real use case: two vitamin doses scheduled 7am. effectiveOccurrences emits duplicates; render layer may dedupe visually (separate calendar-clutter concern). Stats roll up to origin item — no per-rule reporting; users wanting split create separate items."
+  - "Materialization handler keys on (origin_id, rule_id, slot), processes sequentially per JS event-loop. rule_id lives in-memory at materialize time + persists in lifecycle:cloned payload (NOT on items row column). Inference at query time = timestamp-aware effectiveProperty('pd-recurrence', materialized_at) replay reconstructs which rules were active when. Handler design = forward-plan M1-S6.5."
+  - "lifecycle:cloned payload.mode='materialize_occurrence' EXTENDS to carry rule_id (the fragment uuid that spawned this child) alongside original_slot. Enables historical rule-attribution reconstruction via log replay if ever needed."
   - "Materialize_occurrence inheritance = use-template-style via dec-0016 1-hop origin_id fallback. Identity fields (name, behaviors[], pd-recurrence) stored on parent only; child reads via fallback. Occurrence-only pds (allowed_kinds=[occurrence]) start fresh; no parent value to fall back to. Cross-kind pds (e.g. pd-notes) start fresh on occurrence; 1-hop fallback to parent if occurrence has none — parent's pd-notes = standing note, occurrence's pd-notes masks. Implied defaults (pd-scheduled_at = matched rule slot) derived, not stored unless user shifts."
   - "Tap-matching: ±10% recurrence-interval window. Tap on parent recurring item w/ no occurrence selected → match closest rule output within window (24h recurrence → 2.4h window). Else target NEXT future occurrence. UX shows matched occurrence (toast w/ date+time)."
   - "Cascade-on-delete default = delete-forward (calendar-event pattern). Past occurrences preserved (history, stats); future materialized + virtual stop generating. Hard-delete UI prompts: 'delete past too?' + 'preserve stats?' if tracking enabled. Soft-delete (default) = parent archived; past untouched."
@@ -139,6 +143,35 @@ See `open_specifics:` frontmatter. Highlights:
 - H6 "this and future" interplay deferred to next conversation round.
 - Hybrid C+D auto-promote threshold N deferred to dogfood.
 - H3 perf smoke-test on child-overlay calendar query before code phase.
+
+### Amendment 2026-05-16 — Schedule fragment grammar (pd-recurrence shape Rule → Rule[])
+
+Surfaced in side-quest conversation `schedule-fragment-grammar` (spun from `brainstorm-status-drift-audit` walk #7, 2026-05-16). User walked the multi-rule-per-origin scenario (vitamin = daily 7am + Tue/Thu extra dose, both fire on same origin item). Five paired Qs (rule identity, event payload shape, occurrence→rule linkage, mig 008 seed, derivation) ran through 3 parallel decision agents; PM reframed the load-bearing concern (race-safety as app-level handler, not DB UNIQUE).
+
+**Six locked changes flow back to this ADR:**
+
+**1. `pd-recurrence` shape: `Rule` → `Rule[]`.** One origin item can hold multiple recurrence rules stacked. Each rule = independent fragment w/ source / period / schedule shape / validity window. Trivial daily case = `[{rule}]`. Empty array allowed.
+
+**2. Rule identity (uuid per fragment).** Each fragment carries stable internal `id` (uuid, minted at create, persisted inside `value_json`). Enables edit/delete event targeting via log replay. Precedent: dec-0014 checklist bullet ids ("Bullet IDs stable so `field_set` events can reference bullets across reorders/edits/deletes"). Fragment id ≠ items column.
+
+**3. Event payload shape: whole-array replace via `field_set`.** Mutations land as `field_set { property_def_id: 'pd-recurrence', value_json: [...all rules] }`. Optional `payload.source_details.rule_id` for per-rule audit grain. New event vocab (`lifecycle:rule_added/edited/removed`) REJECTED — stays inside dec-0014 2-channel `{field_set, lifecycle}` vocab ("new property = new payload field, never new event_type").
+
+**4. UNIQUE index `(origin_id, original_slot) WHERE kind='occurrence'` DROPPED.** Race-safety moves to app-level materialization handler keyed by `(origin_id, rule_id, slot)`, sequential processing per JS event-loop. Two stacked rules firing same slot can legitimately produce two child rows (overlap lock 2026-05-12 — vitamin 7am dual-dose case). `items.original_rule_id` column NOT added — `rule_id` lives in-memory at materialize time + persists in `lifecycle:cloned.payload`. Historical attribution = timestamp-replay of pd-recurrence rules active at `materialized_at`.
+
+**5. `lifecycle:cloned.payload.mode='materialize_occurrence'` carries `rule_id`.** Existing `original_slot` payload field joined by `rule_id` (the fragment uuid that spawned the child). Enables historical rule-attribution reconstruction via log replay if ever needed (current scope: never queried; future-proofing).
+
+**6. `effectiveOccurrences` derivation extends w/ multi-rule union.** Loop over rules → concat outputs → child-overlay → parentActiveOn. Allow duplicates at same `(date, time)` slot (per overlap lock). Perf ~linear in rule count; realistic count 1-3 per item, M1-acceptable. Render-side dedupe (calendar-clutter concern) orthogonal.
+
+**Implication:** key_locks updated (UNIQUE-index line struck; original_slot line strike (a); 4 new locks added — see frontmatter). Migration 005 amendment: drop UNIQUE partial index (no `original_rule_id` column added). Migration 008: `pd-recurrence` validation reshapes from `RuleObj` to `array<RuleObj>` (single-rule case writes `[{rule}]`); no item-data migration needed (pre-launch). DAO rewires: materialization handler design = forward-plan M1-S6.5. dec-0014 sibling amendment 2026-05-16 captures `pd-recurrence` shape change.
+
+**Out of scope of this amendment** (separately tracked):
+- Source enum vocab (`custom` / `item-pick` / `template` / `module-install` / `interruption` / `ad-hoc-override`) — what values are load-bearing in M1 vs M2. Open Q in conversation State.
+- Period taxonomy (`range-recurring` / `weekly` / `single` / `multi-day` / `open-ended`) — grammar for stories 17-22, 24. Open Q in conversation State.
+- Schedule shape per source — universal `[{day, time}]` vs per-source sub-shape. Open Q.
+- Edit/delete UI per source type — likely M2 dogfood.
+- Calendar-clutter render-layer dedupe — adjacent brainstorm-queue entry (separate concern).
+- Materialization handler architecture (queue location, idempotency check mechanism) — M1-S6.5 forward-plan.
+- dec-0018 amendment will need `target_rule_id` field on notification trigger (deferred to M1-S8 amendment dispatch alongside existing `target_occurrence_id` reframe).
 
 ## Notes
 

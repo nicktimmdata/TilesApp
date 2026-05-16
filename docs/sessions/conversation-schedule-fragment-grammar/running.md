@@ -1,15 +1,46 @@
 # Conversation: schedule-fragment-grammar
 
 Started: 2026-05-16
+Last resumed: 2026-05-16
 Parent: ../conversation-brainstorm-status-drift-audit/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
 
 ---
 
+## Locked (2026-05-16)
+
+Data-model shape resolved. Source/period/schedule-shape vocab + UI affordances still open.
+
+**Six locks (ADR 0019 Amendment 2026-05-16 + dec-0014 Amendment 2026-05-16):**
+
+1. **`pd-recurrence` shape:** `Rule` → `Rule[]` (array of rule fragments). Single-rule case = `[{rule}]`. Empty allowed.
+2. **Rule identity:** each fragment carries stable uuid `id` inside `value_json`. Precedent: dec-0014 checklist bullet ids.
+3. **Event payload:** `field_set` whole-array replace `{ property_def_id: 'pd-recurrence', value_json: [...all rules] }`. Optional `payload.source_details.rule_id` for per-rule audit. New `lifecycle:rule_*` vocab REJECTED.
+4. **UNIQUE index `(origin_id, original_slot) WHERE kind='occurrence'` DROPPED.** Race-safety moves to app-level materialization handler keyed by `(origin_id, rule_id, slot)`, sequential per JS event-loop. NO `original_rule_id` column on items.
+5. **`lifecycle:cloned.payload.mode='materialize_occurrence'` carries `rule_id`** alongside `original_slot`.
+6. **Multi-rule overlap allowed** w/ UI warning. Stats roll up to origin item. No per-rule reporting (users wanting split create separate items).
+
+**Q5/Q6 also resolved:**
+- Mig 008: `pd-recurrence` validation = `array<RuleObj>`. Bracket-char cost pre-launch.
+- `effectiveOccurrences` derivation: union-of-rules loop, allow duplicates per overlap lock. Perf ~linear; M1-acceptable.
+
+**Forward-plan to M1-S6.5:** materialization handler architecture (queue location, idempotency check mechanism) — handler design carve-out at dispatch.
+
+**dec-0018 follow-up:** notification trigger needs `target_rule_id` alongside `target_occurrence_id` reframe — bundled into deferred M1-S8 amendment.
+
+**Docs touched 2026-05-16:**
+- `docs/decisions/0019-occurrence-as-item.md` — Amendment 2026-05-16 added; 6 new key_locks.
+- `docs/decisions/0014-item-property-storage-architecture.md` — Amendment 2026-05-16 added; new key_lock.
+- `docs/data-model.md` — items.original_slot note + Note + property_defs `pd-recurrence` blurb.
+- `docs/sessions/M1-S6.5-prep.md` — forward-plan entry; mig 005 UNIQUE drop; mig 008 array validation; DAO materialization-trigger w/ rule_id.
+- `docs/brainstorm-queue.md` — entry status flip `untouched` → `promoted-to-decision`.
+
+---
+
 ## State
 
-Spun from drift-audit walk #7 (`brainstorm-queue.md:142` "Schedule fragment grammar — pd-recurrence as fragment array"). Brainstorm reframes `pd-recurrence` storage from "single rule with growing grammar" to "array of schedule fragments, each tagged with source / period / schedule shape / validity window." Aggregation in `effectiveOccurrences`.
+Spun from drift-audit walk #7 (`brainstorm-queue.md:142` "Schedule fragment grammar — pd-recurrence as fragment array"). Brainstorm reframes `pd-recurrence` storage from "single rule with growing grammar" to "array of schedule fragments, each tagged with source / period / schedule shape / validity window." Aggregation in `effectiveOccurrences`. **Data-model shape locked 2026-05-16 — see Locked section above.**
 
 **Why a side convo:** drift-audit was status-check only — #7 has real open Qs that need design walk before mig 008 (currently seeds single-rule shape) hardens. Drift-audit verdict was "NO OVERLAP, explicitly deferred" but user wants to deep-dive whether to lock fragment grammar now OR accept single-rule M1 + defer fragment grammar to M2.
 
