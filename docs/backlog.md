@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Past-completable render policy (overdue / missed / expired states)
+
+**Surfaced:** 2026-05-16 from `conversation-deepdive-item-types` permanent-wrap (residual from original 9-item Parked corpus, item 3 reframe).
+
+What happens visually + structurally when a `completable` item's deadline passes without completion. Covers overdue To-Dos (single-shot `completable` w/ `scheduled` due-date), missed Routine occurrences (recurring `completable` per-occurrence), expired `count-bounded` completions (target not hit before bound). Open Qs: strikethrough vs archive vs hide vs age-out tier; separate "missed" surface vs inline dimming on current list; grace window before transition; goal-evaluation coupling (was completion on time? streak break?). Couples to M1-S7 Goals work (completion-on-time = goal-meet condition) and dashboard polish (where overdue items render). Distinct from event/holiday past-occurrence rendering — those are dec-0019 virtual-rule outputs (no state), this is real state on a completable item.
+
+Pointers: `docs/decisions/0017-user-facing-creation-taxonomy.md` (`completable` behavior); `docs/decisions/0019-occurrence-as-item.md` (occurrence framework — past-occurrence rendering distinction); `docs/sessions/conversation-deepdive-item-types/handoff.md` (residual context).
+
+---
+
 ### Kiosk mode (family-display / always-on surface)
 
 **Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-011 source).
