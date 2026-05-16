@@ -338,7 +338,7 @@ Likely M1 implication: minimal — single-column timestamp is fine until backfil
 
 **Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2).
 
-**Status:** `untouched`
+**Status:** `promoted` — depends on [dec-0020](decisions/0020-ui-object-storage.md) (2026-05-16). Storage home identified: `object_settings(key='cascade_on_tap', item_id=list_id|object_id=mode_id)`; resolver `PRECEDENCE = ['item', 'mode', 'dashboard', 'default']`. Refine when sprint scheduled for dec-0020 land.
 
 ---
 
@@ -422,7 +422,7 @@ Likely M1 implication: minimal — single-column timestamp is fine until backfil
 
 **Source:** User started a related user story in another chat (2026-05-05); paired with M1 competitive research Bite 18 (tap-to-log Groceries — module-style typed list). User wants this as a sub-module / quick-option, not a top-level admin task.
 
-**Status:** `untouched`
+**Status:** `promoted` — depends on [dec-0020](decisions/0020-ui-object-storage.md) (2026-05-16). Storage home identified: dashboards = `objects(type='dashboard')` rows; composition meta lives in `views.display_config` w/ `scope_type='dashboard'`; per-(dashboard × item) tile config lives in `object_settings(object_id=dashboard_id, item_id=item_id)`. This entry was the load-bearing missing-owner case for dec-0020. Refine when sprint scheduled.
 
 **Notes:**
 
@@ -530,7 +530,7 @@ Adjacent existing work to load:
 
 **Source:** M1 competitive research Bite 14 + user's lived workflow in TickTick (2026-05-05). User uses TickTick today for custom family calendar sync — Google custom calendars → TickTick auto-creates list per calendar → tag with `[name]` for on-the-go capture → smart-list aggregation to parent ("Kids") → widget/view scope = individual / parent / exclude.
 
-**Status:** `untouched`
+**Status:** `partially-promoted` — partial dependency on [dec-0020](decisions/0020-ui-object-storage.md) (2026-05-16). Walk during ui-object-architecture session found: layers 1-3 (master color, tag override, smart-tag rule output) land in existing slots (`labels.color`, `views.filter_config`/`display_config`). Only "user-defined schemes/modes as overlay objects" earns dec-0020 entry, and that need overlaps strongly w/ entry #15. Refine the remaining smart-tag rule + hierarchy aggregation pieces separately when sprint scheduled.
 
 **Notes:**
 

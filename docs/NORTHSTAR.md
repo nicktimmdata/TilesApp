@@ -52,6 +52,12 @@ superseded, not overwritten.
 
 **Tension test:** "Just update this field" instead of "log this event."
 
+**Scope:** Domain state only. UI artifact graph (`objects` +
+`object_settings` per [dec-0020](decisions/0020-ui-object-storage.md)) is
+direct-mutation, NOT event-sourced — UI prefs aren't a cache of logs;
+they're independent state with wipe-and-rebuild semantics. See
+[invariants.md inv-001](invariants.md) carve-out.
+
 ---
 
 ## 5. Constraints in code, not schema

@@ -29,6 +29,8 @@ erDiagram
     views ||..o{ label_assignments : "entity_type='view'"
     views }o..|| items : "scope_id when scope_type='list'"
     views }o..|| label_types : "scope_id when scope_type='label'"
+    objects ||--o{ object_settings : "object_id (nullable, S6.5 NEW dec-0020)"
+    items |o..o{ object_settings : "item_id (nullable, S6.5 NEW dec-0020)"
 ```
 
 **Reading the diagram:**
@@ -308,6 +310,39 @@ Table views {
 
   Note: 'Saved filter trees + display configs (smart lists).'
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI object graph (S6.5 NEW — dec-0020)
+// ─────────────────────────────────────────────────────────────────────────────
+
+Table objects {
+  id text [pk]
+  user_id text [not null]
+  type text [not null, note: 'free-text: dashboard | mode | scheme | widget | ... (convention only, no catalog table per dec-0020)']
+  name text [not null]
+  created_at text [not null]
+
+  Note: 'UI artifacts — surfaces, modes, arrangements assembled by the user. NOT items (items = things in user life; objects = app arrangements of things). Direct-mutation, NOT event-sourced (dec-0020 NS-4 carve-out; see invariants.md inv-001 carve-out).'
+}
+
+Table object_settings {
+  id text [pk]
+  user_id text [not null]
+  key text [not null, note: 'dev-controlled setting name; per-key PRECEDENCE chain lives in resolver code (dec-0020 lock #3)']
+  object_id text [ref: > objects.id, note: 'nullable — NULL = item-scoped override only']
+  item_id text [ref: > items.id, note: 'nullable — NULL = object-scoped override only; BOTH set = the (surface × item) override layer that has no other home']
+  value_text text
+  value_num real
+  value_json text
+  created_at text [not null]
+
+  indexes {
+    (key, item_id) [name: 'idx_object_settings_key_item']
+    (key, object_id) [name: 'idx_object_settings_key_object']
+  }
+
+  Note: 'Per-(object × item) UI setting overrides. Resolver walks per-key precedence chain (code-side PRECEDENCE const); most-specific-first, first hit wins. Direct-mutation, NOT event-sourced.'
+}
 ```
 
 ## Entities
@@ -371,7 +406,13 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 ### Views
 
-**`views`** — Saved filter + display configurations (smart lists). `filter_config` is a recursive AND/OR condition tree compiled to SQL at read time. `display_config` controls layout, grouping, sort, density. `scope_type` decides whether the view is global, scoped to a list, or scoped to a label; `scope_id` is intentionally not FK'd because the target table depends on `scope_type`.
+**`views`** — Saved filter + display configurations (smart lists). `filter_config` is a recursive AND/OR condition tree compiled to SQL at read time. `display_config` controls layout, grouping, sort, density. `scope_type` decides whether the view is global, scoped to a list, or scoped to a label; `scope_id` is intentionally not FK'd because the target table depends on `scope_type`. **dec-0020 note (2026-05-16):** `views.display_config` may absorb dashboard composition meta (panel list, grid model) via `scope_type='dashboard'`. The per-(view × item) override layer lives in `object_settings`, NOT `views.display_config`.
+
+### UI Objects (S6.5 NEW — [dec-0020](decisions/0020-ui-object-storage.md))
+
+**`objects`** — UI artifacts (dashboards, modes, schemes, widgets) the user assembles. NOT items — items are "things in user's life," objects are "the app's arrangements of things." `objects.type` is free-text by convention (no catalog table per dec-0020 lock #2), mirroring how `items.behaviors[]` is name-based w/o a foreign key. Direct-mutation, NOT event-sourced through `action_logs` (NS-4 carve-out per dec-0020 lock #4; see [invariants.md inv-001](invariants.md) carve-out).
+
+**`object_settings`** — Per-(object × item) UI setting overrides. NULLable `object_id` + `item_id` carry scope: row w/ object_id NULL = item-wide override regardless of surface; row w/ item_id NULL = surface-wide override regardless of item; both set = the (surface × item) override layer (the homeless case dec-0020 earns rent on). Setting keys are dev-controlled and registered in a code-side `PRECEDENCE` const that declares per-key scope walk (e.g. `cascade_on_tap: ['item', 'mode', 'dashboard', 'default']`; `color_theme: ['mode', 'item', 'default']`). Resolver fn walks most-specific-first; first hit wins. No catalog tables in Phase 1 — `object_setting_defs` deferred to M2+ if user-extensible setting *keys* land (user-defined *instances* like custom dashboards/modes work today via `objects` rows w/o key-catalog).
 
 ### System
 

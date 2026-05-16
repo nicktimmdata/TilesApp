@@ -23,8 +23,8 @@ affected_files:
   - "CLAUDE.md — add Critical Rule: UI artifacts (surfaces, modes, arrangements) are `objects`, not `items`; don't bleed across"
   - "docs/decisions/0014-item-property-storage-architecture.md — note relationship: parallel-but-not-collapsed pattern; `object_settings` mirrors `item_properties` shape, separate domain"
   - "docs/brainstorm-queue.md — entries #4 (cascade-on-tap), #15 (quick views/dashboards), #18 (per-person org + color): status update — promoted, dependency on this ADR"
-  - "docs/sessions/M{X}-S{Y}-prep.md — sprint placement entry (TBD which sprint adopts the tables + resolver)"
-sprint: TBD (post-M1-S7)
+  - "docs/sessions/M1-S6.5-prep.md — Forward-plan note added 2026-05-16; dec-0020 lands as a carve-out child sprint when S6.5 picked up"
+sprint: M1-S6.5 (parked at S6.5 placeholder; S6.5 will be carved into many child sprints when picked up — dec-0020 lands as one carve-out)
 revisit_at: post-first-dogfood-use
 north_stars: [1, 2, 3, 4]
 ---

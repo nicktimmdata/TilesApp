@@ -34,6 +34,7 @@ Format per entry:
 - **Verdict:** reject
 - **Cite:** NS-4 (state derives from events), CLAUDE.md CR4 (event-sourced through `action_logs`)
 - **Example kill:** "toggle `is_paused = true` on the row directly, without writing a `pause_started` event" — now the paused state can't be rebuilt from logs.
+- **Carve-out (dec-0020, 2026-05-16):** `objects` + `object_settings` (UI artifact graph) are EXEMPT. UI prefs are NOT a cache of logs — they're independent state with different lifecycle (UI churn ≠ domain event rate) and different sync semantics (UI may stay device-local even after cloud sync lands). Mutate directly; no `action_logs` event required. Wipe-and-rebuild from app defaults is the acceptable recovery model. **Domain state** (anything on `items`, `item_properties`, `goals`, `label_assignments`, `templates`, `nfc_tags`) remains under inv-001.
 
 ### inv-002 — Items are universal; no separate table for an items-variant
 
