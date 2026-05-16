@@ -9,7 +9,7 @@ Last resumed: 2026-05-16
 
 ## State
 
-Children: ../conversation-property-inheritance-model/running.md (perm-wrapped 2026-05-15) · ../conversation-projected-data-model-drift/running.md (started 2026-05-15) · ../conversation-ui-object-architecture/running.md (perm-wrapped 2026-05-16, dec-0020 accepted) · ../conversation-schedule-fragment-grammar/running.md (started 2026-05-16)
+Children: ../conversation-property-inheritance-model/running.md (perm-wrapped 2026-05-15) · ../conversation-projected-data-model-drift/running.md (started 2026-05-15) · ../conversation-ui-object-architecture/running.md (perm-wrapped 2026-05-16, dec-0020 accepted) · ../conversation-schedule-fragment-grammar/running.md (started 2026-05-16) · ../conversation-list-surface-coverage/running.md (started 2026-05-16)
 
 **Goal:** cycle through open brainstorm-queue entries to find ones that may have been silently resolved (or partially resolved) by recent S6.5-prep work + ADRs without the brainstorm entry being status-updated. Specifically: "items made it to decisions without realizing overlap with brainstorm."
 
