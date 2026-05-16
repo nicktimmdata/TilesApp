@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Kiosk mode (family-display / always-on surface)
+
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-011 source).
+
+Read-only always-on display mode — kitchen tablet / wall-mounted device shows family-task / chores / today's lists in a glanceable always-visible UI. Pure UX-mode (no model impact). Distinct from sharing/permissions Build-when (= identity/auth) — kiosk = display surface. Often pairs w/ chores module (kid-facing display). NOT YET READY — needs UX triage on layout shape (per-kid swimlanes, single-day view, week-at-a-glance), auto-refresh cadence, tap-to-log behavior in kiosk mode (allow / require auth / disable), screen-on policy.
+
+Pointers: `docs/user-stories/011-family-chores-on-a-kitchen-display.md` (source story — needs triage); `docs/backlog.md` "Chores / family-task tracker module" Needs-triage (likely paired); `docs/backlog.md` "Sharing / permissions model" Build-when (orthogonal — identity vs display).
+
+---
+
 ### Initial detailed tracker reporting (correlation / heatmap / period report)
 
 **Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-010 + US-026 + US-028 + tracker stories generally).
