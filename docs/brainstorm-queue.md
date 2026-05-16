@@ -260,7 +260,7 @@ Adjacent existing work to load:
 - **Parent→child override precedence rule** → moot (no inheritance to precede)
 - **`pd-deadline_propagation` shape** → moot (no propagation; just write-time bounds, e.g. child due_date ≤ parent due_date)
 
-Side-quest convo `property-inheritance-model` opened + temp-wrapped 2026-05-15 (superseded). Surviving locks from that thread: source-marker pattern is OUT; end_date vs due_date are distinct semantics (lists have due_date, not end_date — drift flag on mig 008).
+Side-quest convo `property-inheritance-model` opened + permanent-wrapped 2026-05-15 (loose lock: no list-axis inheritance in M1; `origin_id`-axis kept). Surviving locks: source-marker pattern OUT; end_date vs due_date distinct semantics (lists have due_date, not end_date — drift flag on mig 008); 4-state per-pd model collapses to 2-state (NULL vs explicit, covered by `item_properties` NULL semantics).
 
 **Tier 2 sub-decisions locked:**
 

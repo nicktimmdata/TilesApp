@@ -34,9 +34,7 @@ Pre-existing work before opening this doc:
 
 4. Walked #2 one-by-one. User said "lock this — apparently already prepped + associated decision." Flipped status `untouched` → `promoted-to-decision` via `/pm-brainstorm-explore`. Cite: dec-0014 Amendment R' invariant (2026-05-14) + migration 007. Downstream Qs (streak math, pause-window crossover, NFC sync, edit-as-correction, mental-model UI) remain latent — non-blocking. **Done.**
 
-**Where we are right now:** mid-walk. #1 parked, #2 flipped to `promoted-to-decision`, #3 partial-locks captured (Tier 1 collapsed via YAGNI lock from another thread, Tier 2 sub-locks: completion cascade prompt-on-situation w/ 100%-completable auto-cascade exception, cascade_archive YES+warn, recurring-in-list dropped as not-load-bearing M1). Side convo `property-inheritance-model` temp-wrapped (superseded). #4-#9 still to walk one-by-one.
-
-**Open thread housekeeping:** YAGNI lock cite ("no direct property inheritance until YAGNI invalidated") referenced by user but not located in invariants.md / decisions/ / convo docs by grep. Likely captured in a recent live thread but not yet written down — flag to confirm location or re-record.
+**Where we are right now:** mid-walk. #1 parked, #2 flipped to `promoted-to-decision`, #3 partial-locks captured (Tier 1 collapsed via property-inheritance-model loose lock, Tier 2 sub-locks: completion cascade prompt-on-situation w/ 100%-completable auto-cascade exception, cascade_archive YES+warn, recurring-in-list dropped as not-load-bearing M1). Side convo `property-inheritance-model` permanent-wrapped 2026-05-15 (loose lock: no list-axis inheritance in M1; `origin_id`-axis kept). #4-#9 still to walk one-by-one.
 
 ---
 
