@@ -235,8 +235,8 @@ Brainstorm prompts:
 - **Sub-list depth:** infinite OK, or cap at e.g. 5? UX clarity vs power-user reach.
 - **Recurring member completion semantics:** routine-in-todo-list — does "complete in this list" mean "log today" or "remove from list"? Mental-model fork (NS-3).
 - **Cascade archive:** when list archived, members survive vs archive too? Lean: members survive (reuse), unless `cascade_archive_on_archive` set.
-- **Parent→child override handling** (added 2026-05-12 from story-24 review): when child carries explicit value for a key the parent also defines (e.g., child `pd-end_date` while parent has list-deadline `pd-end_date` + propagation=inherit), what's the resolution rule? Does an override mean "opt out of inherit entirely for this child" or "amend this one key only, keep inheriting the rest"? Generalizes to any inheritable per_item property (deadline, recurrence, intent, etc.). Read-path needs a clear precedence: child explicit > parent inherit > parent default. Needs spec.
-- **`pd-deadline_propagation` shape** (added 2026-05-12 from story-24 review) — story 24 walk surfaced two propagation modes (story 9 `inherit` vs story 24 `display_only`). Lock attempt blocked pending this explore. Two propagation modes need explicit storage or composition-signal? If property_def, allowed_values, default-at-picker semantics, and interaction with override-handling above must resolve together.
+- ~~**Parent→child override handling**~~ **CLOSED 2026-05-15 by property-inheritance-model loose lock:** no list-axis storage inheritance in M1 — precedence rule moot. Render-time join replaces stored-inherit. Reopen if axis-2 case surfaces.
+- ~~**`pd-deadline_propagation` shape**~~ **CLOSED 2026-05-15 by property-inheritance-model loose lock:** no propagation pd needed. Story 24 already `display_only` (render-time join); story 9 weekend deadline likewise. Mig 008 list-property seed simplified accordingly.
 
 Adjacent existing work to load:
 - `docs/user-stories/` US-007 (Working with lists), US-009 (Friday logoff), US-023 (Lifetime aggregate), US-024 (Organizing project) — each touches a different list-management facet.
@@ -255,7 +255,7 @@ Adjacent existing work to load:
 
 **2026-05-15 addendum — partial locks from drift-audit cross-check:**
 
-**Tier 1 collapsed via YAGNI lock from another thread (cite TBD):** no direct property inheritance until invalidated. Items carry own values; bounds enforced at write time vs direct parent only.
+**Tier 1 collapsed via property-inheritance-model loose lock 2026-05-15** (`docs/sessions/conversation-property-inheritance-model/running.md`): no list-axis (item_memberships) inheritance in M1. `origin_id`-axis inheritance kept (template/recurring chain). Items carry own values; parent-list properties surface via render-time join. Loose = implementation may carve exception per specific case.
 
 - **Parent→child override precedence rule** → moot (no inheritance to precede)
 - **`pd-deadline_propagation` shape** → moot (no propagation; just write-time bounds, e.g. child due_date ≤ parent due_date)
