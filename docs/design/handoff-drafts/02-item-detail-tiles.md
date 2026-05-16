@@ -53,7 +53,7 @@ Default tiles: Member List (past courses) · Lifetime Aggregate (5 courses YTD, 
 | **Member List** | `list` behavior | Members of this list, each as a mini-row w/ arm-to-log | Tap row arms; row left = item detail; row right = log (per dec-0003) |
 | **Lifetime Aggregate** | parent of children (story 24) | Roll-up: count of children, sum of property X across children | Tap → drill into aggregation detail (M2) |
 | **Field Summary** | `per-log-fields` w/ multi-field log template | Per-field summary stats: avg severity, most-common trigger, etc. | Tap field → that field's chart |
-| **Notes** | user-added | Free-text note attached to item (per_item `pd-notes`) | Tap → edit |
+| **Notes** | `pd-notes` present (universal — `defaulted_active_kinds=[regular, occurrence]` per dec-0014 amend 2026-05-14); auto-renders for picker-created Notes + any item w/ note attached | Free-text note attached to item (per_item `pd-notes`) | Tap → edit |
 
 (Catalog is starting point — design agent should validate, propose cuts / additions.)
 

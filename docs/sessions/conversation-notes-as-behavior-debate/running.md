@@ -29,7 +29,7 @@ Parent: ../conversation-occurrence-as-item-reframe/running.md
 7. Brainstorm entry flipped `exploring` → `dropped` 2026-05-16 w/ Judge verdict resolution + cross-ref to backlog watch (pin auto-stripped per terminal-status convention).
 8. User requested formal ADR + conv doc. Status vocab discussion: "decided for now but watch" = `status: accepted` + `revisit_at: <trigger>` field + `open_specifics: [...]` (no single status value for this composite).
 
-**Current direction.** About to invoke `/pm-decision-explore` to write formal ADR. Verdict B locks status-quo deliberately (not by inertia). ADR carries: factual rulings, revisit trigger pointing to backlog watch, cross-refs to dec-0014/0017/0019/0020. Conv doc carries full debate transcripts (Advocate / Skeptic / Judge) under `## Sidebar verdicts` for future-thread cite point.
+**Current direction.** ADR landed at `docs/decisions/0021-notes-as-property-not-behavior.md` (status `accepted`, `revisit_at: dogfood — predicate-confusion symptom`, north_stars [1,2,3]). All 6 affected_files entries marked DONE: brainstorm entry status flipped (corpus), backlog Edge cases entry added, conv doc w/ transcripts (this file), handoff 02:56 Notes tile predicate amended, dec-0017 + dec-0014 cross-links added. Walk closed. About to perm-wrap.
 
 ---
 
