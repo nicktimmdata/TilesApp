@@ -22,6 +22,21 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Initial detailed tracker reporting (correlation / heatmap / period report)
+
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-010 + US-026 + US-028 + tracker stories generally).
+
+First iteration of tracker reporting beyond `lastLogged` / `periodCount`. Three flavors surfaced in walk:
+- **Field correlation** — cross-tab two captured fields (e.g. migraine severity vs aura, mood vs sleep-hours).
+- **Time-bucket heatmap** — frequency by day-of-week × time-of-day.
+- **Period-window report** — rolling 30/60/90-day roll-up of captured field aggregates.
+
+Applies to any `per-log-fields` item (Trackers + Habits) — generic, not chronic-condition specific. Composition over per-occurrence pds already locked (`pd-severity`, `pd-aura`, `pd-dose`, etc. — any `allowed_kinds=[occurrence]` pd). NOT YET READY — needs triage on which flavor ships first, correlation algorithm choice (Pearson / chi-square / mutual-info), heatmap dimension picker UX, picker UI for which fields to include in a given report. Soft dep: enough log data accumulated (post-dogfood signal).
+
+Pointers: `docs/user-stories/010-migraine-tracking.md`, `docs/user-stories/026-capturing-details-when-i-log.md`, `docs/user-stories/028-child-stats-tracking.md` (source stories — need triage); `docs/decisions/0013-derivations-registry.md` (period-window aggregates may seed new derivations); `docs/decisions/0017-user-facing-creation-taxonomy.md` (per-log-fields behavior).
+
+---
+
 ### Multi-day backfill week-grid UI
 
 **Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-016 source).
