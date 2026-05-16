@@ -423,6 +423,20 @@ Pointers: `docs/sessions/conversation-type-behavior-from-stories/review-windowA.
 
 ## Edge cases to watch
 
+### Item-detail composition-predicate confusion (overlapping behaviors)
+
+**Trigger:** Dogfood signal that "what tiles / menu options surface on item-detail" is hard to predict or teach. Symptoms to recognize:
+- User asks "why is this option here?" or "where did X go?" after adding a behavior or pd.
+- Item w/ 3+ behaviors shows tile set that surprises designer / user.
+- Overlapping predicates fire ambiguously (Past Logs surfaces for both `per-log-fields` AND `completable` per `docs/design/handoff-drafts/02-item-detail-tiles.md:46`; Count for both `countable` AND `per-log-fields` w/ number field).
+- Note + `pd-checklist` indistinguishable from To-Do — user can't tell what kind they're looking at.
+
+**Symptom:** Predicate-driven composition (no per-kind catalog) makes kind-feel emergent rather than declared. Adding `pd-checklist` to a Note silently morphs it; no surface label says "this is still a Note." Resolution logic accretes branches in tile predicates as catalog grows.
+
+**Suspected cause:** B verdict on `notes-as-behavior` (2026-05-16 sidebar debate, Judge verdict cited in `docs/brainstorm-queue.md` "Notes as behavior — primitive vs property" entry) — composition-predicate model assumed adequate, no explicit `kind→options` catalog. May leak as M1 surfaces accrete.
+
+**Workaround / re-open path:** If symptom surfaces, re-walk the notes-as-behavior brainstorm AND broader "kind catalog vs predicate composition" question. Candidate fixes: extend `pd-intent` values + per-value config blob; static code-side `KIND_OPTIONS` catalog; resurrect per-kind behavior rows (notes / event / etc.). Cite Judge "strongest losing arg" — accretion-base asymmetry — as the standing pressure point.
+
 ### Race on push→pop transitions
 
 **Trigger:** If the symptom recurs — grab the actual stack trace.

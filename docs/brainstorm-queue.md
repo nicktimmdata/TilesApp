@@ -45,9 +45,7 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 **Source:** `conversation-occurrence-as-item-reframe` session 2 (2026-05-14) — unifying frame surfaced "Note" as accretion-starting-point. Currently captured only via pd-notes (cross-kind property, `allowed_kinds=[regular, occurrence]`, NS-1 single-def win per ADR 0019). dec-0017 lock #5 (2026-05-11) locked 8 behaviors — `notes` not among them.
 
-**Status:** `exploring` (started 2026-05-16)
-
-**Pinned:** 2026-05-14
+**Status:** `dropped` 2026-05-16: B verdict (notes stays as `pd-notes` universal property; no `behavior_types` catalog row). Outcome via sidebar debate (Advocate / Skeptic / Judge) — Judge ruled B high-confidence. Key factual rulings: (1) `behavior_config.notes` keys = YAGNI + category error (`pin_to_top` already enumerated in `object_settings` per dec-0020); (2) `loggable` drop 6 days prior = disqualifying precedent for amend-by-feel; (3) filter asymmetry refuted — pd-notes value lives in `item_properties` cache, single FK join; (4) "IS a Note" = classification, mirrors `pd-intent` shape (extend values OR system label per dec-0001/0002); (5) design-screen intuition = pattern-matching artifact (handoff 04:24 + 02:56 lock Note as text-only by design); (6) dec-0020 owns any future surface-scoped UI knobs. Hardest losing arg (named honestly per Judge): accretion-base asymmetry — `Note=[]` rhetorically uneven w/ `Note + completable`; re-enters live if future composition machinery needs uniform non-empty base. Re-open trigger captured in `docs/backlog.md` Edge cases to watch → "Item-detail composition-predicate confusion (overlapping behaviors)" — re-walk if dogfood surfaces composition-predicate confusion or overlapping-behavior leak.
 
 **Notes:**
 

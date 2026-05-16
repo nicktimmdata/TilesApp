@@ -3,6 +3,7 @@
 Started: 2026-05-13
 Last resumed: 2026-05-14 (session 5)
 Parent: docs/sessions/conversation-type-behavior-from-stories/running.md
+Children: ../conversation-notes-as-behavior-debate/running.md (started 2026-05-16)
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `-handoff.md`) · `/pm-hold-this` (`## Held` buffer). Direct edits to `## State` / `## Parked` / `## Drafts` expected as conversation evolves.
 
