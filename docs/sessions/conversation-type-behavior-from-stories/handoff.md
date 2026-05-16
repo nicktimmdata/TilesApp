@@ -1,109 +1,102 @@
 # Conversation handoff: type-behavior-from-stories
 
-Wrapped: 2026-05-11 (temp — supersedes 2026-05-07 temp wrap)
+Wrapped: 2026-05-15 (permanent — supersedes 2026-05-11 temp wrap)
 Running doc: `docs/sessions/conversation-type-behavior-from-stories/running.md`
 Side-quest of: `docs/sessions/conversation-deepdive-item-types/running.md`
-Child (wrapped permanent 2026-05-11): `docs/sessions/conversation-friday-logoff-deepdive/handoff.md`
+Children (all permanent-wrapped):
+- `conversation-friday-logoff-deepdive/handoff.md` (2026-05-11)
+- `conversation-workflow-refinements/handoff.md` (2026-05-14)
+- `conversation-adr-status-accepted-principles/handoff.md` (2026-05-14)
+- `conversation-claude-design-executions/handoff.md` (2026-05-14)
 
 ---
 
-## What's done (this resume session — 2026-05-11)
+## What's done
 
-- **Walk resumed** at story 10 (paused 2026-05-07 to spin off friday-logoff-deepdive child; child wrapped permanent 2026-05-11).
-- **Cross-cutting locks block added** to running doc `## State` summarizing dec-0013 seed (17 derivations) + dec-0014 B′ (accepted) + dec-0015 (3 primitives + intent) + dec-0016 (universal lineage) + M1-S6.5-prep delta.
-- **Story 10 (Migraine) walked** in target format. Architecture impact = NONE. Per-event metadata resolved as `property_defs` w/ `cardinality=per_event` per dec-0014 B′. Module convention (story 25) is the registration carrier.
-- **Major taxonomy reshape — dec-0017 drafted.** Surfaced during walk: dec-0015's 3-primitive split was scope-overstated as full taxonomy. Full picker = 8 entries (Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit). Reminder is UX-only entry (creates Note + alertable by default). Checklist NOT picker entry (= `pd-checklist` property on To-Do or nested To-Dos under List).
-- **`loggable` dropped from behavior catalog** (dec-0017). Pass-through dispatch finding: tap-to-log mechanic dispatches to other behaviors (`completable` / `countable` / `per-log-fields`); no own primitive needed. `pd-tap` auto-emit gated by gesture-context (occurrence vs edit vs nav), NOT by behavior flag. 2-agent debate run (debate-loggable-defend.md + debate-loggable-drop.md) — user reframe resolved it; round 2 skipped.
-- **`per-log-fields` new behavior** introduced (replaces `loggable` partial role): "advertises per-event capture form + `optional_properties` for trackers/habits." Routines do NOT carry it.
-- **`countable` retained** as behavior (user override of prior "collapse to property" lean). Gates tap-to-count UI / count display / count-based reporting.
-- **Final behavior catalog (8):** `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. No `loggable`.
-- **Soft-count-target semantics locked:** `done` derivation flips on target hit, but item stays active (more logs welcome). ~~Hard bound = Cluster A `count-bounded` behavior (auto-archive).~~ **Amended 2026-05-12 per Window B story 20/21/22 reviews:** Hard bound contributes to `done` derivation (`done = complete OR windowClosed OR targetReached`); dashboard filters `WHERE NOT done`. No auto-archive lifecycle event fires on bound-met or completion — auto-archive collapses to view semantics. Manual archive (user-driven) still emits `lifecycle:archived`.
-- **Matrix row 2 (Creating an item) rewritten** in `## Drafts` to reflect 8-entry picker + 8-behavior catalog + dec-0017 framing.
-- **Parallel-walk handoff brief written** (`handoff-walk-resumed.md`) — full briefing for 2 agents to walk stories 11-26 split A=11-18, B=19-26, w/ Architecture-impact tags + locked target format.
-- **Parallel walk executed** — both agents wrote sub-docs:
-  - `walk-resumed-windowA.md` (stories 11-18)
-  - `walk-resumed-windowB.md` (stories 19-26)
-  - Pacing issue: both agents batched all 8 stories despite user mid-run preference for per-story check-ins. Files on disk; per-story review pending.
+- **Matrix walk complete** — stories 1-26 walked + locked (rows in running.md `## Drafts`; per-story locks consolidated via `review-windowA.md` 11-18 + `handoff-walk-resumed-windowB.md` 19-26, both COMPLETE 2026-05-12).
+- **dec-0017 accepted 2026-05-15** — 8-entry user-facing creation picker (Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit) + 8-behavior catalog reshape (drop `loggable`, add `per-log-fields`).
+- **dec-0014 Amendment 2026-05-15** — `pd-tap` auto-emit gate clarified as gesture-context (NOT a behavior flag on the item). Closes the loop after `loggable` drop.
+- **dec-0015 Amendment 2026-05-15** — scope-cleaned as recurring-event intent split (NOT full primitive taxonomy); `loggable + per-log fields` gate phrase re-reads as `per-log-fields behavior present`. 2 resolved open_specifics retired.
+- **Canonical docs caught up** — data-model.md §"User-facing creation picker" (3 → 8 entries); CONTEXT.md §4 (same rewrite + 5 stale-example fixes for `recurring_habit` / `loggable` refs); ui-map.md Create Item screen (8-picker inline section + composition extensions table + tap-to-log gesture-context note).
+- **dec-0017 affected_files manifest cleanup** — dec-0013 entry dropped (over-stated; dec-0013 Amendment 2026-05-14 already aligned).
+- **dec-0019 reconciliation applied** — running.md cross-cutting locks #1 + #3 + #5 amended; matrix rows 2, 9, 10, 19, 23, 25 patched (cardinality → allowed_kinds; is_template → kind+templates side-table; story 19 lock SUPERSEDED by occurrence-as-item Shape X).
+- **6 Needs-triage backlog entries added** — chores module preset, meal-plan module, shopping-mode + stockable, multi-day backfill week-grid UI, initial detailed tracker reporting, kiosk mode. Each links to source user story; all blocked on user-story triage before Build-when shape locks.
+- **2 over-promoted handoff candidates dropped** — cross-project Gantt + doctor-readable export (no user-story-side commitment; speculative downstreams).
 
 ## What's next
 
-1. **Per-story review of walk-resumed sub-docs.** User wants to walk findings 1-by-1 (story 11 → 26) for comment + reconciliation. Already-synthesized architecture-impact tally:
-   - **NONE (9 stories):** 11, 14, 15, 16, 18, 22, 23, 25, 26.
-   - **Catalog confirms (2):** 20 (date-bounded), 21 (count-bounded).
-   - **NEW PROPERTY (2):** 13 (`stockable` collapse → `per-log-fields` + 3 pds — par_level, quantity, purchase_kind; M2 deferred), 24 (`pd-deadline_propagation` for story 9/24 mode split).
-   - **OPEN (3):** 12 (ingredient + recurring-slot, M2+), 17 (per-instance override storage, shared w/ 19), 19 (per-instance override — 3 candidate primitives, lean = lifecycle events per Window A).
-2. **Synthesis after per-story review** — convergent findings lock into dec-0017 final + M1-S6.5-prep scope. Divergent rows = user-driven 1-2 turn reconciliation.
-3. **Reconcile matrix in `## Drafts`** — rows 11-26 need rewrite per dec-0017 framing (Window A + B sub-docs are authoritative inputs).
-4. **dec-0017 status `draft → accepted`** at walk-end synthesis.
-5. **Canonical doc batch rewrite** post-synthesis (data-model.md §"User-facing primitives" 3→8; CONTEXT.md §4 same; ui-map.md creation-entries section; dec-0014 amendment for pd-tap gating clarification; dec-0015 amendment for scope-clean; data-model.md §4 behaviors catalog reshape; M1-S6.5-prep migration 006 reshape — drop `loggable`, add `per-log-fields`).
-6. **Backlog adds** — M2+ voice-intent routing for Reminder; chronic-condition module spec (story 10 start/end primitive); module catalog (story 25); meal-plan module (story 12); shopping-mode + stockable surface (story 13).
+Nothing on this thread. S6.5 implementation phase consumes outputs (migration 006 reshape + 008 seed catalog + `src/derivations/` scaffold). Backlog entries surface naturally at sprint-start scans; refine via `/pm-backlog-explore` against the source user story when each comes up.
 
-## Files touched (this resume session)
+## Files touched (this resume session — 2026-05-15)
 
-- `docs/decisions/0017-user-facing-creation-taxonomy.md` — **NEW.** Draft. Drops `loggable`, adds `per-log-fields`, locks 8-entry picker + 8-behavior catalog.
-- `docs/decisions/README.md` — index updated (0017 = draft, M1-S6.5).
-- `docs/sessions/conversation-type-behavior-from-stories/running.md` — cross-cutting locks block added to `## State`; matrix row 2 rewritten; matrix row 10 rewritten; walk-progress block updated.
-- `docs/sessions/conversation-type-behavior-from-stories/handoff-walk-resumed.md` — **NEW.** Parallel-walk briefing.
-- `docs/sessions/conversation-type-behavior-from-stories/debate-loggable-defend.md` — **NEW.** Agent A position paper (loggable survives).
-- `docs/sessions/conversation-type-behavior-from-stories/debate-loggable-drop.md` — **NEW.** Agent B position paper (loggable drops).
-- `docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowA.md` — **NEW.** Stories 11-18 walked per locked target format.
-- `docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowB.md` — **NEW.** Stories 19-26 walked per locked target format.
+- `docs/sessions/conversation-type-behavior-from-stories/running.md` — drift reconciliation per dec-0019 (cross-cutting locks + matrix patches). Commit `2a6ebf7`.
+- `docs/decisions/0017-user-facing-creation-taxonomy.md` — status `draft → accepted` + Notes addendum + affected_files manifest cleanup. Commits `e78561a` + `0d4e316`.
+- `docs/decisions/0014-item-property-storage-architecture.md` — Amendment 2026-05-15 (pd-tap = gesture-context gate). Commit `0d194f4`.
+- `docs/decisions/0015-intent-routine-tracker-habit-split.md` — Amendment 2026-05-15 (scope-clean + gate phrase rename). Commit `97e3bc3`.
+- `docs/data-model.md` — §"User-facing primitives (routine / tracker / habit)" → §"User-facing creation picker (8 entries)" rewrite. Commit `1173ac7`.
+- `CONTEXT.md` — §4 rewrite to 8-entry picker + 5 stale-example fixes (L37 behaviors list, L102-108 `items` row example, L116-117 UI surfaces, L153 action_logs row). Commit `e187060`.
+- `docs/ui-map.md` — Create Item screen blurb expanded w/ 8-picker inline section + tap-to-log gesture-context note. Commit `7c21f2c`.
+- `docs/backlog.md` — 6 Needs-triage entries added across 6 commits (`b7962e5`, `42426ce`, `20a5a91`, `03b2340`, `eff25c1`); 1 demote (chores Build-when → Needs-triage in `b7962e5`).
 
 ## Files to read first (next agent)
 
+This thread is permanently wrapped. If picking up implementation work that consumes its outputs:
+
 1. **This handoff doc.**
-2. **`docs/decisions/0017-user-facing-creation-taxonomy.md`** — central deliverable; framing for everything downstream.
-3. **`running.md`** — cross-cutting locks block in `## State` (#7 = dec-0017 in-flight summary); matrix in `## Drafts`.
-4. **`walk-resumed-windowA.md` + `walk-resumed-windowB.md`** — 16 story rows for per-story review.
-5. **`handoff-walk-resumed.md`** — briefing context.
-6. **`debate-loggable-defend.md` + `debate-loggable-drop.md`** — context for `loggable` drop. Do NOT re-litigate.
-7. **`docs/decisions/0013-*.md` / `0014-*.md` / `0015-*.md` / `0016-*.md`** — already-locked architecture per dec-0017's cross-cutting locks.
+2. **`docs/decisions/0017-user-facing-creation-taxonomy.md`** — central deliverable; 8-picker + 8-behavior catalog locked.
+3. **`docs/sessions/M1-S6.5-prep.md`** — migration 006 (behaviors_reshape) + 008 (seed catalog) consume dec-0017 + dec-0014/0015/0016/0019 amendments.
+4. **`docs/data-model.md`** — schema + behaviors catalog + user-facing primitives picker (one-stop reference for S6.5 dev).
+5. **`docs/decisions/0019-occurrence-as-item.md`** — heavy reframe of per-occurrence data primitive; impacts story 19 + matrix row 19 (superseded W-B per_event pds).
+6. **`running.md`** — matrix in `## Drafts` (rows 1-26 authoritative per-story locks); State block cross-cutting locks (10 numbered locks + sub-locks 8a-8g).
 
-## Key locked conventions / decisions (this resume session)
+## Key locked conventions / decisions
 
-- **8-entry user-facing picker:** Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit. Reminder = UX route (creates Note + `alertable` by default; voice-intent routing M2+).
-- **Behavior catalog post-reshape (8):** `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. **`loggable` dropped.**
-- **`pd-tap` auto-emit gate = gesture-context** (occurrence vs edit vs nav), NOT behavior flag. dec-0014 amendment pending.
-- **`per-log-fields` registration role:** carries `optional_properties` for trackers/habits + advertises per-event capture form. Module install (story 25) seeds property_defs against this behavior.
-- **dec-0015 scope-clean:** recurring-event intent split, NOT full primitive taxonomy. Amendment pending.
-- **Soft-count semantics:** target-reached flips `done` derivation but item stays active; hard archive = Cluster A `count-bounded` behavior.
-- **Checklist composition-only:** `pd-checklist` property on To-Do OR formal nested To-Dos under List. Never own picker entry.
-- **Reminder always lives as child of host item.** Default host = Note; voice-intent may route to To-Do/Event later.
+- **8-entry user-facing picker** (dec-0017): Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit. Reminder = UX route (creates Note + `alertable` by default; voice-intent routing to To-Do/Event/Routine = M2+).
+- **8-behavior catalog post-reshape** (dec-0017): `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. `loggable` + `recurring_habit` + `checklist` DROPPED.
+- **`pd-tap` auto-emit gate = gesture-context** (dec-0014 Amendment 2026-05-15) — gesture handler classifies user action as occurrence vs edit vs nav; NOT a behavior flag on the item.
+- **Routine / Tracker / Habit = recurring-event intent split** (dec-0015 Amendment 2026-05-15) — NOT full primitive taxonomy. `pd-intent` (`tracker` XOR `habit`) only meaningful on items w/ `per-log-fields` behavior present.
+- **Module storage = template extension** (dec-0017 lock 8c + dec-0019) — modules = `templates` side-table INSERT against an `items` row w/ pre-wired behaviors[] + per-event `pd-*` property_defs; install = `lifecycle:cloned mode=use-template`. Net new for M1: zero (migraine ships hand-configured).
+- **Story 19 per-instance overrides** — SUPERSEDED by dec-0019 (occurrence-as-item Shape X). W-B's 3 per_event pds (`pd-occurrence_skip` / `pd-occurrence_note` / `pd-occurrence_actioned_at`) DROPPED; replaced by materialized occurrence-item w/ `is_archived` (skip) + `pd-notes` (note, cross-kind) + `pd-scheduled_at` (time-shift, cross-kind).
+- **Tile-occurrence 1:1** (lock 8d, strengthened by dec-0019) — visible tile = one materialized occurrence-item, NOT one rule-slot. Slot-resolution dissolves at tap-time.
+- **`property_defs.cardinality` DROPPED** (dec-0014 Amendment 2026-05-14, per dec-0019) — replaced by `allowed_kinds JSON` + `defaulted_active_kinds JSON`. Same pd reusable across kinds (e.g. `pd-notes` single def, NS-1 win).
+- **`items.is_template` DROPPED** (dec-0016 amended, per dec-0019) — replaced by `items.kind` enum `{regular, occurrence}` + `templates` side-table. `lifecycle:cloned.mode` gains 3rd value `materialize_occurrence`.
+- **Auto-archive collapses to view semantics** (dec-0014 Amendment 2026-05-12) — `done` derivation flips on `complete OR windowClosed OR targetReached`; dashboard filter `WHERE NOT done` hides. Manual archive still emits `lifecycle:archived`; auto-emit dropped.
+- **`pd-ui-*` family** (lock 8b) — per-item UI state goes in `pd-ui-*` property_defs w/ `allowed_kinds=[regular]`. Prevents scatter (CONTEXT.md §7 convention).
 
 ## Out of scope (queued separate)
 
-- **M2+ backlog candidates** (route via `/pm-backlog-add` after walk-end synthesis):
-  - Voice-intent routing for Reminder picker (`+ Reminder` voice phrase → host-type classifier)
-  - Chronic-condition module spec (story 10 start/end pairing primitive — paired lifecycle events or `interval` behavior — defer)
-  - Module catalog + install flow (story 25 — M1 ships modules hand-configured)
-  - Meal-plan module (story 12 — ingredient primitive + recurring-slot)
-  - Shopping-mode + stockable surface (story 13 — par-list UX)
-  - Multi-day backfill week-grid UI (story 16)
-  - Correlation / heatmap / 90-day report (story 10)
-  - People/assignee primitive (story 11)
-  - Reward / star aggregate-trigger (story 11)
-  - Kiosk mode + widget surface (story 11)
-  - Multi-user / profile primitive (story 11)
-  - Cross-project rollup + Gantt rendering (story 24)
-  - Doctor-readable export (story 10)
-- **Open Qs to resolve at walk-end synthesis (3 OPEN-tagged stories):**
-  - Story 12 — ingredient primitive shape; recurring-slot data-shape
-  - Story 17 — per-instance override storage primitive (shared w/ 19)
-  - Story 19 — per-instance override storage (3 candidate primitives, lean = lifecycle events per Window A)
-- **M1-S6.5 implementation phase** — consumes this conversation's outputs (dec-0017 lock + matrix → canonical homes + behavior_types reshape migration + `src/derivations/` scaffold).
+- **dec-0017 open_specifics (2 remaining, both M2+ deferred-by-design):** Reminder voice-intent routing (note vs to-do vs event); Module-install convention (story 25 — feeding `per-log-fields.optional_properties` from module catalog).
+- **6 Needs-triage backlog entries** — each needs user-story triage before `/pm-backlog-explore` promotion to Build-when:
+  - Chores / family-task tracker module preset (US-011)
+  - Meal-plan module (US-012, ingredient primitive open Q)
+  - Shopping-mode UX + stockable surface (US-013)
+  - Multi-day backfill week-grid UI (US-016)
+  - Initial detailed tracker reporting — correlation / heatmap / period (US-010 + US-026 + US-028)
+  - Kiosk mode / family-display surface (US-011)
+- **List-behavior brainstorm gate** (S6.5 GATE lock 8a) — `behavior_types[list]` seed BLOCKED on brainstorm-queue entry "List behavior — full management surface" (Window B story 24 review). Run `/pm-brainstorm-explore "list-behavior-full-management"` before locking list seed in migration 006.
+- **H6 walk** (dec-0019 open_specific) — "this and future" series-split × materialized occurrence interplay (story 19 scope). Deferred to next dec-0019 follow-up convo.
+- **dec-0018 amendment** for `target_occurrence_id` correlation reframe — deferred to M1-S8 notification dispatch sprint.
+
+## Affected-files verification (Pillar 3)
+
+`dec-0017` affected_files manifest (7 targets):
+- ✅ `docs/data-model.md#user-facing-primitives` — landed (L315 "User-facing creation picker (8 entries)"; L321-323 8-entry table)
+- ✅ `docs/data-model.md#4-behaviors` — landed (`per-log-fields` references at L45-46, L66, L223, L321+; `loggable` dropped per dec-0017 cited)
+- ✅ `CONTEXT.md#4-user-facing-primitives` — landed (L88 "User-facing creation picker (8 entries)"; L107 8-behavior catalog "no recurring_habit + no checklist + no loggable")
+- ✅ `docs/ui-map.md#creation-entries` — landed (L77 "8-entry picker"; L79 picker entry table)
+- ✅ `docs/decisions/0014-item-property-storage-architecture.md` — landed (L213 "Amendment 2026-05-15 — pd-tap auto-emit gate clarified as gesture-context")
+- ✅ `docs/decisions/0015-intent-routine-tracker-habit-split.md` — landed (L100 "Amendment 2026-05-15 — scope-clean as recurring-event intent split + gate phrase rename")
+- ✅ `docs/sessions/M1-S6.5-prep.md` — landed (L25, L97, L134 reference 8-behavior catalog per dec-0017; `loggable` dropped)
+
+**Totals: 7 landed / 0 missed / 0 partial.**
+
+`dec-0014` Amendment 2026-05-15: no new affected_files (manifest already covers gesture-handler downstream; mechanical change in code, not schema).
+`dec-0015` Amendment 2026-05-15: no new affected_files (phrasing-only amendment; no canonical-doc footprint beyond the body re-read).
 
 ## Drift flags surfaced
 
-- **`docs/data-model.md`** — §"User-facing primitives" rewrite 3 → 8 entries; §4 behaviors catalog: drop `loggable` row, add `per-log-fields` row; T2 lineage cols note unchanged.
-- **`CONTEXT.md`** — §4 "User-facing primitives" rewrite 3 → 8; behaviors list reshape (8 behaviors post-drop-loggable); Critical Rule 3 "behaviors drive logic" unchanged but examples may need refresh.
-- **`docs/ui-map.md`** — NEW creation-entries section (8 picker entries + composition extensions table); existing row-render branch (`list` = nav vs arm) holds.
-- **`docs/decisions/0013-*.md`** — `lastLogged` / `periodCount` / `goalMet` `appliesTo` field no longer references `loggable` — universal or wrap as `isTrackable` derivation. Amend at walk-end.
-- **`docs/decisions/0014-*.md`** — amendment: `pd-tap` auto-emit gate is gesture-context, not behavior flag (currently reads "DAO auto-emits one `field_set` row on `pd-tap` for every user occurrence-action" — clarify "user occurrence-action" = gesture-classified, not behavior-classified).
-- **`docs/decisions/0015-*.md`** — amendment: scope-clean as "recurring-event intent split." Remove implication of full primitive taxonomy. Replace "items with `loggable + per-log fields`" gate with "items with `per-log-fields` behavior."
-- **`docs/sessions/M1-S6.5-prep.md`** — migration 006 reshape: drop `loggable` INSERT row, add `per-log-fields` INSERT row; `behavior_types.optional_properties` registration target for `per-log-fields`; behavior-catalog reshape section reflect 8 behaviors.
-- **`docs/backlog.md`** — M2+ items listed above (route via `/pm-backlog-add` post-synthesis).
-- **`docs/NORTHSTAR.md`** — no clear tension. dec-0017's drop-loggable aligns NS-1 (one job per behavior) + NS-2 (don't carry redundant primitive) + NS-3 (user mental model — 8 entries match user nouns).
+_(none outstanding — all canonical-doc edits caught up via this wrap.)_
 
 ## Suggested startup prompt for new chat
 
-> Resume `type-behavior-from-stories`. Read handoff + dec-0017 draft + walk-resumed-windowA.md + walk-resumed-windowB.md. We're mid per-story review of stories 11-26 (Window A + B sub-docs written batched 2026-05-11; user wants 1-by-1 review for comment). Start at story 11 (`walk-resumed-windowA.md` § 11) — present terse summary, get user comment, move to 12. After all 16 reviewed: reconcile divergent findings, route OPEN-tagged stories (12, 17, 19) to backlog or decisions/, flip dec-0017 to `accepted`, then batch canonical doc rewrites per drift flags in this handoff.
+> Conversation `type-behavior-from-stories` is permanent-wrapped (2026-05-15). dec-0017 accepted; dec-0014/0015 amended; canonical docs caught up; 6 Needs-triage backlog entries linked to source user stories. If picking up S6.5 implementation, point at `/pm-sprint-start M1-S6.5`. If refining one of the 6 Needs-triage entries, route via `/pm-backlog-explore` against the source user story. Otherwise, no resume needed.
