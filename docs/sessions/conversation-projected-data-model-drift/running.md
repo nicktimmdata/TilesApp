@@ -54,6 +54,42 @@ User asked whether recent data-model changes were fully applied to "pending data
 
 ---
 
+**RESOLUTION 2026-05-15 — Path (a) chosen. Projected file DELETED.**
+
+Walked dogfood detour first (changelog v1 from git diffs → v2 from `key_locks:` frontmatter → script-based regen). All paths re-introduced the same failure mode: "did we remember to update X." Audit table:
+
+| Strategy | Requires memory? |
+|---|---|
+| (A) Delete projected | NO — no second file to forget |
+| (B) Manual regen at sprint close | YES |
+| (C) Parallel changelog dogfood | YES |
+| Event-source reframe (log = source) | YES (+ generator) |
+| Pillar 4 hook extension | YES (reminder, not gate) |
+
+Only (A) breaks the failure mode by removing the failure surface. Everything else swaps "forget file A" for "forget file B."
+
+**Visual viewing question handled:** Mermaid + DBML live INSIDE `data-model.md` (already updated per Maintenance contract line 5 — verified at `f41da69` which updated Mermaid line 18, DBML lines 91-92, blurbs lines 342/348/352 in one commit). Reader views via inline markdown preview OR paste DBML into dbdiagram.io. `S6.5 NEW` tags annotate proposed shape inline; reader mentally filters OR pastes only post-S6.5 tagged version on demand.
+
+**schema-dbml-adoption "major architecture → separate file" rule** (handoff line 17) effectively superseded by the **inline status-note convention added in the same convo** (handoff line 17 also: status notes `S6.5 NEW` / `S6.5 RESHAPED` / `S6.5 +col` / `S6.5 RENAMED` / `S6.5 SCOPE NARROWED` / `PROPOSAL`). Status notes ARE the proposed-shape surface, embedded in single file. Same handoff established BOTH the rule and the mechanism that obsoletes it.
+
+**Deletions executed:**
+- `docs/data-model-s6.5-projected.md` (orphan stale file — `git rm`)
+- `docs/data-model-changelog.md` (dogfood v2, untracked)
+- `docs/data-model-s6.5-projected.regenerated.md` (regen script output, untracked)
+- `scripts/regenerate-projected.ps1` + `scripts/` dir (regen script, untracked)
+
+**Net effect on governance:**
+- One less file to maintain
+- Pillar 1 (`affected_files:`) — no change needed
+- Pillar 3 wrap-gate — no change needed
+- workflow.md drift-flag list — no change needed
+- `pm-conversation-wrap` step 2b — no change needed
+- Data-model maintenance contract (data-model.md line 5) — already wired + already working
+
+**Verification post-delete:** `data-model.md` continues to carry full current + proposed shape via inline tags. Agents querying "current production" → filter to no-tag entries OR read migrations 001-003. Agents querying "post-S6.5 proposed" → read full file as-if-S6.5-NEW-applied. ADRs `key_locks:` carry per-decision detail.
+
+---
+
 ## Parked
 
 _(none)_
