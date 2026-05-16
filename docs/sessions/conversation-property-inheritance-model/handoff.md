@@ -1,6 +1,6 @@
 # Conversation handoff: property-inheritance-model
 
-Wrapped: 2026-05-15 (temp, second wrap — supersedes prior handoff)
+Wrapped: 2026-05-15 (permanent — supersedes prior temp handoff)
 Running doc: `docs/sessions/conversation-property-inheritance-model/running.md`
 Side-quest of: `brainstorm-status-drift-audit`
 
