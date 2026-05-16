@@ -45,7 +45,7 @@ When status moves off `untouched` / `exploring`, leave the entry here as a recor
 
 **Source:** `conversation-occurrence-as-item-reframe` session 2 (2026-05-14) — unifying frame surfaced "Note" as accretion-starting-point. Currently captured only via pd-notes (cross-kind property, `allowed_kinds=[regular, occurrence]`, NS-1 single-def win per ADR 0019). dec-0017 lock #5 (2026-05-11) locked 8 behaviors — `notes` not among them.
 
-**Status:** `untouched`
+**Status:** `exploring` (started 2026-05-16)
 
 **Pinned:** 2026-05-14
 
@@ -362,7 +362,7 @@ Likely M1 implication: minimal — single-column timestamp is fine until backfil
 
 **Source:** Migrated from backlog "Open design decisions" 2026-05-06 (workflow-refactor-2).
 
-**Status:** `untouched`
+**Status:** `dropped` 2026-05-16: deferred per user — concrete rollup case not pressing; original premise (`recurring_habit` parent + children) moot post dec-0017 lock #5 (behavior dropped). Revisit only if specific scenario surfaces in dogfood/build. Source: drift-audit walk #5 (`docs/sessions/conversation-brainstorm-status-drift-audit/`).
 
 ---
 
@@ -386,7 +386,7 @@ Likely M1 implication: minimal — single-column timestamp is fine until backfil
 
 **Source:** Migrated from `docs/sessions/M1-deepdive-types.md` parked discussion (2026-05-04).
 
-**Status:** `untouched`
+**Status:** `dropped` 2026-05-16: per user — brainstorm generalized to "template + per-person aggregation over time" use case. Generic frame covered by existing primitives (`origin_id` chain + dec-0013 derivations registry) modulo People primitive (M2+, gated in `docs/backlog.md:390`). No standalone brainstorm value-add; surfaces naturally when People primitive work begins. Source: drift-audit walk #6 (`docs/sessions/conversation-brainstorm-status-drift-audit/`).
 
 ---
 
