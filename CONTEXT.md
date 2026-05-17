@@ -191,7 +191,9 @@ Three new indexes: `idx_items_kind` (dashboard hot read), `idx_items_kind_origin
 
 No UNIQUE partial index on `(origin_id, original_slot)` — race-safety lives in the materialization handler (lands S6.7) per ADR 0019 Amendment 2026-05-16 (fragment grammar lock).
 
-### The `views` row
+### The `app_views` row
+
+(Table renamed from `views` in migration 004 — Snowflake reserved-word collision dodge; rationale per `M1-S6.5-prep.md` 2026-05-11 Light decision.)
 
 **`filter_config` is a recursive condition tree, not a flat list.** Filters compose with AND/OR, so the structure has to nest:
 
@@ -297,7 +299,7 @@ The active session ordering lives in **[docs/milestone-plan.md](docs/milestone-p
 ### Milestone 2 — "Now I know what I actually want"
 
 Don't plan this in detail yet. After a week of real use, M2 might be:
-- Saved views / smart lists (the `views` table filtering — `filter_config` + `display_config` already designed in §4)
+- Saved views / smart lists (the `app_views` table filtering — `filter_config` + `display_config` already designed in §4)
 - Widgets (Android home-screen tiles)
 - Attachments (photos on items or on individual log entries)
 - A different card layout you didn't know you needed

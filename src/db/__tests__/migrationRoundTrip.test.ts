@@ -98,6 +98,42 @@ describe('migration round-trip', () => {
       expect(byName.value_num.pk).toBe(0);
       db.close();
     });
+
+    test('item_properties.item_id FK cascades on items delete', () => {
+      const db = freshMigratedDb();
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-1', 'local-user', 'parent', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO property_defs (id, name, type, created_at)
+               VALUES ('pd-x', 'note', 'text', '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO item_properties (item_id, property_def_id, value_text, updated_at)
+               VALUES ('it-1', 'pd-x', 'hi', '2026-05-16T00:00:00.000Z')`);
+      db.exec(`DELETE FROM items WHERE id = 'it-1'`);
+
+      const remaining = db
+        .prepare(`SELECT COUNT(*) AS n FROM item_properties WHERE item_id = 'it-1'`)
+        .get() as { n: number };
+      expect(remaining.n).toBe(0);
+      db.close();
+    });
+
+    test('item_properties.property_def_id FK restricts on property_defs delete', () => {
+      const db = freshMigratedDb();
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-2', 'local-user', 'parent', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO property_defs (id, name, type, created_at)
+               VALUES ('pd-y', 'note2', 'text', '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO item_properties (item_id, property_def_id, value_text, updated_at)
+               VALUES ('it-2', 'pd-y', 'hi', '2026-05-16T00:00:00.000Z')`);
+
+      expect(() => db.exec(`DELETE FROM property_defs WHERE id = 'pd-y'`)).toThrow(/FOREIGN KEY/);
+
+      // Sanity: the row is still there because RESTRICT blocked the delete.
+      const stillThere = db
+        .prepare(`SELECT COUNT(*) AS n FROM property_defs WHERE id = 'pd-y'`)
+        .get() as { n: number };
+      expect(stillThere.n).toBe(1);
+      db.close();
+    });
   });
 
   describe('migration 005 — items lineage', () => {
