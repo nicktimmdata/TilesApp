@@ -1,7 +1,7 @@
 # Conversation: data-model-rebuild
 
 Started: 2026-05-16
-Last resumed: 2026-05-17 (cont. — S6.10 audit Pass 1)
+Last resumed: 2026-05-17 (cont. — S6.10 audit Pass 2: placement + dep graph)
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
 
