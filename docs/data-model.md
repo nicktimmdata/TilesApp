@@ -2,7 +2,7 @@
 
 Single source of truth for the SQLite schema: at-a-glance Mermaid diagram + paste-ready DBML + plain-English purpose per table. The Mermaid renders inline in any markdown previewer; the DBML pastes into [dbdiagram.io](https://dbdiagram.io/d) for an interactive ER render.
 
-> **Maintenance contract:** update the Mermaid diagram, the DBML block, and the entity blurb in the same commit when a table is added/altered. Drift between the DBML block and `migrations/sqlite/` means this file is wrong. To see the production-current shape during S6.5 planning: read past status notes inline (`[note: 'S6.5 NEW']` etc. = not yet shipped) or `git show <sha>:docs/data-model.md` for any historical state.
+> **Maintenance contract:** update the Mermaid diagram, the DBML block, and the entity blurb in the same commit when a table is added/altered. Drift between the DBML block and `migrations/sqlite/` means this file is wrong. **Status-note convention:** `S6.5 NEW` = shipped in M1-S6.5 (migrations 004/005); `S6.6 SHIPPED` = shipped in M1-S6.6 (migrations 006/007/008); plain notes = original `migration_001..003` baseline. For the production-current shape, treat all S6.5/S6.6 notes as live. `S6.5 SCOPE NARROWED` / `S6.5 RESHAPED` etc. are historical breadcrumbs from prior planning windows.
 
 ## Diagram
 
@@ -12,7 +12,6 @@ erDiagram
     items ||--o{ item_memberships : "child_id"
     items ||--o{ goals : "item_id"
     items ||--o{ action_logs : "item_id"
-    items |o--o{ action_logs : "source_list_id"
     items |o--o{ nfc_tags : "binds"
     items ||--o{ item_properties : "item_id"
     items |o--o| templates : "promoted_to_template (S6.5 NEW, ADR 0019)"
@@ -37,8 +36,8 @@ erDiagram
 - **Solid lines** (`--`) = real foreign key in the schema.
 - **Dashed lines** (`..`) = logical link enforced in code, not by an FK. Used for: name-based JSON refs (`items.behaviors[]`, `behavior_types.required_properties[]`, `action_logs.behavior`), polymorphic refs (`label_assignments.entity_id` → one of items/goals/app_views; `app_views.scope_id` → varies by `scope_type`).
 - The two `items → item_memberships` edges are the same table used as both `parent_id` and `child_id` — the membership graph.
-- The two `items → action_logs` edges: `item_id` is *the entity acted on* (required); `source_list_id` is *the lens it was viewed through* (optional, analytics only).
-- The `property_defs → action_logs` edge is S6.5 NEW: required for `event_type='field_set'` rows, NULL for lifecycle events (per dec-0014 Amendment 2026-05-12). `payload` now allowed on field_set rows w/ nested namespaced shape per dec-0014 Amendment 2026-05-14 (was lifecycle-only).
+- The `items → action_logs` edge is `item_id` — *the entity acted on* (required). The prior `source_list_id` column was DROPPED in S6.6 migration 007; analytics-lens lives in `payload.source_details` JSON instead.
+- The `property_defs → action_logs` edge is S6.6 SHIPPED (migration 007): required for `event_type='field_set'` rows, NULL for lifecycle events (per dec-0014 Amendment 2026-05-12 + Resolved refinements). `payload` allowed on field_set rows w/ nested namespaced shape per dec-0014 Amendment 2026-05-14.
 - The `items → templates` edge is S6.5 NEW (ADR 0019 Path B+C hybrid): zero-or-one templates row per item. Template promotion = explicit user action; auto-promote deferred to dogfood. Replaces dropped `is_template` flag.
 - The recursive `items → items` edge (`origin_id` + `cloned_from_id`) carries BOTH clone-of AND occurrence-of relations per ADR 0019; `items.kind` enum (`regular | occurrence`) disambiguates at query.
 
@@ -55,12 +54,10 @@ Three name-based lookups (dashed), one FK lookup (solid).
 Column-level truth. Paste into [dbdiagram.io](https://dbdiagram.io/d) for the rendered interactive ER. Status notes inline distinguish locked-current production from S6.5 proposed shape.
 
 **Status-note convention:**
-- no note → current locked production (per `migrations/sqlite/migration_001..003`)
-- `S6.5 NEW` → new column or table landing in M1-S6.5
-- `S6.5 RESHAPED` → exists today, structure or semantics change in M1-S6.5
-- `S6.5 +col` → existing table gains a column in M1-S6.5
-- `S6.5 RENAMED` → existing column renamed in M1-S6.5
-- `S6.5 SCOPE NARROWED` → existing column retained but use-case restricted
+- no note → original locked production (per `migrations/sqlite/migration_001..003`)
+- `S6.5 NEW` → shipped via M1-S6.5 (migrations 004/005)
+- `S6.6 SHIPPED` → shipped via M1-S6.6 (migrations 006/007/008)
+- `S6.5 RESHAPED` / `S6.5 +col` / `S6.5 RENAMED` / `S6.5 SCOPE NARROWED` → historical labels from S6.5 planning window; treat as shipped
 - `PROPOSAL` → speculative, not committed to any sprint
 
 ```dbml
@@ -113,11 +110,20 @@ Table behavior_types {
   default_config text [not null, default: '{}']
   schema_json text [note: 'JSON Schema for behavior_config validation. Column renamed from `schema` in migration 004 to dodge Snowflake reserved-word collision in the cloud port.']
   ui_schema text
-  required_properties text [note: 'S6.5 NEW: JSON array of property_def names this behavior requires (e.g. ["effort"]). Resolver looks up by name and reuses existing item_properties row if present.']
-  optional_properties text [note: 'S6.5 NEW: JSON array of property_def names this behavior may use but does not require (e.g. ["abandoned_reason"]).']
+  required_properties text [not null, default: '[]', note: 'S6.6 SHIPPED (migration 006): JSON array of property_def names this behavior requires. Resolver looks up by name and reuses existing item_properties row if present.']
+  optional_properties text [not null, default: '[]', note: 'S6.6 SHIPPED (migration 006): JSON array of property_def names this behavior may use but does not require.']
   created_at text [not null]
 
-  Note: 'Canonical metadata per behavior. Per-item overrides merge from items.behavior_config at read time.'
+  Note: '''Canonical metadata per behavior. Per-item overrides merge from items.behavior_config at read time.
+**S6.6 SHIPPED via migration 006:** retired seeds `recurring_habit` + `checklist` DROPPED; `list` also DROPPED (BLOCKED on brainstorm-queue "List behavior — full management surface"). Final catalog = 7 rows:
+  - `scheduled` (required: pd-recurrence; optional: pd-cadence, pd-start_date, pd-end_date, pd-recurs_with_parent)
+  - `completable` (no pds)
+  - `alertable` (optional: pd-late_threshold_min, pd-early_threshold_min)
+  - `countable` (no pds)
+  - `date-bounded` (required: pd-start_date, pd-end_date)
+  - `count-bounded` (required: pd-count_target)
+  - `per-log-fields` (optional: pd-tracked_properties, pd-is_adhoc, pd-auto_extension_rule, pd-tracker_color)
+`list` will be re-seeded by a future migration once the management-surface design lands. Per dec-0017 lock #5.'''
 }
 
 Table item_memberships {
@@ -179,13 +185,28 @@ Table property_defs {
   name text [not null, unique, note: 'lookup key referenced by behavior_types.required_properties / optional_properties']
   type text [not null, note: 'text | number | date | json_array']
   validation text [note: 'type-specific rule (e.g. "1..5" for number, JSON shape spec for json_array)']
-  allowed_values_json text [note: 'optional enum constraint; null = unbounded']
+  allowed_values text [note: 'optional enum constraint (JSON array); null = unbounded. Column name `allowed_values` per migration 004 (data-model.md previously called this `allowed_values_json` — fixed S6.6 doc refresh).']
   allowed_kinds text [not null, default: '[]', note: 'ADR 0019 (REPLACES cardinality): JSON array of items.kind values where pd CAN be set (constraint). e.g. pd-notes = [regular, occurrence] (cross-kind reusable, NS-1 win); pd-aura = [occurrence]; pd-recurrence = [regular].']
   defaulted_active_kinds text [not null, default: '[]', note: 'ADR 0019: subset of allowed_kinds; pd auto-appears in default UI for that kind. e.g. pd-occurrence_color allowed_kinds=[occurrence] defaulted_active_kinds=[] (allowed, user opt-in only).']
   is_system integer [not null, default: 0, note: '1 for seeded defs (pd-tap, pd-checklist, ...) — protects from user delete']
   created_at text [not null]
 
-  Note: 'Global property registry. RI surface for typed values. **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED entirely. Per_event/per_item storage routing collapsed to single path — all field_set values land in item_properties cache regardless of pd (storage unification). `allowed_kinds` + `defaulted_active_kinds` JSON cols replace cardinality as kind-level constraint (which items.kind can carry the pd) + UI-default control. Same pd reusable across kinds (NS-1: pd-notes single def, not 2x pds). Behavior-context filtering (e.g. aura surfaces only on items whose parent has migraine-tracker behavior) is separate layer above allowed_kinds — behavior catalog declares which pds it surfaces per item-context. Seeded defs include pd-tap (allowed_kinds=[occurrence], number, value_num=1 — auto-emitted on user occurrence-action), pd-checklist (allowed_kinds=[regular, occurrence], json_array — supersedes "checklist" behavior), pd-notes (allowed_kinds=[regular, occurrence], text — cross-kind), per-occurrence pds (pd-scheduled_at, pd-actioned_at, pd-aura, pd-severity, pd-occurrence_color — allowed_kinds=[occurrence]). DROPPED 2026-05-14: pd-occurrence_skip, pd-occurrence_note, pd-occurrence_actioned_at (W-B trio replaced by per-item pds on materialized child), pd-bound (behaviors[] is canonical bound-mode signal), pd-logged_at (collapses to action_logs.created_at per dec-0014 R invariant).'
+  Note: '''Global property registry. RI surface for typed values. **S6.6 SHIPPED via migration 008:** 14 regular-kind system pds seeded:
+  - `pd-notes` (text, allowed_kinds=[regular, occurrence])
+  - `pd-checklist` (json_array, allowed_kinds=[regular, occurrence])
+  - `pd-recurs_with_parent` (number 0/1, allowed_kinds=[regular])
+  - `pd-recurrence` (json_array `array<RuleObj>` per ADR 0019 Amendment 2026-05-16, allowed_kinds=[regular])
+  - `pd-cadence` (text, allowed_kinds=[regular])
+  - `pd-start_date` (date, allowed_kinds=[regular])
+  - `pd-end_date` (date, allowed_kinds=[regular])
+  - `pd-late_threshold_min` (number, allowed_kinds=[regular])
+  - `pd-early_threshold_min` (number, allowed_kinds=[regular])
+  - `pd-count_target` (number, allowed_kinds=[regular])
+  - `pd-tracked_properties` (json_array, allowed_kinds=[regular])
+  - `pd-is_adhoc` (number 0/1, allowed_kinds=[regular])
+  - `pd-auto_extension_rule` (text, allowed_values=[strict, user_confirm, fixed], default=strict, allowed_kinds=[regular])
+  - `pd-tracker_color` (text, allowed_kinds=[regular])
+Occurrence-only pds (`pd-tap`, `pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, `pd-occurrence_color`) seed in S6.7 via `migration_011_seed_pd_occurrence.sql` (split-convention decided at S6.6 plan dispatch: separate file numbered 011 to keep 008 single-purpose for regular kind). **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED entirely. Per_event/per_item storage routing collapsed to single path — all field_set values land in item_properties cache regardless of pd (storage unification). `allowed_kinds` + `defaulted_active_kinds` JSON cols replace cardinality as kind-level constraint (which items.kind can carry the pd) + UI-default control. Same pd reusable across kinds (NS-1: pd-notes single def, not 2x pds). Behavior-context filtering (e.g. aura surfaces only on items whose parent has migraine-tracker behavior) is separate layer above allowed_kinds — behavior catalog declares which pds it surfaces per item-context. Seeded defs include pd-tap (allowed_kinds=[occurrence], number, value_num=1 — auto-emitted on user occurrence-action), pd-checklist (allowed_kinds=[regular, occurrence], json_array — supersedes "checklist" behavior), pd-notes (allowed_kinds=[regular, occurrence], text — cross-kind), per-occurrence pds (pd-scheduled_at, pd-actioned_at, pd-aura, pd-severity, pd-occurrence_color — allowed_kinds=[occurrence]). DROPPED 2026-05-14: pd-occurrence_skip, pd-occurrence_note, pd-occurrence_actioned_at (W-B trio replaced by per-item pds on materialized child), pd-bound (behaviors[] is canonical bound-mode signal), pd-logged_at (collapses to action_logs.created_at per dec-0014 R invariant).'''
 }
 
 Table item_properties {
@@ -210,29 +231,27 @@ Table item_properties {
 
 Table action_logs {
   id text [pk]
-  item_id text [not null, ref: > items.id]
+  item_id text [not null, ref: > items.id, note: 'ON DELETE CASCADE per migration 007']
   user_id text [not null]
   actioned_at text [not null, note: 'when in user life — backdate-friendly']
-  created_at text [not null, note: 'S6.5 NEW: when DB recorded the row. Diff vs actioned_at = backfill detection.']
-  occurrence_id text [not null, note: 'S6.5 NEW: uuid minted at DAO write time. Shared by every row of one user action (multi-field write or single-field). COUNT(DISTINCT occurrence_id) WHERE item_id=X = total user actions on X.']
-  event_type text [not null, note: 'S6.5 NEW: field_set | lifecycle. (Prior `tap` value dropped at smoke-test lock 2026-05-09; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12.)']
-  property_def_id text [ref: > property_defs.id, note: 'S6.5 NEW: NOT NULL when event_type=field_set; NULL otherwise.']
-  value_text text [note: 'S6.5 NEW: typed value column for field_set events (parallels item_properties)']
-  value_num real [note: 'S6.5 NEW']
-  value_date text [note: 'S6.5 NEW']
-  value_json text [note: 'S6.5 NEW']
-  payload text [note: 'S6.5 RENAMED from `metadata`. **S6.5 RESHAPED (per dec-0014 Amendment 2026-05-14):** previously lifecycle-only — that rule INVERTED. Now allowed on BOTH event_type=lifecycle AND event_type=field_set rows. Field_set payload uses nested namespaced shape `{source_details: {...}, history: {...}, <future_ns>: {...}}`; empty = NULL (most field_set rows still NULL). Lifecycle payload still carries `action` verb + verb-specific shape. Use cases earn payload keys from dogfood (e.g. W7 cross-item batch provenance: payload.source_details.batch_op_id).']
-  behavior text [note: 'S6.5 RESHAPED: now nullable. Behavior name driving this event (e.g. per-log-fields) when applicable. NULL for lifecycle events with no behavior context (e.g. clone, label_assigned).']
+  created_at text [not null, note: 'S6.6 SHIPPED: when DB recorded the row. Diff vs actioned_at = backfill detection.']
+  event_type text [not null, note: 'S6.6 SHIPPED: CHECK(event_type IN (field_set, lifecycle)). (Prior `tap` value dropped at smoke-test lock 2026-05-09; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12.)']
+  behavior text [note: 'S6.6 SHIPPED nullable. Behavior name driving this event (e.g. per-log-fields) when applicable. NULL for lifecycle events with no behavior context (e.g. clone, label_assigned).']
   source text [not null, note: 'tap | nfc | manual | system | scheduler']
-  source_list_id text [ref: > items.id, note: 'analytics-only; nullable on parent delete']
-  note text [note: 'free-text annotation; orthogonal to property values']
+  occurrence_id text [not null, note: 'S6.6 SHIPPED: uuid minted per recordAction() call. Shared by every row of one user action (multi-field write or single-field). dec-0018 canonical event-correlation field. COUNT(DISTINCT occurrence_id) WHERE item_id=X = total user actions on X.']
+  property_def_id text [ref: > property_defs.id, note: 'S6.6 SHIPPED: ON DELETE RESTRICT. NOT NULL when event_type=field_set; NULL otherwise (lifecycle rows).']
+  value_text text [note: 'S6.6 SHIPPED: typed value column for field_set events (parallels item_properties); exactly one of value_text/num/date/json populated per field_set row; all NULL on lifecycle.']
+  value_num real [note: 'S6.6 SHIPPED']
+  value_date text [note: 'S6.6 SHIPPED']
+  value_json text [note: 'S6.6 SHIPPED']
+  payload text [note: 'S6.6 SHIPPED (renamed from `metadata` in 004). **dec-0014 Amendment 2026-05-14:** allowed on BOTH event_type=lifecycle AND event_type=field_set rows. Field_set payload uses nested namespaced shape `{source_details: {...}, history: {...}, <future_ns>: {...}}`; empty = NULL (most field_set rows still NULL). Lifecycle payload carries `action` verb + verb-specific shape. `source_list_id` moved into `payload.source_details` to keep the main row narrow.']
 
-  Note: 'Immutable domain events. State derives from this stream — every items column flip, item_properties update, label_assignments insert MUST have a corresponding action_logs row written transactionally. Drop the caches, replay this log, rebuild the world. (dec-0014 write-path invariant; Amendment 2026-05-14: payload extended to field_set rows w/ namespaced shape + storage unification via item_properties cache — action_logs now pure event/audit stream. dec-0012 lock 2026-05-14: pause/resume = event_type=lifecycle w/ payload.action ∈ {pause_start, pause_end}. ADR 0019 reframe 2026-05-14: materialized occurrence-children logged on own id; lineage cols dual-purpose.)'
+  Note: 'Immutable domain events. State derives from this stream — every items column flip, item_properties update, label_assignments insert MUST have a corresponding action_logs row written transactionally. Drop the caches, replay this log, rebuild the world. (dec-0014 write-path invariant + Resolved refinements; Amendment 2026-05-14: payload extended to field_set rows w/ namespaced shape + storage unification via item_properties cache — action_logs now pure event/audit stream. dec-0012 lock 2026-05-14: pause/resume = event_type=lifecycle w/ payload.action ∈ {pause_start, pause_end}. ADR 0019 Amendment 2026-05-16: pd-recurrence stored here via value_json as `array<RuleObj>`; per-rule audit via optional payload.source_details.rule_id. Materialized occurrence-children logged on own id; lineage cols dual-purpose.) **S6.6 SHIPPED via migration 007 (DROP+CREATE, pre-launch — no data preservation).** Prior columns DROPPED: `source_list_id` (moved into payload.source_details), `note` (free-text annotation; redo via property_defs if needed).'
 
   Indexes {
+    (item_id, property_def_id, actioned_at) [name: 'idx_action_logs_item_pd_actioned', note: 'S6.6 SHIPPED: hot read for "current value of property X on item Y as of T"']
+    (occurrence_id, property_def_id) [name: 'idx_action_logs_occurrence_pd', note: 'S6.6 SHIPPED: hot read for "all fields set in this single user action"']
     (item_id, actioned_at) [name: 'idx_action_logs_item_actioned']
-    (item_id, property_def_id, actioned_at) [name: 'idx_action_logs_item_prop_actioned', note: 'S6.5 NEW: hot read for "current value of property X on item Y as of T"']
-    (occurrence_id, property_def_id) [name: 'idx_action_logs_occurrence_prop', note: 'S6.5 NEW: hot read for "all fields set in this single user action"']
   }
 }
 
@@ -376,11 +395,11 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 **`items`** — The universal entity. Every routine, tracker, habit, task, list, container, alert source, OR materialized occurrence is one row. What an item *acts like* is determined by its `behaviors[]` array (e.g., `["scheduled", "completable", "alertable"]`) plus the `intent` property (when applicable). A single item can play multiple roles, and a tap from any context fires an event on the same row — no duplication when an item appears in multiple lists. **S6.5 reframe:** `behavior_config` is now a denormalized read cache only — canonical mutable behavior params (recurrence, count_target, etc.) live in `property_defs` + `action_logs` `field_set` events. Drop the cache, replay log, rebuild ([dec-0014](decisions/0014-item-property-storage-architecture.md) write-path invariant). **ADR 0019 reframe (2026-05-14):** `is_template INTEGER` DROPPED → `kind TEXT` enum `{regular, occurrence}` (Path B+C hybrid; template intent migrates to `templates` side table). New `original_slot TEXT` column (NULL for regular, NOT NULL for occurrence — frozen rule-slot at materialization). Each occurrence of a recurring item = its own `items` row (kind=occurrence, origin_id=parent_definition, cloned_from_id=parent_definition), DAO-identical to single-event item. Lazy materialization on first occurrence-bound write at create. Race-safety lives in the app-level materialization handler keyed by `(origin_id, rule_id, slot)` per [ADR 0019 Amendment 2026-05-16](decisions/0019-occurrence-as-item.md) (fragment grammar lock) — UNIQUE partial index on `(origin_id, original_slot) WHERE kind='occurrence'` was DROPPED so two stacked recurrence rules firing the same slot can legitimately produce two child rows. Cascade-on-delete default = delete-forward (past preserved, future stops; see ADR 0019).
 
-**`behavior_types`** — Catalog of canonical behaviors with their default config, JSON Schema validators, and UI hints. **dec-0017 lock #5 (2026-05-11):** 8-row catalog locked: `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. (Old "six rows" framing stale; `recurring_habit` + `checklist` DROPPED; `loggable` also DROPPED post-lock — tap-to-log is pass-through dispatch, not a behavior. `list` seed BLOCKED on brainstorm "List behavior — full management surface".) Items reference these by name via `items.behaviors[]` JSON — there's no foreign key, but the names must match for behavior merging to resolve. **S6.5 NEW cols:** `required_properties` + `optional_properties` JSON arrays of `property_defs.name` strings. Resolver looks up by name and reuses existing `item_properties` row if present (B′ promotion semantics).
+**`behavior_types`** — Catalog of canonical behaviors with their default config, JSON Schema validators, and UI hints. **dec-0017 lock #5 (2026-05-11):** 8-row catalog locked: `scheduled`, `completable`, `list`, `alertable`, `countable`, `date-bounded`, `count-bounded`, `per-log-fields`. (Old "six rows" framing stale; `recurring_habit` + `checklist` DROPPED; `loggable` also DROPPED post-lock — tap-to-log is pass-through dispatch, not a behavior.) Items reference these by name via `items.behaviors[]` JSON — there's no foreign key, but the names must match for behavior merging to resolve. **S6.6 SHIPPED via migration 006:** `required_properties` + `optional_properties` JSON-array TEXT cols added (default `'[]'`); 7-row catalog seeded (`list` DROPPED in 006 as well — BLOCKED on brainstorm-queue "List behavior — full management surface"; will be re-seeded by a future migration once the management-surface design lands). Resolver looks up required/optional pds by name and reuses existing `item_properties` row if present (B′ promotion semantics).
 
 **`item_memberships`** — Directed graph edges between items. A row says "child item C appears inside parent list P." Self-referential because lists are themselves items. The DAO walks ancestry before each write to reject cycles (a list can't transitively contain itself). `display_config` lets a child item render differently in different parent lists.
 
-**`action_logs`** — Append-only event stream. One row per "thing happened." The single source of truth for current state — every `items` column flip, `item_properties` update, `label_assignments` insert MUST have a corresponding row written transactionally. Drop the caches, replay this log, rebuild the world. **S6.5 reshape:** typed value columns (`value_text` / `value_num` / `value_date` / `value_json`) replace nested-payload field storage; new `event_type` ∈ `{field_set, lifecycle}` (prior `tap` value dropped — bare taps now write `field_set` on `pd-tap`; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12); new `occurrence_id` (uuid shared by every row of one user action); new `created_at` (DB record time, distinct from `actioned_at` user time, diff = backfill); `metadata` renamed to `payload`. **dec-0014 Amendment 2026-05-14:** `payload` semantics INVERTED — was lifecycle-only; now also allowed on field_set rows w/ nested namespaced JSON shape `{source_details, history, <future_ns>}`; empty = NULL. Most field_set writes still have NULL payload; use cases (e.g. cross-item batch provenance via `payload.source_details.batch_op_id`) earn keys from dogfood. **dec-0012 lock (2026-05-14):** pause/resume = `event_type=lifecycle` with `payload.action ∈ {pause_start, pause_end}`; zero schema impact. **Storage unification (ADR 0019):** action_logs is now PURE event/audit stream — no longer dual-purpose store for per_event values; all field_set values land in item_properties cache regardless of pd.
+**`action_logs`** — Append-only event stream. One row per "thing happened." The single source of truth for current state — every `items` column flip, `item_properties` update, `label_assignments` insert MUST have a corresponding row written transactionally. Drop the caches, replay this log, rebuild the world. **S6.6 SHIPPED via migration 007 (DROP+CREATE, pre-launch — no data preservation):** typed value columns (`value_text` / `value_num` / `value_date` / `value_json`) replace nested-payload field storage; new `event_type` ∈ `{field_set, lifecycle}` (prior `tap` value dropped — bare taps now write `field_set` on `pd-tap` once that pd seeds in S6.7; `status_change` collapsed into `lifecycle` per dec-0014 Amendment 2026-05-12); new `occurrence_id NOT NULL` (uuid minted per `recordAction()` call, dec-0018 canonical event-correlation field); new `created_at` (DB record time, distinct from `actioned_at` user time, diff = backfill); `metadata` renamed to `payload`. DROPPED columns vs 001: `source_list_id` (moved into `payload.source_details`), `note` (free-text — re-add via property_def if needed). **dec-0014 Resolved refinements + Amendment 2026-05-14:** `payload` allowed on BOTH field_set AND lifecycle rows w/ nested namespaced JSON shape `{source_details, history, <future_ns>}`; empty = NULL. Most field_set writes still have NULL payload; use cases (e.g. cross-item batch provenance via `payload.source_details.batch_op_id`) earn keys from dogfood. **dec-0012 lock (2026-05-14):** pause/resume = `event_type=lifecycle` with `payload.action ∈ {pause_start, pause_end}`; zero schema impact. **Storage unification (ADR 0019):** action_logs is PURE event/audit stream — no longer dual-purpose store for per_event values; all field_set values land in item_properties cache regardless of pd. **ADR 0019 Amendment 2026-05-16 (pd-recurrence json_array):** recurrence rule fragments stored here via `value_json` as `array<RuleObj>`; mutations land as field_set whole-array replace events; optional `payload.source_details.rule_id` carries per-rule provenance.
 
 **`goals`** — Success criteria attached to a single item. An item can have multiple goals (daily, weekly, date-bounded override) — the DAO picks the active one for a given period at read time, based on `direction` and date window. Each goal is owned by exactly one item, so there's no junction table.
 
@@ -388,7 +407,7 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 ### Properties (dec-0014 B′; ADR 0019 reframe 2026-05-14)
 
-**`property_defs`** — Global registry of typed properties. One row per "kind of value an item can carry" (e.g. `pd-effort`, `pd-severity`, `pd-recurrence`, `pd-tap`, `pd-notes`). Carries `type` (text / number / date / json_array), `validation`, optional enum (`allowed_values_json`). **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED. Replaced by `allowed_kinds` (JSON array of `items.kind` values where pd CAN be set; constraint) + `defaulted_active_kinds` (subset; auto-appears in default UI). Same pd reusable across kinds (NS-1 win: `pd-notes` single def w/ `allowed_kinds=[regular, occurrence]` rather than two parallel pds). Seeded defs include `pd-tap` (`allowed_kinds=[occurrence]`, auto-emitted on user occurrence-action), `pd-checklist` (`allowed_kinds=[regular, occurrence]`, supersedes prior "checklist" behavior), `pd-notes` (cross-kind text), per-occurrence pds (`pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, `pd-occurrence_color` — `allowed_kinds=[occurrence]`). **DROPPED 2026-05-14:** W-B's 3 per_event pds (`pd-occurrence_skip`, `pd-occurrence_note`, `pd-occurrence_actioned_at`) — replaced by per-item pds on materialized occurrence-child; `pd-bound` (`behaviors[]` is canonical bound-mode signal); `pd-logged_at` (collapses to `action_logs.created_at`). **ADR 0019 Amendment 2026-05-16 (fragment grammar):** `pd-recurrence` shape changes from single `RuleObj` to `array<RuleObj>` — one origin item can hold multiple stacked recurrence rules (e.g. daily 7am + Tue/Thu extra). Each rule fragment carries stable internal uuid `id` inside `value_json` for edit/delete event targeting. Mutations land as `field_set` whole-array replace events; optional `payload.source_details.rule_id` provenance for per-rule audit. Validation in `property_defs.validation` reshapes accordingly. Per dec-0014 Amendment 2026-05-16.
+**`property_defs`** — Global registry of typed properties. One row per "kind of value an item can carry" (e.g. `pd-effort`, `pd-severity`, `pd-recurrence`, `pd-tap`, `pd-notes`). Carries `type` (text / number / date / json_array), `validation`, optional enum (`allowed_values`, JSON array column per migration 004). **S6.6 SHIPPED via migration 008:** 14 regular-kind system pds seeded (`pd-notes`, `pd-checklist`, `pd-recurs_with_parent`, `pd-recurrence`, `pd-cadence`, `pd-start_date`, `pd-end_date`, `pd-late_threshold_min`, `pd-early_threshold_min`, `pd-count_target`, `pd-tracked_properties`, `pd-is_adhoc`, `pd-auto_extension_rule`, `pd-tracker_color`). Occurrence-only pds (`pd-tap`, `pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, `pd-occurrence_color`) seed in S6.7's `migration_011_seed_pd_occurrence.sql` (split-convention: separate file numbered 011 to keep 008 single-purpose for regular kind). Per dec-0014 Resolved refinements. **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED. Replaced by `allowed_kinds` (JSON array of `items.kind` values where pd CAN be set; constraint) + `defaulted_active_kinds` (subset; auto-appears in default UI). Same pd reusable across kinds (NS-1 win: `pd-notes` single def w/ `allowed_kinds=[regular, occurrence]` rather than two parallel pds). Seeded defs include `pd-tap` (`allowed_kinds=[occurrence]`, auto-emitted on user occurrence-action), `pd-checklist` (`allowed_kinds=[regular, occurrence]`, supersedes prior "checklist" behavior), `pd-notes` (cross-kind text), per-occurrence pds (`pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, `pd-occurrence_color` — `allowed_kinds=[occurrence]`). **DROPPED 2026-05-14:** W-B's 3 per_event pds (`pd-occurrence_skip`, `pd-occurrence_note`, `pd-occurrence_actioned_at`) — replaced by per-item pds on materialized occurrence-child; `pd-bound` (`behaviors[]` is canonical bound-mode signal); `pd-logged_at` (collapses to `action_logs.created_at`). **ADR 0019 Amendment 2026-05-16 (fragment grammar):** `pd-recurrence` shape changes from single `RuleObj` to `array<RuleObj>` — one origin item can hold multiple stacked recurrence rules (e.g. daily 7am + Tue/Thu extra). Each rule fragment carries stable internal uuid `id` inside `value_json` for edit/delete event targeting. Mutations land as `field_set` whole-array replace events; optional `payload.source_details.rule_id` provenance for per-rule audit. Validation in `property_defs.validation` reshapes accordingly. Per dec-0014 Amendment 2026-05-16.
 
 **`item_properties`** — Per-item value cache for ALL `field_set` values regardless of pd (storage unification per ADR 0019, 2026-05-14). PK = `(item_id, property_def_id)`. Typed value columns parallel to `action_logs`. Derived from `field_set` events; rebuildable by replay. **ADR 0019 reframe:** previously held per_item values only (per_event lived in action_logs as primary read). Now collapsed — all field_set values land here. Per-occurrence values (e.g. migraine severity, aura type) live on the materialized occurrence-item's row (`kind='occurrence'`) like any per-item value. `action_logs` is pure event/audit stream.
 
