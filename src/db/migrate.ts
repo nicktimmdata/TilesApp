@@ -21,6 +21,7 @@ const MIGRATIONS: Migration[] = [
   { name: '009_lt_scope_label', asset: require('../../migrations/sqlite/migration_009_lt_scope_label.sql') },
   { name: '010_templates', asset: require('../../migrations/sqlite/migration_010_templates.sql') },
   { name: '011_action_logs_idempotency_index', asset: require('../../migrations/sqlite/migration_011_action_logs_idempotency_index.sql') },
+  { name: '012_ui_objects', asset: require('../../migrations/sqlite/migration_012_ui_objects.sql') },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {

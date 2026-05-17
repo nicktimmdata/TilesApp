@@ -24,6 +24,7 @@ export const MIGRATION_FILES: readonly string[] = [
   'migration_009_lt_scope_label.sql',
   'migration_010_templates.sql',
   'migration_011_action_logs_idempotency_index.sql',
+  'migration_012_ui_objects.sql',
 ];
 
 export function openTestDb(): DB {
