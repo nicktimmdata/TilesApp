@@ -180,6 +180,95 @@ export interface RecordActionResult {
   log_ids: ID[];
 }
 
+// ── M1-S6.7 lineage + materialization + dispatcher types ────────────────────
+
+// Templates side table row (migration 010). Promote-to-template + clone_count
+// bump are direct mutations on this row (NS-4 carve-out — UI artifact rather
+// than domain event); lineage of cloned children still flows through
+// lifecycle:cloned in action_logs.
+export interface TemplateRow {
+  id: ID;
+  item_id: ID;
+  clone_count: number;
+  last_cloned_at?: string | null;
+  created_at: string;
+}
+
+// lifecycle:cloned.mode enum (dec-0016 §key_locks; dec-0019 amendment 2026-05-14
+// added 'materialize_occurrence'). Payload shape varies per mode.
+export type CloneMode = 'use-template' | 'duplicate' | 'materialize_occurrence';
+
+// Payload of a lifecycle:cloned action_logs row. `rule_id` + `original_slot`
+// present iff mode='materialize_occurrence'. `source_item_id` present iff
+// mode∈{use-template,duplicate}.
+export interface LifecycleClonedPayload extends JSONObject {
+  mode: CloneMode;
+  rule_id: string | null;
+  original_slot: string | null;
+  source_item_id: ID | null;
+}
+
+// Other lifecycle payloads covered by rebuild canary phase 2 (Task 15).
+export interface LifecycleArchivedPayload extends JSONObject {
+  reason: 'user_initiated' | null;
+}
+
+export interface LifecycleLabelAssignedPayload extends JSONObject {
+  label_id: ID;
+  assignment_id: ID;
+  // 'attached' = new edge, 'detached' = edge removed.
+  direction: 'attached' | 'detached';
+}
+
+// Tap gesture context (CONTEXT.md §"Interaction model"). Drives dispatcher
+// branch via behavior composition.
+export type TapGesture =
+  | 'right_half_tap'
+  | 'nfc'
+  | 'log_button'
+  | 'widget'
+  | 'webhook'
+  | 'api';
+
+// dispatchTap return. `target_item_id=null` AND `reject_reason` set =
+// dispatcher decided not to record (e.g. per-log-fields outside range).
+// Caller never calls writePath.recordAction in that case; surfaces the
+// reason to the user in S6.10+ UI sprints.
+export interface TapDispatchResult {
+  target_item_id: ID | null;
+  fields: RecordActionFieldInput[];
+  // Optional lifecycle_payload returned for callers that need to emit
+  // a lifecycle row (e.g. on first materialize). dispatcher does NOT call
+  // writePath itself — caller composes the RecordActionInput.
+  lifecycle_payload?: LifecycleClonedPayload;
+  // Suggested behavior tag for the action_logs row.
+  behavior?: BehaviorName | null;
+  // When target_item_id=null, why? "out_of_range" | "no_behavior_handler" | ...
+  reject_reason?: string;
+}
+
+// Cascade modes for deleteItem + editAncestor (foundation-split §Amendments
+// 2026-05-17 §S6.7 amendment). past/stats independent axes on delete.
+export interface CascadeDeleteOptions {
+  // past: keep past materialized occurrences (default) OR drop them.
+  past: 'keep' | 'drop';
+  // stats: preserve action_logs of past occurrences (default) OR drop them.
+  // Only meaningful when past='drop'; otherwise stats unused.
+  stats: 'preserve' | 'drop';
+}
+
+// Cascade modes for editAncestor — edit fans out to descendants.
+// forward = only future-dated occurrences (default per delete-forward lock)
+// all     = past + future
+// none    = only the ancestor itself
+export type CascadeMode = 'forward' | 'all' | 'none';
+
+export interface CascadeEditOptions {
+  cascade: CascadeMode;
+  // ISO 8601 datetime — boundary for 'forward'. Default = now().
+  cutoff?: string;
+}
+
 // Labels: three-layer pattern (type -> instance -> assignment).
 export interface LabelType {
   id: ID;
