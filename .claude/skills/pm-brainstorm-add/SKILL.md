@@ -60,6 +60,10 @@ If user pointed at a research file or session as the concept's origin, load that
 
 **Source:** {where it surfaced}
 
+**Tied to:** {US-NNN {Story title} | dev-pattern: {short specific tag} | no-tie (orphan — flag for triage)}
+
+**Intended outcome:** {decision-lock | new story | schema change | dropped | scoping forward-plan note} — {one-line success criteria — what walking this produces}
+
 **Status:** `untouched`
 
 {Optional: **Pinned:** YYYY-MM-DD — only if user explicitly pins at create. Default: omit.}
@@ -77,6 +81,10 @@ If user pointed at a research file or session as the concept's origin, load that
 **One-liner:** {one sentence — what's the idea}
 
 **Source:** {where it surfaced — research bite, conversation date, dogfood note, prior chat. Be specific so a later brainstorm session can trace context.}
+
+**Tied to:** {US-NNN {Story title} | dev-pattern: {short specific tag} | no-tie (orphan — flag for triage)}
+
+**Intended outcome:** {decision-lock | new story | schema change | dropped | scoping forward-plan note} — {one-line success criteria — what walking this produces}
 
 **Status:** `untouched`
 
@@ -104,6 +112,17 @@ Adjacent existing work to load:
 ### 1. Capture the seed
 
 Restate the concept in your own words. Confirm framing with user. Capture any partial examples / quotes verbatim — flag incomplete framings so later session knows to fill.
+
+### 1.5. Confirm Tied-to + Intended-outcome (prompt if missing)
+
+Both fields are required at capture. If user didn't volunteer them, prompt before drafting:
+
+- **Tied to:** "Which user story or dev-pattern does this serve? (e.g. `US-017 multi-slot recurring`, `dev-pattern: per-occurrence storage primitive`, or `no-tie` if orphan)."
+- **Intended outcome:** "What does walking this entry produce — a decision lock, new story, schema change, drop, or forward-plan note? Plus one-line success criteria (e.g. `decision-lock: pick fragment-array vs single-rule shape for M1`)."
+
+Ask both in one prompt if both missing. Accept `no-tie` w/o pushback (orphan entries still queue, but `no-tie` is the flag for triage later). Reject `Intended outcome: TBD` — if user can't name an expected end-state, entry isn't ready to queue; route to inline thought-partner instead.
+
+Capture user's answers verbatim into the entry shape.
 
 ### 2. Check overlap
 
@@ -171,6 +190,7 @@ Pin is a per-entry signal; date doubles as staleness flag. Only meaningful for `
 ## What NOT to do
 
 - Don't write the entry without showing user the draft first. Workshop in chat.
+- Don't write the entry without `Tied to` + `Intended outcome` populated. Prompt for both if user didn't volunteer (Flow Step 1.5). `no-tie` is acceptable; `Intended outcome: TBD` is not — reject and route to inline thought-partner.
 - Don't deliver a verdict on the concept. This is parking, not deciding.
 - Don't generate brainstorm prompts the concept doesn't actually raise. Pad-prompts dilute the corpus.
 - Don't auto-link to docs that aren't relevant. Empty Adjacent section > stuffed Adjacent section.
@@ -229,6 +249,8 @@ Pin is a per-entry signal; date doubles as staleness flag. Only meaningful for `
 - [ ] Inserted at top of `## Entries` in `docs/brainstorm-queue.md`
 - [ ] No duplicates created (overlap checked)
 - [ ] Source line specific enough for trace
+- [ ] **Tied to** populated (US-NNN | dev-pattern: {tag} | no-tie)
+- [ ] **Intended outcome** populated w/ one-line success criteria (no TBD)
 - [ ] Brainstorm prompts pointed (not generic)
 - [ ] Adjacent work pointers specific (file + section)
 - [ ] Status: `untouched`

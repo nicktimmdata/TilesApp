@@ -28,7 +28,80 @@ These live in `CLAUDE.md` — read it once at the start of the routine. Highligh
 
 ## The routine
 
-Six steps (1, 1.5, 2, 3, 4, 5), executed in order. Pause for user confirmation between steps when noted.
+Seven steps (0, 1, 1.5, 2, 3, 4, 5), executed in order. Pause for user confirmation between steps when noted.
+
+### Step 0 — Detect execution mode (superpowers-aware short-circuits)
+
+Before anything else, check whether this sprint was executed via the
+`superpowers:writing-plans` + `subagent-driven-development`/`executing-plans`
+path (Path A of `/pm-sprint-start` Step 4.5). If yes, some wrap steps are
+already pre-covered and the routine adjusts accordingly.
+
+**Detection heuristic:**
+
+- Look for a plan doc at `docs/superpowers/plans/*M{X}-S{Y}*.md` matching
+  the sprint detected in Step 1. If absent → **standalone mode**, run the
+  routine as-is.
+- If present → **superpowers mode**. Open the plan and read its tail tasks
+  (typically the last 2-4 tasks cover doc refresh, verification gate,
+  and the sprint-wrap handoff stub). Also read `git log --oneline` since
+  the prior sprint wrap to see which commits already landed.
+
+**General guidance (don't cite plan tasks by number — they shift sprint to
+sprint):**
+
+For each wrap step below, scan the plan for pre-coverage by *category*,
+not task number. Categories to look for:
+
+- **Verification (Step 2 pre-coverage):** plan has a final task running
+  `npx tsc --noEmit` + `npm test`? If yes, cite the plan + commit SHA and
+  re-run only if the working tree changed after that commit.
+- **Doc refresh (Step 3 Pass C pre-coverage):** plan has a doc-refresh task
+  enumerating which files it touched (`docs/data-model.md`, prep doc,
+  others)? Pre-exclude those exact files from Pass C; still walk the rest.
+- **Per-task caveman reviewers:** plan was executed w/ subagent-driven
+  development → assume each task got a fresh reviewer pass. No need for
+  an additional pre-commit review step.
+- **Per-task commits:** plan committed per task w/ `S{N}:` prefix. There
+  will be no single sprint-summary commit; Step 4 below adjusts.
+
+**What is NEVER pre-covered by superpowers** (irreplaceable wrap value):
+
+- **Step 1.5 on-device phone test (CR8).** Plan ran tsc/jest only.
+  Phone-side verification stays mandatory for substantive sprints.
+- **Step 3 Pass A — decisions from THIS conversation.** Subagents had
+  narrow per-task context; cross-task synthesis only lives in the
+  user's main session.
+- **Step 3 Pass B — workflow cross-refs** (brainstorm-queue, ADR
+  `revisit_at`, forward-plan watch, parked convo items, user-stories
+  status flip, pinned-entry sweep). Subagents don't touch these.
+- **Step 3 Pass C beyond what the plan's doc-refresh task touched**
+  (typically: ui-map.md, NORTHSTAR.md candidates, new ADRs, backlog
+  edits, decision-wording cross-check, workflow.md stamp).
+- **Step 3 Pass D — `revisit_at` firing across `docs/decisions/*`.**
+- **CLAUDE.md Current Status block flip.**
+- **Step 5 — next-sprint startup prompt.**
+
+**Surface to the user compactly:**
+
+```
+Execution mode: superpowers (plan at <path>, executed via subagent-driven).
+Pre-covered:
+  - Verification: plan task "<title>" ran tsc + npm test at commit <sha>.
+  - Doc refresh: plan task "<title>" touched <files>.
+  - Per-task reviewer passes: assumed via subagent-driven mode.
+Wrap focus: Step 1.5 (phone test), Step 3 Passes A/B/D + remaining C, Step 5.
+Step 4 commit only if Pass A/B/C/D produces new doc deltas.
+Proceed?
+```
+
+Or, for standalone mode:
+
+```
+Execution mode: standalone (no superpowers plan doc found).
+Full routine applies.
+Proceed?
+```
 
 ### Step 1 — Detect state
 
@@ -82,6 +155,13 @@ Run in parallel where possible. Don't auto-fix — surface results compactly.
 - `npx tsc --noEmit` — must exit 0.
 - If `package.json` has a `test` script, run it. If not, skip silently. Do not introduce a test runner here.
 - Compare the `Current Status` block in `CLAUDE.md` against actual git state. Flag if stale (e.g., it says "Next: M1-S1" but S3 is committed) — this is fixed in Step 3 as a doc edit.
+
+**Superpowers-mode short-circuit (Step 0 detected a plan w/ a verification
+task that already ran tsc + jest):** if the working tree has not changed
+since that task's commit, skip the local re-run and cite the plan +
+commit SHA instead. `git status` and the `Current Status` staleness check
+always run regardless of mode — they're checking *current* state, not
+build correctness.
 
 If anything fails, surface the failure and pause. Let the user decide whether to fix in this turn or proceed.
 
@@ -160,6 +240,18 @@ N. NO CHANGE — <category>: <one phrase>
 If you find yourself with no proposed edits across all four passes, double-check: did the user really make zero decisions, surface zero stale items, leave zero forward-plan notes addressed? A "no changes" outcome is suspicious for any non-trivial sprint — flag it back: "I didn't surface anything across A-D — does that match your sense of the sprint?"
 
 ### Step 4 — Commit
+
+**Superpowers-mode adjustment:** in superpowers mode, code commits already
+landed per-task w/ `S{N}:` prefix during plan execution. Step 4 then
+becomes a **wrap-only commit** containing whatever Step 3 produced
+(Pass A/B/D doc edits + any Pass C items the plan's doc-refresh task
+didn't already cover + CLAUDE.md Current Status flip + workflow.md
+stamp). If Step 3 produced zero approved edits, **skip Step 4 entirely**
+and proceed to Step 5 — no empty commit. The commit message stays in
+`S{N}: <title>` style, conventionally `S{N}: wrap — <one-line summary>`.
+
+In standalone mode, Step 4 is the single sprint-summary commit covering
+all code + doc deltas; proceed as below.
 
 - **Stage explicitly named files only.** Never `git add -A` or `git add .`. List both code files and any approved doc updates from Step 3. Sensitive files (`.env`, credentials) must never be staged.
 - **Draft message** in `S{N}: <short title>` style. Body bullets cover the *why* and the major surfaces touched. Match the tone of prior `S{N}` commits — read `git log -5` if unsure of the style.

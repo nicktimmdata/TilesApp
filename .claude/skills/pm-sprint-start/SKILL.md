@@ -174,7 +174,61 @@ twice.
 
 Stop when no open unknowns remain.
 
-### Step 5 — Final plan + go gate
+### Step 4.5 — Choose plan format
+
+Decisions resolved, sketch stable. Pick output format before the go-gate.
+
+**If the `superpowers:writing-plans` skill is available in the current
+session, surface the fork to the user — do not pick silently:**
+
+```
+Plan format options:
+  A. superpowers:writing-plans (heavy)
+     - Bite-sized TDD doc w/ exact code per step
+     - Saved to docs/superpowers/plans/YYYY-MM-DD-M{X}-S{Y}-<feature>.md
+     - Exits to subagent-driven-development or executing-plans
+
+  B. Lightweight (current default)
+     - TodoWrite task list, implement in this chat
+     - No versioned plan artifact
+
+Sprint weight: <one-line gut check — file count, new subsystem y/n,
+TDD-friendly y/n>.
+Recommend: <A or B w/ one-line reason>.
+
+Pick [A / B]:
+```
+
+If the skill is **not** available (no superpowers plugin loaded), skip
+this step silently and continue to Step 5 (Path B is the only option).
+
+#### Path A — superpowers:writing-plans
+
+Invoke `superpowers:writing-plans` passing as the spec input:
+
+- The Step 3 sketch (goal in product-owner language, files to add/edit,
+  data structures, key functions, won't-do, NS check).
+- `docs/sessions/M{X}-S{Y}-prep.md` (resolved decisions, forward-plan
+  notes, pinned entries surfaced in Step 1).
+- Any `docs/decisions/*.md` files resolved during Step 2 for this sprint.
+
+Plan save target: `docs/superpowers/plans/YYYY-MM-DD-M{X}-S{Y}-<feature>.md`.
+
+`writing-plans` owns the rest of the flow from here: self-review,
+execution-handoff choice (subagent-driven vs inline executing-plans),
+and any implementation gating. `pm-sprint-start` exits on plan save.
+**Skip Steps 5 and 6** — writing-plans' own handoff replaces them.
+
+Project Critical Rule #9 ("tests for critical logic only") is **not**
+suppressed by writing-plans' TDD framing. Writing-plans may emit
+test-first steps for tasks that have no real bug class to test —
+that's acceptable extra cost; the bite-sized structure is the win.
+
+#### Path B — Lightweight (current default)
+
+Continue to Step 5 unchanged.
+
+### Step 5 — Final plan + go gate (Path B only)
 
 Convert the final plan into a `TodoWrite` task list. Show the user the
 plan in compact form (numbered items, one line each):
@@ -192,7 +246,7 @@ Type 'go' to start implementing, or anything else to revise.
 If the user types anything other than "go" (case-insensitive), treat as
 revision and loop back to the relevant step. Don't pre-emptively start.
 
-### Step 6 — Hand off
+### Step 6 — Hand off (Path B only)
 
 Print a one-line marker:
 
@@ -200,7 +254,8 @@ Print a one-line marker:
 Plan locked. Implementation begins.
 ```
 
-Skill exits. Normal implementation rules apply (Critical Rules in
+Skill exits. (On Path A, `writing-plans` already handed off — this step
+does not run.) Normal implementation rules apply (Critical Rules in
 CLAUDE.md, north stars on suggestions). The TodoWrite list is the source
 of truth for what's left.
 
@@ -215,7 +270,8 @@ loop back through fix-or-`/pm-decision-explore` before re-invoking `/pm-sprint-w
 
 ## Hard constraints
 
-- Never start implementation before the literal "go" gate.
+- Never start implementation before the literal "go" gate (Path B) or
+  before `writing-plans`' execution-handoff choice (Path A).
 - Never write a decision file without user confirmation.
 - Never auto-resolve an open decision in triage without user "confirm".
 - Never skip Step 1 (load context) — uninformed decisions are the failure
