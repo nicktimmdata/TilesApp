@@ -268,24 +268,6 @@ export async function clone(
   const childName =
     (options as UseTemplateOptions | DuplicateOptions).name ?? source.name;
 
-  await handle.runAsync(
-    `INSERT INTO items
-       (id, user_id, name, notes, behaviors, behavior_config, is_archived,
-        kind, cloned_from_id, origin_id, original_slot, tracking_depth, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, ?)`,
-    child_id,
-    options.user_id,
-    childName,
-    source.notes ?? null,
-    JSON.stringify(source.behaviors),
-    JSON.stringify(source.behavior_config),
-    childKind,
-    source.id,
-    originId,
-    original_slot,
-    created_at
-  );
-
   // Compose lifecycle:cloned payload per CloneMode (dec-0019 amendment).
   // Explicit null for absent fields — LifecycleClonedPayload extends JSONObject
   // which forbids undefined values.
@@ -298,23 +280,47 @@ export async function clone(
       }
     : { mode, source_item_id: source.id, rule_id: null, original_slot: null };
 
-  await writePath.recordAction({
-    item_id: child_id,
-    user_id: options.user_id,
-    source: 'api',
-    behavior: null,
-    actioned_at: created_at,
-    lifecycle_payload: payload as JSONObject,
-  });
+  // All three writes are atomic: INSERT items + lifecycle log + clone_count bump.
+  // recordAction gets skipTx:true so it runs inside this outer transaction
+  // rather than opening a nested one (SQLite disallows nested transactions).
+  await handle.withTransactionAsync(async () => {
+    await handle.runAsync(
+      `INSERT INTO items
+         (id, user_id, name, notes, behaviors, behavior_config, is_archived,
+          kind, cloned_from_id, origin_id, original_slot, tracking_depth, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, ?)`,
+      child_id,
+      options.user_id,
+      childName,
+      source.notes ?? null,
+      JSON.stringify(source.behaviors),
+      JSON.stringify(source.behavior_config),
+      childKind,
+      source.id,
+      originId,
+      original_slot,
+      created_at
+    );
 
-  // clone_count bump (use-template + duplicate only; NOT materialize_occurrence).
-  if (!isOccurrence) {
-    const tpl = await templatesDao.getTemplateByItemId(source.id);
-    if (tpl) {
-      await templatesDao.bumpCloneCount(source.id, created_at);
+    await writePath.recordAction({
+      item_id: child_id,
+      user_id: options.user_id,
+      source: 'api',
+      behavior: null,
+      actioned_at: created_at,
+      lifecycle_payload: payload as JSONObject,
+      skipTx: true,
+    });
+
+    // clone_count bump (use-template + duplicate only; NOT materialize_occurrence).
+    if (!isOccurrence) {
+      const tpl = await templatesDao.getTemplateByItemId(source.id);
+      if (tpl) {
+        await templatesDao.bumpCloneCount(source.id, created_at);
+      }
+      // If duplicate-mode + source not a template, no bump. That's by design.
     }
-    // If duplicate-mode + source not a template, no bump. That's by design.
-  }
+  });
 
   const child = await getItemById(child_id);
   if (!child) throw new Error(`clone: failed to read back child ${child_id}`);

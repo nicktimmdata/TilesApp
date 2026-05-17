@@ -53,7 +53,7 @@ export async function recordAction(
 
   const handle = await db();
 
-  await handle.withTransactionAsync(async () => {
+  const body = async () => {
     if (input.lifecycle_payload !== undefined) {
       // Lifecycle branch — one row, payload set, no value cols, no upsert.
       const id = newId();
@@ -127,7 +127,13 @@ export async function recordAction(
         actioned_at
       );
     }
-  });
+  };
+
+  if (input.skipTx) {
+    await body();
+  } else {
+    await handle.withTransactionAsync(body);
+  }
 
   return { occurrence_id, log_ids };
 }

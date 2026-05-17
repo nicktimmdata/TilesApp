@@ -173,6 +173,9 @@ export interface RecordActionInput {
   // lifecycle-only: when present, writePath emits ONE lifecycle row with this
   // payload and no field_set rows (ignores fields[]).
   lifecycle_payload?: JSONObject;
+  // When true, recordAction skips its internal withTransactionAsync wrapper.
+  // Use when the caller already holds an outer transaction (e.g. itemsDao.clone).
+  skipTx?: boolean;
 }
 
 export interface RecordActionResult {

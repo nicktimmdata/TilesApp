@@ -178,4 +178,49 @@ describe('itemsDao.clone', () => {
     clearAll();
     db.close();
   });
+
+  test('atomicity: no child row if bumpCloneCount throws (templates table dropped mid-clone)', async () => {
+    // Verify that the outer withTransactionAsync rolls back the items INSERT and
+    // action_logs INSERT when bumpCloneCount fails. Simulates the orphan-lineage
+    // failure mode that T7 (materializationHandler) can trigger under concurrency.
+    const db = freshMigratedDb();
+
+    // Wrap adapter so we can DROP templates between the source promote and the clone call.
+    // We intercept withTransactionAsync to drop templates just before bumpCloneCount
+    // would run. Since bumpCloneCount calls getTemplateByItemId (SELECT) then runAsync
+    // (UPDATE), dropping the table causes the UPDATE to throw — which propagates out
+    // of the outer withTransactionAsync and triggers ROLLBACK.
+    //
+    // Simpler approach: promote source to template, then DROP the templates table
+    // before calling clone(). bumpCloneCount's SELECT will return null (table gone),
+    // causing it to throw "item X is not a template" — which rolls back the outer tx.
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const source = await itemsDao.createItem({ user_id: 'u-1', name: 'Tpl' });
+    await templatesDao.promoteToTemplate(source.id);
+
+    // Drop templates AFTER promote so promoteToTemplate succeeds, but bumpCloneCount will fail.
+    db.exec('DROP TABLE templates');
+
+    await expect(
+      itemsDao.clone(source.id, 'use-template', { user_id: 'u-1' })
+    ).rejects.toThrow();
+
+    // No child item row should exist — the transaction rolled back.
+    const allItems = await adapter.getAllAsync<{ id: string }>(
+      `SELECT id FROM items WHERE id != ?`,
+      source.id
+    );
+    expect(allItems).toHaveLength(0);
+
+    // No action_logs row for any child should exist.
+    const allLogs = await adapter.getAllAsync<{ id: string }>(
+      `SELECT id FROM action_logs`
+    );
+    expect(allLogs).toHaveLength(0);
+
+    clearAll();
+    db.close();
+  });
 });
