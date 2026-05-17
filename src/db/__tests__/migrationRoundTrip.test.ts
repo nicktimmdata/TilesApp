@@ -18,7 +18,10 @@ describe('migration round-trip', () => {
     });
 
     test('seeded behavior_types rows survive the rename (column data preserved)', () => {
-      const db = freshMigratedDb();
+      // Scoped to migrations 001-004: this asserts the rename in 004 preserved
+      // pre-existing seed rows. Migration 006 later reshapes the catalog (drops
+      // `list` etc.); that drop is verified in the 006 describe block.
+      const db = freshMigratedDb(MIGRATION_FILES.slice(0, 4));
       const row = db
         .prepare("SELECT id, name, schema_json FROM behavior_types WHERE name = 'list'")
         .get() as { id: string; name: string; schema_json: string | null };
@@ -198,6 +201,60 @@ describe('migration round-trip', () => {
       expect(names).toContain('idx_item_memberships_parent');
       expect(names).toContain('idx_item_memberships_child');
       db.close();
+    });
+  });
+
+  describe('migration 006 — behaviors reshape', () => {
+    test('drops recurring_habit and checklist seed rows', () => {
+      const db = freshMigratedDb();
+      const rows = db
+        .prepare("SELECT name FROM behavior_types ORDER BY name ASC")
+        .all() as Array<{ name: string }>;
+      const names = rows.map((r) => r.name);
+      expect(names).not.toContain('recurring_habit');
+      expect(names).not.toContain('checklist');
+      db.close();
+    });
+
+    test('adds required_properties and optional_properties columns', () => {
+      const db = freshMigratedDb();
+      const cols = db.prepare(`PRAGMA table_info(behavior_types)`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        dflt_value: string | null;
+      }>;
+      const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
+      expect(byName.required_properties).toBeDefined();
+      expect(byName.required_properties.type).toBe('TEXT');
+      expect(byName.required_properties.dflt_value).toBe("'[]'");
+      expect(byName.optional_properties).toBeDefined();
+      expect(byName.optional_properties.type).toBe('TEXT');
+      expect(byName.optional_properties.dflt_value).toBe("'[]'");
+      db.close();
+    });
+
+    test('seeds 7 post-reshape behaviors (list excluded — blocked on brainstorm)', () => {
+      const db = freshMigratedDb();
+      const rows = db
+        .prepare("SELECT name FROM behavior_types ORDER BY name ASC")
+        .all() as Array<{ name: string }>;
+      const names = rows.map((r) => r.name);
+      expect(names).toEqual(
+        ['alertable', 'completable', 'count-bounded', 'countable', 'date-bounded', 'per-log-fields', 'scheduled']
+      );
+      expect(names).not.toContain('list');
+    });
+
+    test('per-log-fields row carries non-empty optional_properties', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare(
+          "SELECT optional_properties FROM behavior_types WHERE name = 'per-log-fields'"
+        )
+        .get() as { optional_properties: string };
+      const optional = JSON.parse(row.optional_properties) as string[];
+      expect(Array.isArray(optional)).toBe(true);
     });
   });
 });

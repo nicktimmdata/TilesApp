@@ -14,6 +14,7 @@ const MIGRATIONS: Migration[] = [
   { name: '003_seed_label_types', asset: require('../../migrations/sqlite/migration_003_seed_label_types.sql') },
   { name: '004_b_prime_tables_and_renames', asset: require('../../migrations/sqlite/migration_004_b_prime_tables_and_renames.sql') },
   { name: '005_items_lineage', asset: require('../../migrations/sqlite/migration_005_items_lineage.sql') },
+  { name: '006_behaviors_reshape', asset: require('../../migrations/sqlite/migration_006_behaviors_reshape.sql') },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {
