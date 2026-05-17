@@ -1,6 +1,7 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
 import type {
   BehaviorName,
+  CascadeDeleteOptions,
   CloneMode,
   ID,
   Item,
@@ -203,9 +204,7 @@ export async function unarchiveItem(id: ID): Promise<void> {
 //
 // `now` is injectable for test determinism. Production callers omit; defaults
 // to current ISO timestamp.
-export interface CascadeDeleteOptionsInternal {
-  past: 'keep' | 'drop';
-  stats: 'preserve' | 'drop';
+export interface CascadeDeleteOptionsInternal extends CascadeDeleteOptions {
   now?: string;
 }
 
