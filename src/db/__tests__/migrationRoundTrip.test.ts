@@ -560,4 +560,60 @@ describe('migration round-trip', () => {
       db.close();
     });
   });
+
+  describe('migration 011 — action_logs idempotency-scan index', () => {
+    test('composite expression index exists', () => {
+      const db = freshMigratedDb();
+      const idx = db
+        .prepare(
+          `SELECT name FROM sqlite_master
+           WHERE type = 'index' AND name = 'idx_action_logs_materialize_idem'`
+        )
+        .get();
+      expect(idx).toBeDefined();
+      db.close();
+    });
+
+    test('index covers expected expressions', () => {
+      const db = freshMigratedDb();
+      const sql = db
+        .prepare(
+          `SELECT sql FROM sqlite_master
+           WHERE type = 'index' AND name = 'idx_action_logs_materialize_idem'`
+        )
+        .get() as { sql: string };
+      expect(sql.sql).toContain('event_type');
+      expect(sql.sql).toContain("json_extract(payload, '$.mode')");
+      expect(sql.sql).toContain("json_extract(payload, '$.rule_id')");
+      expect(sql.sql).toContain("json_extract(payload, '$.original_slot')");
+      db.close();
+    });
+
+    test('EXPLAIN QUERY PLAN uses the index for idempotency scan', () => {
+      const db = freshMigratedDb();
+      // Need at least one row to encourage planner to consider the index.
+      db.exec(
+        `INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+         VALUES ('itm-x','u-1','Parent','["scheduled"]','{}',0,'2026-05-17T00:00:00.000Z');
+         INSERT INTO action_logs
+           (id, item_id, user_id, actioned_at, created_at, event_type, behavior, source, occurrence_id, payload)
+         VALUES ('al-1','itm-x','u-1','2026-05-17T07:00:00.000Z','2026-05-17T07:00:00.000Z',
+                 'lifecycle','scheduled','manual','occ-1',
+                 '{"mode":"materialize_occurrence","rule_id":"r-1","original_slot":"2026-05-17T07:00:00.000Z"}');`
+      );
+      const plan = db
+        .prepare(
+          `EXPLAIN QUERY PLAN
+           SELECT item_id FROM action_logs
+            WHERE event_type = 'lifecycle'
+              AND json_extract(payload, '$.mode') = 'materialize_occurrence'
+              AND json_extract(payload, '$.rule_id') = ?
+              AND json_extract(payload, '$.original_slot') = ?`
+        )
+        .all('r-1', '2026-05-17T07:00:00.000Z') as Array<{ detail: string }>;
+      const planText = plan.map((r) => r.detail).join(' | ');
+      expect(planText).toMatch(/idx_action_logs_materialize_idem/);
+      db.close();
+    });
+  });
 });
