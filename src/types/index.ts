@@ -326,3 +326,72 @@ export interface NFCTag {
   label?: string | null;
   created_at: string;
 }
+
+// ── M1-S6.9 dec-0022 people primitive ───────────────────────────────────────
+
+// 2-axis role enum.
+//   Permission axis: owner > editor > logger > viewer
+//   Semantic axis:   subject (item is ABOUT this person)
+//                    actor   (this person performs the activity)
+// Multi-role per (item, person) via multi-row in item_people.
+export type RoleName =
+  | 'owner'
+  | 'editor'
+  | 'logger'
+  | 'viewer'
+  | 'subject'
+  | 'actor';
+
+// people row — identity primitive (NOT a label_type, NOT an items-variant per
+// inv-002). Seed includes 'person-self' (display_name='Me', is_self=1).
+export interface Person {
+  id: ID;
+  display_name: string;
+  color?: string | null;
+  user_id?: ID | null;
+  is_self: boolean;
+  created_at: string;
+}
+
+// item_people junction. PK = (item_id, person_id, role) — multi-row encoding
+// of multi-role-per-(item, person).
+export interface ItemPerson {
+  item_id: ID;
+  person_id: ID;
+  role: RoleName;
+  created_at: string;
+}
+
+// ── M1-S6.9 dec-0020 UI object storage ──────────────────────────────────────
+
+// objects row — surfaces / modes / dashboards / arrangements.
+// `type` is free-text by lock (e.g. 'dashboard' | 'mode' | 'scheme').
+// Direct-mutation per inv-001 carve-out — NOT event-sourced.
+export interface ObjectRow {
+  id: ID;
+  type: string;
+  name: string;
+  user_id?: ID | null;
+  created_at: string;
+}
+
+// object_settings row — per-(scope) UI overrides.
+// Scope = which of item_id / object_id is non-null.
+// Exactly one of value_text / value_num / value_json is populated per row
+// (DAO-enforced, NOT a DB CHECK — NS-5).
+export interface ObjectSetting {
+  id: ID;
+  key: string;
+  value_text?: string | null;
+  value_num?: number | null;
+  value_json?: JSONValue | null;
+  item_id?: ID | null;
+  object_id?: ID | null;
+  created_at: string;
+}
+
+// ── M1-S6.9 lt-scope label seed (migration_009) ─────────────────────────────
+
+// Typed alias for the seeded scope label IDs. dec-0016 T4 visibility cascade
+// vocabulary: 'label-scope-internal' = default; 'label-scope-external' = opt-in.
+export type ScopeLabelId = 'label-scope-internal' | 'label-scope-external';
