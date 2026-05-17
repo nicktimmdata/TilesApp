@@ -426,6 +426,82 @@ describe('migration round-trip', () => {
 
   });
 
+  describe('migration 010 — templates side table', () => {
+    test('templates table exists with expected columns', () => {
+      const db = freshMigratedDb();
+      const cols = db.prepare(`PRAGMA table_info(templates)`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        dflt_value: string | null;
+      }>;
+      const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
+      expect(byName.id).toBeDefined();
+      expect(byName.id.type).toBe('TEXT');
+      expect(byName.item_id).toBeDefined();
+      expect(byName.item_id.type).toBe('TEXT');
+      expect(byName.item_id.notnull).toBe(1);
+      expect(byName.clone_count).toBeDefined();
+      expect(byName.clone_count.type).toBe('INTEGER');
+      expect(byName.clone_count.dflt_value).toBe('0');
+      expect(byName.last_cloned_at).toBeDefined();
+      expect(byName.last_cloned_at.type).toBe('TEXT');
+      expect(byName.created_at).toBeDefined();
+      expect(byName.created_at.notnull).toBe(1);
+      db.close();
+    });
+
+    test('templates.item_id is UNIQUE', () => {
+      const db = freshMigratedDb();
+      // Seed two items, attempt to template both against the same item_id.
+      db.exec(
+        `INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+         VALUES ('itm-1','u-1','Pizza recipe','[]','{}',0,'2026-05-17T00:00:00.000Z');`
+      );
+      db.prepare(
+        `INSERT INTO templates (id, item_id, clone_count, last_cloned_at, created_at)
+         VALUES (?, ?, 0, NULL, ?)`
+      ).run('tpl-1', 'itm-1', '2026-05-17T00:00:00.000Z');
+      expect(() => {
+        db.prepare(
+          `INSERT INTO templates (id, item_id, clone_count, last_cloned_at, created_at)
+           VALUES (?, ?, 0, NULL, ?)`
+        ).run('tpl-2', 'itm-1', '2026-05-17T00:00:00.000Z');
+      }).toThrow(/UNIQUE/);
+      db.close();
+    });
+
+    test('idx_templates_last_cloned index exists', () => {
+      const db = freshMigratedDb();
+      const idx = db
+        .prepare(
+          `SELECT name FROM sqlite_master
+           WHERE type = 'index' AND name = 'idx_templates_last_cloned'`
+        )
+        .get();
+      expect(idx).toBeDefined();
+      db.close();
+    });
+
+    test('templates.item_id FK CASCADE deletes template row when item deleted', () => {
+      const db = freshMigratedDb();
+      db.exec(
+        `INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+         VALUES ('itm-2','u-1','Email template','[]','{}',0,'2026-05-17T00:00:00.000Z');`
+      );
+      db.prepare(
+        `INSERT INTO templates (id, item_id, clone_count, last_cloned_at, created_at)
+         VALUES (?, ?, 0, NULL, ?)`
+      ).run('tpl-3', 'itm-2', '2026-05-17T00:00:00.000Z');
+      db.prepare(`DELETE FROM items WHERE id = ?`).run('itm-2');
+      const survivors = db
+        .prepare(`SELECT COUNT(*) AS n FROM templates WHERE item_id = 'itm-2'`)
+        .get() as { n: number };
+      expect(survivors.n).toBe(0);
+      db.close();
+    });
+  });
+
   describe('migration 008b — occurrence pd seeds', () => {
     test('seeds 6 occurrence-only property_defs', () => {
       const db = freshMigratedDb();
