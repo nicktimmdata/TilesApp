@@ -30,6 +30,8 @@ erDiagram
     app_views }o..|| label_types : "scope_id when scope_type='label'"
     objects ||--o{ object_settings : "object_id (nullable, S6.5 NEW dec-0020)"
     items |o..o{ object_settings : "item_id (nullable, S6.5 NEW dec-0020)"
+    items ||--o{ item_people : "item_id (S6.9 NEW dec-0022)"
+    people ||--o{ item_people : "person_id (S6.9 NEW dec-0022)"
 ```
 
 **Reading the diagram:**
@@ -343,32 +345,61 @@ Table app_views {
 // ─────────────────────────────────────────────────────────────────────────────
 
 Table objects {
-  id text [pk]
-  user_id text [not null]
+  id text [pk, not null]
   type text [not null, note: 'free-text: dashboard | mode | scheme | widget | ... (convention only, no catalog table per dec-0020)']
   name text [not null]
+  user_id text [note: 'nullable in M1 (no auth yet)']
   created_at text [not null]
 
-  Note: 'UI artifacts — surfaces, modes, arrangements assembled by the user. NOT items (items = things in user life; objects = app arrangements of things). Direct-mutation, NOT event-sourced (dec-0020 NS-4 carve-out; see invariants.md inv-001 carve-out).'
+  Note: 'S6.9 SHIPPED (migration 012, dec-0020). UI artifacts — surfaces, modes, arrangements assembled by the user. NOT items (items = things in user life; objects = app arrangements of things). Direct-mutation, NOT event-sourced (dec-0020 NS-4 carve-out; see invariants.md inv-001 carve-out).'
 }
 
 Table object_settings {
-  id text [pk]
-  user_id text [not null]
-  key text [not null, note: 'dev-controlled setting name; per-key PRECEDENCE chain lives in resolver code (dec-0020 lock #3)']
-  object_id text [ref: > objects.id, note: 'nullable — NULL = item-scoped override only']
-  item_id text [ref: > items.id, note: 'nullable — NULL = object-scoped override only; BOTH set = the (surface × item) override layer that has no other home']
+  id text [pk, not null]
+  key text [not null, note: 'dev-controlled setting name; per-key PRECEDENCE chain lives in resolver code (src/lib/uiSettingsResolver.ts, dec-0020 lock #3)']
   value_text text
   value_num real
   value_json text
+  item_id text [ref: > items.id, note: 'nullable. ON DELETE CASCADE — overrides die on item hard-delete; soft-delete (is_archived=1) preserves overrides (re-unarchive restores them).']
+  object_id text [ref: > objects.id, note: 'nullable. ON DELETE CASCADE on objects hard-delete.']
   created_at text [not null]
 
-  indexes {
-    (key, item_id) [name: 'idx_object_settings_key_item']
-    (key, object_id) [name: 'idx_object_settings_key_object']
+  Indexes {
+    (key, item_id, object_id) [name: 'idx_object_settings_key_item_object']
+    item_id [name: 'idx_object_settings_item']
+    object_id [name: 'idx_object_settings_object']
   }
 
-  Note: 'Per-(object × item) UI setting overrides. Resolver walks per-key precedence chain (code-side PRECEDENCE const); most-specific-first, first hit wins. Direct-mutation, NOT event-sourced.'
+  Note: 'S6.9 SHIPPED (migration 012, dec-0020). Per-(object × item) UI setting overrides. NULLable object_id + item_id carry scope: row w/ object_id NULL = item-wide; row w/ item_id NULL = surface-wide; both set = (surface × item) layer. Resolver walks per-key precedence chain (src/lib/uiSettingsResolver.ts PRECEDENCE const + default chain item_object > item > object > default). Direct-mutation, NOT event-sourced. Exactly one of value_text/value_num/value_json populated per row (DAO-enforced, NOT a DB CHECK — NS-5).'
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// People (S6.9 SHIPPED — dec-0022)
+// ─────────────────────────────────────────────────────────────────────────────
+
+Table people {
+  id text [pk, not null]
+  display_name text [not null]
+  color text
+  user_id text [note: 'nullable: person may not be an app user (pre-auth in M1, NULL for the seeded person-self)']
+  is_self integer [not null, default: 0, note: 'S6.9 SHIPPED (migration 013): 1 = the seeded local self identity ("person-self"); 0 = anyone else']
+  created_at text [not null]
+
+  Note: 'S6.9 SHIPPED (migration 013, dec-0022) — first-class identity primitive for humans referenced by items (subject of tracking, actor, owner, etc.). NOT a label_type (label = display/grouping; people = identity). NOT an items-variant per inv-002 (no behaviors, no logs, no recurrence). Peer entity referenced by items via item_people (same pattern as nfc_tags, goals). Seed: one row (id="person-self", display_name="Me", is_self=1, user_id=NULL). M1 ships identity + role declaration only; permissions enforcement, UI, smart-defaults, backfill = M2 family-mode.'
+}
+
+Table item_people {
+  item_id text [not null, ref: > items.id, note: 'ON DELETE CASCADE — orphaned role rows die when their item is hard-deleted']
+  person_id text [not null, ref: > people.id, note: 'ON DELETE CASCADE — orphaned role rows die when the person is hard-deleted']
+  role text [not null, note: 'CHECK(role IN (owner, editor, logger, viewer, subject, actor)) — 6-value enum on 2 axes: permission {owner > editor > logger > viewer} + semantic {subject (item is ABOUT this person), actor (this person performs the activity)}. NS-5 carve-out per dec-0016 items.kind precedent: foreign-key-style enum guard, not business rule.']
+  created_at text [not null]
+
+  Note: 'Junction. PK = (item_id, person_id, role). Multi-role per (item, person) encoded as multi-row. Idempotent assign via INSERT OR IGNORE in src/db/itemPeopleDao.ts (DAO follows up with a SELECT to surface CHECK violations the OR IGNORE swallows). M1: role rows = capability declarations; no enforcement yet.'
+
+  Indexes {
+    (item_id, person_id, role) [pk]
+    (person_id, role) [name: 'idx_item_people_person', note: 'hot read: all items where person P plays role R']
+  }
 }
 ```
 
@@ -425,7 +456,7 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 ### Labels (the three-layer pattern)
 
-**`label_types`** — Categories of labels: `tag`, `priority`, `status`, etc. Carries cross-cutting policy: `allows_multiple` (can an entity have more than one of this type?), `applies_to` (which entity types this can label), `display_context` (where it surfaces in the UI — card, sidebar, widget, filter bar). Seeded at M1-S6 per [dec-0002](decisions/0002-labels-default-types-and-seeds.md): `lt-tag` (allows_multiple), `lt-priority` (Low/Medium/High), `lt-status` (Open/Done). **S6.5 addition (per [dec-0016](decisions/0016-item-lineage-architecture.md) labels-as-filter mechanism, T4 walk 2026-05-11):** new `lt-scope` (`internal` / `external`) for list-member visibility filtering. `behavior_config.list.child_visibility` on the list item drives default-Scope-label assignment at member-add time; views filter via `label_assignments` JOIN on the Scope axis rather than scanning items.
+**`label_types`** — Categories of labels: `tag`, `priority`, `status`, etc. Carries cross-cutting policy: `allows_multiple` (can an entity have more than one of this type?), `applies_to` (which entity types this can label), `display_context` (where it surfaces in the UI — card, sidebar, widget, filter bar). Seeded at M1-S6 per [dec-0002](decisions/0002-labels-default-types-and-seeds.md): `lt-tag` (allows_multiple), `lt-priority` (Low/Medium/High), `lt-status` (Open/Done). **S6.9 SHIPPED via migration_009 (per [dec-0016](decisions/0016-item-lineage-architecture.md) labels-as-filter mechanism, T4 walk 2026-05-11):** new `lt-scope` (`internal` / `external`) for list-member visibility filtering. `behavior_config.list.child_visibility` on the list item drives default-Scope-label assignment at member-add time; views filter via `label_assignments` JOIN on the Scope axis rather than scanning items.
 
 **`labels`** — Concrete label instances under a type — "Health" tag, "Critical" priority. This middle layer earns its existence because renaming one row updates everywhere it's assigned, instead of touching dozens of assignment rows.
 
@@ -435,7 +466,13 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 **`app_views`** (renamed from `views` in migration 004 to dodge Snowflake reserved-word collision in the cloud port) — Saved filter + display configurations (smart lists). `filter_config` is a recursive AND/OR condition tree compiled to SQL at read time. `display_config` controls layout, grouping, sort, density. `scope_type` decides whether the view is global, scoped to a list, or scoped to a label; `scope_id` is intentionally not FK'd because the target table depends on `scope_type`. **dec-0020 note (2026-05-16):** `app_views.display_config` may absorb dashboard composition meta (panel list, grid model) via `scope_type='dashboard'`. The per-(view × item) override layer lives in `object_settings`, NOT `app_views.display_config`.
 
-### UI Objects (S6.5 NEW — [dec-0020](decisions/0020-ui-object-storage.md))
+### People (S6.9 SHIPPED — [dec-0022](decisions/0022-people-primitive.md))
+
+**`people`** — First-class identity primitive for humans referenced by items. One row per person; `is_self=1` flag marks the local self ("person-self" seed, `display_name="Me"`). Seeded once by migration_013. `user_id` is nullable (a person may not be an app user — pre-auth in M1; "person-self" seeds w/ user_id NULL). `color` is nullable for the M1 default-color-from-design-token render path. People is NOT a label_type (labels = display/grouping; people = identity — distinction load-bearing per dec-0022 NS-3 reasoning) and NOT an items-variant per [inv-002](invariants.md#inv-002) (no behaviors, no logs, no recurrence). Peer entity referenced by items via `item_people` — same pattern as `nfc_tags`, `goals`. M1 ships identity + role declaration only; permissions enforcement, UI, smart-defaults, backfill from US-010/US-011 label-string workarounds = M2 family-mode (dec-0022 leaves open).
+
+**`item_people`** — Junction. PK = `(item_id, person_id, role)` so multi-role per (item, person) = multi-row. Role enum: 6 values across 2 axes: **permission** `{owner, editor, logger, viewer}` + **semantic** `{subject (item is ABOUT this person), actor (this person performs the activity)}`. CHECK constraint at DB layer (NS-5 carve-out per dec-0016 `items.kind` precedent — foreign-key-style enum guard, not business rule). Both FKs ON DELETE CASCADE. DAO surface (`src/db/itemPeopleDao.ts`): `assign` (idempotent INSERT OR IGNORE + verifying SELECT to surface CHECK violations), `unassign`, `queryByItem`, `queryByPerson`, `queryByRole`. Index `idx_item_people_person(person_id, role)` covers the hot read "all items where person P plays role R."
+
+### UI Objects (S6.9 SHIPPED — [dec-0020](decisions/0020-ui-object-storage.md))
 
 **`objects`** — UI artifacts (dashboards, modes, schemes, widgets) the user assembles. NOT items — items are "things in user's life," objects are "the app's arrangements of things." `objects.type` is free-text by convention (no catalog table per dec-0020 lock #2), mirroring how `items.behaviors[]` is name-based w/o a foreign key. Direct-mutation, NOT event-sourced through `action_logs` (NS-4 carve-out per dec-0020 lock #4; see [invariants.md inv-001](invariants.md) carve-out).
 
