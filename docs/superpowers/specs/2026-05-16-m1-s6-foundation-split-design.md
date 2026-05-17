@@ -193,3 +193,126 @@ End of each sprint: write handoff to `docs/sessions/M1-S6.X-handoff.md` (or via 
 ## Next step
 
 After user review of this spec → invoke `superpowers:writing-plans` to produce S6.5 implementation plan first (one plan per sprint; later sprints plan when prior wraps).
+
+---
+
+## Amendments 2026-05-17
+
+Reconciled against `user_inputs/ReworkNotes.txt` (19 gap items) and `2026-05-16-m1-s6-foundation-split-design-review-notes.md`. 5 items absorbed into S6.6 plan `§Amendments 2026-05-16` (shipped commit `a974912`). Remaining 14 items + 1 new scope-add (People primitive) land here per-sprint. Source brainstorm: `docs/sessions/conversation-data-model-rebuild/running.md` (resume 2026-05-17).
+
+### S6.7 amendment — lineage handler invariants (2 items)
+
+Additions to existing S6.7 row (no scope reduction).
+
+**DAO additions:**
+
+- Cascade-on-delete = delete-forward (locked 2026-05-14 per `M1-S6.5-prep.md` line 144). Handler API: `deleteItem(id, {past: keep|drop, stats: preserve|drop})`. Defaults: past=keep, future virtual+materialized stop, soft-delete = parent archived. UI prompts deferred to S6.10+ consumer.
+- Cascade-at-write for ancestor edits (locked 2026-05-11 per `M1-S6.5-prep.md` line 152; T4 #6 + T6 walks). Handler API: `editAncestor(id, change, {cascade: true|false|prompt})`. Edits cascading: archive, deadline, count-target, complete-mark. After cascade, descendants carry own correct state (no chain-walk reads). UI prompts deferred to S6.10+.
+
+**Tests added:** cascade-delete-forward round-trip; cascade-at-write descendant-state-correct.
+
+**Doc updates added:** `dec-0016` amendment cites these 2 invariants (small, via `/pm-decision-explore` at S6.7 dispatch).
+
+**Not added (out of scope, justification):**
+
+- Multi-kid lineage split via `origin_id` (ReworkNotes Bucket 2 item) — already locked in `dec-0016` key_locks: *"cloned_from_id + origin_id lineage cols DUAL-PURPOSE ... WHERE kind='occurrence' AND origin_id=X"*. Restating in S6.7 = noise.
+
+### S6.8 amendment — derivation views + M2 doc-hook (4 views + 2 view-coverage assertions + 1 doc-hook)
+
+Additions to existing S6.8 first-citizens list.
+
+**Code additions:**
+
+- `v_cycle_window(item_id, anchor_date)` — cycle boundaries for scheduled items. Driver for backfilled-marker cycle-relative semantic (`M1-S6.5-prep.md` line 148) + `v_period_count` window math.
+- `v_soft_due_hint(item_id)` — soft due / nudge hint output (no hard deadline). Friday handoff addition; consumer = dashboard hint chips (S6.10+ UI).
+- `v_window_closed(item_id)` — aged-out gate: NOT archived AND NOT complete AND past cycle window. T5 walk supersedes deprecated `v_aged_out`.
+- `v_target_reached(item_id)` — count-bounded success: tally >= target. T5 walk count-bounded success-mode.
+
+**v_done enum-coverage assert (existing view, scope amendment):** flip on `complete OR windowClosed OR targetReached` per `M1-S6.5-prep.md` line 147. Tests cover all 3 paths individually + mutual exclusivity.
+
+**Backfill cycle-attribution math (existing test, scope confirmation):** consumes `v_cycle_window`; backfill credits cycle containing `actioned_at` even if cycle closed. Write-path semantic already shipped via S6.6 plan `§Amendments 2026-05-16` items 3+4; S6.8 adds the join.
+
+**Tests added:** cycle-window boundary cases (week start, month start); backfill credits past closed cycle round-trip (write `actioned_at` in past, `v_period_count` for that cycle increments); `v_target_reached` at exact target + over-target; `v_done` 3-path coverage.
+
+**Doc-hook (NEW M2 forward-compat):** lock `action_logs.user_id` semantic = ACTOR in `data-model.md` action_logs blurb. Cross-table asymmetry (`items.user_id` = owner) accepted, noted inline. ~2 lines. Rationale: subagent assessment 2026-05-17 (`delegating-isolated-decisions` single mode) found this is the only non-doc rework cost of deferring assignee model to M2+.
+
+**Deferred (not added, blocked dependency):**
+
+- `v_list_completion_state`, `v_list_completion_rate`, `v_list_completion_by_label` (ReworkNotes Bucket 1 items) — blocked on brainstorm-queue list-behavior entry. Surface during S6.8 plan dispatch as "defer with list" w/ explicit unblock cite.
+
+### S6.9 amendment — People primitive + open-Q resolutions (1 scope-add + 3 open-Q resolutions + 2 carve-outs)
+
+Scope ADD beyond original S6.9 row. People primitive is new (was M2+ in original spec).
+
+**Migrations added:**
+
+- `migration_011_people.sql` — `people` + `item_people` tables + role enum CHECK + 'self' seed. Full SQL shape in `docs/sessions/conversation-data-model-rebuild/running.md` ## Drafts block.
+
+**Code added:**
+
+- `peopleDao` (CRUD: create/list/update/delete; default-self lookup)
+- `itemPeopleDao` (assign/unassign/queryByRole/queryByItem)
+- ~40 LOC TS.
+
+**Role taxonomy (locked 2026-05-17, 2-axis 6-role enum, multi-row encoding):**
+
+- Permission axis (4): `owner`, `editor`, `logger`, `viewer`
+- Semantic axis (2): `subject`, `actor` (`target` collapsed into `subject` — no counter-example found)
+
+One person, multiple rows → multiple roles per item.
+
+**Tests added:** people CRUD round-trip; `item_people` role-enum CHECK kills; multi-role round-trip (one person, all 6 roles); default-self seed asserted post-migration.
+
+**Doc updates added:**
+
+- `data-model.md`: `people` + `item_people` entity blurbs w/ NS-4 carve-out cite (identity tables = direct-mutation like `objects`/`object_settings`, NOT event-sourced in M1; M2 may revisit if person-merge / person-rename audit becomes need)
+- `docs/backlog.md` "People primitive" entry → status shift "M1-S6.9 identity-only landed; permissions+UI = M2"
+- `docs/brainstorm-queue.md` "Person/role assignment" entry → status `resolved` w/ outcome cite
+
+**Open Q resolutions (locked 2026-05-17):**
+
+- **Q-A (user-facing types doc home):** new `docs/design/item-types.md`. NOT `ui-map.md` (taxonomy ≠ screen-tree; NS-3 product-owner-facing). Creation: pre-S6.10 needed → may land in S6.9 boundary, else S6.10+ via consumer-carryover audit gate.
+- **Q-B (ADR for taxonomy):** no new ADR — `dec-0017` already owns user-facing taxonomy. Amend `dec-0017` when next user-facing type lands.
+- **Q-C (countable collapse):** stay distinct from `count-bounded`. `countable` = tap-to-log adds tally, no target; `count-bounded` = tally w/ target → completion. Two real use cases (user confirmed via `AskUserQuestion` 2026-05-17).
+
+**Carve-outs at dispatch:**
+
+- People-primitive ADR shape — extend `dec-0017` OR new ADR `dec-0022 people-primitive` covering identity + role taxonomy + M2 boundary. Decide via `/pm-decision-explore` at S6.9 sprint start.
+- `pd-ui-*` graduation rule (ReworkNotes Bucket 2 item, partial coverage) — three-tier rule: in-memory React state default → seeded `pd-ui-*` property_def on persistence need → `object_settings` entry on cross-item/cross-surface need. Lock at S6.9 dispatch.
+
+**Out of scope (still M2+):**
+
+- Permission enforcement logic (role declaration only at M1)
+- Person-management UI / role-assignment UI
+- Smart-default UX (permission-axis assignment suggests semantic-axis)
+- Backfill from US-010/US-011 label-string workarounds (M1 ships zero workaround data since no UI consumer)
+- ACL table (if needed M2 family-mode) — coexists w/ people, no conflict
+
+**Risk shift:** S6.9 was LOW (UI object storage + lt-scope only); now LOW-MEDIUM with people add. Still low because new tables = no existing consumer touched; ~1 day work overhead.
+
+### S6.10+ consumer carry-over GATE
+
+Original spec `§Outside scope (S6.10+)` remains accurate. 8 consumer-side carry-overs surfaced by this amendment require placement before S6.10 scope locks:
+
+1. Cascade-on-delete UI prompts (consumes S6.7 handler API)
+2. Cascade-at-write UI prompts (consumes S6.7 handler API)
+3. 3 end-states dashboard filter `WHERE NOT (complete OR archived OR windowClosed)` (consumes S6.8 `v_done` enum coverage)
+4. `v_soft_due_hint` UI consumer (hint chips on dashboard)
+5. `v_window_closed` + `v_target_reached` display ("why is this done?" item-detail indicator)
+6. Backfilled-marker UI indicator on log row (consumes S6.6 signal + S6.8 math)
+7. `docs/design/item-types.md` creation (Q-A locked taxonomy doc home)
+8. `pd-ui-*` graduation rule per-sprint application (consumes S6.9 carve-out rule)
+
+**Gate:** `M1-S6.10-prep.md` carries the audit-brainstorm gate forward-plan note (2026-05-17). Audit must run BEFORE `/pm-sprint-start M1-S6.10` locks scope. Output: per-carryover sprint placement table + dependency graph (which carryover blocks which UI sprint). Raw materials list in `M1-S6.10-prep.md`.
+
+### Materials touched (this amendment)
+
+- `docs/superpowers/specs/2026-05-16-m1-s6-foundation-split-design.md` — this file, `§Amendments 2026-05-17` (this section)
+- `docs/sessions/conversation-data-model-rebuild/running.md` — State block + Drafts block (People primitive full shape)
+- `docs/sessions/M1-S6.9-prep.md` — lazy-created with People primitive + carve-outs + Q-A note
+- `docs/sessions/M1-S6.10-prep.md` — lazy-created with consumer-carryover audit gate
+- `docs/sessions/M1-S6.8-prep.md` — already carries cycle-attribution forward-plan note from 2026-05-16; S6.8 amendment additions land at sprint-start
+
+### Subagent assessments (this amendment)
+
+- 2026-05-17 `delegating-isolated-decisions` (single mode, general-purpose): assessed defer-risk of owner/permission/target concepts for M2. Verdict: defer-safe overall; one doc-hook (`action_logs.user_id` semantic = actor) baked into S6.8. Triggered the People-primitive M1 rethink — user flagged certain multi-user future flips NS-2 earn-complexity rationale; verdict cited in running.md and S6.9 amendment above.
