@@ -44,24 +44,12 @@ function seedRecurrence(db: DB, item_id: string): void {
   ).run(item_id, JSON.stringify([{ id: 'r1', freq: 'daily' }]));
 }
 
-// pd-complete is not seeded in migration_008 as of S6.7 (verified
-// 2026-05-17). Seed it locally so effectiveProperty's allowed_kinds gate
-// passes for the self-complete branch. When pd-complete graduates into a
-// migration seed (separate backlog), this local seed can be removed.
-function seedPdComplete(db: DB): void {
-  db.prepare(
-    `INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, is_system, created_at)
-     VALUES ('pd-complete', 'complete', 'text', '["regular","occurrence"]', '["regular"]', 1, '2026-05-17T00:00:00.000Z')`
-  ).run();
-}
-
 describe('done', () => {
   let db: DB;
   let ctx: DerivContext;
 
   beforeEach(() => {
     db = freshMigratedDb();
-    seedPdComplete(db);
     ctx = { db: betterSqliteAsExpoApiAdapter(db), asof: '2026-05-18T20:00:00.000Z' };
   });
 

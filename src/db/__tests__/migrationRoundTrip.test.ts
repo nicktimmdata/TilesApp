@@ -362,9 +362,10 @@ describe('migration round-trip', () => {
       'pd-is_adhoc',
       'pd-auto_extension_rule',
       'pd-tracker_color',
+      'pd-complete',
     ];
 
-    test('seeds 14 regular-kind system pds', () => {
+    test('seeds 15 regular-kind system pds', () => {
       const db = freshMigratedDb();
       const rows = db
         .prepare(

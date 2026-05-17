@@ -23,6 +23,7 @@ const MIGRATIONS: Migration[] = [
   { name: '011_action_logs_idempotency_index', asset: require('../../migrations/sqlite/migration_011_action_logs_idempotency_index.sql') },
   { name: '012_ui_objects', asset: require('../../migrations/sqlite/migration_012_ui_objects.sql') },
   { name: '013_people', asset: require('../../migrations/sqlite/migration_013_people.sql') },
+  { name: '014_seed_pd_complete', asset: require('../../migrations/sqlite/migration_014_seed_pd_complete.sql') },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {
