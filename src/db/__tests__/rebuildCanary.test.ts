@@ -22,6 +22,9 @@ jest.mock('../db', () => ({
 import * as writePath from '../writePath';
 import * as actionLogsDao from '../actionLogsDao';
 import { listFieldSetRows } from '../actionLogsDao';
+import * as itemsDao from '../itemsDao';
+import * as templatesDao from '../templatesDao';
+import * as handler from '../materializationHandler';
 
 // Rebuild canary — phase 1 (S6.6 scope: field_set handler).
 //
@@ -119,5 +122,279 @@ describe('rebuild canary phase 1 — field_set handler', () => {
       .prepare('SELECT * FROM item_properties WHERE item_id = ? ORDER BY property_def_id ASC')
       .all('it-c1');
     expect(rebuilt).toEqual(liveCache);
+  });
+});
+
+describe('rebuild canary phase 2 — lifecycle:cloned modes', () => {
+  test('replay materialize_occurrence reconstructs occurrence items', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
+    writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+    handler.__setTestDb(adapter as unknown as Parameters<typeof handler.__setTestDb>[0]);
+
+    const parent = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Daily',
+      behaviors: ['scheduled'],
+    });
+    const slots = [
+      '2026-05-17T07:00:00.000Z',
+      '2026-05-18T07:00:00.000Z',
+      '2026-05-19T07:00:00.000Z',
+    ];
+    const expected: Array<{ origin_id: string; original_slot: string }> = [];
+    for (const slot of slots) {
+      const child_id = await handler.materializeIfNeeded({
+        user_id: 'u-1',
+        origin_id: parent.id,
+        rule_id: 'r-1',
+        original_slot: slot,
+      });
+      const child = await itemsDao.getItemById(child_id);
+      expected.push({ origin_id: child!.origin_id!, original_slot: child!.original_slot! });
+    }
+
+    // Snapshot the canonical occurrence rows.
+    const before = await adapter.getAllAsync<{ origin_id: string; original_slot: string }>(
+      `SELECT origin_id, original_slot FROM items
+        WHERE kind = 'occurrence' AND origin_id = ?
+        ORDER BY original_slot ASC`,
+      parent.id
+    );
+    expect(before).toEqual(expected);
+
+    // Capture events BEFORE deleting occurrences — action_logs rows for
+    // occurrence items cascade-delete with the items row (ON DELETE CASCADE).
+    // In a real rebuild the log is replayed from an external snapshot or a
+    // backup of the log itself, not from the live DB after deletion.
+    const events = await adapter.getAllAsync<{
+      item_id: string;
+      actioned_at: string;
+      payload: string;
+    }>(
+      `SELECT item_id, actioned_at, payload FROM action_logs
+        WHERE event_type = 'lifecycle'
+          AND json_extract(payload, '$.mode') = 'materialize_occurrence'
+        ORDER BY actioned_at ASC`
+    );
+
+    // Drop the occurrences (simulate cache loss — action_logs rows cascade too).
+    await adapter.runAsync(
+      `DELETE FROM items WHERE kind = 'occurrence' AND origin_id = ?`,
+      parent.id
+    );
+    for (const ev of events) {
+      const p = JSON.parse(ev.payload);
+      // Replay must NOT call materializeIfNeeded (that would re-find via the
+      // OTHER lifecycle row that still exists). Instead, INSERT the row at
+      // its original item_id from the event so identity is preserved.
+      await adapter.runAsync(
+        `INSERT INTO items
+           (id, user_id, name, behaviors, behavior_config, is_archived,
+            kind, cloned_from_id, origin_id, original_slot, tracking_depth, created_at)
+         VALUES (?, ?, ?, '["scheduled"]', '{}', 0,
+                 'occurrence', ?, ?, ?, NULL, ?)`,
+        ev.item_id,
+        'u-1',
+        'Daily',
+        parent.id,
+        parent.id,
+        p.original_slot,
+        ev.actioned_at
+      );
+    }
+
+    const after = await adapter.getAllAsync<{ origin_id: string; original_slot: string }>(
+      `SELECT origin_id, original_slot FROM items
+        WHERE kind = 'occurrence' AND origin_id = ?
+        ORDER BY original_slot ASC`,
+      parent.id
+    );
+    expect(after).toEqual(before);
+
+    itemsDao.__clearTestDb();
+    writePath.__clearTestDb();
+    handler.__clearTestDb();
+    handler.__resetQueue();
+    db.close();
+  });
+
+  test('replay use-template + duplicate reconstructs clones (lineage cols only)', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
+    writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+    templatesDao.__setTestDb(adapter as unknown as Parameters<typeof templatesDao.__setTestDb>[0]);
+
+    const source = await itemsDao.createItem({ user_id: 'u-1', name: 'Recipe' });
+    await templatesDao.promoteToTemplate(source.id);
+    const c1 = await itemsDao.clone(source.id, 'use-template', { user_id: 'u-1' });
+    const c2 = await itemsDao.clone(source.id, 'duplicate', { user_id: 'u-1' });
+
+    const snapshot = await adapter.getAllAsync<{ id: string; cloned_from_id: string; origin_id: string }>(
+      `SELECT id, cloned_from_id, origin_id FROM items
+        WHERE cloned_from_id = ? ORDER BY id ASC`,
+      source.id
+    );
+    expect(snapshot).toHaveLength(2);
+
+    // Capture events BEFORE deleting clones — action_logs cascade-deletes with items.
+    const events = await adapter.getAllAsync<{
+      item_id: string;
+      payload: string;
+      actioned_at: string;
+    }>(
+      `SELECT item_id, payload, actioned_at FROM action_logs
+        WHERE event_type = 'lifecycle'
+          AND json_extract(payload, '$.mode') IN ('use-template','duplicate')
+        ORDER BY actioned_at ASC`
+    );
+
+    await adapter.runAsync(`DELETE FROM items WHERE id IN (?, ?)`, c1.id, c2.id);
+    for (const ev of events) {
+      const p = JSON.parse(ev.payload);
+      await adapter.runAsync(
+        `INSERT INTO items
+           (id, user_id, name, behaviors, behavior_config, is_archived,
+            kind, cloned_from_id, origin_id, original_slot, tracking_depth, created_at)
+         VALUES (?, ?, ?, '[]', '{}', 0, 'regular', ?, ?, NULL, NULL, ?)`,
+        ev.item_id,
+        'u-1',
+        'Recipe',
+        p.source_item_id,
+        p.source_item_id,
+        ev.actioned_at
+      );
+    }
+
+    const after = await adapter.getAllAsync<{ id: string; cloned_from_id: string; origin_id: string }>(
+      `SELECT id, cloned_from_id, origin_id FROM items
+        WHERE cloned_from_id = ? ORDER BY id ASC`,
+      source.id
+    );
+    expect(after).toEqual(snapshot);
+
+    itemsDao.__clearTestDb();
+    writePath.__clearTestDb();
+    templatesDao.__clearTestDb();
+    db.close();
+  });
+});
+
+describe('rebuild canary phase 2 — lifecycle:archived', () => {
+  test('replay archived events reconstructs is_archived', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
+    writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+
+    const item = await itemsDao.createItem({ user_id: 'u-1', name: 'Doomed' });
+    // Emit a lifecycle:archived event.
+    await writePath.recordAction({
+      item_id: item.id,
+      user_id: 'u-1',
+      source: 'manual',
+      behavior: null,
+      lifecycle_payload: { reason: 'user_initiated' },
+    });
+    // Update is_archived to reflect the event (this is what production does
+    // alongside the lifecycle write).
+    await adapter.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', item.id);
+
+    // Cache wipe: reset is_archived to 0.
+    await adapter.runAsync('UPDATE items SET is_archived = 0 WHERE id = ?', item.id);
+
+    // Replay: any item with a lifecycle:archived event → is_archived = 1.
+    const archived = await adapter.getAllAsync<{ item_id: string }>(
+      `SELECT DISTINCT item_id FROM action_logs
+        WHERE event_type = 'lifecycle'
+          AND json_extract(payload, '$.reason') IS NOT NULL
+          AND behavior IS NULL`
+    );
+    // Note: replay rule here is intentionally narrow — the production
+    // distinguisher for lifecycle:archived vs other lifecycle types is the
+    // payload shape. This test exercises the rebuild possibility, not the
+    // exact production replayer.
+    for (const row of archived) {
+      await adapter.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', row.item_id);
+    }
+
+    const after = await itemsDao.getItemById(item.id);
+    expect(after!.is_archived).toBe(true);
+
+    itemsDao.__clearTestDb();
+    writePath.__clearTestDb();
+    db.close();
+  });
+});
+
+describe('rebuild canary phase 2 — lifecycle:label_assigned', () => {
+  test('replay label_assigned events reconstructs label_assignments', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
+    writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+
+    const item = await itemsDao.createItem({ user_id: 'u-1', name: 'Tagged' });
+    // Seed a label under the migration-seeded 'lt-tag' label_type (already exists in schema).
+    await adapter.runAsync(
+      `INSERT INTO labels (id, user_id, label_type_id, name, color, created_at)
+       VALUES ('lbl-health','local-user','lt-tag','health',NULL,'2026-05-17T00:00:00.000Z')`
+    );
+
+    // label_assignments PK is (label_id, entity_id, entity_type) — no id column.
+    // assignment_id is stored in the lifecycle:label_assigned payload for idempotency lookup.
+    const assignment_id = 'la-1';
+    await writePath.recordAction({
+      item_id: item.id,
+      user_id: 'u-1',
+      source: 'manual',
+      behavior: null,
+      lifecycle_payload: {
+        label_id: 'lbl-health',
+        assignment_id,
+        direction: 'attached',
+      },
+    });
+    // Mirror to the cache.
+    await adapter.runAsync(
+      `INSERT INTO label_assignments (label_id, entity_id, entity_type, assigned_at)
+       VALUES ('lbl-health', ?, 'item', '2026-05-17T00:00:00.000Z')`,
+      item.id
+    );
+
+    // Wipe + replay.
+    await adapter.runAsync(
+      `DELETE FROM label_assignments WHERE label_id = 'lbl-health' AND entity_id = ?`,
+      item.id
+    );
+    const events = await adapter.getAllAsync<{ item_id: string; payload: string; actioned_at: string }>(
+      `SELECT item_id, payload, actioned_at FROM action_logs
+        WHERE event_type = 'lifecycle'
+          AND json_extract(payload, '$.label_id') IS NOT NULL`
+    );
+    for (const ev of events) {
+      const p = JSON.parse(ev.payload);
+      if (p.direction === 'attached') {
+        await adapter.runAsync(
+          `INSERT INTO label_assignments (label_id, entity_id, entity_type, assigned_at)
+           VALUES (?, ?, 'item', ?)`,
+          p.label_id,
+          ev.item_id,
+          ev.actioned_at
+        );
+      }
+    }
+
+    const reread = await adapter.getFirstAsync<{ label_id: string }>(
+      `SELECT label_id FROM label_assignments WHERE label_id = 'lbl-health' AND entity_id = ?`,
+      item.id
+    );
+    expect(reread).not.toBeNull();
+
+    itemsDao.__clearTestDb();
+    writePath.__clearTestDb();
+    db.close();
   });
 });
