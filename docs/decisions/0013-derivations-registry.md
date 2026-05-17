@@ -3,7 +3,7 @@ id: 0013
 title: Derivations registry — formal pattern for derived item state
 date: 2026-05-06
 status: open
-summary: "Registry pattern (Part 1) ACCEPTED in principle — `src/derivations/{name}.ts` per-derivation w/ pure compute, programmatic registration, behaviors-derivations contract; materialization strategy (Part 2) PENDING — defaulting to Option A (pure registry, no materialization) at S7 entry, Option D (hybrid promote-hot-paths) as escape hatch, Options B/C/E rejected; seed catalog of 17 derivations + 1 parameterized view locked for S6.5/S7 split. Amended 2026-05-14: 3 derivations EXTEND per ADR 0019 — effectiveOccurrences gains child-overlay, effectiveProperty gains allowed_kinds filter, done predicate gains child-overlay (multi-hop on recurring parents)."
+summary: "Registry pattern (Part 1) ACCEPTED in principle — `src/derivations/{name}.ts` per-derivation w/ pure compute, programmatic registration, behaviors-derivations contract; materialization strategy (Part 2) PENDING — defaulting to Option A (pure registry, no materialization) at S7 entry, Option D (hybrid promote-hot-paths) as escape hatch, Options B/C/E rejected; seed catalog of 17 derivations + 1 parameterized view locked for S6.5/S7 split. Amended 2026-05-14: 3 derivations EXTEND per ADR 0019 — effectiveOccurrences gains child-overlay, effectiveProperty gains allowed_kinds filter, done predicate gains child-overlay (multi-hop on recurring parents). Amended 2026-05-17 (S6.8 sprint-wrap): Part 1 shipped — 7 first citizens operational in programmatic catalog at `src/derivations/index.ts` (lastLogged, done partial, effectiveConfig, effectiveProperty origin_id-only, parentActiveOn, effectiveOccurrences w/ child-overlay, periodCount w/ Monday-of-week fix); Q1-Q4 sprint-start locks recorded; perf-bench informational green (1.32ms p95 << 50ms)."
 key_locks:
   - "Part 1: registry pattern accepted — `Derivation<T>` declarations pair result type w/ behavior dependencies + source reads"
   - "Part 2: Option A (pure registry, no materialization) is the default starting point; Option D (hybrid, per-derivation promotion on measured pressure) is the named escape hatch"
@@ -23,17 +23,23 @@ key_locks:
   - "`effectiveOccurrences(item_id, range)` EXTENDS w/ child-overlay (amended 2026-05-14 per ADR 0019): rule output + materialized children overlay via WHERE origin_id=parent AND kind='occurrence'. Per rule-output slot, use child's pds (e.g. pd-scheduled_at shift, is_archived skip) if materialized child exists for that slot; else use rule output. parentActiveOn filter still applies"
   - "`effectiveProperty(item_id, property_def_id)` EXTENDS w/ allowed_kinds filter (amended 2026-05-14 per ADR 0019): when walking lineage, only consider pds whose allowed_kinds JSON includes resolving item's kind. Prevents pulling parent-only pds (e.g. pd-recurrence) onto kind='occurrence' children where they don't belong"
   - "`done` predicate EXTENDS w/ child-overlay (amended 2026-05-14 per ADR 0019): on recurring parents, must consider materialized children's is_archived (skip semantics) — single-hop → multi-hop. Dashboard 'what's open' filter on recurring items affected"
+  - "S6.8 wrap (2026-05-17): Part 1 shipped — 7 first citizens registered in programmatic catalog at `src/derivations/index.ts`: lastLogged, done (partial — complete branch + child-overlay only; windowClosed/targetReached deferred to S6.9+), effectiveConfig, effectiveProperty (origin_id walk only — membership-tree walk deferred), parentActiveOn (direct-parent only), effectiveOccurrences (w/ child-overlay + parentActiveOn filter), periodCount (Monday-of-week math fixed). `lib/generateOccurrences` slot generator (daily+weekly; monthly/custom deferred). `appliesUnion` helper enforces Q2 union semantics."
+  - "S6.8 wrap: rebuild canary phase 3 green — derivation re-resolution after action_logs replay produces identical snapshot (pure registry, no cache to wipe). Pattern proves Option A `state from events` invariant for the read-side."
+  - "S6.8 wrap Q1 lock: deferred to S6.9+: `windowClosed`, `targetReached` (bound-branch implementations of `done`), `isPaused` (blocks on lifecycle:pause writers landing). `propertyInScope` (membership-tree walk variant of effectiveProperty) deferred — S6.5-prep 2026-05-15 loose lock narrowed effectiveProperty to origin_id-only; membership inheritance surfaces via render-time join when needed."
+  - "S6.8 wrap Q2 lock: `appliesTo: BehaviorName[]` union semantics by default (item matches if it has ANY listed behavior; empty array = universal). Forward-planned gate at M1-S6.9-prep.md 2026-05-17 entry — re-review before S6.9 implementation; if AND-case surfaces, add `requiresAll: true` flag per derivation or re-litigate default."
+  - "S6.8 wrap Q3 lock: TS-only confirmed; no SQL `v_*` materialization landed. Option D escape hatch unused. `sqlite-smoke/queries/` untouched. Promotion to Option D triggers only on measured pressure (S7+)."
+  - "S6.8 wrap Q4 lock: H3 back-of-envelope measured — `effectiveOccurrences` over 100 parents × 10 overrides × 30-day range = 1.32ms p95 over 20 samples, ~38× headroom under 50ms threshold. NOT a sprint gate per Q4 lock (test passes regardless; warn-on-miss only). Resolves prior `H3 perf smoke-test pending` open_specific."
 open_specifics:
   - "Part 2 materialization strategy — genuinely pending S7 walk; Option A is the lean, not the lock"
   - "Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk"
   - "`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question"
-  - "Exact S6.5/S7 split of remaining 7 derivations — TBD at sprint dispatch"
+  - "Exact S6.5/S7 split of remaining derivations — S6.8 ships 7 first citizens; S6.9+ ships windowClosed/targetReached/isPaused (bound branches + pause writers); S7 ships goalMet/cycleWindow/softDueHint/defaultVsExplicitRate/listCompletionState/listCompletionRate/propertyInScope. propertyInScope membership-tree walk variant deferred per S6.5-prep 2026-05-15 loose lock."
   - "`goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%` — deferred to M1-S7 entry, not seeded"
   - "`softDueHint` propagation mode (implicit deadline inheritance vs display-only header hint) — differentiator still open per synthesis-paired table"
   - "`defaultVsExplicitRate` — TS-only, no SQL view yet; data-quality nudges (CSV 4.1) deferred"
   - "SQL view materialization layer in `sqlite-smoke/queries/` exists as eventual cache surface but not yet promoted to production"
   - "Pin candidate: this decision ↔ data-model.md once registry shape is locked (NS-4 interaction)"
-  - "H3 perf smoke-test pending: child-overlay calendar query at M1 scale (~100s of items, ~10s of materialized overrides per power user). Back-of-envelope acceptable; verify before code phase. (added 2026-05-14)"
+  - "~~H3 perf smoke-test pending: child-overlay calendar query at M1 scale (~100s of items, ~10s of materialized overrides per power user). Back-of-envelope acceptable; verify before code phase. (added 2026-05-14)~~ — **RESOLVED 2026-05-17 (S6.8 wrap):** measured 1.32ms p95 over 20 samples (100 parents × 10 overrides × 30-day range) via `src/derivations/__tests__/perf-bench.test.ts`. ~38× headroom under 50ms threshold. NOT a sprint gate; informational only."
   - "H4 streak semantics w/ skip — does materialized-and-skipped occurrence count as miss / excused / non-event? Punt to S7 streak spec. (added 2026-05-14)"
 north_stars: [1, 2, 4]
 ---
@@ -208,6 +214,59 @@ Surfaced in side-quest conversation `occurrence-as-item-reframe` sessions 1+2 + 
 - dec-0016 amendment for `kind` enum + Path B+C templates + materialize_occurrence.
 - dec-0018 amendment for `target_occurrence_id` correlation reframe — deferred to M1-S8 dispatch.
 - H4 streak semantics w/ skip — punt to S7 streak spec (added to open_specifics).
+
+## Amendment 2026-05-17 — S6.8 sprint-wrap (Part 1 first citizens shipped)
+
+S6.8 (Derivations scaffold + first views) shipped 13 commits 4b2b5fc..a077471 implementing Part 1 of this ADR. Plan: `docs/superpowers/plans/2026-05-17-m1-s6-8-derivations-scaffold.md`. Q1-Q4 sprint-start locks recorded at `docs/sessions/M1-S6.8-prep.md` Resolved decisions section now formalized here.
+
+**Q1 — First-citizen registry (7 shipped).**
+
+Of the 10 derivations originally locked as "S6.5 first citizens" in this ADR, 7 ship in S6.8:
+
+| Derivation | Status | Notes |
+|---|---|---|
+| `lastLogged` | shipped | Most-recent pd-tap field_set actioned_at. Returns null on parent (occurrence-only pd-tap; UI walks children for parent-aggregate timing). |
+| `done` | partial | Complete branch (via `effectiveProperty('pd-complete')`) + child-overlay multi-hop. `windowClosed`/`targetReached` branches stub to false until S6.9+. |
+| `effectiveConfig` | shipped | 1-hop `origin_id` fallback per dec-0016 lineage rule. Universal (`appliesTo: []`). |
+| `effectiveProperty` | shipped (origin_id only) | `origin_id` chain walk + `allowed_kinds` gate. Membership-tree walk deferred per S6.5-prep 2026-05-15 loose lock (parent-list properties surface via render-time join, not stored child inheritance). |
+| `parentActiveOn` | shipped | Direct membership parent active-on-date predicate. No-parent items trivially active. Inclusive bounds. |
+| `effectiveOccurrences` | shipped | Rule output (via `generateOccurrences`) + child-overlay + `parentActiveOn` filter per Amendment 2026-05-14 + T6 walk. `appliesTo: ['scheduled']`. |
+| `periodCount` | shipped | day/week/month windows with Monday-of-week math fixed per S6.5-prep bug fix. JS mirror: `(dow + 6) % 7`. Promoted from S7-deferred. |
+
+**Deferred to S6.9+:**
+- `windowClosed`, `targetReached` — bound branches of `done`. Land alongside or shortly after S6.9 UI object storage; needed before `done`-on-dashboard becomes a real consumer.
+- `isPaused` — blocked on lifecycle:pause writers landing (dec-0012). Read-side stub exists in seed catalog; no writer yet.
+- `propertyInScope` — membership-tree walk variant of `effectiveProperty`. Loose-locked to render-time-join-only path per S6.5-prep 2026-05-15; may not need a separate derivation if join pattern proves sufficient.
+
+**Supporting:** `src/derivations/lib/generateOccurrences.ts` — pure helper (daily + weekly only; monthly/custom deferred). `src/derivations/types.ts` exports `Derivation<T, Args>` + `DerivContext` + `DbHandle` + `DependsOn` enum + `appliesUnion` helper. `src/derivations/index.ts` programmatic catalog wired with all 7 first citizens.
+
+**Tests:** pure-logic Jest units against `better-sqlite3` in-memory DB per CR9. Test infra reuses `src/db/__tests__/testDbHelper.ts` (`freshMigratedDb`, `betterSqliteAsExpoApiAdapter`). One `*.test.ts` per derivation + `lib/generateOccurrences.test.ts` + `index.test.ts` + `perf-bench.test.ts`. All green at HEAD a077471.
+
+**Q2 — `appliesTo` union semantics locked default.**
+
+Item matches a derivation if it has ANY listed behavior. Empty `appliesTo: []` = universal. Implemented as `appliesUnion(item, derivation)` helper in `types.ts`. Forward-planned gate at `docs/sessions/M1-S6.9-prep.md` 2026-05-17 Forward-plan note — re-review before S6.9 implementation; if an AND-semantic case surfaces (no concrete example yet from S6.8 first citizens), options are: (a) keep union if no AND case appears; (b) add `requiresAll: true` per-derivation flag; (c) re-litigate the default via `/pm-decision-explore`.
+
+**Q3 — TS-only confirmed; no SQL `v_*` materialization.**
+
+Per the original key_lock "TypeScript derivation names (camelCase) are canonical formula-of-record; SQL `v_*` views are an impl choice for hot paths." S6.8 ships zero SQL views. `sqlite-smoke/queries/` untouched this sprint. Option D escape hatch (per-derivation promotion to a stored column or side-table) remains available but unused. Trigger for promotion stays "measured pressure," not pre-emptive.
+
+**Q4 — H3 perf smoke-test measured.**
+
+`effectiveOccurrences` over the synthetic dataset (100 recurring parents × 10 materialized overrides each, 30-day range) measured at **1.32ms p95 over 20 samples** via `src/derivations/__tests__/perf-bench.test.ts` (commit bde0cec). ~38× headroom under the 50ms threshold. NOT a sprint gate — test passes regardless; only logs a warning if threshold misses. Real-device timing on Android may differ but back-of-envelope target is cleared. Resolves the `H3 perf smoke-test pending` open_specific from Amendment 2026-05-14.
+
+**Rebuild canary phase 3.**
+
+`src/db/__tests__/rebuildCanary.test.ts` extended with a phase 3 describe block testing the read-side invariant: derivations are pure functions of the log + cache; recomputing them after a full `action_logs` replay must produce identical values. Snapshot 5 derivation outputs + catalog size, wipe `item_properties` for the test item, replay `field_set` rows via the phase-1 loop, re-snapshot, assert equality. Green at commit a077471. Proves Option A "state from events" invariant at the read boundary.
+
+**Implication for ADR status:**
+
+Decision stays `status: open` for Part 2 (materialization strategy) walk at S7 entry. Part 1 (registry pattern) now operates as accepted-in-practice via the shipped catalog. Pin date `2026-05-06` keeps (Part 2 still pending). No `revisit_at` change — the trigger remains S7 entry. ~~`H3 perf smoke-test pending`~~ resolved in open_specifics (marked above).
+
+**Out of scope of this amendment** (separately tracked):
+- pd-complete seed migration_012 → forward-planned to M1-S6.9-prep.md (real done.ts:24-28 reads both value_text==='true' and value_num===1; canonical type TBD at S6.9 dispatch).
+- S6.9 forward-plan note for `appliesTo` review gate — already filed at M1-S6.9-prep.md.
+- Bound-branch derivations (windowClosed/targetReached) — S6.9 scope per Q1 lock.
+- Part 2 materialization strategy — genuinely pending S7 walk.
 
 ## Notes
 

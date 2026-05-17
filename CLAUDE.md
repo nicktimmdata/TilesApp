@@ -97,8 +97,8 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. Full desi
 
 ## Current Status
 
-- **Last completed:** M1-S6.7 (Lineage + materialization handler + tap dispatcher — 3rd sprint of M1-S6.5+ foundation phase. Migrations 008b/010/011, templatesDao, itemsDao.clone 3 modes + tx atomicity, materializationHandler dec-0023 LOCKED w/ race-safety tests, tapDispatcher 3-branch precedence-ordered, cascadeDelete + cascadeEdit APIs, rebuild canary phase 2; dec-0014/0016/0018 amendments) — 2026-05-17.
-- **Next:** M1-S6.8 (Derivations scaffold + first views — `src/derivations/` registry + first citizens `v_done`, `v_last_logged`, `v_effective_property`, `v_effective_config`, `v_effective_occurrences`, `v_parent_active_on`, `v_period_count`; rebuild canary phase 3 = derivation re-resolution). Foundation phase continues; M1-S7 (Goals) resumes once phase closes.
+- **Last completed:** M1-S6.8 (Derivations scaffold + first views — 4th sprint of M1-S6.5+ foundation phase. `src/derivations/` registry w/ 7 first citizens (lastLogged, done, effectiveConfig, effectiveProperty, parentActiveOn, effectiveOccurrences, periodCount) + lib/generateOccurrences slot generator + appliesUnion helper + programmatic catalog; perf-bench 1.32ms p95 << 50ms threshold; rebuild canary phase 3 = derivation re-resolution; dec-0013 Q1/Q2/Q3/Q4 sprint-start locks amended) — 2026-05-17.
+- **Next:** M1-S6.9 (UI object storage + label additions + people primitive identity-only — migration 009 lt-scope label, dec-0020 objects+object_settings tables, migration 011 people+item_people identity-only per S6.9-prep). Foundation phase continues; M1-S7 (Goals) resumes once phase closes.
 - **Sprint history:** `git log --oneline --grep='^S[0-9]'`.
 - **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 
