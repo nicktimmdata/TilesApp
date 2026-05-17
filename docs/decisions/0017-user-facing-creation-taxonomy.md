@@ -30,13 +30,11 @@ affected_files:
   - "docs/decisions/0015-intent-routine-tracker-habit-split.md — amendment: scope-clean as 'recurring-event intent split' (not full primitive taxonomy); replace 'loggable + per-log fields' gate w/ 'per-log-fields behavior present'"
   - "docs/sessions/M1-S6.5-prep.md — migration 006 reshape: drop loggable INSERT, add per-log-fields INSERT; behavior_types.optional_properties registration target = per-log-fields"
 sprint: M1-S6.5
-revisit_at: post-M1-S6.6
+revisit_at: post-M1-S6.10
 north_stars: [1, 2, 3]
 ---
 
-> **Writer:** `/pm-decision-explore` (formal authoring). This file was hand-drafted during the `type-behavior-from-stories` walk on 2026-05-11 to capture in-flight locks ahead of the full S6.5 walk-end synthesis. Promote to formal status via the skill at walk-end; until then, treat sections as working drafts open to revision.
-
-**Pinned:** 2026-05-11 (draft, locks at S6.5 walk end).
+> **Writer:** `/pm-decision-explore` (formal authoring). This file was hand-drafted during the `type-behavior-from-stories` walk on 2026-05-11 to capture in-flight locks ahead of the full S6.5 walk-end synthesis. Promoted to accepted at S6.5 walk-end; revisit when UI-facing picker entries land in S6.10+.
 
 ## What's being decided
 

@@ -97,8 +97,8 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. Full desi
 
 ## Current Status
 
-- **Last completed:** M1-S6.5 (Schema foundation — 1st sprint of M1-S6.5+ foundation phase per [2026-05-16 spec](docs/superpowers/specs/2026-05-16-m1-s6-foundation-split-design.md)) — 2026-05-16.
-- **Next:** M1-S6.6 (action_logs rewrite + DAO uniform write path) — plan TBD. Foundation phase continues N sprints (count TBD); M1-S7 (Goals) resumes once phase closes.
+- **Last completed:** M1-S6.6 (action_logs rewrite + DAO uniform write path — 2nd sprint of M1-S6.5+ foundation phase. Migrations 006/007/008, writePath.recordAction, behaviorConfigCache regen, rebuild canary phase 1, dogfood gap begins) — 2026-05-17.
+- **Next:** M1-S6.7 (Lineage + materialization handler — 008-occurrence pds, templates side table, materialization race-safety queue, lifecycle:cloned 3 modes, rebuild canary phase 2). Foundation phase continues; M1-S7 (Goals) resumes once phase closes.
 - **Sprint history:** `git log --oneline --grep='^S[0-9]'`.
 - **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 
