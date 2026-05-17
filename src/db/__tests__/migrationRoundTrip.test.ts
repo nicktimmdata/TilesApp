@@ -257,4 +257,92 @@ describe('migration round-trip', () => {
       expect(Array.isArray(optional)).toBe(true);
     });
   });
+
+  describe('migration 007 — action_logs reshape', () => {
+    test('action_logs has the new column shape', () => {
+      const db = freshMigratedDb();
+      const cols = db.prepare(`PRAGMA table_info(action_logs)`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        dflt_value: string | null;
+      }>;
+      const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
+      expect(Object.keys(byName).sort()).toEqual(
+        [
+          'actioned_at',
+          'behavior',
+          'created_at',
+          'event_type',
+          'id',
+          'item_id',
+          'occurrence_id',
+          'payload',
+          'property_def_id',
+          'source',
+          'user_id',
+          'value_date',
+          'value_json',
+          'value_num',
+          'value_text',
+        ].sort()
+      );
+      expect(byName.id.type).toBe('TEXT');
+      expect(byName.occurrence_id.notnull).toBe(1);
+      expect(byName.event_type.notnull).toBe(1);
+      expect(byName.value_num.type).toBe('REAL');
+      expect(byName.behavior.notnull).toBe(0);
+      expect(byName.property_def_id.notnull).toBe(0);
+    });
+
+    test('event_type CHECK constraint rejects unknown values', () => {
+      const db = freshMigratedDb();
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-7a', 'local-user', 'p', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
+      expect(() =>
+        db.exec(`INSERT INTO action_logs (id, item_id, user_id, actioned_at, created_at, event_type, source, occurrence_id)
+                 VALUES ('al-1', 'it-7a', 'local-user', '2026-05-16T00:00:00.000Z', '2026-05-16T00:00:00.000Z', 'status_change', 'manual', 'occ-1')`)
+      ).toThrow(/CHECK/);
+    });
+
+    test('event_type accepts field_set and lifecycle', () => {
+      const db = freshMigratedDb();
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-7b', 'local-user', 'p', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, created_at)
+               VALUES ('pd-test', 'test', 'text', '["regular"]', '["regular"]', '2026-05-16T00:00:00.000Z')`);
+      expect(() =>
+        db.exec(`INSERT INTO action_logs (id, item_id, user_id, actioned_at, created_at, event_type, source, occurrence_id, property_def_id, value_text)
+                 VALUES ('al-2', 'it-7b', 'local-user', '2026-05-16T00:00:00.000Z', '2026-05-16T00:00:00.000Z', 'field_set', 'manual', 'occ-2', 'pd-test', 'hi')`)
+      ).not.toThrow();
+      expect(() =>
+        db.exec(`INSERT INTO action_logs (id, item_id, user_id, actioned_at, created_at, event_type, source, occurrence_id, payload)
+                 VALUES ('al-3', 'it-7b', 'local-user', '2026-05-16T00:00:00.000Z', '2026-05-16T00:00:00.000Z', 'lifecycle', 'manual', 'occ-3', '{"action":"archived"}')`)
+      ).not.toThrow();
+    });
+
+    test('action_logs has the three new indexes from spec line 100', () => {
+      const db = freshMigratedDb();
+      const indexes = db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'action_logs' AND name NOT LIKE 'sqlite_autoindex_%'"
+        )
+        .all() as Array<{ name: string }>;
+      const names = indexes.map((i) => i.name);
+      expect(names).toContain('idx_action_logs_item_pd_actioned');
+      expect(names).toContain('idx_action_logs_occurrence_pd');
+      expect(names).toContain('idx_action_logs_item_actioned');
+    });
+
+    test('action_logs item_id FK cascades on items delete', () => {
+      const db = freshMigratedDb();
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-7c', 'local-user', 'p', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO action_logs (id, item_id, user_id, actioned_at, created_at, event_type, source, occurrence_id, payload)
+               VALUES ('al-cascade', 'it-7c', 'local-user', '2026-05-16T00:00:00.000Z', '2026-05-16T00:00:00.000Z', 'lifecycle', 'manual', 'occ-c', '{}')`);
+      db.exec(`DELETE FROM items WHERE id = 'it-7c'`);
+      const n = (db.prepare(`SELECT COUNT(*) AS n FROM action_logs WHERE item_id = 'it-7c'`).get() as { n: number }).n;
+      expect(n).toBe(0);
+    });
+  });
 });

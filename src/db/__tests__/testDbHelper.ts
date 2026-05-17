@@ -18,6 +18,7 @@ export const MIGRATION_FILES: readonly string[] = [
   'migration_004_b_prime_tables_and_renames.sql',
   'migration_005_items_lineage.sql',
   'migration_006_behaviors_reshape.sql',
+  'migration_007_action_logs_reshape.sql',
 ];
 
 export function openTestDb(): DB {
