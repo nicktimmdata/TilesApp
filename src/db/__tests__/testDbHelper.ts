@@ -10,12 +10,11 @@ import * as path from 'path';
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations', 'sqlite');
 
 // Filenames in apply order. Must stay in sync with src/db/migrate.ts MIGRATIONS array.
+// Append one entry per new migration file as Tasks 2-3 land them.
 export const MIGRATION_FILES: readonly string[] = [
   'migration_001_init.sql',
   'migration_002_seed_behavior_types.sql',
   'migration_003_seed_label_types.sql',
-  'migration_004_b_prime_tables_and_renames.sql',
-  'migration_005_items_lineage.sql',
 ];
 
 export function openTestDb(): DB {
