@@ -1,7 +1,30 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
-import type { BehaviorName, ID, Item, ItemKind, JSONObject } from '../types';
+import type {
+  BehaviorName,
+  CloneMode,
+  ID,
+  Item,
+  ItemKind,
+  JSONObject,
+  LifecycleClonedPayload,
+} from '../types';
 import { newId } from '../lib/id';
 import { getDatabase } from './db';
+import * as templatesDao from './templatesDao';
+import * as writePath from './writePath';
+
+// ── Test seam (parity w/ writePath / templatesDao) ──────────────────────────
+type DbHandle = Awaited<ReturnType<typeof getDatabase>>;
+let testDb: DbHandle | null = null;
+export function __setTestDb(db: DbHandle): void {
+  testDb = db;
+}
+export function __clearTestDb(): void {
+  testDb = null;
+}
+async function dbHandle(): Promise<DbHandle> {
+  return testDb ?? (await getDatabase());
+}
 
 interface ItemRow {
   id: string;
@@ -46,7 +69,7 @@ export interface CreateItemInput {
 }
 
 export async function createItem(input: CreateItemInput): Promise<Item> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   const id = newId();
   const created_at = new Date().toISOString();
   const behaviors = input.behaviors ?? [];
@@ -82,7 +105,7 @@ export async function createItem(input: CreateItemInput): Promise<Item> {
 }
 
 export async function getItemById(id: ID): Promise<Item | null> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   const row = await db.getFirstAsync<ItemRow>(
     'SELECT * FROM items WHERE id = ?',
     id
@@ -102,7 +125,7 @@ export interface ListItemsOptions {
 }
 
 export async function listItems(opts: ListItemsOptions): Promise<Item[]> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   const where: string[] = ['user_id = ?'];
   const params: SQLiteBindValue[] = [opts.user_id];
 
@@ -159,23 +182,141 @@ export async function updateItem(input: UpdateItemInput): Promise<void> {
   if (sets.length === 0) return;
 
   params.push(input.id);
-  const db = await getDatabase();
+  const db = await dbHandle();
   await db.runAsync(`UPDATE items SET ${sets.join(', ')} WHERE id = ?`, params);
 }
 
 export async function archiveItem(id: ID): Promise<void> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   await db.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', id);
 }
 
 export async function unarchiveItem(id: ID): Promise<void> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   await db.runAsync('UPDATE items SET is_archived = 0 WHERE id = ?', id);
 }
 
 // Hard delete. CASCADE removes related action_logs, memberships, goals, and
 // nulls the item_id on nfc_tags. Prefer archiveItem() for normal use.
 export async function deleteItem(id: ID): Promise<void> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   await db.runAsync('DELETE FROM items WHERE id = ?', id);
+}
+
+// ── Clone options ────────────────────────────────────────────────────────────
+
+export interface CloneOptionsBase {
+  user_id: ID;
+}
+
+export interface UseTemplateOptions extends CloneOptionsBase {
+  // Optional: override child's name. Default = source's name.
+  name?: string;
+}
+
+export interface DuplicateOptions extends CloneOptionsBase {
+  name?: string;
+}
+
+export interface MaterializeOccurrenceOptions extends CloneOptionsBase {
+  original_slot: string; // ISO 8601; REQUIRED for materialize_occurrence.
+  rule_id: string;       // Fragment uuid from pd-recurrence.
+}
+
+export type CloneOptions =
+  | UseTemplateOptions
+  | DuplicateOptions
+  | MaterializeOccurrenceOptions;
+
+// 3-mode clone. Writes child row + ONE lifecycle:cloned event.
+// Caller MUST inject test handles before calling under tests (itemsDao,
+// templatesDao, writePath). In production, all three modules resolve to the
+// same singleton expo-sqlite DB.
+export async function clone(
+  source_id: ID,
+  mode: CloneMode,
+  options: CloneOptions
+): Promise<Item> {
+  const source = await getItemById(source_id);
+  if (!source) throw new Error(`clone: source item ${source_id} not found`);
+
+  if (mode === 'materialize_occurrence') {
+    const opts = options as MaterializeOccurrenceOptions;
+    if (!opts.original_slot) {
+      throw new Error('clone: materialize_occurrence requires original_slot');
+    }
+    if (!opts.rule_id) {
+      throw new Error('clone: materialize_occurrence requires rule_id');
+    }
+  }
+
+  const handle = await dbHandle();
+  const child_id = newId();
+  const created_at = new Date().toISOString();
+
+  // Lineage cols:
+  //   cloned_from_id = source.id always.
+  //   origin_id      = source.origin_id ?? source.id (chains lineage).
+  //   kind           = 'occurrence' iff mode='materialize_occurrence'.
+  //   original_slot  = options.original_slot iff occurrence.
+  const isOccurrence = mode === 'materialize_occurrence';
+  const childKind: ItemKind = isOccurrence ? 'occurrence' : 'regular';
+  const originId = source.origin_id ?? source.id;
+  const original_slot = isOccurrence
+    ? (options as MaterializeOccurrenceOptions).original_slot
+    : null;
+  const childName =
+    (options as UseTemplateOptions | DuplicateOptions).name ?? source.name;
+
+  await handle.runAsync(
+    `INSERT INTO items
+       (id, user_id, name, notes, behaviors, behavior_config, is_archived,
+        kind, cloned_from_id, origin_id, original_slot, tracking_depth, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, ?)`,
+    child_id,
+    options.user_id,
+    childName,
+    source.notes ?? null,
+    JSON.stringify(source.behaviors),
+    JSON.stringify(source.behavior_config),
+    childKind,
+    source.id,
+    originId,
+    original_slot,
+    created_at
+  );
+
+  // Compose lifecycle:cloned payload per CloneMode (dec-0019 amendment).
+  // Explicit null for absent fields — LifecycleClonedPayload extends JSONObject
+  // which forbids undefined values.
+  const payload: LifecycleClonedPayload = isOccurrence
+    ? {
+        mode: 'materialize_occurrence',
+        rule_id: (options as MaterializeOccurrenceOptions).rule_id,
+        original_slot: original_slot!,
+        source_item_id: null,
+      }
+    : { mode, source_item_id: source.id, rule_id: null, original_slot: null };
+
+  await writePath.recordAction({
+    item_id: child_id,
+    user_id: options.user_id,
+    source: 'api',
+    behavior: null,
+    actioned_at: created_at,
+    lifecycle_payload: payload as JSONObject,
+  });
+
+  // clone_count bump (use-template + duplicate only; NOT materialize_occurrence).
+  if (!isOccurrence) {
+    const tpl = await templatesDao.getTemplateByItemId(source.id);
+    if (tpl) {
+      await templatesDao.bumpCloneCount(source.id, created_at);
+    }
+    // If duplicate-mode + source not a template, no bump. That's by design.
+  }
+
+  const child = await getItemById(child_id);
+  if (!child) throw new Error(`clone: failed to read back child ${child_id}`);
+  return child;
 }
