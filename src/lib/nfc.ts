@@ -1,4 +1,3 @@
-import { logAction } from '../db/actionLogsDao';
 import { getItemById } from '../db/itemsDao';
 import { getTagByUid } from '../db/nfcTagsDao';
 import { primaryBehavior } from './behavior';
@@ -6,7 +5,7 @@ import type { ActionLog, Item, NFCTag } from '../types';
 
 // CONTEXT.md §2: every future trigger source — Alexa, IFTTT, HomeAssistant,
 // widget — funnels into this one function. The scan-source path and the
-// tap-source path differ only by the source string they pass to logAction.
+// tap-source path differ only by the source string they pass to the writer.
 
 export type ScanResult =
   | { kind: 'logged'; tag: NFCTag; item: Item; log: ActionLog }
@@ -27,11 +26,9 @@ export async function handleScan(tag_uid: string): Promise<ScanResult> {
   const behavior = primaryBehavior(item);
   if (!behavior) return { kind: 'no-behavior', tag, item };
 
-  const log = await logAction({
-    item_id: item.id,
-    user_id: item.user_id,
-    behavior,
-    source: 'nfc',
-  });
-  return { kind: 'logged', tag, item, log };
+  // TODO(S6.10): wire to writePath.recordAction once pd-tap (occurrence-only)
+  // is seeded in S6.7 and the tap-to-log gesture handler lands per dec-0014
+  // amendment 2026-05-15. Dogfood gap per foundation-split spec §S6.6 row.
+  console.warn('NFC scan tap-to-log disabled during S6.6+ foundation phase — pending S6.10+ re-wire.');
+  throw new Error('Tap-to-log disabled during S6.6+ foundation phase (pending S6.10+ re-wire).');
 }

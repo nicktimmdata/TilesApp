@@ -27,12 +27,12 @@ export const colors = {
     fgSubtle:  '#6b7a8c',
     fgFaint:   '#9aa6b4',
 
-    teal:   '#2a8c87', // recurring_habit
+    teal:   '#2a8c87', // completable
     indigo: '#4a5cc7', // list
-    amber:  '#b8731a', // alertable / overdue
+    amber:  '#b8731a', // alertable / overdue / date-bounded
     plum:   '#8a4a8e', // scheduled
-    olive:  '#6b8a3a', // countable
-    slate:  '#5a6b7d', // checklist
+    olive:  '#6b8a3a', // countable / count-bounded
+    slate:  '#5a6b7d', // per-log-fields
 
     tealSoft:   '#dceeed',
     indigoSoft: '#e0e3f5',
@@ -167,22 +167,32 @@ export const shadow = {
 
 // ── Behavior → hue mapping (1:1 with behavior_types.name) ──────────────
 
+// S6.6 reshape: `recurring_habit` + `checklist` retired (dec-0017 lock #5 +
+// dec-0014 R'). The new behaviors below are seeded into the catalog but the
+// dashboard / picker UX for them lands in S6.10+. Hues / glyphs / labels are
+// placeholder-grade — picked to clear tsc and keep ItemRow / BehaviorChip /
+// CreateItem rendering without throwing. Revisit when the picker redesign
+// lands.
 export const behaviorHue: Record<BehaviorName, ColorKey> = {
-  recurring_habit: 'teal',
-  list:            'indigo',
-  alertable:       'amber',
-  scheduled:       'plum',
-  countable:       'olive',
-  checklist:       'slate',
+  scheduled:         'plum',
+  completable:       'teal',
+  list:              'indigo',
+  alertable:         'amber',
+  countable:         'olive',
+  'date-bounded':    'amber',
+  'count-bounded':   'olive',
+  'per-log-fields':  'slate',
 };
 
 export const behaviorSoftHue: Record<BehaviorName, ColorKey> = {
-  recurring_habit: 'tealSoft',
-  list:            'indigoSoft',
-  alertable:       'amberSoft',
-  scheduled:       'plumSoft',
-  countable:       'oliveSoft',
-  checklist:       'slateSoft',
+  scheduled:         'plumSoft',
+  completable:       'tealSoft',
+  list:              'indigoSoft',
+  alertable:         'amberSoft',
+  countable:         'oliveSoft',
+  'date-bounded':    'amberSoft',
+  'count-bounded':   'oliveSoft',
+  'per-log-fields':  'slateSoft',
 };
 
 export interface BehaviorMeta {
@@ -191,21 +201,25 @@ export interface BehaviorMeta {
 }
 
 export const behaviorMeta: Record<BehaviorName, BehaviorMeta> = {
-  recurring_habit: { label: 'Habit',     glyph: '↻' },
-  list:            { label: 'List',      glyph: '☰' },
-  alertable:       { label: 'Alert',     glyph: '!' },
-  scheduled:       { label: 'Scheduled', glyph: '◷' },
-  countable:       { label: 'Count',     glyph: '#' },
-  checklist:       { label: 'Checklist', glyph: '✓' },
+  scheduled:         { label: 'Scheduled', glyph: '◷' },
+  completable:       { label: 'Do',        glyph: '↻' },
+  list:              { label: 'List',      glyph: '☰' },
+  alertable:         { label: 'Alert',     glyph: '!' },
+  countable:         { label: 'Count',     glyph: '#' },
+  'date-bounded':    { label: 'Deadline',  glyph: '⏳' },
+  'count-bounded':   { label: 'Target',    glyph: '◎' },
+  'per-log-fields':  { label: 'Fields',    glyph: '✎' },
 };
 
 export const ALL_BEHAVIORS: readonly BehaviorName[] = [
-  'recurring_habit',
-  'list',
-  'checklist',
-  'alertable',
   'scheduled',
+  'completable',
+  'list',
+  'alertable',
   'countable',
+  'date-bounded',
+  'count-bounded',
+  'per-log-fields',
 ] as const;
 
 // ── Person palette (multi-user / family layer; kept distinct from behavior hues)

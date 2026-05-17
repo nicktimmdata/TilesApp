@@ -17,10 +17,7 @@ import { LabelChip } from '../components/LabelChip';
 import { QuickActionSheet } from '../components/QuickActionSheet';
 import { NavShell } from '../components/nav/NavShell';
 import type { ContextMenuConfig } from '../components/nav/ContextMenu';
-import {
-  getLatestActionByItemIds,
-  logAction,
-} from '../db/actionLogsDao';
+import { getLatestActionByItemIds } from '../db/actionLogsDao';
 import { archiveItem, getItemById, listItems } from '../db/itemsDao';
 import {
   getAssignedLabels,
@@ -163,29 +160,13 @@ export function ListDetail({
     async (entry: ChildEntry) => {
       const behavior = primaryBehavior(entry.item);
       if (!behavior) return;
-      try {
-        const log = await logAction({
-          item_id: entry.item.id,
-          user_id: entry.item.user_id,
-          behavior,
-          source: 'manual',
-          source_list_id: listId,
-        });
-        setLatestActions((prev) => {
-          const next = new Map(prev);
-          next.set(entry.item.id, log);
-          return next;
-        });
-        // Bump the parent dashboard so popping back shows the fresh
-        // last-action time.
-        onRefresh();
-      } catch (err: unknown) {
-        Alert.alert('Log failed', err instanceof Error ? err.message : String(err));
-      } finally {
-        disarm();
-      }
+      // TODO(S6.10): wire to writePath.recordAction once pd-tap (occurrence-only)
+      // is seeded in S6.7 and the tap-to-log gesture handler lands per dec-0014
+      // amendment 2026-05-15. Dogfood gap per foundation-split spec §S6.6 row.
+      console.warn('ListDetail tap-to-log disabled during S6.6+ foundation phase — pending S6.10+ re-wire.');
+      disarm();
     },
-    [listId, onRefresh, disarm]
+    [disarm]
   );
 
   const handleDetail = useCallback(
