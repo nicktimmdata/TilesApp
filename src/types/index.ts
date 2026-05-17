@@ -46,6 +46,27 @@ export interface BehaviorType {
   created_at: string;
 }
 
+// dec-0019 / ADR 0019 reframe: every item is exactly one of these two.
+// `template` is NOT in the enum — template intent migrates to a side table
+// (lands S6.7).
+export type ItemKind = 'regular' | 'occurrence';
+
+export type PropertyDefType = 'text' | 'number' | 'date' | 'json_array';
+
+// Global property registry. One row per named property. Behaviors reference
+// these by name via behavior_types.required_properties / optional_properties.
+export interface PropertyDef {
+  id: ID;
+  name: string;
+  type: PropertyDefType;
+  validation?: JSONObject | null;
+  allowed_values?: JSONValue[] | null;
+  allowed_kinds: ItemKind[];
+  defaulted_active_kinds: ItemKind[];
+  is_system: boolean;
+  created_at: string;
+}
+
 // Item membership (graph edge). parent_id must be an item with 'list' behavior.
 export interface ItemMembership {
   id: ID;
