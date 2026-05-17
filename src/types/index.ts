@@ -34,12 +34,14 @@ export interface Item {
 }
 
 // Behavior type metadata stored centrally.
+// `schema_json` mirrors the column rename in migration_004
+// (was `schema` — Snowflake-keyword-collision dodge per M1-S6.5-prep.md Light decision).
 export interface BehaviorType {
   id: ID;
   name: BehaviorName;
   description?: string | null;
   default_config: JSONObject;
-  schema?: JSONObject;
+  schema_json?: JSONObject;
   ui_schema?: JSONObject;
   created_at: string;
 }
