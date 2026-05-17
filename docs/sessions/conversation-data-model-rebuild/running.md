@@ -9,6 +9,8 @@ Last resumed: 2026-05-17
 
 ## State
 
+Children: `materialization-handler-arch` (started 2026-05-17)
+
 **2026-05-17 resume — brainstorm to amend split spec w/ remaining ReworkNotes 19-gap items (14 unabsorbed by S6.6).**
 
 Original spec `2026-05-16-m1-s6-foundation-split-design.md` covers S6.5-S6.9 foundation split. S6.5+S6.6 shipped. Spec amendment in progress for S6.7-S6.9. Approach: §Amendments 2026-05-17 appendix per-sprint (S6.6 plan precedent).
