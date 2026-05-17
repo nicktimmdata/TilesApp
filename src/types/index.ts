@@ -67,6 +67,21 @@ export interface PropertyDef {
   created_at: string;
 }
 
+// Per-item value cache (one row per item × property_def). Derived from
+// action_logs field_set events — rebuildable by replaying the log. Read-only
+// surface in S6.5; writes land in S6.6 under the uniform write path.
+// Exactly one of value_text / value_num / value_date / value_json is populated
+// per row; which one is determined by the referenced property_def.type.
+export interface ItemProperty {
+  item_id: ID;
+  property_def_id: ID;
+  value_text?: string | null;
+  value_num?: number | null;
+  value_date?: string | null;
+  value_json?: JSONValue | null;
+  updated_at: string;
+}
+
 // Item membership (graph edge). parent_id must be an item with 'list' behavior.
 export interface ItemMembership {
   id: ID;
