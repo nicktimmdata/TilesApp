@@ -167,6 +167,30 @@ This is what lets the same Amoxicillin item show "compact, count only" inside Ev
 
 (Schema in `docs/data-model.md`. Today the model is 1:1 — one tag binds to one item; multi-binding is a backlog item, not yet earned.)
 
+### The `property_defs` row
+
+**Global property registry** (S6.5 NEW per dec-0014 B′). Named typed values that behaviors reference by `name` (via `behavior_types.required_properties` / `optional_properties` once S6.6 lands the column reseed). Per dec-0019 / ADR 0019 reframe, `cardinality` was dropped — `allowed_kinds` JSON now declares which `items.kind` values can carry the property; `defaulted_active_kinds` is the subset that auto-appears in the default UI. The same `pd-` def is reusable across kinds (e.g. `pd-notes` lives on both `regular` and `occurrence` items — NS-1 win).
+
+Seeded system pds land across S6.6 (regular-kind: `pd-notes`, `pd-checklist`, `pd-recurrence`, `pd-cadence`, …) and S6.7 (occurrence-only: `pd-tap`, `pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, …). S6.5 ships the table empty.
+
+### The `item_properties` row
+
+**Per-item value cache** (S6.5 NEW per dec-0014 B′). One row per (item × property_def). Exactly one of `value_text` / `value_num` / `value_date` / `value_json` is populated; the type is determined by the referenced `property_defs.type`. Derived from `action_logs` `field_set` events — rebuildable by dropping the cache and replaying the log (the dec-0014 write-path invariant). S6.5 ships the table empty; S6.6's uniform write path will upsert into it on every `field_set` event.
+
+### Items lineage columns
+
+The five S6.5 additions on `items`:
+
+- `kind` — enum `regular` | `occurrence`, NOT NULL DEFAULT `regular`. Replaces the dropped `is_template` flag (template intent migrates to a side table in S6.7).
+- `cloned_from_id` — FK to `items.id`. Immediate source clone OR parent of a materialized occurrence (kind disambiguates).
+- `origin_id` — FK to `items.id`. Root of the lineage chain OR parent definition of a materialized occurrence.
+- `original_slot` — ISO 8601 datetime, frozen rule-slot at materialization. NULL for `kind=regular`, NOT NULL for `kind=occurrence` (CHECK constraint enforces the pairing).
+- `tracking_depth` — nullable integer; 1=basic, 2=detailed, etc.
+
+Three new indexes: `idx_items_kind` (dashboard hot read), `idx_items_kind_origin` (calendar children of a parent), `idx_items_origin_id` (lineage aggregate).
+
+No UNIQUE partial index on `(origin_id, original_slot)` — race-safety lives in the materialization handler (lands S6.7) per ADR 0019 Amendment 2026-05-16 (fragment grammar lock).
+
 ### The `views` row
 
 **`filter_config` is a recursive condition tree, not a flat list.** Filters compose with AND/OR, so the structure has to nest:

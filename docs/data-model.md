@@ -26,16 +26,16 @@ erDiagram
     action_logs ||..o{ behavior_types : "action_logs.behavior (by name)"
     items ||..o{ label_assignments : "entity_type='item'"
     goals ||..o{ label_assignments : "entity_type='goal'"
-    views ||..o{ label_assignments : "entity_type='view'"
-    views }o..|| items : "scope_id when scope_type='list'"
-    views }o..|| label_types : "scope_id when scope_type='label'"
+    app_views ||..o{ label_assignments : "entity_type='view'"
+    app_views }o..|| items : "scope_id when scope_type='list'"
+    app_views }o..|| label_types : "scope_id when scope_type='label'"
     objects ||--o{ object_settings : "object_id (nullable, S6.5 NEW dec-0020)"
     items |o..o{ object_settings : "item_id (nullable, S6.5 NEW dec-0020)"
 ```
 
 **Reading the diagram:**
 - **Solid lines** (`--`) = real foreign key in the schema.
-- **Dashed lines** (`..`) = logical link enforced in code, not by an FK. Used for: name-based JSON refs (`items.behaviors[]`, `behavior_types.required_properties[]`, `action_logs.behavior`), polymorphic refs (`label_assignments.entity_id` → one of items/goals/views; `views.scope_id` → varies by `scope_type`).
+- **Dashed lines** (`..`) = logical link enforced in code, not by an FK. Used for: name-based JSON refs (`items.behaviors[]`, `behavior_types.required_properties[]`, `action_logs.behavior`), polymorphic refs (`label_assignments.entity_id` → one of items/goals/app_views; `app_views.scope_id` → varies by `scope_type`).
 - The two `items → item_memberships` edges are the same table used as both `parent_id` and `child_id` — the membership graph.
 - The two `items → action_logs` edges: `item_id` is *the entity acted on* (required); `source_list_id` is *the lens it was viewed through* (optional, analytics only).
 - The `property_defs → action_logs` edge is S6.5 NEW: required for `event_type='field_set'` rows, NULL for lifecycle events (per dec-0014 Amendment 2026-05-12). `payload` now allowed on field_set rows w/ nested namespaced shape per dec-0014 Amendment 2026-05-14 (was lifecycle-only).
@@ -88,11 +88,11 @@ Table items {
   behaviors text [not null, default: '[]', note: 'JSON array of behavior_types.name strings']
   behavior_config text [not null, default: '{}', note: 'S6.5 SCOPE NARROWED: denormalized read cache only. Canonical mutable behavior params live in property_defs (pd-recurrence, pd-count_target, pd-recurs_with_parent, ...) + action_logs field_set events. Drop the cache, replay log, rebuild.']
   is_archived integer [not null, default: 0]
-  cloned_from_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): immediate source clone. System-set at clone time; user never edits. Direct column not property — FK semantics + hot read path per dec-0014. DUAL-PURPOSE per ADR 0019: also references parent on materialized occurrence rows (kind disambiguates).']
-  origin_id text [ref: > items.id, note: 'S6.5 NEW (T2 lineage): root of lineage chain. Used for "WHERE id=X OR origin_id=X" single-pass aggregates. DUAL-PURPOSE per ADR 0019: also references parent definition on materialized occurrence rows; aggregate-by-origin query unchanged.']
-  kind text [not null, default: 'regular', note: 'S6.5 NEW (ADR 0019, replaces is_template INTEGER): regular | occurrence. Path B+C hybrid — template enum value DROPPED (template intent lives in templates side table). CHECK(kind IN (regular, occurrence)). Dashboard: WHERE kind=regular. Calendar children of parent: WHERE kind=occurrence AND origin_id=parent.']
-  original_slot text [note: 'S6.5 NEW (ADR 0019): ISO 8601 datetime, frozen rule-slot at materialization time. CHECK constraint: NULL for kind=regular, NOT NULL for kind=occurrence. Independent from pd-scheduled_at (user-shiftable per-occurrence override). Enables (a) ~~race-safe materialization via UNIQUE partial index~~ DROPPED 2026-05-16 — race-safety moved to app-level materialization handler keyed by (origin_id, rule_id, slot) per ADR 0019 Amendment 2026-05-16 (fragment grammar); (b) off-rule child detection when rule shrinks below; (c) stable identity after user time-shifts pd-scheduled_at.']
-  tracking_depth integer [note: 'S6.5 NEW (T2 lineage): 1=basic, 2=detailed, etc.; null = default.']
+  cloned_from_id text [ref: > items.id, note: 'T2 lineage: immediate source clone. System-set at clone time; user never edits. Direct column not property — FK semantics + hot read path per dec-0014. DUAL-PURPOSE per ADR 0019: also references parent on materialized occurrence rows (kind disambiguates).']
+  origin_id text [ref: > items.id, note: 'T2 lineage: root of lineage chain. Used for "WHERE id=X OR origin_id=X" single-pass aggregates. DUAL-PURPOSE per ADR 0019: also references parent definition on materialized occurrence rows; aggregate-by-origin query unchanged.']
+  kind text [not null, default: 'regular', note: 'ADR 0019 (replaces is_template INTEGER): regular | occurrence. Path B+C hybrid — template enum value DROPPED (template intent lives in templates side table). CHECK(kind IN (regular, occurrence)). Dashboard: WHERE kind=regular. Calendar children of parent: WHERE kind=occurrence AND origin_id=parent.']
+  original_slot text [note: 'ADR 0019: ISO 8601 datetime, frozen rule-slot at materialization time. CHECK constraint: NULL for kind=regular, NOT NULL for kind=occurrence. Independent from pd-scheduled_at (user-shiftable per-occurrence override). Enables (a) ~~race-safe materialization via UNIQUE partial index~~ DROPPED 2026-05-16 — race-safety moved to app-level materialization handler keyed by (origin_id, rule_id, slot) per ADR 0019 Amendment 2026-05-16 (fragment grammar); (b) off-rule child detection when rule shrinks below; (c) stable identity after user time-shifts pd-scheduled_at.']
+  tracking_depth integer [note: 'T2 lineage: 1=basic, 2=detailed, etc.; null = default.']
   created_at text [not null]
 
   Note: 'Universal item row: routines, trackers, habits, tasks, lists, goal-containers, materialized occurrences. User-facing primitive (routine / tracker / habit) determined by behaviors[] + `intent` property — see CONTEXT.md §4. T2 lineage cols (cloned_from_id, origin_id, kind, original_slot, tracking_depth) are direct columns per dec-0014/0016/0019 — system-set identity data, hot read paths. **ADR 0019 reframe (2026-05-14):** is_template INTEGER DROPPED → kind TEXT enum {regular, occurrence} (Path B+C); template intent migrates to templates side table. Materialized occurrence = kind=occurrence + origin_id=parent_definition + cloned_from_id=parent_definition + original_slot=frozen_rule_slot. DAO-identical to single-event item. Lazy materialization on first occurrence-bound write at create. CHECK constraint: (kind=regular AND original_slot IS NULL) OR (kind=occurrence AND original_slot IS NOT NULL). **ADR 0019 Amendment 2026-05-16 (fragment grammar):** UNIQUE partial index (origin_id, original_slot) WHERE kind=occurrence DROPPED — race-safety moved to app-level materialization handler keyed by (origin_id, rule_id, slot). Two stacked recurrence rules firing same slot can legitimately produce two child rows (overlap lock).'
@@ -100,9 +100,9 @@ Table items {
   Indexes {
     user_id
     is_archived
-    kind [name: 'idx_items_kind', note: 'S6.5 NEW (ADR 0019): dashboard hot read WHERE kind=regular']
-    (kind, origin_id) [name: 'idx_items_kind_origin', note: 'S6.5 NEW (ADR 0019): calendar hot read WHERE kind=occurrence AND origin_id=parent']
-    origin_id [name: 'idx_items_origin_id', note: 'S6.5 NEW (ADR 0019): lineage aggregate WHERE id=X OR origin_id=X']
+    kind [name: 'idx_items_kind', note: 'ADR 0019: dashboard hot read WHERE kind=regular']
+    (kind, origin_id) [name: 'idx_items_kind_origin', note: 'ADR 0019: calendar hot read WHERE kind=occurrence AND origin_id=parent']
+    origin_id [name: 'idx_items_origin_id', note: 'ADR 0019: lineage aggregate WHERE id=X OR origin_id=X']
   }
 }
 
@@ -111,7 +111,7 @@ Table behavior_types {
   name text [not null, unique]
   description text
   default_config text [not null, default: '{}']
-  schema text [note: 'JSON Schema for behavior_config validation']
+  schema_json text [note: 'JSON Schema for behavior_config validation. Column renamed from `schema` in migration 004 to dodge Snowflake reserved-word collision in the cloud port.']
   ui_schema text
   required_properties text [note: 'S6.5 NEW: JSON array of property_def names this behavior requires (e.g. ["effort"]). Resolver looks up by name and reuses existing item_properties row if present.']
   optional_properties text [note: 'S6.5 NEW: JSON array of property_def names this behavior may use but does not require (e.g. ["abandoned_reason"]).']
@@ -175,29 +175,29 @@ Table templates {
 // ─────────────────────────────────────────────────────────────────────────────
 
 Table property_defs {
-  id text [pk, note: 'S6.5 NEW: stable system ids like pd-tap, pd-recurrence, pd-count_target']
-  name text [not null, unique, note: 'S6.5 NEW: lookup key referenced by behavior_types.required_properties / optional_properties']
-  type text [not null, note: 'S6.5 NEW: text | number | date | json_array']
-  validation text [note: 'S6.5 NEW: type-specific rule (e.g. "1..5" for number, JSON shape spec for json_array)']
-  allowed_values_json text [note: 'S6.5 NEW: optional enum constraint; null = unbounded']
-  allowed_kinds text [not null, default: '[]', note: 'S6.5 NEW (ADR 0019, REPLACES cardinality): JSON array of items.kind values where pd CAN be set (constraint). e.g. pd-notes = [regular, occurrence] (cross-kind reusable, NS-1 win); pd-aura = [occurrence]; pd-recurrence = [regular].']
-  defaulted_active_kinds text [not null, default: '[]', note: 'S6.5 NEW (ADR 0019): subset of allowed_kinds; pd auto-appears in default UI for that kind. e.g. pd-occurrence_color allowed_kinds=[occurrence] defaulted_active_kinds=[] (allowed, user opt-in only).']
-  is_system integer [not null, default: 0, note: 'S6.5 NEW: 1 for seeded defs (pd-tap, pd-checklist, ...) — protects from user delete']
+  id text [pk, note: 'stable system ids like pd-tap, pd-recurrence, pd-count_target']
+  name text [not null, unique, note: 'lookup key referenced by behavior_types.required_properties / optional_properties']
+  type text [not null, note: 'text | number | date | json_array']
+  validation text [note: 'type-specific rule (e.g. "1..5" for number, JSON shape spec for json_array)']
+  allowed_values_json text [note: 'optional enum constraint; null = unbounded']
+  allowed_kinds text [not null, default: '[]', note: 'ADR 0019 (REPLACES cardinality): JSON array of items.kind values where pd CAN be set (constraint). e.g. pd-notes = [regular, occurrence] (cross-kind reusable, NS-1 win); pd-aura = [occurrence]; pd-recurrence = [regular].']
+  defaulted_active_kinds text [not null, default: '[]', note: 'ADR 0019: subset of allowed_kinds; pd auto-appears in default UI for that kind. e.g. pd-occurrence_color allowed_kinds=[occurrence] defaulted_active_kinds=[] (allowed, user opt-in only).']
+  is_system integer [not null, default: 0, note: '1 for seeded defs (pd-tap, pd-checklist, ...) — protects from user delete']
   created_at text [not null]
 
-  Note: 'S6.5 NEW. Global property registry. RI surface for typed values. **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED entirely. Per_event/per_item storage routing collapsed to single path — all field_set values land in item_properties cache regardless of pd (storage unification). `allowed_kinds` + `defaulted_active_kinds` JSON cols replace cardinality as kind-level constraint (which items.kind can carry the pd) + UI-default control. Same pd reusable across kinds (NS-1: pd-notes single def, not 2x pds). Behavior-context filtering (e.g. aura surfaces only on items whose parent has migraine-tracker behavior) is separate layer above allowed_kinds — behavior catalog declares which pds it surfaces per item-context. Seeded defs include pd-tap (allowed_kinds=[occurrence], number, value_num=1 — auto-emitted on user occurrence-action), pd-checklist (allowed_kinds=[regular, occurrence], json_array — supersedes "checklist" behavior), pd-notes (allowed_kinds=[regular, occurrence], text — cross-kind), per-occurrence pds (pd-scheduled_at, pd-actioned_at, pd-aura, pd-severity, pd-occurrence_color — allowed_kinds=[occurrence]). DROPPED 2026-05-14: pd-occurrence_skip, pd-occurrence_note, pd-occurrence_actioned_at (W-B trio replaced by per-item pds on materialized child), pd-bound (behaviors[] is canonical bound-mode signal), pd-logged_at (collapses to action_logs.created_at per dec-0014 R invariant).'
+  Note: 'Global property registry. RI surface for typed values. **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED entirely. Per_event/per_item storage routing collapsed to single path — all field_set values land in item_properties cache regardless of pd (storage unification). `allowed_kinds` + `defaulted_active_kinds` JSON cols replace cardinality as kind-level constraint (which items.kind can carry the pd) + UI-default control. Same pd reusable across kinds (NS-1: pd-notes single def, not 2x pds). Behavior-context filtering (e.g. aura surfaces only on items whose parent has migraine-tracker behavior) is separate layer above allowed_kinds — behavior catalog declares which pds it surfaces per item-context. Seeded defs include pd-tap (allowed_kinds=[occurrence], number, value_num=1 — auto-emitted on user occurrence-action), pd-checklist (allowed_kinds=[regular, occurrence], json_array — supersedes "checklist" behavior), pd-notes (allowed_kinds=[regular, occurrence], text — cross-kind), per-occurrence pds (pd-scheduled_at, pd-actioned_at, pd-aura, pd-severity, pd-occurrence_color — allowed_kinds=[occurrence]). DROPPED 2026-05-14: pd-occurrence_skip, pd-occurrence_note, pd-occurrence_actioned_at (W-B trio replaced by per-item pds on materialized child), pd-bound (behaviors[] is canonical bound-mode signal), pd-logged_at (collapses to action_logs.created_at per dec-0014 R invariant).'
 }
 
 Table item_properties {
-  item_id text [not null, ref: > items.id, note: 'S6.5 NEW']
-  property_def_id text [not null, ref: > property_defs.id, note: 'S6.5 NEW']
-  value_text text [note: 'S6.5 NEW']
-  value_num real [note: 'S6.5 NEW']
-  value_date text [note: 'S6.5 NEW']
-  value_json text [note: 'S6.5 NEW: used by type=json_array (e.g. checklist bullets array)']
-  updated_at text [not null, note: 'S6.5 NEW']
+  item_id text [not null, ref: > items.id]
+  property_def_id text [not null, ref: > property_defs.id]
+  value_text text
+  value_num real
+  value_date text
+  value_json text [note: 'used by type=json_array (e.g. checklist bullets array)']
+  updated_at text [not null]
 
-  Note: 'S6.5 NEW. Per-item value cache for ALL field_set values regardless of pd (storage unification per ADR 0019, 2026-05-14). Derived from action_logs field_set events; rebuildable by replaying the log. **ADR 0019 reframe:** previously held per_item values only; per_event values stayed in action_logs as primary read path. Now collapsed — all field_set values land here. Per-occurrence values (e.g. migraine severity, aura type) live on the materialized occurrence-items row (kind=occurrence) like any per-item value. action_logs is pure event/audit stream (no longer dual-purpose store).'
+  Note: 'Per-item value cache for ALL field_set values regardless of pd (storage unification per ADR 0019, 2026-05-14). Derived from action_logs field_set events; rebuildable by replaying the log. **ADR 0019 reframe:** previously held per_item values only; per_event values stayed in action_logs as primary read path. Now collapsed — all field_set values land here. Per-occurrence values (e.g. migraine severity, aura type) live on the materialized occurrence-items row (kind=occurrence) like any per-item value. action_logs is pure event/audit stream (no longer dual-purpose store).'
 
   Indexes {
     (item_id, property_def_id) [pk]
@@ -295,7 +295,7 @@ Table nfc_tags {
   Note: 'NFC tag UID → item mapping for scan-to-log.'
 }
 
-Table views {
+Table app_views {
   id text [pk]
   user_id text [not null]
   name text [not null]
@@ -386,7 +386,7 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 **`templates`** — **S6.5 NEW (ADR 0019, migration 010, Path B+C hybrid).** Thin side table for template intent. Replaces `items.is_template` flag (Path A foreclosed: `kind='template'` enum value dropped from `items.kind`). PK = `item_id` (FK to `items.id`). One row per item iff user explicitly promoted it to template via "Save as Template" UI gesture. Promotion = explicit user action at M1; auto-promote-on-Nth-clone deferred to dogfood. `clone_count` incremented on user-initiated `use-template` + `duplicate` clones only — NOT on `materialize_occurrence` (recurrence is not templating; otherwise a daily habit logged 365 times = template w/ 365 clones, nonsense). Picker UX: `SELECT items.* FROM items JOIN templates ON items.id=templates.item_id ORDER BY templates.last_cloned_at DESC`. Volume <100 rows/user (templates are rare); trivial. Drop-table = drop template UX, no item data lost.
 
-### Properties (S6.5 NEW — dec-0014 B′; ADR 0019 reframe 2026-05-14)
+### Properties (dec-0014 B′; ADR 0019 reframe 2026-05-14)
 
 **`property_defs`** — Global registry of typed properties. One row per "kind of value an item can carry" (e.g. `pd-effort`, `pd-severity`, `pd-recurrence`, `pd-tap`, `pd-notes`). Carries `type` (text / number / date / json_array), `validation`, optional enum (`allowed_values_json`). **ADR 0019 reframe (2026-05-14):** `cardinality` col DROPPED. Replaced by `allowed_kinds` (JSON array of `items.kind` values where pd CAN be set; constraint) + `defaulted_active_kinds` (subset; auto-appears in default UI). Same pd reusable across kinds (NS-1 win: `pd-notes` single def w/ `allowed_kinds=[regular, occurrence]` rather than two parallel pds). Seeded defs include `pd-tap` (`allowed_kinds=[occurrence]`, auto-emitted on user occurrence-action), `pd-checklist` (`allowed_kinds=[regular, occurrence]`, supersedes prior "checklist" behavior), `pd-notes` (cross-kind text), per-occurrence pds (`pd-scheduled_at`, `pd-actioned_at`, `pd-aura`, `pd-severity`, `pd-occurrence_color` — `allowed_kinds=[occurrence]`). **DROPPED 2026-05-14:** W-B's 3 per_event pds (`pd-occurrence_skip`, `pd-occurrence_note`, `pd-occurrence_actioned_at`) — replaced by per-item pds on materialized occurrence-child; `pd-bound` (`behaviors[]` is canonical bound-mode signal); `pd-logged_at` (collapses to `action_logs.created_at`). **ADR 0019 Amendment 2026-05-16 (fragment grammar):** `pd-recurrence` shape changes from single `RuleObj` to `array<RuleObj>` — one origin item can hold multiple stacked recurrence rules (e.g. daily 7am + Tue/Thu extra). Each rule fragment carries stable internal uuid `id` inside `value_json` for edit/delete event targeting. Mutations land as `field_set` whole-array replace events; optional `payload.source_details.rule_id` provenance for per-rule audit. Validation in `property_defs.validation` reshapes accordingly. Per dec-0014 Amendment 2026-05-16.
 
@@ -406,7 +406,7 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 
 ### Views
 
-**`views`** — Saved filter + display configurations (smart lists). `filter_config` is a recursive AND/OR condition tree compiled to SQL at read time. `display_config` controls layout, grouping, sort, density. `scope_type` decides whether the view is global, scoped to a list, or scoped to a label; `scope_id` is intentionally not FK'd because the target table depends on `scope_type`. **dec-0020 note (2026-05-16):** `views.display_config` may absorb dashboard composition meta (panel list, grid model) via `scope_type='dashboard'`. The per-(view × item) override layer lives in `object_settings`, NOT `views.display_config`.
+**`app_views`** (renamed from `views` in migration 004 to dodge Snowflake reserved-word collision in the cloud port) — Saved filter + display configurations (smart lists). `filter_config` is a recursive AND/OR condition tree compiled to SQL at read time. `display_config` controls layout, grouping, sort, density. `scope_type` decides whether the view is global, scoped to a list, or scoped to a label; `scope_id` is intentionally not FK'd because the target table depends on `scope_type`. **dec-0020 note (2026-05-16):** `app_views.display_config` may absorb dashboard composition meta (panel list, grid model) via `scope_type='dashboard'`. The per-(view × item) override layer lives in `object_settings`, NOT `app_views.display_config`.
 
 ### UI Objects (S6.5 NEW — [dec-0020](decisions/0020-ui-object-storage.md))
 
