@@ -80,7 +80,7 @@ Each sprint passes only when its handler set canary green.
 | DAO | **Materialization handler** — race-safety queue keyed `(origin_id, rule_id, slot)`; sequential processing per JS event-loop; `lifecycle:cloned` writer (3 modes: use-template, duplicate, materialize_occurrence — payload.mode + payload.rule_id + payload.original_slot); `templatesDao` (promote/demote, clone_count bump on use-template + duplicate only — NOT on materialize_occurrence); tap-matching ±10% recurrence-interval window logic |
 | Tests | Materialization race (two stacked rules same slot → 2 child rows, no UNIQUE collision since dropped 2026-05-16); idempotency (replay materialize → no duplicate); rebuild canary phase 2 (lifecycle:cloned 3 modes + lifecycle:label_assigned + lifecycle:archived); template promote/demote round-trip; tap-matching window boundary cases |
 | Doc updates | `dec-0019` status check (already accepted; verify amendments cited); `dec-0016` amendment for `target_occurrence_id` reframe via `/pm-decision-explore`; `dec-0018` amendment same |
-| Carve-out at dispatch | **Materialization handler architecture** — queue location (per-origin vs global), idempotency check mechanism (event-log scan vs in-memory map). Pick via `/pm-decision-explore` before code lands |
+| Carve-out at dispatch | **RESOLVED 2026-05-17 per [dec-0023](../../decisions/0023-materialization-handler-arch.md)** — global Promise-chain queue + stateless event-log idempotency scan keyed `(origin_id, rule_id, original_slot)`. No open Q at S6.7 dispatch. |
 | Deliverable | Occurrences materializable; template clone flow works at DAO layer; 3 clone modes round-trip via rebuild canary |
 | Risk | High — concurrency-adjacent logic; race-safety entirely app-layer (UNIQUE index dropped per fragment grammar lock 2026-05-16) |
 
@@ -165,7 +165,7 @@ End of each sprint: write handoff to `docs/sessions/M1-S6.X-handoff.md` (or via 
 ### Open carve-outs (deferred to sprint dispatch)
 
 - S6.6: migration 008 split (single file vs 008a+008b vs 008+011)
-- S6.7: materialization handler architecture (queue scope, idempotency check mechanism)
+- ~~S6.7: materialization handler architecture (queue scope, idempotency check mechanism)~~ RESOLVED 2026-05-17 per dec-0023 (global queue + event-log scan)
 - S6.7: `dec-0016` + `dec-0018` amendments (small) for occurrence-correlation reframe — lands via `/pm-decision-explore`
 - S6.9: object catalog tables (`object_types`, `object_setting_defs`) — confirm M2+ defer holds at sprint plan time
 

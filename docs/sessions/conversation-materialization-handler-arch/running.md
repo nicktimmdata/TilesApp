@@ -1,6 +1,7 @@
 # Conversation: materialization-handler-arch
 
 Started: 2026-05-17
+Last resumed: 2026-05-17
 Parent: ../conversation-data-model-rebuild/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
@@ -9,7 +10,7 @@ Parent: ../conversation-data-model-rebuild/running.md
 
 ## State
 
-**Side-quest spin-off from `data-model-rebuild` (wrapping permanent post-amendment commit `17d4995`).** Open: resolve materialization handler architecture decision. Carve-out from S6.7 sprint scope per original split spec §"Open carve-outs at sprint dispatch" + `M1-S6.7-prep.md` ## Open decisions block.
+**Side-quest spin-off from `data-model-rebuild` (wrapping permanent post-amendment commit `17d4995`).** ~~Open: resolve materialization handler architecture decision.~~ **RESOLVED 2026-05-17 → dec-0023 (1B+2A: global queue + event-log scan).** Side-quest ready to wrap. Carve-out from S6.7 sprint scope per original split spec §"Open carve-outs at sprint dispatch" + `M1-S6.7-prep.md` ## Open decisions block — both edited to cite dec-0023.
 
 **Bounded decision: 2 axes × 2 options = 4 combos. Walk via `/pm-decision-explore`. Output: new ADR (next-numbered, likely `dec-0023`) lockable for `/pm-sprint-start M1-S6.7`.**
 
@@ -70,7 +71,7 @@ _(none — option-comparison matrix lands here during `/pm-decision-explore` wal
 
 ## Working artifact
 
-_(none — ADR body lands here as it shapes, before final commit to `docs/decisions/dec-XXXX-materialization-handler-arch.md`)_
+**ADR LANDED 2026-05-17 → [docs/decisions/0023-materialization-handler-arch.md](../../decisions/0023-materialization-handler-arch.md).** Decision = combo **1B+2A** (global Promise-chain queue + stateless event-log idempotency scan keyed `(origin_id, rule_id, original_slot)`). Status `accepted`, sprint `M1-S6.7`, revisit `post-M1-S6.7`. NS-2 + NS-4 + NS-5 all favored stateless scan over cached map. Side-quest objective complete — ready to wrap.
 
 ---
 
