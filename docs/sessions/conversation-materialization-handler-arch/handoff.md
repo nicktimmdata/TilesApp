@@ -1,6 +1,6 @@
 # Conversation handoff: materialization-handler-arch
 
-Wrapped: 2026-05-17 (temp)
+Wrapped: 2026-05-17 (permanent)
 Running doc: `docs/sessions/conversation-materialization-handler-arch/running.md`
 Side-quest of: `data-model-rebuild` (parent wrapped permanent @ commit `17d4995`, 2026-05-17)
 
@@ -11,14 +11,14 @@ Side-quest of: `data-model-rebuild` (parent wrapped permanent @ commit `17d4995`
 - **dec-0023 written + accepted** — materialization handler architecture locked: combo **1B+2A** (global Promise-chain queue + stateless event-log idempotency scan keyed `(origin_id, rule_id, original_slot)`).
 - Handler is sole race-safety guard (UNIQUE partial index already dropped per ADR 0019 amendment 2026-05-16, fragment grammar lock).
 - NS-2 + NS-4 + NS-5 all favored stateless scan over cached map; per-origin parallel queues + in-memory map cache both foreclosed for M1 (revisit M2 cloud OR >100k action_logs latency).
-- All 5 affected_files manifest entries landed + verified (see Pillar 3 below).
-- Commit `fabeb17` carries new ADR + cascade across 5 docs.
+- All 8 affected_files manifest entries landed + verified (see Pillar 3 below).
+- Commits: `fabeb17` (ADR + 5-doc cascade), `5f511bb` (handoff + action_logs blurb completion).
 
 ## What's next
 
-- S6.7 plan dispatch can now scope handler file `src/db/materializationHandler.ts` w/o open architecture Q.
+- S6.7 plan dispatch can scope handler file `src/db/materializationHandler.ts` w/o open architecture Q.
 - Open specifics (queue impl shape, exact index syntax, fault-injection test specifics, materialization-cache side table opt-out, multi-process coordination) all live in dec-0023 frontmatter `open_specifics:` — resolve at code time, not architecture time.
-- No follow-on side-quest needed. Resume only if S6.7 implementation surfaces something architecture-level the ADR didn't anticipate.
+- No follow-on side-quest. Resume only if S6.7 implementation surfaces something architecture-level the ADR didn't anticipate — in that case, name the surprise + walk a dec-0023 amendment via `/pm-decision-explore`.
 
 ## Files touched
 
@@ -33,7 +33,7 @@ Side-quest of: `data-model-rebuild` (parent wrapped permanent @ commit `17d4995`
 
 1. `docs/decisions/0023-materialization-handler-arch.md` — full ADR (frontmatter `key_locks` covers scope; `open_specifics` covers what's left)
 2. `docs/decisions/0019-occurrence-as-item.md` — parent context (race-safety lock + fragment grammar amendment)
-3. `docs/sessions/M1-S6.7-prep.md` — sprint-prep state (no longer has open decision on handler arch)
+3. `docs/sessions/M1-S6.7-prep.md` — sprint-prep state (no open decision on handler arch)
 4. `docs/sessions/conversation-materialization-handler-arch/running.md` — full thread state (slim load list, options-walk preview, working artifact)
 
 ## Key locked conventions / decisions
@@ -67,12 +67,16 @@ Side-quest of: `data-model-rebuild` (parent wrapped permanent @ commit `17d4995`
 - ✅ `docs/data-model.md` action_logs blurb (line ~402) — idempotency-scan dependency + composite-index requirement note appended
 - ✅ `docs/sessions/conversation-materialization-handler-arch/running.md` — ## State block RESOLVED stamp + ## Working artifact ADR landing
 
-Totals: **8 landed / 0 missed / 0 partial.** Permanent-wrap gate would PASS — temp-wrap chosen per handoff guidance ("perm only if certain no follow-on needed"; lean caution).
+Totals: **8 landed / 0 missed / 0 partial.** Permanent-wrap gate PASSED.
 
 ## Drift flags surfaced
 
 None. All canonical-doc impacts declared in ADR `affected_files:` manifest and verified landed. `docs/ui-map.md` not affected (handler is internal DAO; no UI). `docs/NORTHSTAR.md` not in tension (ADR aligns w/ NS-2, NS-4, NS-5). `docs/backlog.md` not touched (materialization-cache side table is dogfood-gated, not a queued M2 item).
 
+## Parked items (permanent-wrap triage)
+
+None. Running doc `## Parked` was empty at wrap time. No items to resolve/migrate/drop.
+
 ## Suggested startup prompt for new chat
 
-> Materialization handler arch already resolved — see `docs/decisions/0023-materialization-handler-arch.md` (accepted 2026-05-17, combo 1B+2A: global queue + event-log scan). Do NOT re-litigate. If resuming for S6.7 implementation, route through `superpowers:writing-plans` against `docs/sessions/M1-S6.7-prep.md` ## Re-read at start of implementation chat sequence. If resuming because S6.7 code-phase surfaced architecture-level surprise, name the surprise specifically and walk a dec-0023 amendment via `/pm-decision-explore`.
+> Materialization handler arch already resolved — see `docs/decisions/0023-materialization-handler-arch.md` (accepted 2026-05-17, combo 1B+2A: global queue + event-log scan). Do NOT re-litigate. If resuming for S6.7 implementation, route through `superpowers:writing-plans` against `docs/sessions/M1-S6.7-prep.md` ## Re-read at start of implementation chat sequence. If S6.7 code-phase surfaces architecture-level surprise, name the surprise specifically and walk a dec-0023 amendment via `/pm-decision-explore`.
