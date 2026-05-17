@@ -3,13 +3,20 @@
 
 export type ID = string;
 
+// Post-S6.6 reshape catalog. `recurring_habit`, `checklist`, `loggable` dropped
+// (dec-0017 lock #5 + dec-0014 R'). `list` not yet seeded — blocked on
+// brainstorm-queue "List behavior — full management surface" entry; left in
+// the union as a forward-compatible label so consumers (item types, picker)
+// can name it even before the row exists.
 export type BehaviorName =
-  | 'list'
-  | 'recurring_habit'
-  | 'checklist'
-  | 'alertable'
   | 'scheduled'
-  | 'countable';
+  | 'completable'
+  | 'list'
+  | 'alertable'
+  | 'countable'
+  | 'date-bounded'
+  | 'count-bounded'
+  | 'per-log-fields';
 
 export type SourceName = 'manual' | 'nfc' | 'widget' | 'webhook' | 'email' | 'api';
 export type EntityType = 'item' | 'goal' | 'view';
@@ -41,9 +48,9 @@ export interface Item {
   created_at: string;
 }
 
-// Behavior type metadata stored centrally.
-// `schema_json` mirrors the column rename in migration_004
-// (was `schema` — Snowflake-keyword-collision dodge per M1-S6.5-prep.md Light decision).
+// behavior_types row — central metadata + property contract.
+// `required_properties` / `optional_properties` declare which pds the
+// behavior consumes (dec-0014 B′). Both arrays of property_def names.
 export interface BehaviorType {
   id: ID;
   name: BehaviorName;
@@ -51,6 +58,8 @@ export interface BehaviorType {
   default_config: JSONObject;
   schema_json?: JSONObject;
   ui_schema?: JSONObject;
+  required_properties: string[];
+  optional_properties: string[];
   created_at: string;
 }
 
@@ -115,17 +124,60 @@ export interface Goal {
   created_at: string;
 }
 
-// Immutable domain event.
+// Event type discriminator post-migration 007.
+// `field_set` rows carry a property_def_id + exactly one value_* column.
+// `lifecycle` rows carry payload + no value cols.
+export type EventType = 'field_set' | 'lifecycle';
+
+// Immutable domain event (action_logs row) — S6.6 shape per migration 007.
+// `behavior` nullable because lifecycle:label_assigned has no driving
+// behavior. `property_def_id` nullable for lifecycle rows. Exactly one of
+// value_text/value_num/value_date/value_json populated on field_set rows;
+// all null on lifecycle.
 export interface ActionLog {
   id: ID;
   item_id: ID;
   user_id: ID;
   actioned_at: string;
-  behavior: BehaviorName;
+  created_at: string;
+  event_type: EventType;
+  behavior?: BehaviorName | null;
   source: SourceName;
-  source_list_id?: ID | null;
-  note?: string | null;
-  metadata?: JSONObject;
+  occurrence_id: ID;
+  property_def_id?: ID | null;
+  value_text?: string | null;
+  value_num?: number | null;
+  value_date?: string | null;
+  value_json?: JSONValue | null;
+  payload?: JSONObject | null;
+}
+
+// recordAction() input — one user action = one occurrence_id = N field rows.
+// `fields` may be empty (a pure lifecycle event); writePath handles the
+// distinction internally.
+export interface RecordActionFieldInput {
+  property_def_id: ID;
+  value_text?: string | null;
+  value_num?: number | null;
+  value_date?: string | null;
+  value_json?: JSONValue | null;
+}
+
+export interface RecordActionInput {
+  item_id: ID;
+  user_id: ID;
+  source: SourceName;
+  behavior?: BehaviorName | null;
+  actioned_at?: string;
+  fields?: RecordActionFieldInput[];
+  // lifecycle-only: when present, writePath emits ONE lifecycle row with this
+  // payload and no field_set rows (ignores fields[]).
+  lifecycle_payload?: JSONObject;
+}
+
+export interface RecordActionResult {
+  occurrence_id: ID;
+  log_ids: ID[];
 }
 
 // Labels: three-layer pattern (type -> instance -> assignment).
