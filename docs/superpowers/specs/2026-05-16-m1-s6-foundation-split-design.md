@@ -305,6 +305,8 @@ Original spec `§Outside scope (S6.10+)` remains accurate. 8 consumer-side carry
 
 **Gate:** `M1-S6.10-prep.md` carries the audit-brainstorm gate forward-plan note (2026-05-17). Audit must run BEFORE `/pm-sprint-start M1-S6.10` locks scope. Output: per-carryover sprint placement table + dependency graph (which carryover blocks which UI sprint). Raw materials list in `M1-S6.10-prep.md`.
 
+**Audit Pass 1 landed 2026-05-17 cont.:** see `docs/superpowers/specs/2026-05-17-m1-s6-10-audit-output.md`. Outcome: 8 new candidate carry-overs walked → 8 ADD + 2 DEFER (1 split into a/b). Phase split locked: S6.10 = foundation top-up + phone reset (4 items); S6.11+ = UI sprints (16 carry-overs across 6 buckets). Foundation gap surfaced: `archiveItem({cascade})` handler missing → S6.10 F1. Pass 2 (per-row placement + dep graph) pending fresh chat via `/pm-conversation-resume data-model-rebuild`.
+
 ### Materials touched (this amendment)
 
 - `docs/superpowers/specs/2026-05-16-m1-s6-foundation-split-design.md` — this file, `§Amendments 2026-05-17` (this section)

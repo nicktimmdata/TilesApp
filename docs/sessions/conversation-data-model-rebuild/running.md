@@ -1,7 +1,7 @@
 # Conversation: data-model-rebuild
 
 Started: 2026-05-16
-Last resumed: 2026-05-17
+Last resumed: 2026-05-17 (cont. — S6.10 audit Pass 1)
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
 
@@ -28,9 +28,24 @@ Bucket locks (this resume):
 
 **Output (in progress):** spec amendment file TBD path; will write after S6.8 + S6.9 sections approved.
 
+**2026-05-17 cont. — S6.10 audit-brainstorm Pass 1 landed.**
+
+Gate: `M1-S6.10-prep.md` audit-brainstorm gate (line 11) — 8 foundation carry-overs needed placement + miss-hunt across foundation deliverable inventory. User drove walk one-candidate-at-a-time.
+
+Pass 1 outcome (written to `docs/superpowers/specs/2026-05-17-m1-s6-10-audit-output.md`):
+- **Phase split locked.** S6.10 = foundation top-up + phone-test reset (1 sprint, dogfood gap closes). S6.11+ = UI sprints, story-walk + design-package driven.
+- **Design-team package integration locked.** One-shot import absorbed at S6.11 start (NOT per-sprint handoff or post-code visual-layer).
+- **Foundation top-up scope (4 items):** F1 `archiveItem({cascade})` handler (audit-surfaced gap), F2 `appliesTo` union/intersection walk (dec-0013), F3 tapDispatcher `pd-tap` allowed_kinds fix, F4 end-to-end phone-test reset.
+- **Carry-over inventory:** 8 locked baseline + 8 new ADDs = 16 active rows. Bucketed: dashboard (4), item-detail (4), edit/delete (3), log-row (2), picker/+New (2), doc/governance (2).
+- **Deferrals:** C-2b list `child_visibility` UI (defer-with-list-behavior); C-4 archive cascade UI prompt (defer-with-list or M2; F1 handler unblocks later).
+- **9 candidates walked:** C-1 widget-stub ADD (user-specified concrete shape); C-2 lt-scope SPLIT (C-2a global filter ADD + C-2b list config DEFER-LIST); C-3 +New picker ADD; C-4 archive cascade UI DEFER + F1 foundation gap; C-5 template surfaces ADD (bundle); C-6 v_cycle_window family ADD (bundle, 4 sub-consumers); C-7 effective-property inheritance badge ADD; C-8 tap-matching indicator ADD; C-9 occurrence-PD UI ADD.
+
+**Pass 2 pending:** per-row sprint placement + dep graph. Fresh chat via `/pm-conversation-resume data-model-rebuild` to protect context. Load order in audit-output doc §Re-enter point.
+
 **Skills invoked this thread:**
 - 2026-05-16: `superpowers:brainstorming` (split spec landed)
-- 2026-05-17: `superpowers:brainstorming` (S6.7-S6.9 amendment in progress); `delegating-isolated-decisions` (owner/permission/target defer-risk assessment)
+- 2026-05-17: `superpowers:brainstorming` (S6.7-S6.9 amendment); `delegating-isolated-decisions` (owner/permission/target defer-risk assessment)
+- 2026-05-17 cont.: `superpowers:brainstorming` (S6.10 audit Pass 1 — 9 candidates walked, phase split + foundation top-up locked)
 
 ---
 
