@@ -2,6 +2,7 @@ import type { SQLiteBindValue } from 'expo-sqlite';
 import type {
   BehaviorName,
   CascadeDeleteOptions,
+  CascadeEditOptions,
   CloneMode,
   ID,
   Item,
@@ -390,4 +391,72 @@ export async function clone(
   const child = await getItemById(child_id);
   if (!child) throw new Error(`clone: failed to read back child ${child_id}`);
   return child;
+}
+
+// ── editAncestor ─────────────────────────────────────────────────────────────
+
+export interface AncestorChange {
+  name?: string;
+  notes?: string | null;
+  behaviors?: BehaviorName[];
+  behavior_config?: JSONObject;
+}
+
+// Cascade-at-write (foundation-split §Amendments 2026-05-17 line 213).
+// Apply `change` to ancestor + descendants per `cascade`. `cutoff` separates
+// past from future; default = now().
+export async function editAncestor(
+  id: ID,
+  change: AncestorChange,
+  options: CascadeEditOptions
+): Promise<void> {
+  const handle = await dbHandle();
+  const cutoff = options.cutoff ?? new Date().toISOString();
+
+  const sets: string[] = [];
+  const params: SQLiteBindValue[] = [];
+  if (change.name !== undefined) {
+    sets.push('name = ?');
+    params.push(change.name);
+  }
+  if (change.notes !== undefined) {
+    sets.push('notes = ?');
+    params.push(change.notes);
+  }
+  if (change.behaviors !== undefined) {
+    sets.push('behaviors = ?');
+    params.push(JSON.stringify(change.behaviors));
+  }
+  if (change.behavior_config !== undefined) {
+    sets.push('behavior_config = ?');
+    params.push(JSON.stringify(change.behavior_config));
+  }
+  if (sets.length === 0) return;
+
+  await handle.withTransactionAsync(async () => {
+    // 1. Always update the ancestor itself.
+    await handle.runAsync(
+      `UPDATE items SET ${sets.join(', ')} WHERE id = ?`,
+      [...params, id]
+    );
+
+    if (options.cascade === 'none') return;
+
+    // 2. Descendants — narrow by cascade mode.
+    let descendantWhere: string;
+    const descendantParams: SQLiteBindValue[] = [id];
+    if (options.cascade === 'forward') {
+      descendantWhere =
+        `origin_id = ? AND kind = 'occurrence' AND original_slot > ?`;
+      descendantParams.push(cutoff);
+    } else {
+      // 'all'
+      descendantWhere = `origin_id = ? AND kind = 'occurrence'`;
+    }
+
+    await handle.runAsync(
+      `UPDATE items SET ${sets.join(', ')} WHERE ${descendantWhere}`,
+      [...params, ...descendantParams]
+    );
+  });
 }
