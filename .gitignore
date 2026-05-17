@@ -45,3 +45,9 @@ yarn-error.*
 
 # Claude Code per-session hold-this buffers (ephemeral)
 .claude/holds/
+
+# Claude Code worktrees (ephemeral subagent scratch dirs — git worktree manages lifecycle)
+.claude/worktrees/
+
+# Jest coverage reports (regenerated on each test run)
+coverage/
