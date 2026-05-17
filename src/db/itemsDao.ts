@@ -196,11 +196,77 @@ export async function unarchiveItem(id: ID): Promise<void> {
   await db.runAsync('UPDATE items SET is_archived = 0 WHERE id = ?', id);
 }
 
-// Hard delete. CASCADE removes related action_logs, memberships, goals, and
-// nulls the item_id on nfc_tags. Prefer archiveItem() for normal use.
-export async function deleteItem(id: ID): Promise<void> {
-  const db = await dbHandle();
-  await db.runAsync('DELETE FROM items WHERE id = ?', id);
+// Cascade-on-delete (foundation-split spec §Amendments 2026-05-17 line 207).
+// Soft-delete = parent archived. Future materialized children archived
+// regardless. Past children controlled by `past`; their action_logs
+// controlled by `stats`.
+//
+// `now` is injectable for test determinism. Production callers omit; defaults
+// to current ISO timestamp.
+export interface CascadeDeleteOptionsInternal {
+  past: 'keep' | 'drop';
+  stats: 'preserve' | 'drop';
+  now?: string;
+}
+
+export async function deleteItem(
+  id: ID,
+  options: CascadeDeleteOptionsInternal
+): Promise<void> {
+  if (options.past === 'keep' && options.stats === 'drop') {
+    throw new Error(
+      'deleteItem: invalid combo. past=keep requires stats=preserve ' +
+        '(do not drop stats of items you kept).'
+    );
+  }
+  const handle = await dbHandle();
+  const now = options.now ?? new Date().toISOString();
+
+  await handle.withTransactionAsync(async () => {
+    // 1. Archive the parent.
+    await handle.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', id);
+
+    // 2. Future materialized occurrences (kind='occurrence' AND original_slot > now)
+    //    are archived regardless of options — they should not fire any more.
+    await handle.runAsync(
+      `UPDATE items
+          SET is_archived = 1
+        WHERE origin_id = ?
+          AND kind = 'occurrence'
+          AND original_slot > ?`,
+      id,
+      now
+    );
+
+    // 3. Past materialized occurrences: archived only if past='drop'.
+    if (options.past === 'drop') {
+      await handle.runAsync(
+        `UPDATE items
+            SET is_archived = 1
+          WHERE origin_id = ?
+            AND kind = 'occurrence'
+            AND original_slot <= ?`,
+        id,
+        now
+      );
+    }
+
+    // 4. Stats handling: only meaningful if past='drop'.
+    if (options.past === 'drop' && options.stats === 'drop') {
+      // Hard-delete action_logs for past occurrences of this lineage.
+      await handle.runAsync(
+        `DELETE FROM action_logs
+          WHERE item_id IN (
+            SELECT id FROM items
+             WHERE origin_id = ?
+               AND kind = 'occurrence'
+               AND original_slot <= ?
+          )`,
+        id,
+        now
+      );
+    }
+  });
 }
 
 // ── Clone options ────────────────────────────────────────────────────────────
