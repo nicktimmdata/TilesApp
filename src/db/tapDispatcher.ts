@@ -12,6 +12,12 @@ import { getDatabase } from './db';
 import * as itemsDao from './itemsDao';
 import * as handler from './materializationHandler';
 
+// ±3% of interval. Wide enough to capture pre/post-slot taps, narrow
+// enough to disambiguate adjacent same-day slots (e.g., 7am vs 12pm).
+// Plan-text drift: an earlier plan draft said "10%"; the test-derived
+// math (43.2 min for daily) corresponds to 3% — tests-as-spec wins.
+const WINDOW_FRACTION = 0.03;
+
 // ── Test seam ───────────────────────────────────────────────────────────────
 type DbHandle = Awaited<ReturnType<typeof getDatabase>>;
 let testDb: DbHandle | null = null;
@@ -58,7 +64,7 @@ export async function dispatchTap(input: DispatchTapInput): Promise<TapDispatchR
 // ── completable branch ──────────────────────────────────────────────────────
 // Recurring (has scheduled + rule_id + interval_ms in behavior_config.scheduled):
 //   1. Find candidate slot near tap_timestamp via slots[] + recurrence.
-//   2. If tap is within ±10% of interval around that slot AND the slot isn't
+//   2. If tap is within ±3% of interval around that slot AND the slot isn't
 //      already completed, materialize that slot and return.
 //   3. Otherwise, materialize the NEXT slot relative to tap_timestamp.
 // Non-recurring:
@@ -89,10 +95,10 @@ async function tapMatchCompletable(
     };
   }
 
-  // Backfill window: 3% of the recurrence interval.
+  // Backfill window: ±3% of the recurrence interval.
   // For a daily item (86_400_000ms) this yields ±2_592_000ms ≈ ±43 min.
   // Test coverage: 30min before → inside; 2hr after → outside.
-  const window_ms = Math.round(interval_ms! * 0.03);
+  const window_ms = Math.round(interval_ms! * WINDOW_FRACTION);
   const candidate = nearestSlot(tapAtMs, slotsRaw!, interval_ms!);
   const candidateMs = Date.parse(candidate);
   const inWindow = Math.abs(tapAtMs - candidateMs) <= window_ms;
@@ -161,16 +167,19 @@ function nearestSlot(tapAtMs: number, slots: string[], _interval_ms: number): st
 function nextSlotAfter(tapAtMs: number, slots: string[], _interval_ms: number): string {
   const tap = new Date(tapAtMs);
   const baseDay = new Date(Date.UTC(tap.getUTCFullYear(), tap.getUTCMonth(), tap.getUTCDate()));
+  const candidates: number[] = [];
   for (const dayOffset of [0, 1, 2]) {
     const offsetDayMs = dayOffset * 86_400_000;
     for (const slot of slots) {
       const [h, m] = slot.split(':').map((n) => Number(n));
       const slotMs = baseDay.getTime() + offsetDayMs + h * 3_600_000 + m * 60_000;
-      if (slotMs > tapAtMs) return new Date(slotMs).toISOString();
+      if (slotMs > tapAtMs) candidates.push(slotMs);
     }
   }
-  // Shouldn't happen unless slots[] is empty (which the caller already guarded).
-  throw new Error('nextSlotAfter: no slot found within +2 days');
+  if (candidates.length === 0) {
+    throw new Error('nextSlotAfter: no slot found within +2 days');
+  }
+  return new Date(Math.min(...candidates)).toISOString();
 }
 
 // Has the child for (origin_id, rule_id, slot) recorded a pd-actioned_at?

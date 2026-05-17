@@ -62,13 +62,13 @@ describe('tapDispatcher — completable branch', () => {
     db.close();
   });
 
-  test('recurring completable, tap inside ±10% of slot → materialize past slot', async () => {
+  test('recurring completable, tap inside ±3% of slot → materialize past slot', async () => {
     const db = freshMigratedDb();
     const adapter = betterSqliteAsExpoApiAdapter(db);
     setDbForAll(adapter);
 
     // Daily 7am vitamin. Recurrence interval = 86_400_000 ms.
-    // 10% window = ±2_592_000 ms = ±43.2 minutes around the slot.
+    // 3% window = ±2_592_000 ms = ±43.2 minutes around the slot.
     const parent = await itemsDao.createItem({
       user_id: 'u-1',
       name: 'Vitamin daily 7am',
@@ -100,7 +100,7 @@ describe('tapDispatcher — completable branch', () => {
     db.close();
   });
 
-  test('recurring completable, tap OUTSIDE ±10% → next slot (no backfill)', async () => {
+  test('recurring completable, tap OUTSIDE ±3% → next slot (no backfill)', async () => {
     const db = freshMigratedDb();
     const adapter = betterSqliteAsExpoApiAdapter(db);
     setDbForAll(adapter);
@@ -119,7 +119,7 @@ describe('tapDispatcher — completable branch', () => {
       },
     });
 
-    // Tap at 9:00am — 2hr after 7am slot. Outside the ±43.2-min window.
+    // Tap at 9:00am — 2hr after 7am slot. Outside the ±43.2-min (3%) window.
     // Expected: bind to NEXT slot (tomorrow 7am), backfilling treats today's
     // 7am as missed.
     const result = await dispatcher.dispatchTap({
@@ -184,6 +184,44 @@ describe('tapDispatcher — completable branch', () => {
 
     const newChild = await itemsDao.getItemById(result.target_item_id!);
     expect(newChild!.original_slot).toBe('2026-05-18T07:00:00.000Z');
+
+    clearAll();
+    db.close();
+  });
+
+  test('nextSlotAfter with unsorted slots returns correct minimum next slot', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    // Slots stored unsorted: 22:00 before 07:00. Tap at 9am.
+    // nextSlotAfter should find 22:00 today (the true minimum next slot),
+    // not 22:00 then stop — it must collect all candidates and take Math.min.
+    const parent = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Two-slot item unsorted',
+      behaviors: ['scheduled', 'completable'],
+      behavior_config: {
+        scheduled: {
+          recurrence: 'daily',
+          slots: ['22:00', '07:00'], // intentionally unsorted
+          rule_id: 'rule-two-slots',
+          interval_ms: 86_400_000,
+        },
+      },
+    });
+
+    // Tap at 9:00am. Both today's 22:00 and tomorrow's 07:00 are after tap.
+    // Minimum next slot = today 22:00.
+    const result = await dispatcher.dispatchTap({
+      item_id: parent.id,
+      tap_timestamp: '2026-05-17T09:00:00.000Z',
+      gesture: 'right_half_tap',
+    });
+
+    expect(result.target_item_id).not.toBeNull();
+    const child = await itemsDao.getItemById(result.target_item_id!);
+    expect(child!.original_slot).toBe('2026-05-17T22:00:00.000Z');
 
     clearAll();
     db.close();
