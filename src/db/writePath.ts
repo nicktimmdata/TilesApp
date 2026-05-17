@@ -36,7 +36,7 @@ async function db(): Promise<DbHandle> {
 //
 // `pd-tap` injection (S6.5-prep line 109 "ALWAYS including a pd-tap row") is
 // NOT implemented in S6.6 — pd-tap is occurrence-only and lands in S6.7's
-// 011_seed_pd_occurrence.sql alongside the materialization handler. S6.6's
+// 008b_seed_pd_occurrence.sql alongside the materialization handler. S6.6's
 // write-path SHAPE supports the future injection without further DAO change.
 //
 // SQL is inlined here (not delegated to actionLogsDao / itemPropertiesDao

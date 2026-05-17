@@ -17,6 +17,7 @@ const MIGRATIONS: Migration[] = [
   { name: '006_behaviors_reshape', asset: require('../../migrations/sqlite/migration_006_behaviors_reshape.sql') },
   { name: '007_action_logs_reshape', asset: require('../../migrations/sqlite/migration_007_action_logs_reshape.sql') },
   { name: '008_seed_pd_regular', asset: require('../../migrations/sqlite/migration_008_seed_pd_regular.sql') },
+  { name: '008b_seed_pd_occurrence', asset: require('../../migrations/sqlite/migration_008b_seed_pd_occurrence.sql') },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {

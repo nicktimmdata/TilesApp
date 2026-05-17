@@ -367,16 +367,23 @@ describe('migration round-trip', () => {
     test('seeds 14 regular-kind system pds', () => {
       const db = freshMigratedDb();
       const rows = db
-        .prepare("SELECT id FROM property_defs WHERE is_system = 1 ORDER BY id ASC")
+        .prepare(
+          `SELECT id FROM property_defs
+           WHERE is_system = 1 AND allowed_kinds LIKE '%"regular"%'
+           ORDER BY id ASC`
+        )
         .all() as Array<{ id: string }>;
       const ids = rows.map((r) => r.id);
       expect(ids.sort()).toEqual([...expectedPds].sort());
     });
 
-    test('every seeded pd has allowed_kinds containing "regular"', () => {
+    test('every regular-kind seeded pd has allowed_kinds containing "regular"', () => {
       const db = freshMigratedDb();
       const rows = db
-        .prepare("SELECT id, allowed_kinds FROM property_defs WHERE is_system = 1")
+        .prepare(
+          `SELECT id, allowed_kinds FROM property_defs
+           WHERE is_system = 1 AND allowed_kinds LIKE '%"regular"%'`
+        )
         .all() as Array<{ id: string; allowed_kinds: string }>;
       for (const row of rows) {
         const kinds = JSON.parse(row.allowed_kinds) as string[];
@@ -417,12 +424,64 @@ describe('migration round-trip', () => {
       expect(row.n).toBe(0);
     });
 
-    test('pd-tap is NOT seeded in S6.6 (occurrence-only — lands S6.7 008-occurrence)', () => {
+  });
+
+  describe('migration 008b — occurrence pd seeds', () => {
+    test('seeds 6 occurrence-only property_defs', () => {
+      const db = freshMigratedDb();
+      const rows = db
+        .prepare(
+          `SELECT id, name, type FROM property_defs
+           WHERE id IN ('pd-tap','pd-scheduled_at','pd-actioned_at',
+                        'pd-aura','pd-severity','pd-occurrence_color')
+           ORDER BY id ASC`
+        )
+        .all() as Array<{ id: string; name: string; type: string }>;
+      expect(rows).toHaveLength(6);
+      const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+      expect(byId['pd-tap'].type).toBe('text');
+      expect(byId['pd-scheduled_at'].type).toBe('date');
+      expect(byId['pd-actioned_at'].type).toBe('date');
+      expect(byId['pd-aura'].type).toBe('text');
+      expect(byId['pd-severity'].type).toBe('number');
+      expect(byId['pd-occurrence_color'].type).toBe('text');
+      db.close();
+    });
+
+    test('occurrence pds carry allowed_kinds=["occurrence"]', () => {
+      const db = freshMigratedDb();
+      const rows = db
+        .prepare(
+          `SELECT id, allowed_kinds FROM property_defs
+           WHERE id IN ('pd-tap','pd-scheduled_at','pd-actioned_at',
+                        'pd-aura','pd-severity','pd-occurrence_color')`
+        )
+        .all() as Array<{ id: string; allowed_kinds: string }>;
+      for (const r of rows) {
+        const kinds = JSON.parse(r.allowed_kinds) as string[];
+        expect(kinds).toEqual(['occurrence']);
+      }
+      db.close();
+    });
+
+    test('pd-tap is_system flag set', () => {
       const db = freshMigratedDb();
       const row = db
-        .prepare("SELECT COUNT(*) AS n FROM property_defs WHERE id = 'pd-tap'")
-        .get() as { n: number };
-      expect(row.n).toBe(0);
+        .prepare("SELECT is_system FROM property_defs WHERE id = 'pd-tap'")
+        .get() as { is_system: number };
+      expect(row.is_system).toBe(1);
+      db.close();
+    });
+
+    test('pd-severity validation enforces 0..5 range', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare("SELECT validation FROM property_defs WHERE id = 'pd-severity'")
+        .get() as { validation: string };
+      const v = JSON.parse(row.validation) as { min: number; max: number };
+      expect(v.min).toBe(0);
+      expect(v.max).toBe(5);
+      db.close();
     });
   });
 });

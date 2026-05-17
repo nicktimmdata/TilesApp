@@ -20,6 +20,7 @@ export const MIGRATION_FILES: readonly string[] = [
   'migration_006_behaviors_reshape.sql',
   'migration_007_action_logs_reshape.sql',
   'migration_008_seed_pd_regular.sql',
+  'migration_008b_seed_pd_occurrence.sql',
 ];
 
 export function openTestDb(): DB {
