@@ -1,5 +1,5 @@
 import type { Database as DB } from 'better-sqlite3';
-import { freshMigratedDb } from './testDbHelper';
+import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 
 // Mock RN/Expo-native modules that don't load in jest's node env. writePath
 // imports getDatabase (expo-sqlite -> react-native) and newId (expo-crypto)
@@ -26,7 +26,7 @@ let db: DB;
 
 beforeAll(() => {
   db = freshMigratedDb();
-  writePath.__setTestDb(adaptBetterSqliteForExpoApi(db) as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+  writePath.__setTestDb(betterSqliteAsExpoApiAdapter(db) as unknown as Parameters<typeof writePath.__setTestDb>[0]);
   // Seed one item for the tests below.
   db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
            VALUES ('it-w1', 'local-user', 'parent', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
@@ -140,39 +140,3 @@ describe('recordAction', () => {
   });
 });
 
-// Adapter: present the same surface getDatabase() returns from expo-sqlite,
-// backed by a better-sqlite3 instance. Only the methods recordAction calls
-// need to be implemented.
-function adaptBetterSqliteForExpoApi(better: DB): {
-  runAsync: (sql: string, ...params: unknown[]) => Promise<void>;
-  getFirstAsync: <T>(sql: string, ...params: unknown[]) => Promise<T | null>;
-  getAllAsync: <T>(sql: string, ...params: unknown[]) => Promise<T[]>;
-  withTransactionAsync: (fn: () => Promise<void>) => Promise<void>;
-} {
-  return {
-    runAsync: async (sql, ...params) => {
-      better.prepare(sql).run(...(params as never[]));
-    },
-    getFirstAsync: async <T,>(sql: string, ...params: unknown[]) => {
-      return (better.prepare(sql).get(...(params as never[])) as T) ?? null;
-    },
-    getAllAsync: async <T,>(sql: string, ...params: unknown[]) => {
-      return better.prepare(sql).all(...(params as never[])) as T[];
-    },
-    withTransactionAsync: async (fn) => {
-      // better-sqlite3's `transaction()` only wraps sync work — it can't await
-      // the inner async fn. Since each runAsync call above completes its DB
-      // mutation synchronously (the await only yields a microtask), we drain
-      // fn() ourselves with BEGIN/COMMIT/ROLLBACK and let fn's microtask
-      // chain run to completion before returning.
-      better.exec('BEGIN');
-      try {
-        await fn();
-        better.exec('COMMIT');
-      } catch (err) {
-        better.exec('ROLLBACK');
-        throw err;
-      }
-    },
-  };
-}

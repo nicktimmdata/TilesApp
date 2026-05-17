@@ -40,3 +40,47 @@ export function freshMigratedDb(files: readonly string[] = MIGRATION_FILES): DB 
   applyMigrations(db, files);
   return db;
 }
+
+// Test-only adapter — presents the expo-sqlite Async surface used by DAOs
+// (runAsync / getFirstAsync / getAllAsync / withTransactionAsync) backed by
+// a better-sqlite3 instance.
+//
+// withTransactionAsync uses explicit BEGIN/COMMIT/ROLLBACK because
+// better-sqlite3's `transaction()` wrapper does not await async fn bodies
+// — the outer await resumes before the inner microtasks drain, causing
+// partial writes. Production uses expo-sqlite's real withTransactionAsync
+// which does await correctly. This adapter is test-only.
+//
+// Callers MUST cast on injection due to DAO modules typing __setTestDb
+// against the full SQLiteDatabase surface:
+//   writePath.__setTestDb(
+//     betterSqliteAsExpoApiAdapter(db) as unknown as Parameters<typeof writePath.__setTestDb>[0]
+//   );
+export function betterSqliteAsExpoApiAdapter(better: DB): {
+  runAsync: (sql: string, ...params: unknown[]) => Promise<void>;
+  getFirstAsync: <T>(sql: string, ...params: unknown[]) => Promise<T | null>;
+  getAllAsync: <T>(sql: string, ...params: unknown[]) => Promise<T[]>;
+  withTransactionAsync: (fn: () => Promise<void>) => Promise<void>;
+} {
+  return {
+    runAsync: async (sql, ...params) => {
+      better.prepare(sql).run(...(params as never[]));
+    },
+    getFirstAsync: async <T,>(sql: string, ...params: unknown[]) => {
+      return (better.prepare(sql).get(...(params as never[])) as T) ?? null;
+    },
+    getAllAsync: async <T,>(sql: string, ...params: unknown[]) => {
+      return better.prepare(sql).all(...(params as never[])) as T[];
+    },
+    withTransactionAsync: async (fn) => {
+      better.exec('BEGIN');
+      try {
+        await fn();
+        better.exec('COMMIT');
+      } catch (err) {
+        better.exec('ROLLBACK');
+        throw err;
+      }
+    },
+  };
+}

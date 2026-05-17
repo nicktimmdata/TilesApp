@@ -1,5 +1,5 @@
 import type { Database as DB } from 'better-sqlite3';
-import { freshMigratedDb } from './testDbHelper';
+import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 
 // Mock RN/Expo-native modules that don't load in jest's node env. Both
 // writePath (under test for setup) and behaviorConfigCache import
@@ -30,7 +30,7 @@ let db: DB;
 
 beforeAll(() => {
   db = freshMigratedDb();
-  const adapter = adaptBetterSqliteForExpoApi(db);
+  const adapter = betterSqliteAsExpoApiAdapter(db);
   writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
   setRegenDb(adapter as unknown as Parameters<typeof setRegenDb>[0]);
 
@@ -81,34 +81,3 @@ describe('regenBehaviorConfig', () => {
   });
 });
 
-// Adapter: present the same surface getDatabase() returns from expo-sqlite,
-// backed by a better-sqlite3 instance. See writePath.test.ts for rationale on
-// the BEGIN/COMMIT/ROLLBACK pattern (better.transaction() can't await async).
-function adaptBetterSqliteForExpoApi(better: DB): {
-  runAsync: (sql: string, ...params: unknown[]) => Promise<void>;
-  getFirstAsync: <T>(sql: string, ...params: unknown[]) => Promise<T | null>;
-  getAllAsync: <T>(sql: string, ...params: unknown[]) => Promise<T[]>;
-  withTransactionAsync: (fn: () => Promise<void>) => Promise<void>;
-} {
-  return {
-    runAsync: async (sql, ...params) => {
-      better.prepare(sql).run(...(params as never[]));
-    },
-    getFirstAsync: async <T,>(sql: string, ...params: unknown[]) => {
-      return (better.prepare(sql).get(...(params as never[])) as T) ?? null;
-    },
-    getAllAsync: async <T,>(sql: string, ...params: unknown[]) => {
-      return better.prepare(sql).all(...(params as never[])) as T[];
-    },
-    withTransactionAsync: async (fn) => {
-      better.exec('BEGIN');
-      try {
-        await fn();
-        better.exec('COMMIT');
-      } catch (err) {
-        better.exec('ROLLBACK');
-        throw err;
-      }
-    },
-  };
-}
