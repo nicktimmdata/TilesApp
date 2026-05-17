@@ -3,7 +3,7 @@ id: 0016
 title: Item lineage architecture (templates / cloning / recurrence)
 date: 2026-05-11
 status: accepted
-summary: "Templates / cloning / recurrence collapse to one universal pointer-lineage mechanism on items (cloned_from_id, origin_id carry-forward, tracking_depth); two clone modes (use-template / duplicate) via field population at clone time; lazy materialization for recurring cycles; recurrence behavior derived from behaviors[] composition; nested-item lifecycle bound to direct-parent cycle window; tracking_depth = form-richness control; Scope-label cascade drives child_visibility filtering. Amended 2026-05-14: items.is_template REPLACED by items.kind TEXT enum {regular, occurrence} (Path B+C hybrid); templates intent migrates to thin side table; lifecycle:cloned.mode gains 3rd value materialize_occurrence; cloned_from_id + origin_id dual-purpose (clone-of AND occurrence-of, kind disambiguates); materialize_occurrence inheritance via 1-hop fallback; tap-matching ±10% window; UNIQUE (origin_id, original_slot) WHERE kind='occurrence'; cascade-on-delete = delete-forward default."
+summary: "Templates / cloning / recurrence collapse to one universal pointer-lineage mechanism on items (cloned_from_id, origin_id carry-forward, tracking_depth); two clone modes (use-template / duplicate) via field population at clone time; lazy materialization for recurring cycles; recurrence behavior derived from behaviors[] composition; nested-item lifecycle bound to direct-parent cycle window; tracking_depth = form-richness control; Scope-label cascade drives child_visibility filtering. Amended 2026-05-14: items.is_template REPLACED by items.kind TEXT enum {regular, occurrence} (Path B+C hybrid); templates intent migrates to thin side table; lifecycle:cloned.mode gains 3rd value materialize_occurrence; cloned_from_id + origin_id dual-purpose (clone-of AND occurrence-of, kind disambiguates); materialize_occurrence inheritance via 1-hop fallback; tap-matching ±10% window; UNIQUE (origin_id, original_slot) WHERE kind='occurrence'; cascade-on-delete = delete-forward default. Amended 2026-05-17: deleteItem(id, {past, stats, now?}) cascade-on-delete API pinned (past default 'keep', stats default 'preserve', invalid combo past=keep+stats=drop rejected, all in withTransactionAsync); editAncestor(id, change, {cascade, cutoff?}) cascade-at-write API pinned (cascade enum forward/all/none, descendants identified by origin_id AND kind='occurrence')."
 key_locks:
   - "B (universal pointer lineage) chosen over three-primitive (A) and generic relationships table (C)"
   - "items lineage cols: cloned_from_id (FK, nullable), origin_id (FK to lineage root, carry-forward at clone time), tracking_depth (integer, nullable). is_template REPLACED 2026-05-14 by kind TEXT enum (see below)"
@@ -19,6 +19,8 @@ key_locks:
   - "Cascade-on-delete default = delete-forward (calendar-event pattern); past occurrences preserved (history, stats); hard-delete UI prompts 'delete past too?' + 'preserve stats?' (amended 2026-05-14)"
   - "templates.clone_count incremented ONLY on user-initiated clones (use-template, duplicate); NOT on materialize_occurrence (recurrence ≠ templating) (amended 2026-05-14)"
   - "New indexes required: idx_items_kind, composite (kind, origin_id), idx_items_origin_id (hot-read paths) (amended 2026-05-14)"
+  - "deleteItem(id, {past, stats, now?}) API LOCKED 2026-05-17: past default 'keep' + stats default 'preserve' (delete-forward); soft-delete = parent archived; future occurrences archived unconditionally; past archived only on past='drop'; action_logs hard-deleted only on past='drop' AND stats='drop'; past='keep'+stats='drop' rejected; atomic via withTransactionAsync"
+  - "editAncestor(id, change, {cascade, cutoff?}) API LOCKED 2026-05-17: cascade enum forward/all/none; descendants identified by origin_id AND kind='occurrence'; forward filters original_slot > cutoff; empty change short-circuits before tx; atomic via withTransactionAsync"
   - "origin_id semantics: carry-forward = source.origin_id ?? source.id; no recursive walk at read time; aggregate query = WHERE id = X OR origin_id = X"
   - "Two clone modes via same fields: use-template (copy nothing, pure inheritance) vs duplicate (copy origin's properties to clone row, independent). User picks at action time (CSV 5.2 dialog)"
   - "Every clone writes lifecycle:cloned event w/ payload.mode per dec-0014 write-path invariant"
@@ -199,6 +201,57 @@ WHERE kind='occurrence' AND origin_id=X
 - dec-0013 amendment for derivations extensions (`effectiveOccurrences` child-overlay, `effectiveProperty` allowed_kinds filter, `done` predicate child-overlay) — separate sibling amendment.
 - dec-0018 amendment for `target_occurrence_id` correlation reframe — small, deferred to M1-S8 dispatch when dec-0018 flips accepted.
 - `data-model.md` schema delta sweep — high-impact, announce-first per workflow, pending.
+
+## Amendment 2026-05-17 — cascade-on-delete + cascade-at-write API locks
+
+Surfaced during M1-S6.7 execution (Tasks 11 + 12 implementing cascade semantics in `itemsDao`). The cascade-on-delete default ("delete-forward, calendar-event pattern; past occurrences preserved") was locked 2026-05-14 in the kind-enum amendment above, but the API surface — function signatures, option enums, default behavior, invalid-combo guards — was not pinned. S6.7 implementation forced the lock; recording it here so callers (UI sprint S6.10+ and any future test fixture) have a single source of truth.
+
+**Locked change 1 — `deleteItem(id, {past, stats})` cascade-on-delete API.**
+
+```typescript
+deleteItem(id, {
+  past: 'keep' | 'drop',          // default 'keep' per delete-forward lock 2026-05-14
+  stats: 'preserve' | 'drop',     // default 'preserve'
+  now?: string                    // ISO 8601; test-injectable; default = new Date().toISOString()
+}): Promise<void>
+```
+
+- **Soft-delete = parent archived.** `items.is_archived = 1`. Never a hard DELETE.
+- **Future materialized occurrences** (kind='occurrence' AND origin_id=parent AND original_slot > now) **archived unconditionally** — they should not fire any more, regardless of options.
+- **Past materialized occurrences** (kind='occurrence' AND original_slot <= now) — archived only if `past='drop'`.
+- **Action_logs** of past occurrences — hard-deleted only if `past='drop' AND stats='drop'`.
+- **Invalid combo rejected:** `past='keep' AND stats='drop'` throws `/past=keep.*stats=preserve/` — "don't drop stats of items you kept."
+- **Atomicity:** all four steps wrapped in `withTransactionAsync`.
+- **Future virtual (un-materialized) occurrences** stop because the recurrence engine reads `is_archived` on the parent (no extra plumbing).
+
+**Locked change 2 — `editAncestor(id, change, {cascade, cutoff})` cascade-at-write API.**
+
+```typescript
+editAncestor(id, {
+  name?: string,
+  notes?: string | null,
+  behaviors?: BehaviorName[],
+  behavior_config?: JSONObject
+}, {
+  cascade: 'forward' | 'all' | 'none',  // 'forward' default (per delete-forward lock parallel)
+  cutoff?: string                        // ISO 8601; default = new Date().toISOString()
+}): Promise<void>
+```
+
+- **Always update the ancestor itself** (id row). No option gates that.
+- **`cascade='none'`** — skip descendants entirely.
+- **`cascade='forward'`** — apply `change` to descendants whose `original_slot > cutoff` (future-only).
+- **`cascade='all'`** — apply to all descendants regardless of slot (past + future).
+- **Descendants identified by** `origin_id = ancestor.id AND kind = 'occurrence'`.
+- **Empty `change`** — short-circuit return, no transaction opened.
+- **Atomicity:** ancestor + descendant updates in one `withTransactionAsync`.
+
+**Implication.** key_locks unchanged at the lineage-architecture layer (kind enum, lineage cols, dual-purpose semantics, cascade default direction — all already locked 2026-05-14). What this amendment locks is the **DAO API surface** for the cascade defaults. Migration impact = none (no schema change). UI consumers in S6.10+ build dialogs against this signature. The `now`/`cutoff` injection points exist for test determinism; production callers omit and accept system clock.
+
+**Out of scope of this amendment** (separately tracked):
+- Per-behavior cascade override (e.g., lists may want different cascade than recurring items) — deferred per existing `open_specifics` entry.
+- UI dialog wording for the delete-prompt ("delete past too?" + "preserve stats?") — S6.10+ UI sprint.
+- `data-model.md` cascade-API mention — landed in S6.7 Task 15 §"materialization handler + tap dispatcher" subsection adjacent.
 
 ## Notes
 

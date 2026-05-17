@@ -3,7 +3,7 @@ id: 0014
 title: Item property storage architecture
 date: 2026-05-07
 status: accepted
-summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at). Amended 2026-05-15: pd-tap auto-emit gate clarified as gesture-context (gesture handler classifies user action as occurrence vs edit vs nav), not item behavior flag — closes the loop after dec-0017 dropped `loggable` from the behavior catalog. Amended 2026-05-16: pd-recurrence shape Rule → Rule[] (array of rule fragments w/ stable uuid ids); mutations via field_set whole-array replace; optional payload.source_details.rule_id provenance."
+summary: "Open-field item properties live in property_defs + item_properties (B′); behaviors declare requirements by name; action_logs is source of truth with reshape (typed columns, occurrence_id, pd-tap auto-emit); event_type vocab collapses to 2-channel {field_set, lifecycle}; behavior_config is denormalized read cache; lineage stays as direct items columns; checklist is a system property_def. Amended 2026-05-14: cardinality dropped → allowed_kinds + defaulted_active_kinds JSON cols; action_logs.payload extends to field_set rows (nested namespaced shape); storage unification (all field_set values land in item_properties); pd-logged_at not seeded (collapses to action_logs.created_at). Amended 2026-05-15: pd-tap auto-emit gate clarified as gesture-context (gesture handler classifies user action as occurrence vs edit vs nav), not item behavior flag — closes the loop after dec-0017 dropped `loggable` from the behavior catalog. Amended 2026-05-16: pd-recurrence shape Rule → Rule[] (array of rule fragments w/ stable uuid ids); mutations via field_set whole-array replace; optional payload.source_details.rule_id provenance. Amended 2026-05-17: tap dispatcher implementation cite (src/db/tapDispatcher.ts); backfill window for completable branch corrected to ±3% of interval (earlier drafts said ±10% — comment-error; tests asserted 43.2 min for daily, which IS 3%)."
 key_locks:
   - "B′ property storage: property_defs global registry + item_properties per-item value cache + behavior_types.required_properties name-reference"
   - "action_logs is source of truth; cache rebuildable from log replay (drop cache → replay → zero diff is load-bearing canary)"
@@ -230,6 +230,20 @@ Surfaced in side-quest conversation `schedule-fragment-grammar` (2026-05-16). Mu
 - ADR 0019 Amendment 2026-05-16 — full cross-cut (UNIQUE index drop, materialize event payload extension, multi-rule overlap lock).
 - dec-0013 amendment for `effectiveOccurrences` multi-rule union — separate sibling amendment if needed; current `effectiveOccurrences` extension language tolerates rule iteration without re-amendment.
 - Source enum vocab / period taxonomy / schedule-shape-per-source — open Qs in `conversation-schedule-fragment-grammar` running.md State.
+
+### Amendment 2026-05-17 — tap dispatcher implementation cite + window-fraction correction
+
+Surfaced during M1-S6.7 execution (lineage + materialization + dispatcher sprint). Two small doc updates.
+
+**Locked change 1 — tap dispatcher file cite.** The Amendment 2026-05-15 lock ("tap-to-log = pass-through dispatch over composed behaviors") was a principle without a concrete implementation pointer. S6.7 lands the dispatcher at `src/db/tapDispatcher.ts` — DAO layer per NS-8 single write path (NFC + widget + future integrations all share the path per CONTEXT.md §2 NFC-as-integration-simulator). Sole API: `dispatchTap({item_id, tap_timestamp, gesture})` returns `{target_item_id, fields, lifecycle_payload?, behavior?, reject_reason?}`. Dispatcher is pure — caller composes a `RecordActionInput` from the result and invokes `writePath.recordAction`. Branches: `completable` (±3% backfill window for recurring; direct mark for non-recurring) > `per-log-fields` (range gate for recurring; direct capture for non-recurring) > `countable` (+1 tally, no slot-matching). See [dec-0023](0023-materialization-handler-arch.md) for the materializer the recurring-completable branch calls.
+
+**Locked change 2 — backfill window is ±3%, not ±10%.** Earlier plan drafts said "±10% of interval" for the completable backfill window. The tests-as-spec asserted "±43.2 min for daily interval" — math: 86,400,000 ms × 0.10 = 144 min (not 43.2). 43.2 min IS 3% of a daily interval. Implementation uses `WINDOW_FRACTION = 0.03` in `src/db/tapDispatcher.ts`. The 3% number was empirically right (narrow enough to disambiguate adjacent same-day slots like 7am vs 12pm; wide enough to capture realistic pre/post-slot taps); the "10%" label was a comment-error in the plan and earlier amendment drafts. No behavior change — just label drift correction.
+
+**Implication.** key_locks unchanged (no new sub-decision, just cite + correction). No migration impact. The tap dispatcher precedence and ±3% window are the M1 defaults; tuning per-item is M2+ (see backlog).
+
+**Out of scope of this amendment** (separately tracked):
+- [dec-0023](0023-materialization-handler-arch.md) — sibling LOCKED architecture for the materialization handler invoked by recurring-completable.
+- `data-model.md` §"materialization handler + tap dispatcher" subsection — separately landed in S6.7 Task 15.
 
 ### Amendment 2026-05-15 — pd-tap auto-emit gate clarified as gesture-context
 

@@ -3,7 +3,7 @@ id: 0018
 title: Notification trigger architecture + storage
 date: 2026-05-12
 status: open
-summary: "Notification triggers parked open w/ recommended direction A: unify three trigger types (time-based, recurrence-based, event-relative) on existing alertable behavior; pending state in new lightweight notifications table mirroring expo-notifications OS queue; past state event-sourced in action_logs via new lifecycle vocab (notification_fired / notification_tapped / notification_dismissed); engagement query joins via target_occurrence_id; three new property_defs (pd-alert_at, pd-alert_offset, pd-follow_up_offset)."
+summary: "Notification triggers parked open w/ recommended direction A: unify three trigger types (time-based, recurrence-based, event-relative) on existing alertable behavior; pending state in new lightweight notifications table mirroring expo-notifications OS queue; past state event-sourced in action_logs via new lifecycle vocab (notification_fired / notification_tapped / notification_dismissed); engagement query joins via target_item_id; three new property_defs (pd-alert_at, pd-alert_offset, pd-follow_up_offset). Amended 2026-05-17: target_occurrence_id → target_item_id reframe (occurrence-as-item per dec-0019); notification points at items.id regardless of kind; consumer reads item.kind to route render. Status STAYS open."
 key_locks:
   - "Status = open / parked; recommended direction A; must resolve before M1-S8 implementation begins (per Critical Rule 8)"
   - "Option A chosen as recommendation over pure-event-sourced (B), separate-primitives-per-trigger-type (C), and OS-only-pending (D)"
@@ -120,3 +120,24 @@ A wins on read-path: lightweight `notifications` table makes "list all my pendin
 - Action linkage via `target_occurrence_id` is the same primitive used for per-instance overrides (story 19 lock 2026-05-11) — reinforces `occurrence_id` as the canonical event-correlation field.
 - Late-arriving data on a logged event (story-26 sub-thread) is architecturally absorbed by dec-0014's `occurrence_id` + multi-row-per-occurrence pattern; the follow-up notification mechanism is the new piece this decision adds.
 - Must lock before M1-S8 begins. Per CLAUDE.md Critical Rule 8 (one session = one working feature), M1-S8 dispatch should not begin until this decision flips `open → accepted`.
+
+## Amendment 2026-05-17 — target_occurrence_id → target_item_id reframe (occurrence-as-item)
+
+Surfaced during M1-S6.7 execution. dec-0019 occurrence-as-item lock (2026-05-14) collapsed the prior occurrence-as-separate-row model: occurrences ARE items now (`kind='occurrence'`, `origin_id=parent`). There is no separate occurrence row to target. This ADR's prior references to `target_occurrence_id` (key_lock line 13, line 14 engagement query, line 15 storage homes, Option A description) need reframing for the new model.
+
+**Locked change.** All `target_occurrence_id` references in this ADR (status: open) reframe to **`target_item_id`** — a FK to `items.id` regardless of `item.kind`. When the notification points at:
+- a regular item (e.g., one-shot todo "Remind me Tuesday 9am") → `target_item_id = items.id` where kind='regular'
+- an occurrence (e.g., today's instance of "daily vitamin 7am") → `target_item_id = items.id` where kind='occurrence' (materialized via `materializationHandler.materializeIfNeeded` per [dec-0023](0023-materialization-handler-arch.md))
+
+The notification consumer (S6.10+ UI sprint) resolves the correct UI surface by reading `item.kind` — same field, different render. No new columns needed; `target_occurrence_id` was a placeholder for the old separate-table model.
+
+**Engagement linkage** (Option A line 14): the JOIN of lifecycle notification_fired/tapped/dismissed row to response log was via `target_occurrence_id`. Reframes to: JOIN via `target_item_id` directly, OR via `occurrence_id` on the response log (the shared write-action uuid per dec-0014). Both work; the lock at this ADR's eventual accept time picks one.
+
+**Notifications table** (Option A line 12): the column `target_occurrence_id` reshapes to `target_item_id` (TEXT FK → items.id). Same nullability semantics.
+
+**Implication.** Status STAYS `open` (this ADR still must lock before M1-S8). The reframe is doc-only — no code touched this sprint (no notification consumers exist yet). At M1-S8 lock time, the implementer reads the reframe + the dec-0023 materialization handler API and wires the consumer accordingly. M1-S6.7 itself does NOT implement notifications (out-of-scope per plan §"Out of scope for this sprint").
+
+**Out of scope of this amendment** (separately tracked):
+- Final accept-flip of this ADR — must happen pre-M1-S8 dispatch (per Critical Rule 8 + sprint timing).
+- M1-S8 implementation — wires the renamed `target_item_id` field, reads `item.kind` to route render, uses materializationHandler if recurring.
+- Backlog adjustments to `pd-follow_up_offset` cardinality + cancel-on-edit semantics — still open_specifics, untouched by this amendment.
