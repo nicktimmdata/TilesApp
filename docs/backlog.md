@@ -399,13 +399,13 @@ placeholders.
 
 ### People primitive — `people` table + role-based item association
 
-**Trigger:** When multi-user / family-mode work begins (M2+). Subject-of-tracking workflows (kid's ear infection course, partner's mood) demand it earlier than full sharing/permissions; if dogfood surfaces a strong subject-tracking need before family-mode, may land in late M1 or early M2.
+**Status (2026-05-17, S6.9 wrap):** M1-S6.9 identity-only landed. `people` + `item_people` tables shipped via migration_013 w/ 6-role CHECK enum on 2 axes (permission `{owner, editor, logger, viewer}` + semantic `{subject, actor}`); `person-self` seed in place. DAOs `peopleDao` + `itemPeopleDao` shipped. **M2 remainder (entry stays here):** permissions enforcement (role rows = capability declarations only in M1), people management UI, smart-default UX (assigning permission-axis role suggests semantic-axis), backfill from US-010/US-011 label-string workarounds (M1 ships zero workaround data so no backfill needed), auto-promote/link person to app-user when user_id set (post-auth). Full lock + M1/M2 boundary in [dec-0022](decisions/0022-people-primitive.md).
 
-**Today:** No people primitive. Single-user "self" is implicit. Stories that need a subject (story 10 — migraine for self vs kid; story 11 — chore assignee) work around it via labels or notes.
+**Trigger (M2 remainder):** When multi-user / family-mode work begins, OR when a Tracker/Habit UI surface in S6.10+ demands first-class subject/actor display (then promote the UX increment into a sprint rather than reopening this entry).
 
-**Migration path:** New `people` table (`id`, `name`, `color`, optional `user_id` FK nullable). Role assignment via separate join table: `item_people(item_id FK, person_id FK, role TEXT)`. Roles include at least: `responsible_party`, `subject`, `observer`. Role vocabulary expands per dogfood. **Self-as-person:** in single-user M1, "me" is implicit and unmodeled. At M2 multi-user landing, a single `people` row representing "self" gets seeded; existing items default to `subject=self` for tracking purposes. People are NOT items — no items↔people circularity. Permissions (who can read/write) sit in a separate layer (see "Sharing / permissions model — M2 family-mode" backlog entry above) — people-table is identity-of-subject, not access-control.
+**Today:** Identity primitive shipped; no UI consumer yet. M2 surface lifts off existing data layer.
 
-Pointers: `docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowA.md` story 11; `docs/brainstorm-queue.md` "Person / role assignment — assignee, subject, responsible party"; `docs/sessions/conversation-type-behavior-from-stories/synthesis-prep.md` resolution log §D8 (Window A locks).
+Pointers: [dec-0022](decisions/0022-people-primitive.md) (full ADR); `docs/sessions/conversation-data-model-rebuild/running.md` ## Drafts (original shape walk); `docs/brainstorm-queue.md` "Person / role assignment" (`promoted-to-dec-0022`).
 
 ---
 

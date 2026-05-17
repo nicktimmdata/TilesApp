@@ -32,7 +32,7 @@ key_locks:
 open_specifics:
   - "Part 2 materialization strategy — genuinely pending S7 walk; Option A is the lean, not the lock"
   - "Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk"
-  - "`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question"
+  - "`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question. S6.9 wrap (2026-05-17): re-review gate carries forward to **S6.10 sprint-start dispatch** (no new derivations landed in S6.9 — windowClosed/targetReached/isPaused still deferred per Q1 lock). Forward-plan note filed in `M1-S6.10-prep.md`. Resolution paths unchanged: (a) keep union default if no AND-case surfaces, (b) add `requiresAll: true` flag if one derivation needs intersection, (c) re-litigate default via `/pm-decision-explore` if multiple surface."
   - "Exact S6.5/S7 split of remaining derivations — S6.8 ships 7 first citizens; S6.9+ ships windowClosed/targetReached/isPaused (bound branches + pause writers); S7 ships goalMet/cycleWindow/softDueHint/defaultVsExplicitRate/listCompletionState/listCompletionRate/propertyInScope. propertyInScope membership-tree walk variant deferred per S6.5-prep 2026-05-15 loose lock."
   - "`goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%` — deferred to M1-S7 entry, not seeded"
   - "`softDueHint` propagation mode (implicit deadline inheritance vs display-only header hint) — differentiator still open per synthesis-paired table"

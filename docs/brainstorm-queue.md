@@ -469,7 +469,7 @@ Adjacent existing work to load:
 
 **Source:** User's original deepdive submission briefly mentioned "items associate to people"; M1 competitive research Bite 16 (kid agency loops) re-surfaced. Family apps all bake assignee in but tie it 1:1 to an account. User wants person decoupled from user account.
 
-**Status:** `untouched`
+**Status:** `promoted-to-dec-0022` (2026-05-17, S6.9 dispatch). Outcome: 6-role enum on 2 axes (permission `{owner, editor, logger, viewer}` + semantic `{subject, actor}`); `people` + `item_people` tables shipped via migration_013 + `person-self` seed; M1 = identity-only (permissions/UI/smart-defaults/backfill deferred to M2 family-mode). See [dec-0022](decisions/0022-people-primitive.md) for full key_locks + M1/M2 boundary.
 
 **Notes:**
 
