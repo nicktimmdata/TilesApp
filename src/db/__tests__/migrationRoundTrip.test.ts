@@ -99,4 +99,69 @@ describe('migration round-trip', () => {
       db.close();
     });
   });
+
+  describe('migration 005 — items lineage', () => {
+    test('items table has the five new lineage columns', () => {
+      const db = freshMigratedDb();
+      const cols = db.prepare(`PRAGMA table_info(items)`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        dflt_value: string | null;
+      }>;
+      const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
+
+      expect(byName.kind).toBeDefined();
+      expect(byName.kind.type).toBe('TEXT');
+      expect(byName.kind.notnull).toBe(1);
+      expect(byName.kind.dflt_value).toBe("'regular'");
+
+      expect(byName.cloned_from_id).toBeDefined();
+      expect(byName.cloned_from_id.type).toBe('TEXT');
+      expect(byName.cloned_from_id.notnull).toBe(0);
+
+      expect(byName.origin_id).toBeDefined();
+      expect(byName.origin_id.type).toBe('TEXT');
+      expect(byName.origin_id.notnull).toBe(0);
+
+      expect(byName.original_slot).toBeDefined();
+      expect(byName.original_slot.type).toBe('TEXT');
+      expect(byName.original_slot.notnull).toBe(0);
+
+      expect(byName.tracking_depth).toBeDefined();
+      expect(byName.tracking_depth.type).toBe('INTEGER');
+      expect(byName.tracking_depth.notnull).toBe(0);
+
+      db.close();
+    });
+
+    test('items has the three new lineage indexes', () => {
+      const db = freshMigratedDb();
+      const indexes = db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'items' AND name NOT LIKE 'sqlite_autoindex_%'"
+        )
+        .all() as Array<{ name: string }>;
+      const names = indexes.map((i) => i.name);
+      expect(names).toContain('idx_items_kind');
+      expect(names).toContain('idx_items_kind_origin');
+      expect(names).toContain('idx_items_origin_id');
+      db.close();
+    });
+
+    test('pre-existing migration_001 items indexes survive', () => {
+      // Sanity — nothing in 005 should drop the action_logs or memberships indexes.
+      const db = freshMigratedDb();
+      const indexes = db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'"
+        )
+        .all() as Array<{ name: string }>;
+      const names = indexes.map((i) => i.name);
+      expect(names).toContain('idx_action_logs_item_actioned');
+      expect(names).toContain('idx_item_memberships_parent');
+      expect(names).toContain('idx_item_memberships_child');
+      db.close();
+    });
+  });
 });
