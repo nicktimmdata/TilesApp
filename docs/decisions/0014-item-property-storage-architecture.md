@@ -31,7 +31,7 @@ open_specifics:
   - "Multiple checklists per item — queued in backlog Needs-triage; v1 = single (item, pd-checklist) row"
   - "Downstream propagation of 2-channel event_type collapse to data-model.md / M1-S6.5-prep.md / smoke-test artifacts — tracked in side-quest conversation adr-status-accepted-principles"
 sprint: M1-S6.5
-revisit_at: M1-S6.5
+revisit_at: post-M1-S6.6
 north_stars: [1, 2, 4, 5]
 ---
 

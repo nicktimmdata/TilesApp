@@ -35,7 +35,7 @@ Per-story narrative files. General-user voice ("a user…"). One H1 per file, pa
 | [US-011](011-family-chores-on-a-kitchen-display.md) | Family chores on a kitchen display | held | — | M2 — needs People primitive |
 | [US-012](012-basic-meal-planning.md) | Basic meal planning | shaped | — | dec-0017 catalog composition |
 | [US-013](013-grocery-shopper-companion.md) | Grocery shopper companion | shaped | — | dec-0017 catalog composition |
-| [US-014](014-completing-a-scheduled-recurring-item-early.md) | Completing a scheduled recurring item early | shaped | — | `pd-allow_early` seeded M1-S6.5 |
+| [US-014](014-completing-a-scheduled-recurring-item-early.md) | Completing a scheduled recurring item early | shaped | — | `pd-allow_early` seeded during M1-S6.5+ foundation phase |
 | [US-015](015-pausing-a-habit-without-tanking-stats.md) | Pausing a habit without tanking stats | shaped | — | Interruption Event M2 candidate |
 | [US-016](016-backfilling-past-logs.md) | Backfilling past logs | shaped | — | architecture resolved via dec-0014 |
 | [US-017](017-customizing-per-day-times-on-a-recurring-item.md) | Customizing per-day times on a recurring item | shaped | — | fragment-array reframe (brainstorm) |

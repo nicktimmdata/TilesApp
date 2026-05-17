@@ -2,16 +2,19 @@
 
 ## Before this sprint
 
-**M1-S6.5 (type/behavior cleanup) must land first.** See
-[M1-S6.5-prep.md](M1-S6.5-prep.md). S6.5 reshapes behaviors
-(`loggable` rename, `completable` add, `checklist` kill), scaffolds
-the derivations registry (decision 0013), and updates schemas + canonical
-docs. Goals work in S7 builds on the revised foundation.
+**M1-S6.5+ foundation phase must close first.** What was originally
+scoped as M1-S6.5 ("type/behavior cleanup") split into a multi-sprint
+foundation phase (S6.5 → S6.?, count TBD) per the
+[2026-05-16 foundation-split spec](../superpowers/specs/2026-05-16-m1-s6-foundation-split-design.md).
+Phase reshapes behaviors, ships B′ tables (`property_defs` + `item_properties`),
+rewrites `action_logs`, lands materialization handler + derivations registry,
+adds UI object storage. Source prep: [M1-S6.5-prep.md](M1-S6.5-prep.md).
+Goals work in S7 builds on the closed foundation.
 
 Source deepdive corpus: [M1-deepdive-types.md](M1-deepdive-types.md),
 [conversation-deepdive-item-types/running.md](conversation-deepdive-item-types/running.md).
 
-Do not start S7 implementation until S6.5 wraps.
+Do not start S7 implementation until M1-S6.5+ foundation phase wraps.
 
 ## Forward-plan notes
 

@@ -161,7 +161,7 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 
 ### Template-promotion clone dialog (use-template vs duplicate)
 
-**Trigger:** When the clone action lands as a user-facing affordance (likely M1-S6.5 or later — first time UI exposes "clone this item" or "use as template" controls).
+**Trigger:** When the clone action lands as a user-facing affordance (likely during M1-S6.5+ foundation phase or later — first time UI exposes "clone this item" or "use as template" controls).
 
 **Today:** Clone modes are architectural per `dec-0016` Decision: `use-template` (clone fields all null → inherit from `origin_id`) and `duplicate` (copy origin's properties to clone, no propagation). No UI dialog yet; both modes write a `lifecycle:cloned` event w/ `payload.mode ∈ {use-template, duplicate}` per dec-0014 write-path invariant.
 

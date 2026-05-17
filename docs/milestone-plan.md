@@ -16,8 +16,9 @@ Each session ships one working feature on the phone. NFC moved earlier than orig
 - ✓ **M1-S4.6** — Live NFC (drops Expo Go).
 - ✓ **M1-S5** — Lists.
 - ✓ **M1-S6** — Labels (Tags / Priority / Status + EditItem + QuickActionSheet).
-- **M1-S6.5** — Type/behavior cleanup (rename `recurring_habit` → `loggable`, kill `checklist`, add `completable`, scaffold derivations registry, update behavior_types schemas, ui-map item-types section, data-model.md updates). Prep: [M1-S6.5-prep.md](sessions/M1-S6.5-prep.md). Gates S7.
-- **M1-S7** — Goals. Plan: TBD (depends on S6.5 cleanup landing first; goals build on revised behaviors + derivations scaffold).
+- ✓ **M1-S6.5** — Schema foundation (migrations 004+005, B′ tables, items lineage cols/CHECK, DAO stubs, better-sqlite3 dev-dep). 1st sprint of **M1-S6.5+ foundation phase** per [2026-05-16 foundation-split spec](superpowers/specs/2026-05-16-m1-s6-foundation-split-design.md). Plan: [2026-05-16-m1-s6-5-schema-foundation.md](superpowers/plans/2026-05-16-m1-s6-5-schema-foundation.md). Source prep: [M1-S6.5-prep.md](sessions/M1-S6.5-prep.md).
+- **M1-S6.5+ (foundation phase)** — continuation sprints land action_logs rewrite, materialization handler, derivations registry, UI object storage. Sprint count TBD (decided as each sprint ships). Next: **M1-S6.6** — action_logs rewrite + DAO uniform write path.
+- **M1-S7** — Goals. Plan: TBD (depends on M1-S6.5+ foundation phase closing first; goals build on revised behaviors + derivations scaffold).
 - **M1-S8.1** — Notification infrastructure (`expo-notifications` wired to `alertable`).
 - **M1-S8.2** — Reminder UX (attach reminders to items; depends on deep-dive for modeling).
 - **M1-S9** — JSON export.

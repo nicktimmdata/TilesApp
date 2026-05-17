@@ -1,6 +1,6 @@
 # Workflow
 
-_Last verified: 2026-05-05_
+_Last verified: 2026-05-16_
 
 How docs and skills are organized in this project. Pair with [CLAUDE.md](../CLAUDE.md) (rules) and [CONTEXT.md](../CONTEXT.md) (architecture).
 
