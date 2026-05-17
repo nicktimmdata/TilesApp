@@ -41,7 +41,7 @@ open_specifics:
   - "Off-rule materialized child render UX (rule shrank below them) — locked direction (render distinctly); specifics defer to UI sprint (added 2026-05-14)"
   - "pd-promoted_to_template lifecycle event — lean pure cache-table writes (no event); revisit if event-sourcing of promotion intent becomes valuable (added 2026-05-14)"
 sprint: M1-S6.5
-revisit_at: M1-S6.7
+revisit_at: post-M1-S6.10
 north_stars: [1, 2, 4]
 ---
 

@@ -494,3 +494,33 @@ confirm-on-conflict (per M1-S6 user spec, "we can watch in testing").
 
 **Trigger:** Reassess after a week of dogfooding. Too short = nuisance
 prompts on slow re-taps; too long = duplicate-log risk feels real.
+
+### tapDispatcher backfill window fraction (`WINDOW_FRACTION = 0.03`)
+
+**Setting:** `WINDOW_FRACTION` constant in `src/db/tapDispatcher.ts`.
+Currently `0.03` (±3% of recurrence interval). For a daily interval this
+is ±43.2 min; for an hourly interval ±1.8 min.
+
+**Trigger:** Dogfood signal — if user reports tapping their "vitamin 7am"
+at 8:30am consistently maps to *tomorrow's* slot instead of today's
+(too narrow), OR user reports a tap on an unrelated item near the slot
+collides with the current slot (too wide). Per-item tuning may emerge as
+a `pd-backfill_window` per_item pd; M1 single global default is the
+floor that works for the canonical "vitamin at fixed daily time" case.
+
+### Strict triplet idempotency-key enforcement (materializationHandler)
+
+**Trigger:** M2 multi-device sync if it introduces cross-user rule_id
+space (today rule_ids are UUID v4 minted per pd-recurrence fragment per
+origin — collision probability ~1 in 10^36, indistinguishable from zero
+at single-user scale).
+
+**Symptom:** `materializationHandler.scanForExistingMaterialization`
+filters on `(rule_id, original_slot)` pair instead of the dec-0023-stated
+`(origin_id, rule_id, original_slot)` triplet. The locked SQL template in
+dec-0023 itself omits origin_id, and the plan-as-spec followed the SQL,
+not the conceptual key. To enforce strict triplet conformance: embed
+`origin_id` in the `lifecycle:cloned` payload (writePath emits it from
+the source row) and extend `migration_011_action_logs_idempotency_index`
+to include `json_extract(payload, '$.origin_id')` as the leading column.
+Touches handler scan SQL + migration + payload type. Don't pre-build.

@@ -29,7 +29,7 @@ affected_files:
   - "docs/data-model.md — action_logs blurb gains note on idempotency-scan dependency (composite index requirement); new materializationHandler subsection under §DAO patterns OR §indexes section, brief."
   - "docs/sessions/conversation-materialization-handler-arch/running.md — Working artifact section gets ADR cite + side-quest wrap signal."
 sprint: M1-S6.7
-revisit_at: post-M1-S6.7
+revisit_at: M2
 north_stars: [2, 4, 5]
 ---
 

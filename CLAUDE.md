@@ -97,8 +97,8 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. Full desi
 
 ## Current Status
 
-- **Last completed:** M1-S6.6 (action_logs rewrite + DAO uniform write path — 2nd sprint of M1-S6.5+ foundation phase. Migrations 006/007/008, writePath.recordAction, behaviorConfigCache regen, rebuild canary phase 1, dogfood gap begins) — 2026-05-17.
-- **Next:** M1-S6.7 (Lineage + materialization handler — 008-occurrence pds, templates side table, materialization race-safety queue, lifecycle:cloned 3 modes, rebuild canary phase 2). Foundation phase continues; M1-S7 (Goals) resumes once phase closes.
+- **Last completed:** M1-S6.7 (Lineage + materialization handler + tap dispatcher — 3rd sprint of M1-S6.5+ foundation phase. Migrations 008b/010/011, templatesDao, itemsDao.clone 3 modes + tx atomicity, materializationHandler dec-0023 LOCKED w/ race-safety tests, tapDispatcher 3-branch precedence-ordered, cascadeDelete + cascadeEdit APIs, rebuild canary phase 2; dec-0014/0016/0018 amendments) — 2026-05-17.
+- **Next:** M1-S6.8 (Derivations scaffold + first views — `src/derivations/` registry + first citizens `v_done`, `v_last_logged`, `v_effective_property`, `v_effective_config`, `v_effective_occurrences`, `v_parent_active_on`, `v_period_count`; rebuild canary phase 3 = derivation re-resolution). Foundation phase continues; M1-S7 (Goals) resumes once phase closes.
 - **Sprint history:** `git log --oneline --grep='^S[0-9]'`.
 - **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 
