@@ -508,19 +508,3 @@ collides with the current slot (too wide). Per-item tuning may emerge as
 a `pd-backfill_window` per_item pd; M1 single global default is the
 floor that works for the canonical "vitamin at fixed daily time" case.
 
-### Strict triplet idempotency-key enforcement (materializationHandler)
-
-**Trigger:** M2 multi-device sync if it introduces cross-user rule_id
-space (today rule_ids are UUID v4 minted per pd-recurrence fragment per
-origin — collision probability ~1 in 10^36, indistinguishable from zero
-at single-user scale).
-
-**Symptom:** `materializationHandler.scanForExistingMaterialization`
-filters on `(rule_id, original_slot)` pair instead of the dec-0023-stated
-`(origin_id, rule_id, original_slot)` triplet. The locked SQL template in
-dec-0023 itself omits origin_id, and the plan-as-spec followed the SQL,
-not the conceptual key. To enforce strict triplet conformance: embed
-`origin_id` in the `lifecycle:cloned` payload (writePath emits it from
-the source row) and extend `migration_011_action_logs_idempotency_index`
-to include `json_extract(payload, '$.origin_id')` as the leading column.
-Touches handler scan SQL + migration + payload type. Don't pre-build.

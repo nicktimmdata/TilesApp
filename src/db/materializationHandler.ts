@@ -45,15 +45,19 @@ export function __resetQueue(): void {
 
 // ── Idempotency scan (dec-0023 §key_locks "Idempotency check = event-log scan") ──
 //
-// dec-0023 names the idempotency key as (origin_id, rule_id, original_slot)
-// triplet, but its locked SQL template (faithfully reproduced here) filters
-// only on (rule_id, original_slot). This is safe because rule_ids are UUID v4
-// fragment ids minted per pd-recurrence array element (dec-0019 amendment
-// 2026-05-16); collision probability across origins is ~1 in 10^36. If strict
-// triplet enforcement is ever required (e.g., M2 multi-device sync introduces
-// cross-user rule_id space), embed origin_id in the lifecycle:cloned payload
-// and extend migration 011's index. See backlog item "strict triplet
-// idempotency key enforcement".
+// Conceptual idempotency key = (origin_id, rule_id, original_slot) triplet —
+// it's what defines "a slot." Persisted + scanned key = (rule_id, slot) pair
+// by design: dec-0023 locks the lifecycle:cloned payload as {mode, rule_id,
+// original_slot} (line 17) + the index on the same pair (line 14). origin_id
+// is intentionally NOT in payload/index because:
+//   1. rule_ids are UUID v4 fragment ids minted per pd-recurrence array
+//      element (dec-0019 amendment 2026-05-16) — unique per origin by birth.
+//   2. Global Promise-chain queue is the race guard (dec-0023 line 12). No
+//      DB-level constraint backstop needed; serialization is the primitive.
+//   3. Origin traceback always available via items.origin_id on the returned
+//      child row — no need to re-derive from the event.
+// The triplet language in dec-0023 §key_locks line 11 describes the
+// conceptual discriminator, not a SQL filter spec.
 async function scanForExistingMaterialization(
   rule_id: string,
   original_slot: string
