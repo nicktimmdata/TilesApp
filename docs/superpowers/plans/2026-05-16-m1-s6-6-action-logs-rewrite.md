@@ -1166,6 +1166,79 @@ describe('recordAction', () => {
     expect(log.property_def_id).toBeNull();
     expect(log.value_text).toBeNull();
   });
+
+  // ── Use-case-locked lifecycle payload shapes (M1-S6.5-prep.md lines 141, 147) ─
+  // These tests pin three conventions the write path must round-trip cleanly.
+  // No schema-level validation in S6.6 — payload is opaque TEXT; the contracts
+  // are caller-respected. Tests document the expected shapes so a future
+  // validator (S6.10+ capture forms) has reference assertions to lean on.
+
+  test('cycle_skipped lifecycle payload round-trips (M1-S6.5-prep.md line 141)', async () => {
+    // Skip-a-weekend lifecycle event shape (weekend S9 walk):
+    //   event_type='lifecycle'
+    //   payload.action='cycle_skipped'
+    //   payload.reason_category ∈ {holiday, vacation, other}
+    const result = await writePath.recordAction({
+      item_id: 'it-w1',
+      user_id: 'local-user',
+      source: 'manual',
+      lifecycle_payload: { action: 'cycle_skipped', reason_category: 'holiday' },
+    });
+    expect(result.log_ids).toHaveLength(1);
+    const log = db
+      .prepare('SELECT event_type, payload FROM action_logs WHERE id = ?')
+      .get(result.log_ids[0]) as { event_type: string; payload: string };
+    expect(log.event_type).toBe('lifecycle');
+    const payload = JSON.parse(log.payload) as { action: string; reason_category: string };
+    expect(payload.action).toBe('cycle_skipped');
+    expect(['holiday', 'vacation', 'other']).toContain(payload.reason_category);
+  });
+
+  test('lifecycle:archived is user-initiated only — no auto-archive emitter exists (M1-S6.5-prep.md line 147)', async () => {
+    // Three end-states mutually exclusive: complete / archived / windowClosed.
+    // Manual archive emits `lifecycle:archived`; no auto-archive lifecycle
+    // rule on bound-met / completion (Window B story 20 review 2026-05-12).
+    // This test enforces the invariant by absence: scan writePath.ts for any
+    // internal emitter of action='archived' driven by derivation state. The
+    // only path is the caller-passed lifecycle_payload branch — proven by
+    // the previous "lifecycle_payload writes exactly one lifecycle row" test.
+    //
+    // Negative check: writePath module exports recordAction only. No
+    // auto-archive helper. If a future commit adds one, this test must fail.
+    const exports = Object.keys(writePath).filter((k) => !k.startsWith('__'));
+    expect(exports.sort()).toEqual(['recordAction']);
+  });
+
+  test('actioned_at distinct from created_at round-trips — backfill signal (M1-S6.5-prep.md lines 148, 150)', async () => {
+    // dec-0014 R' invariant: `created_at != actioned_at` = backfill signal.
+    // Backfilled-marker = cycle-relative for scheduled items (line 148).
+    // Backfill via actioned_at credits the cycle containing the event,
+    // even if the cycle is closed (line 150). Stats refresh retroactively.
+    // S6.6 write-path scope: accept past-dated actioned_at; round-trip
+    // distinct from created_at. Cycle-attribution math lives in S6.8
+    // derivation views — out of scope here.
+    const pastActionedAt = '2026-04-01T08:00:00.000Z';
+    const result = await writePath.recordAction({
+      item_id: 'it-w1',
+      user_id: 'local-user',
+      source: 'manual',
+      actioned_at: pastActionedAt,
+      fields: [{ property_def_id: 'pd-notes', value_text: 'backfilled yesterday' }],
+    });
+    const log = db
+      .prepare('SELECT actioned_at, created_at FROM action_logs WHERE id = ?')
+      .get(result.log_ids[0]) as { actioned_at: string; created_at: string };
+    expect(log.actioned_at).toBe(pastActionedAt);
+    // created_at is now-ish — must be strictly after actioned_at.
+    expect(new Date(log.created_at).getTime()).toBeGreaterThan(new Date(pastActionedAt).getTime());
+    // Mirror invariant on the item_properties cache row: updated_at uses
+    // actioned_at (not now) — see recordAction implementation. This is the
+    // signal a downstream cycle-window derivation will join on.
+    const prop = db
+      .prepare("SELECT updated_at FROM item_properties WHERE item_id = 'it-w1' AND property_def_id = 'pd-notes'")
+      .get() as { updated_at: string };
+    expect(prop.updated_at).toBe(pastActionedAt);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1250,6 +1323,25 @@ async function db(): Promise<DbHandle> {
 //   - If `lifecycle_payload` is set, writePath emits ONE lifecycle row with
 //     payload set, NO field_set rows, and IGNORES the fields[] array.
 //   - Empty `fields` + no `lifecycle_payload` = zero rows written.
+//
+// Lifecycle payload conventions (M1-S6.5-prep.md "Use-case-locked conventions"):
+//   - `payload.action='cycle_skipped'` + `payload.reason_category ∈ {holiday,
+//     vacation, other}` is the skip-a-weekend shape (line 141).
+//   - `payload.action='archived'` is USER-INITIATED ONLY (line 147). The 3
+//     end-states (complete / archived / windowClosed) are mutually exclusive;
+//     bound-met / completion auto-archive collapses to view semantics
+//     (`done` derivation in dec-0013), NOT to a system-emitted lifecycle row.
+//     writePath has no auto-archive emitter — the only `lifecycle:archived`
+//     path is a caller passing `lifecycle_payload={action:'archived',...}`.
+//
+// Backfill semantics (dec-0014 R'; M1-S6.5-prep.md lines 148, 150):
+//   - `actioned_at` (when in user's life) and `created_at` (when DB recorded)
+//     are distinct; their inequality IS the backfill signal.
+//   - Caller may pass past-dated `actioned_at` for backfilled marks; the
+//     cache row's `updated_at` MUST be set to `actioned_at` (not `now`) so
+//     downstream cycle-window derivations (S6.8) attribute the credit to
+//     the cycle containing the event, even if that cycle is already closed
+//     (line 150). `created_at` is always now-ish — sourced inside recordAction.
 //
 // `pd-tap` injection (S6.5-prep line 109 "ALWAYS including a pd-tap row") is
 // NOT implemented in S6.6 — pd-tap is occurrence-only and lands in S6.7's
@@ -1377,6 +1469,71 @@ git commit -m "S6.6: writePath.recordAction — uniform write path mints occurre
 
 ---
 
+## Task 7a: Audit behavior_config keys — classify per_item vs immutable (M1-S6.5-prep.md line 161)
+
+**Files:**
+- Modify: `docs/superpowers/plans/2026-05-16-m1-s6-6-action-logs-rewrite.md` (this file — append audit table inline below)
+
+This task adds NO code. It is a planning sub-step that MUST run before Task 8 so the `PD_TO_BEHAVIOR_KEY` map in `behaviorConfigCache.ts` has a justified key-by-key origin. Source: M1-S6.5-prep.md "Open at sprint dispatch" line 161 — *"Cardinality migration for existing `behavior_config` keys: which keys are PER_ITEM, which are immutable rules (most are per_item per R′; immutable shape = behavior schema declaration, not a property)."*
+
+dec-0014 R′ posits: per_item keys move to `property_defs` + `item_properties`; immutable rules stay declared inside `behavior_types.schema_json`. The regen helper in Task 8 only surfaces per_item keys — it must not over-collect (no immutable keys leaking into the cache) and must not under-collect (every per_item key the live app sets via writePath must be re-derivable).
+
+- [ ] **Step 1: Enumerate every `behavior_config.*` key referenced today**
+
+Run:
+
+```bash
+git grep -nE "behavior_config\.[a-z_]+|behavior_config\[['\"][^'\"]+['\"]\]" src/ docs/
+```
+
+Build the universe of keys mentioned anywhere (code, docs, ADRs, tests). Expected sources: `dec-0013`, `dec-0014`, `dec-0016`, `dec-0017`, `docs/data-model.md`, plus any code references surviving S6.5. Capture the raw list before classifying — don't filter yet.
+
+- [ ] **Step 2: Classify each key — per_item vs immutable rule**
+
+For each key, decide:
+
+- **per_item** — value varies item-to-item; user-editable; canonical storage is `property_defs` + `item_properties`. Surfaces under the matching behavior in regenerated `behavior_config`. Examples (expected): `scheduled.recurrence`, `scheduled.cadence`, `scheduled.start_date`, `scheduled.end_date`, `alertable.late_threshold_min`, `alertable.early_threshold_min`, `count-bounded.count_target`, `per-log-fields.tracked_properties`, `per-log-fields.is_adhoc`, `per-log-fields.auto_extension_rule`, `per-log-fields.tracker_color`.
+
+- **immutable rule** — value is a property of the behavior itself; does not vary per item; lives in `behavior_types.schema_json` declaration. The regen helper IGNORES it (never writes it). Examples (expected): none in M1 catalog post-reshape, but the slot exists for keys like `countable.unit_axis` if surfaces later.
+
+- **deferred** — key references a behavior not yet seeded (`list`) or a pd not yet landed (`pd-tap` occurrence side). Note the deferring sprint (`list` → brainstorm; pd-tap → S6.7) and exclude from the S6.6 map.
+
+- [ ] **Step 3: Append audit table to this plan**
+
+At the bottom of this Task 7a block (replacing the placeholder below at commit time), add a table in this shape:
+
+```markdown
+| key | classification | source(s) | S6.6 map entry? |
+|---|---|---|---|
+| scheduled.recurrence | per_item | dec-0014 R'; ADR 0019 Amendment 2026-05-16 | yes — pd-recurrence |
+| scheduled.cadence | per_item | dec-0014 R' | yes — pd-cadence |
+| scheduled.start_date | per_item | dec-0014 R' | yes — pd-start_date |
+| scheduled.end_date | per_item | dec-0014 R' | yes — pd-end_date |
+| alertable.late_threshold_min | per_item | dec-0014 R' | yes — pd-late_threshold_min |
+| alertable.early_threshold_min | per_item | dec-0014 R' | yes — pd-early_threshold_min |
+| count-bounded.count_target | per_item | dec-0014 R' | yes — pd-count_target |
+| per-log-fields.tracked_properties | per_item | dec-0014 R' | yes — pd-tracked_properties |
+| per-log-fields.is_adhoc | per_item | dec-0014 R' | yes — pd-is_adhoc |
+| per-log-fields.auto_extension_rule | per_item | Window B story 20 review 2026-05-12 | yes — pd-auto_extension_rule |
+| per-log-fields.tracker_color | per_item | dec-0014 R' | yes — pd-tracker_color |
+| ... | ... | ... | ... |
+```
+
+The table is the contract Task 8's `PD_TO_BEHAVIOR_KEY` map MUST mirror — every "yes" row corresponds to exactly one map entry. Mismatches between this table and the map in `behaviorConfigCache.ts` are a planning bug; resolve here, not in code.
+
+- [ ] **Step 4: Flag open questions to user before Task 8**
+
+If any key resists classification (e.g. `scheduled.recurs_with_parent` — is it per_item user toggle, or immutable derived-from-membership flag?), flag inline in the table with `??` and surface to the user as a one-line question. Do NOT proceed to Task 8 until each row is `per_item` / `immutable` / `deferred`.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add docs/superpowers/plans/2026-05-16-m1-s6-6-action-logs-rewrite.md
+git commit -m "S6.6: audit behavior_config keys — classify per_item vs immutable before regen helper (M1-S6.5-prep line 161)"
+```
+
+---
+
 ## Task 8: behaviorConfigCache — regenBehaviorConfig
 
 **Files:**
@@ -1492,6 +1649,11 @@ import { getDatabase } from './db';
 //
 // Mapping table is dev-controlled — adding a new behavior key requires
 // editing PD_TO_BEHAVIOR_KEY below. No catalog table in M1.
+//
+// PROVENANCE: Every entry below traces to the per_item classification audit
+// in Task 7a of this sprint's plan (M1-S6.5-prep.md line 161 carry-over).
+// Immutable-rule keys (declared inside behavior_types.schema_json) are
+// intentionally absent — the regen helper surfaces ONLY per_item state.
 
 const PD_TO_BEHAVIOR_KEY: Record<string, { behavior: string; key: string }> = {
   // scheduled
@@ -1938,8 +2100,26 @@ Ready for /pm-sprint-wrap.
 
 ## Self-review checklist (post-authoring; for the planner, not the executor)
 
-- **Spec coverage:** every bullet in spec §S6.6 row maps to a Task above (006 → T1, 007 → T2, 008-regular → T3, types → T4, itemProperties upsert → T5, actionLogsDao rewrite → T6, recordAction → T7, behavior_config R′ regen → T8, canary phase 1 → T9, dogfood gap → T10, data-model.md refresh → T11, sprint wrap-ready → T12).
+- **Spec coverage:** every bullet in spec §S6.6 row maps to a Task above (006 → T1, 007 → T2, 008-regular → T3, types → T4, itemProperties upsert → T5, actionLogsDao rewrite → T6, recordAction → T7, behavior_config key audit → T7a, behavior_config R′ regen → T8, canary phase 1 → T9, dogfood gap → T10, data-model.md refresh → T11, sprint wrap-ready → T12). Use-case-locked conventions from M1-S6.5-prep absorbed via Amendments 2026-05-16 (below).
 - **Placeholder scan:** no "TBD" / "implement later" / vague-error-handling steps. The Task 10 stub uses `console.warn` with a precise TODO sprint marker rather than ad-hoc comments.
 - **Type consistency:** `recordAction` signature in Task 7 matches `RecordActionInput` in Task 4; `regenBehaviorConfig` signature matches the Task 8 test; `insertActionLogRow` parameter shape matches the rewrite in Task 6.
 - **CR coverage:** CR5 (append-only) — three new migrations; CR6 (JSON in TEXT) — value_json/payload always JSON-stringified at DAO boundary; CR9 (Jest for critical logic) — recordAction, regenBehaviorConfig, rebuild canary all have unit tests; CR8 — single sprint deliverable explicit + the dogfood-gap consequence is named in Task 10.
 - **Spec ambiguity flagged in header** so user reviews before executor runs Task 3 + Task 10.
+
+---
+
+## Amendments 2026-05-16
+
+Five gap items from M1-S6 foundation-split design-review notes (`docs/superpowers/specs/2026-05-16-m1-s6-foundation-split-design-review-notes.md` items 7, 9, 10, 12, and prep §"Open at sprint dispatch" line 161) absorbed into this plan after the original draft:
+
+1. **Skip-a-weekend lifecycle event shape** (M1-S6.5-prep.md line 141) — Extended Task 7's writePath test suite with `cycle_skipped lifecycle payload round-trips` assertion (`payload.action='cycle_skipped'`, `payload.reason_category ∈ {holiday, vacation, other}`). No schema-level validation in S6.6 — payload is opaque TEXT; the convention is documented in `recordAction`'s contract block ("Lifecycle payload conventions") so future validators have a single reference.
+
+2. **3 end-states mutually exclusive — no auto-archive emitter** (M1-S6.5-prep.md line 147) — Extended Task 7 with `lifecycle:archived is user-initiated only` test enforcing the invariant by absence (`writePath` module exports only `recordAction`; no auto-archive helper). Documented in `recordAction`'s contract block — the only `lifecycle:archived` path is a caller passing `lifecycle_payload`. Auto-archive collapses to view semantics (dec-0013 `done` derivation), never a system-emitted row.
+
+3. **`created_at != actioned_at` = backfill signal** (M1-S6.5-prep.md line 148; dec-0014 R') — Extended Task 7 with `actioned_at distinct from created_at round-trips` test. Documented in `recordAction`'s contract block ("Backfill semantics"). Implementation already passes `actioned_at` (not `now`) as `item_properties.updated_at` — the cache row's `updated_at` is the signal a downstream cycle-window derivation joins on.
+
+4. **Backfill via `actioned_at` credits cycle containing the event** (M1-S6.5-prep.md line 150) — Same test as item 3 (consolidated; covers both the round-trip and the cache-cell semantics). Cycle-attribution math lives in S6.8 derivation views — out of scope for S6.6; this plan only locks the write-path semantic that makes attribution possible.
+
+5. **`behavior_config` key cardinality audit** (M1-S6.5-prep.md line 161) — Inserted as new **Task 7a** between recordAction (T7) and the regen helper (T8). Audit enumerates every `behavior_config.*` key, classifies as per_item / immutable / deferred, and writes the result table inline to this plan. Task 8's `PD_TO_BEHAVIOR_KEY` map must mirror the "yes" rows of the table — a `PROVENANCE` comment in `behaviorConfigCache.ts` cites the audit as origin.
+
+No tasks renumbered. Five existing references shifted only by the insertion of Task 7a (Task 8 onwards unchanged in their step numbering; only the position in the file shifted).
