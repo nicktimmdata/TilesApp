@@ -150,4 +150,82 @@ describe('materializationHandler.materializeIfNeeded', () => {
     clearAll();
     db.close();
   });
+
+  test('race: 2 concurrent calls on same (origin, rule, slot) → 1 child', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const parent = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Daily',
+      behaviors: ['scheduled'],
+    });
+
+    const inputs = {
+      user_id: 'u-1',
+      origin_id: parent.id,
+      rule_id: 'rule-race',
+      original_slot: '2026-05-17T07:00:00.000Z',
+    };
+
+    // Fire both before awaiting either — they enqueue back-to-back on the
+    // global Promise chain. Per dec-0023, the queue serializes the scan→
+    // clone sequence; the second call sees the first's lifecycle:cloned
+    // row and returns its child_id.
+    const [a, b] = await Promise.all([
+      handler.materializeIfNeeded(inputs),
+      handler.materializeIfNeeded(inputs),
+    ]);
+
+    expect(b).toBe(a);
+
+    const children = await adapter.getAllAsync<{ id: string }>(
+      `SELECT id FROM items WHERE origin_id = ? AND kind = 'occurrence'`,
+      parent.id
+    );
+    expect(children).toHaveLength(1);
+
+    const events = await adapter.getAllAsync<{ id: string }>(
+      `SELECT id FROM action_logs
+        WHERE event_type = 'lifecycle'
+          AND json_extract(payload, '$.mode') = 'materialize_occurrence'`
+    );
+    expect(events).toHaveLength(1);
+
+    clearAll();
+    db.close();
+  });
+
+  test('race: 10 concurrent calls all return the same child_id', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const parent = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Daily',
+      behaviors: ['scheduled'],
+    });
+    const inputs = {
+      user_id: 'u-1',
+      origin_id: parent.id,
+      rule_id: 'rule-storm',
+      original_slot: '2026-05-17T08:00:00.000Z',
+    };
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => handler.materializeIfNeeded(inputs))
+    );
+    expect(new Set(results).size).toBe(1);
+
+    const children = await adapter.getAllAsync<{ id: string }>(
+      `SELECT id FROM items WHERE origin_id = ? AND kind = 'occurrence'`,
+      parent.id
+    );
+    expect(children).toHaveLength(1);
+
+    clearAll();
+    db.close();
+  });
 });
