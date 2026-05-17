@@ -227,3 +227,199 @@ describe('tapDispatcher — completable branch', () => {
     db.close();
   });
 });
+
+describe('tapDispatcher — per-log-fields branch', () => {
+  test('non-recurring tracker: log goes directly on parent', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const tracker = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Cucumbers purchased',
+      behaviors: ['per-log-fields'],
+      behavior_config: { 'per-log-fields': { intent: 'tracker' } },
+    });
+
+    const result = await dispatcher.dispatchTap({
+      item_id: tracker.id,
+      tap_timestamp: '2026-05-17T15:00:00.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(result.target_item_id).toBe(tracker.id);
+    expect(result.behavior).toBe('per-log-fields');
+    expect(result.reject_reason).toBeUndefined();
+    expect(result.fields.find((f) => f.property_def_id === 'pd-tap')).toBeDefined();
+
+    clearAll();
+    db.close();
+  });
+
+  test('recurring per-log-fields IN RANGE: log allowed', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    // A water-tracker style item: 06:00–22:00 daily window.
+    const tracker = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Water intake',
+      behaviors: ['scheduled', 'per-log-fields'],
+      behavior_config: {
+        scheduled: {
+          range_start: '06:00',
+          range_end: '22:00',
+          recurrence: 'daily',
+        },
+        'per-log-fields': { intent: 'tracker' },
+      },
+    });
+
+    const result = await dispatcher.dispatchTap({
+      item_id: tracker.id,
+      tap_timestamp: '2026-05-17T12:00:00.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(result.target_item_id).toBe(tracker.id);
+    expect(result.behavior).toBe('per-log-fields');
+
+    clearAll();
+    db.close();
+  });
+
+  test('recurring per-log-fields OUTSIDE RANGE: reject', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const tracker = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Water intake',
+      behaviors: ['scheduled', 'per-log-fields'],
+      behavior_config: {
+        scheduled: {
+          range_start: '06:00',
+          range_end: '22:00',
+          recurrence: 'daily',
+        },
+      },
+    });
+
+    // 03:00 — before range starts.
+    const result = await dispatcher.dispatchTap({
+      item_id: tracker.id,
+      tap_timestamp: '2026-05-17T03:00:00.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(result.target_item_id).toBeNull();
+    expect(result.reject_reason).toBe('out_of_range');
+
+    clearAll();
+    db.close();
+  });
+});
+
+describe('tapDispatcher — countable branch', () => {
+  test('every tap is a fresh tally event on the parent item', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const counter = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Pushup count',
+      behaviors: ['countable'],
+    });
+
+    const a = await dispatcher.dispatchTap({
+      item_id: counter.id,
+      tap_timestamp: '2026-05-17T08:00:00.000Z',
+      gesture: 'log_button',
+    });
+    const b = await dispatcher.dispatchTap({
+      item_id: counter.id,
+      tap_timestamp: '2026-05-17T08:00:01.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(a.target_item_id).toBe(counter.id);
+    expect(b.target_item_id).toBe(counter.id);
+    expect(a.behavior).toBe('countable');
+    // No slot-matching, no materialization — each call returns a fresh
+    // dispatch result. Caller mints a new occurrence_id via writePath.
+    expect(a.lifecycle_payload).toBeUndefined();
+
+    clearAll();
+    db.close();
+  });
+});
+
+describe('tapDispatcher — precedence', () => {
+  test('item with completable + countable picks completable', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const todo = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Read 30 pages',
+      behaviors: ['completable', 'countable'],
+    });
+
+    const result = await dispatcher.dispatchTap({
+      item_id: todo.id,
+      tap_timestamp: '2026-05-17T10:00:00.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(result.behavior).toBe('completable');
+
+    clearAll();
+    db.close();
+  });
+
+  test('item with no recognized behavior: reject', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const note = await itemsDao.createItem({
+      user_id: 'u-1',
+      name: 'Just a note',
+      behaviors: [],
+    });
+
+    const result = await dispatcher.dispatchTap({
+      item_id: note.id,
+      tap_timestamp: '2026-05-17T10:00:00.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(result.target_item_id).toBeNull();
+    expect(result.reject_reason).toBe('no_behavior_handler');
+
+    clearAll();
+    db.close();
+  });
+
+  test('non-existent item: reject', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    setDbForAll(adapter);
+
+    const result = await dispatcher.dispatchTap({
+      item_id: 'itm-does-not-exist',
+      tap_timestamp: '2026-05-17T10:00:00.000Z',
+      gesture: 'log_button',
+    });
+
+    expect(result.target_item_id).toBeNull();
+    expect(result.reject_reason).toBe('item_not_found');
+
+    clearAll();
+    db.close();
+  });
+});

@@ -130,16 +130,16 @@ async function tapMatchCompletable(
   };
 }
 
-function completableFields(input: DispatchTapInput): RecordActionFieldInput[] {
-  const source: SourceName =
+function gestureToSource(input: DispatchTapInput): SourceName {
+  return (
     input.source ??
-    (input.gesture === 'nfc'
-      ? 'nfc'
-      : input.gesture === 'widget'
-      ? 'widget'
-      : 'manual');
+    (input.gesture === 'nfc' ? 'nfc' : input.gesture === 'widget' ? 'widget' : 'manual')
+  );
+}
+
+function completableFields(input: DispatchTapInput): RecordActionFieldInput[] {
   return [
-    { property_def_id: 'pd-tap', value_text: source },
+    { property_def_id: 'pd-tap', value_text: gestureToSource(input) },
     { property_def_id: 'pd-actioned_at', value_date: input.tap_timestamp },
   ];
 }
@@ -214,17 +214,65 @@ async function slotCompleted(
   return row != null;
 }
 
-// ── Stubs for per-log-fields + countable branches (filled in Task 10) ──────
+// ── per-log-fields branch ──────────────────────────────────────────────────
+// Tracker / habit items. Recurring variant has a daily range — taps outside
+// the range are rejected so dogfood signal stays clean (you don't capture a
+// "water at 3am" log into the wrong day's bucket). Non-recurring = always
+// logs on parent.
 async function tapMatchPerLogFields(
-  _item: Item,
-  _input: DispatchTapInput
+  item: Item,
+  input: DispatchTapInput
 ): Promise<TapDispatchResult> {
-  return { target_item_id: null, fields: [], reject_reason: 'not_implemented' };
+  const sched = (item.behavior_config?.scheduled as JSONObject | undefined) ?? null;
+  const range_start = (sched?.range_start as string | undefined) ?? null;
+  const range_end = (sched?.range_end as string | undefined) ?? null;
+
+  if (item.behaviors.includes('scheduled') && range_start && range_end) {
+    const tapTime = new Date(input.tap_timestamp);
+    const hours = tapTime.getUTCHours();
+    const minutes = tapTime.getUTCMinutes();
+    const tapMinutes = hours * 60 + minutes;
+    const [sh, sm] = range_start.split(':').map(Number);
+    const [eh, em] = range_end.split(':').map(Number);
+    const startMin = sh * 60 + sm;
+    const endMin = eh * 60 + em;
+    const inRange =
+      startMin <= endMin
+        ? tapMinutes >= startMin && tapMinutes <= endMin
+        : tapMinutes >= startMin || tapMinutes <= endMin; // wraps midnight
+    if (!inRange) {
+      return {
+        target_item_id: null,
+        fields: [],
+        reject_reason: 'out_of_range',
+      };
+    }
+  }
+
+  return {
+    target_item_id: item.id,
+    fields: [
+      { property_def_id: 'pd-tap', value_text: gestureToSource(input) },
+      { property_def_id: 'pd-actioned_at', value_date: input.tap_timestamp },
+    ],
+    behavior: 'per-log-fields',
+  };
 }
 
+// ── countable branch ───────────────────────────────────────────────────────
+// Every tap = fresh tally event on parent. No slot-matching, no
+// materialization. Caller's writePath.recordAction mints a fresh occurrence_id
+// per call so each tap is its own row in action_logs.
 async function tapMatchCountable(
-  _item: Item,
-  _input: DispatchTapInput
+  item: Item,
+  input: DispatchTapInput
 ): Promise<TapDispatchResult> {
-  return { target_item_id: null, fields: [], reject_reason: 'not_implemented' };
+  return {
+    target_item_id: item.id,
+    fields: [
+      { property_def_id: 'pd-tap', value_text: gestureToSource(input) },
+      { property_def_id: 'pd-actioned_at', value_date: input.tap_timestamp },
+    ],
+    behavior: 'countable',
+  };
 }
