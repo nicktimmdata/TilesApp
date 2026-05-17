@@ -345,4 +345,84 @@ describe('migration round-trip', () => {
       expect(n).toBe(0);
     });
   });
+
+  describe('migration 008 — seed regular-kind property_defs', () => {
+    const expectedPds = [
+      'pd-notes',
+      'pd-checklist',
+      'pd-recurs_with_parent',
+      'pd-recurrence',
+      'pd-cadence',
+      'pd-start_date',
+      'pd-end_date',
+      'pd-late_threshold_min',
+      'pd-early_threshold_min',
+      'pd-count_target',
+      'pd-tracked_properties',
+      'pd-is_adhoc',
+      'pd-auto_extension_rule',
+      'pd-tracker_color',
+    ];
+
+    test('seeds 14 regular-kind system pds', () => {
+      const db = freshMigratedDb();
+      const rows = db
+        .prepare("SELECT id FROM property_defs WHERE is_system = 1 ORDER BY id ASC")
+        .all() as Array<{ id: string }>;
+      const ids = rows.map((r) => r.id);
+      expect(ids.sort()).toEqual([...expectedPds].sort());
+    });
+
+    test('every seeded pd has allowed_kinds containing "regular"', () => {
+      const db = freshMigratedDb();
+      const rows = db
+        .prepare("SELECT id, allowed_kinds FROM property_defs WHERE is_system = 1")
+        .all() as Array<{ id: string; allowed_kinds: string }>;
+      for (const row of rows) {
+        const kinds = JSON.parse(row.allowed_kinds) as string[];
+        expect(kinds).toContain('regular');
+      }
+    });
+
+    test('pd-recurrence is json_array type', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare("SELECT type FROM property_defs WHERE id = 'pd-recurrence'")
+        .get() as { type: string };
+      expect(row.type).toBe('json_array');
+    });
+
+    test('pd-recurs_with_parent is number type', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare("SELECT type FROM property_defs WHERE id = 'pd-recurs_with_parent'")
+        .get() as { type: string };
+      expect(row.type).toBe('number');
+    });
+
+    test('pd-auto_extension_rule has allowed_values {strict,user_confirm,fixed}', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare("SELECT allowed_values FROM property_defs WHERE id = 'pd-auto_extension_rule'")
+        .get() as { allowed_values: string };
+      const vals = JSON.parse(row.allowed_values) as string[];
+      expect(vals.sort()).toEqual(['fixed', 'strict', 'user_confirm']);
+    });
+
+    test('pd-bound is NOT seeded (presence of date-bounded/count-bounded in behaviors[] is canonical)', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare("SELECT COUNT(*) AS n FROM property_defs WHERE id = 'pd-bound'")
+        .get() as { n: number };
+      expect(row.n).toBe(0);
+    });
+
+    test('pd-tap is NOT seeded in S6.6 (occurrence-only — lands S6.7 008-occurrence)', () => {
+      const db = freshMigratedDb();
+      const row = db
+        .prepare("SELECT COUNT(*) AS n FROM property_defs WHERE id = 'pd-tap'")
+        .get() as { n: number };
+      expect(row.n).toBe(0);
+    });
+  });
 });
