@@ -1,5 +1,5 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
-import type { BehaviorName, ID, Item, JSONObject } from '../types';
+import type { BehaviorName, ID, Item, ItemKind, JSONObject } from '../types';
 import { newId } from '../lib/id';
 import { getDatabase } from './db';
 
@@ -11,6 +11,11 @@ interface ItemRow {
   behaviors: string;
   behavior_config: string;
   is_archived: number;
+  kind: string;
+  cloned_from_id: string | null;
+  origin_id: string | null;
+  original_slot: string | null;
+  tracking_depth: number | null;
   created_at: string;
 }
 
@@ -23,6 +28,11 @@ function rowToItem(row: ItemRow): Item {
     behaviors: JSON.parse(row.behaviors) as BehaviorName[],
     behavior_config: JSON.parse(row.behavior_config) as JSONObject,
     is_archived: row.is_archived === 1,
+    kind: row.kind as ItemKind,
+    cloned_from_id: row.cloned_from_id,
+    origin_id: row.origin_id,
+    original_slot: row.original_slot,
+    tracking_depth: row.tracking_depth,
     created_at: row.created_at,
   };
 }
@@ -62,6 +72,11 @@ export async function createItem(input: CreateItemInput): Promise<Item> {
     behaviors,
     behavior_config,
     is_archived: false,
+    kind: 'regular',
+    cloned_from_id: null,
+    origin_id: null,
+    original_slot: null,
+    tracking_depth: null,
     created_at,
   };
 }

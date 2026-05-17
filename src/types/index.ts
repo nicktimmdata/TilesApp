@@ -21,7 +21,10 @@ export type JSONValue = string | number | boolean | null | JSONObject | JSONArra
 export interface JSONObject { [k: string]: JSONValue }
 export interface JSONArray extends Array<JSONValue> {}
 
-// Central item entity.
+// Central item entity. The five lineage fields (kind, cloned_from_id,
+// origin_id, original_slot, tracking_depth) are S6.5 additions per ADR 0019 /
+// dec-0016. Writes for kind='occurrence' and the lineage cols land S6.7 with
+// the materialization handler; S6.5 writes continue to default kind='regular'.
 export interface Item {
   id: ID;
   user_id: ID;
@@ -30,6 +33,11 @@ export interface Item {
   behaviors: BehaviorName[];
   behavior_config: JSONObject;
   is_archived: boolean;
+  kind: ItemKind;
+  cloned_from_id?: ID | null;
+  origin_id?: ID | null;
+  original_slot?: string | null;
+  tracking_depth?: number | null;
   created_at: string;
 }
 

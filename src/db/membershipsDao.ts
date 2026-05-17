@@ -3,7 +3,7 @@
 // and §4. Cycle detection lives in src/lib/cycleCheck.ts; this DAO calls it
 // before any insert that could close a loop.
 
-import type { ID, Item, ItemMembership, JSONObject } from '../types';
+import type { ID, Item, ItemKind, ItemMembership, JSONObject } from '../types';
 import { newId } from '../lib/id';
 import { wouldCreateCycle } from '../lib/cycleCheck';
 import { getDatabase } from './db';
@@ -61,6 +61,11 @@ interface ChildJoinRow {
   i_behaviors: string;
   i_behavior_config: string;
   i_is_archived: number;
+  i_kind: string;
+  i_cloned_from_id: string | null;
+  i_origin_id: string | null;
+  i_original_slot: string | null;
+  i_tracking_depth: number | null;
   i_created_at: string;
 }
 
@@ -84,6 +89,11 @@ function joinRowToPair(r: ChildJoinRow): { membership: ItemMembership; item: Ite
       behaviors: JSON.parse(r.i_behaviors),
       behavior_config: JSON.parse(r.i_behavior_config) as JSONObject,
       is_archived: r.i_is_archived === 1,
+      kind: r.i_kind as ItemKind,
+      cloned_from_id: r.i_cloned_from_id,
+      origin_id: r.i_origin_id,
+      original_slot: r.i_original_slot,
+      tracking_depth: r.i_tracking_depth,
       created_at: r.i_created_at,
     },
   };
@@ -204,7 +214,13 @@ export async function listChildren(
        i.id AS i_id, i.user_id AS i_user_id, i.name AS i_name,
        i.notes AS i_notes, i.behaviors AS i_behaviors,
        i.behavior_config AS i_behavior_config,
-       i.is_archived AS i_is_archived, i.created_at AS i_created_at
+       i.is_archived AS i_is_archived,
+       i.kind AS i_kind,
+       i.cloned_from_id AS i_cloned_from_id,
+       i.origin_id AS i_origin_id,
+       i.original_slot AS i_original_slot,
+       i.tracking_depth AS i_tracking_depth,
+       i.created_at AS i_created_at
      FROM item_memberships m
      JOIN items i ON i.id = m.child_id
      WHERE m.parent_id = ? AND i.is_archived = 0
@@ -227,6 +243,11 @@ export async function listParents(child_id: ID): Promise<Item[]> {
     behaviors: string;
     behavior_config: string;
     is_archived: number;
+    kind: string;
+    cloned_from_id: string | null;
+    origin_id: string | null;
+    original_slot: string | null;
+    tracking_depth: number | null;
     created_at: string;
   }>(
     `SELECT i.* FROM items i
@@ -243,6 +264,11 @@ export async function listParents(child_id: ID): Promise<Item[]> {
     behaviors: JSON.parse(r.behaviors),
     behavior_config: JSON.parse(r.behavior_config) as JSONObject,
     is_archived: r.is_archived === 1,
+    kind: r.kind as ItemKind,
+    cloned_from_id: r.cloned_from_id,
+    origin_id: r.origin_id,
+    original_slot: r.original_slot,
+    tracking_depth: r.tracking_depth,
     created_at: r.created_at,
   }));
 }
