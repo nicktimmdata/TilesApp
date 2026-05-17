@@ -50,3 +50,46 @@ export async function listItemProperties(item_id: ID): Promise<ItemProperty[]> {
   );
   return rows.map(rowToItemProperty);
 }
+
+export interface UpsertItemPropertyInput {
+  item_id: ID;
+  property_def_id: ID;
+  value_text?: string | null;
+  value_num?: number | null;
+  value_date?: string | null;
+  value_json?: JSONValue | null;
+  updated_at?: string;
+}
+
+// Upsert a single (item, pd) row. Caller passes EXACTLY ONE of the four
+// value_* fields; the rest stay null in the row regardless of any default
+// they carried before. Defensive helper for future cache-write callers
+// (boot-time recovery, etc.); writePath inlines its own upsert SQL for
+// transaction tightness.
+export async function upsertItemProperty(input: UpsertItemPropertyInput): Promise<void> {
+  const db = await getDatabase();
+  const updated_at = input.updated_at ?? new Date().toISOString();
+  const value_json =
+    input.value_json === undefined || input.value_json === null
+      ? null
+      : JSON.stringify(input.value_json);
+
+  await db.runAsync(
+    `INSERT INTO item_properties
+       (item_id, property_def_id, value_text, value_num, value_date, value_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(item_id, property_def_id) DO UPDATE SET
+       value_text = excluded.value_text,
+       value_num  = excluded.value_num,
+       value_date = excluded.value_date,
+       value_json = excluded.value_json,
+       updated_at = excluded.updated_at`,
+    input.item_id,
+    input.property_def_id,
+    input.value_text ?? null,
+    input.value_num ?? null,
+    input.value_date ?? null,
+    value_json,
+    updated_at
+  );
+}
