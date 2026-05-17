@@ -1,23 +1,26 @@
-import type {
-  ActionLog,
-  BehaviorName,
-  ID,
-  JSONObject,
-  SourceName,
-} from '../types';
-import { newId } from '../lib/id';
+import type { ActionLog, BehaviorName, EventType, ID, JSONObject, JSONValue, SourceName } from '../types';
 import { getDatabase } from './db';
+
+// Post-S6.6 action_logs DAO — READ helpers only. Writes go through
+// src/db/writePath.ts (recordAction), which inlines the INSERT and the
+// item_properties upsert in one transaction.
 
 interface ActionLogRow {
   id: string;
   item_id: string;
   user_id: string;
   actioned_at: string;
-  behavior: string;
+  created_at: string;
+  event_type: string;
+  behavior: string | null;
   source: string;
-  source_list_id: string | null;
-  note: string | null;
-  metadata: string | null;
+  occurrence_id: string;
+  property_def_id: string | null;
+  value_text: string | null;
+  value_num: number | null;
+  value_date: string | null;
+  value_json: string | null;
+  payload: string | null;
 }
 
 function rowToActionLog(row: ActionLogRow): ActionLog {
@@ -26,66 +29,42 @@ function rowToActionLog(row: ActionLogRow): ActionLog {
     item_id: row.item_id,
     user_id: row.user_id,
     actioned_at: row.actioned_at,
-    behavior: row.behavior as BehaviorName,
+    created_at: row.created_at,
+    event_type: row.event_type as EventType,
+    behavior: row.behavior as BehaviorName | null,
     source: row.source as SourceName,
-    source_list_id: row.source_list_id,
-    note: row.note,
-    metadata: row.metadata
-      ? (JSON.parse(row.metadata) as JSONObject)
-      : undefined,
+    occurrence_id: row.occurrence_id,
+    property_def_id: row.property_def_id,
+    value_text: row.value_text,
+    value_num: row.value_num,
+    value_date: row.value_date,
+    value_json: row.value_json ? (JSON.parse(row.value_json) as JSONValue) : null,
+    payload: row.payload ? (JSON.parse(row.payload) as JSONObject) : null,
   };
 }
 
-export interface LogActionInput {
-  item_id: ID;
-  user_id: ID;
-  behavior: BehaviorName;
-  source: SourceName;
-  source_list_id?: ID | null;
-  note?: string | null;
-  metadata?: JSONObject;
-  actioned_at?: string;
+// ── Test seam ────────────────────────────────────────────────────────────────
+// Production: db handle resolves via getDatabase(). Tests: inject a
+// better-sqlite3 adapter via __setTestDb() so read helpers hit the same
+// in-memory DB writePath wrote to. Underscore-prefixed = test-only API.
+type DbHandle = Awaited<ReturnType<typeof getDatabase>>;
+let testDb: DbHandle | null = null;
+export function __setTestDb(db: DbHandle): void {
+  testDb = db;
 }
-
-export async function logAction(input: LogActionInput): Promise<ActionLog> {
-  const db = await getDatabase();
-  const id = newId();
-  const actioned_at = input.actioned_at ?? new Date().toISOString();
-  const metadata = input.metadata ? JSON.stringify(input.metadata) : null;
-
-  await db.runAsync(
-    `INSERT INTO action_logs (id, item_id, user_id, actioned_at, behavior, source, source_list_id, note, metadata)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id,
-    input.item_id,
-    input.user_id,
-    actioned_at,
-    input.behavior,
-    input.source,
-    input.source_list_id ?? null,
-    input.note ?? null,
-    metadata
-  );
-
-  return {
-    id,
-    item_id: input.item_id,
-    user_id: input.user_id,
-    actioned_at,
-    behavior: input.behavior,
-    source: input.source,
-    source_list_id: input.source_list_id ?? null,
-    note: input.note ?? null,
-    metadata: input.metadata,
-  };
+export function __clearTestDb(): void {
+  testDb = null;
+}
+async function db(): Promise<DbHandle> {
+  return testDb ?? (await getDatabase());
 }
 
 // Total log count for one item — used by the QuickActionSheet stats line
-// (CONTEXT.md gestures, decision 0006). One round-trip; the
-// (item_id, actioned_at) index covers it.
+// (CONTEXT.md gestures, decision 0006). The (item_id, actioned_at) index
+// covers it.
 export async function countByItemId(item_id: ID): Promise<number> {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<{ n: number }>(
+  const handle = await db();
+  const row = await handle.getFirstAsync<{ n: number }>(
     'SELECT COUNT(*) AS n FROM action_logs WHERE item_id = ?',
     item_id
   );
@@ -93,14 +72,15 @@ export async function countByItemId(item_id: ID): Promise<number> {
 }
 
 // Latest action per item, keyed by item_id. Items with no logs are absent.
-// Uses the (item_id, actioned_at DESC) index from migration 001.
+// Uses the (item_id, actioned_at) index. event_type is not filtered — the
+// latest row of ANY type is returned (consumer interprets).
 export async function getLatestActionByItemIds(
   item_ids: ID[]
 ): Promise<Map<ID, ActionLog>> {
   if (item_ids.length === 0) return new Map();
-  const db = await getDatabase();
+  const handle = await db();
   const placeholders = item_ids.map(() => '?').join(',');
-  const rows = await db.getAllAsync<ActionLogRow>(
+  const rows = await handle.getAllAsync<ActionLogRow>(
     `SELECT a.* FROM action_logs a
      JOIN (
        SELECT item_id, MAX(actioned_at) AS max_at
@@ -113,4 +93,15 @@ export async function getLatestActionByItemIds(
   const out = new Map<ID, ActionLog>();
   for (const r of rows) out.set(r.item_id, rowToActionLog(r));
   return out;
+}
+
+// All field_set rows in actioned_at ASC order — used by the rebuild canary
+// (replay logs into item_properties cache). NOT a hot path — fine for full
+// scans at canary time.
+export async function listFieldSetRows(): Promise<ActionLog[]> {
+  const handle = await db();
+  const rows = await handle.getAllAsync<ActionLogRow>(
+    `SELECT * FROM action_logs WHERE event_type = 'field_set' ORDER BY actioned_at ASC`
+  );
+  return rows.map(rowToActionLog);
 }
