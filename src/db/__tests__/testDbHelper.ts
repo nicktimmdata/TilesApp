@@ -15,6 +15,7 @@ export const MIGRATION_FILES: readonly string[] = [
   'migration_001_init.sql',
   'migration_002_seed_behavior_types.sql',
   'migration_003_seed_label_types.sql',
+  'migration_004_b_prime_tables_and_renames.sql',
 ];
 
 export function openTestDb(): DB {
