@@ -82,15 +82,27 @@ _(none — brainstorm output lands here as shape forms)_
 
 ## Working artifact
 
-**ADR 0024 — Capture-surfaces sequencing** written 2026-05-17. Shape F locked: S6.11 (Xa Foundation) → S6.12 (Xb Scheduling) → S6.13 (Xc Quantity/Intent) → S7 Goals. Design cadence: 1 bundle/sprint, lead-by-1, bundle-gate. See `docs/decisions/0024-capture-surfaces-sequencing.md`.
+**Decision graph locked 2026-05-17:**
 
-**Downstream edits queued from `affected_files` manifest:**
-- `docs/milestone-plan.md` — rename S6.11, add S6.12/S6.13, shift S7 (not announce-first)
-- `docs/sessions/M1-S6.11-prep.md` — resolve anchor decision, lock Xa scope (not announce-first)
-- `docs/sessions/M1-S6.12-prep.md` — new prep doc, Xb scope (not announce-first)
-- `docs/sessions/M1-S6.13-prep.md` — new prep doc, Xc scope (not announce-first)
-- `docs/decisions/0014-item-property-storage-architecture.md` — Amendment 2026-05-17 for tap-dispatcher 4th branch (announce-first per ANNOUNCE rule)
-- `docs/ui-map.md` — capture-form surfaces added (not announce-first)
+| ADR | Status | Subject |
+|---|---|---|
+| dec-0024 | accepted (amended) | Capture-surfaces sequencing Shape F: S6.11 (Xa) → S6.12 (Xb) → S6.13 (Xc) → S7 |
+| dec-0024 Amendment | 2026-05-17 (custom-fields) | Xc deliverable #5 added per dec-0025 |
+| dec-0014 Amendment | 2026-05-17 (capture-surfaces) | tap dispatcher promptForField precedence-leading branch |
+| dec-0014 Amendment | 2026-05-17 (custom-fields) | property_defs gains parent_item_id + locked_to_parent cols |
+| dec-0025 | accepted | Custom-field storage: parent-scoped property_defs (B′) |
+
+**Sprint scope finalized:**
+- S6.11 (Xa) — 8-picker + 5 form-row primitives + CreateItem refactor (3 deliverables)
+- S6.12 (Xb) — recurrence / slot / datetime / deadline / threshold_hours (5 deliverables)
+- S6.13 (Xc) — pd-intent / count_target / checklist / per-log-fields sheet / custom-field def UI + mig_017 (5 deliverables)
+- S7 — Goals (gated by Xc complete)
+
+**Commits 2026-05-17:** 0ebbd92 (ADR 0024 + convo doc) · deb5772 (Batch 1 prep + milestone-plan) · abedbff (dec-0014 promptForField) · 43ca58d (ADR 0025 + cascade).
+
+**Still queued (deferred, ride into sprint start):**
+- `docs/ui-map.md` — capture-form surfaces (Xa start)
+- `docs/data-model.md` — property_defs section update (Xc start, announce-first)
 
 ---
 
