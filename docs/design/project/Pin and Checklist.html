@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pin · Checklist · TilesApp add-ons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+
+<!-- settings + item detail -->
+<script type="text/babel" src="settings-core.jsx"></script>
+<script type="text/babel" src="itemdetail-modules.jsx"></script>
+<script type="text/babel" src="itemdetail-flavors.jsx"></script>
+
+<!-- pin + checklist add-ons -->
+<script type="text/babel" src="pin-checklist.jsx"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "editing": false
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="State" />
+        <TweakToggle label="Edit mode (reorder/remove)"
+          value={t.editing} onChange={(v) => setTweak('editing', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── REASONING ─────────────────────────────────────── */}
+        <DCSection id="thinking" title="Two add-ons · Pin (property) + Checklist (tile)"
+          subtitle="Pin is a boolean on item, surfaced as a ◆ button in the identity-zone header, a pinned strip at top of Today (and list-detail screens), and an auto-promoted ‘Pinned’ view in the drawer once ≥3 items are pinned. Checklist is a new tile in the catalog — single per item, addable from any flavor.">
+          <DCArtboard id="arch" label="Where each add-on lives · rule-of-thumb checklist vs list" width={1080} height={780}>
+            <PinChecklistArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PIN AFFORDANCE ──────────────────────────────── */}
+        <DCSection id="pin-aff" title="Pin · the ◆ button + the strip"
+          subtitle="◆ button always visible in the identity zone, no menu burial. Pinned items also show a small ◆ glyph next to their name in any list/Today row. Strip at top of Today is horizontal-scroll mini cards; the same strip appears at top of any list-detail if it has pinned members.">
+          <DCArtboard id="pin-today" label="Today · pinned strip (3 items)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><TodayWithPins T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="pin-list" label="List detail · ‘Pinned in list’ strip" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ListDetailWithPins T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="pin-drawer" label="Drawer · auto-promoted ‘Pinned’ view" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DrawerWithPinnedView T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── CHECKLIST TILE ──────────────────────────────── */}
+        <DCSection id="checklist" title="Checklist · single add-on tile per item"
+          subtitle="Lives in the catalog alongside Notes / People / Attachments. Tile header shows progress N/M, accent inherits the item's hue, each row is a checkbox + text with reorder handle in edit mode. ‘Use a list-flavored item instead’ when subitems need their own behaviors — see the rule-of-thumb on the arch map.">
+          <DCArtboard id="cl-note" label="Doctor visit · note + prep checklist + pinned" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NoteWithChecklistFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="cl-routine" label="Lisbon trip · scheduled + packing checklist" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><RoutineWithChecklistFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="cl-sheet" label="Add-tile sheet · Checklist promoted, NEW badge" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AddTileSheetV2 T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={140} rotate={-3} width={260}>
+          Pin = property on item. Works <strong>everywhere items render</strong> — Today, list-details, drawer view, item-detail header.
+        </DCPostIt>
+        <DCPostIt top={780} right={70} rotate={2} width={240}>
+          The drawer's "Pinned" view <strong>self-promotes</strong> at ≥3 pins. Below that threshold we stay in the strip-only surface so the drawer doesn't get noisy.
+        </DCPostIt>
+        <DCPostIt top={1700} right={110} rotate={-2} width={250}>
+          Checklist vs List · checklist = text-only subitems. List = subitems that need their own behaviors/logs/labels. The rule-of-thumb is on the arch map.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

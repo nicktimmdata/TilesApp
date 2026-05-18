@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TilesApp · M1 Reconciliation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Caveat:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --inkSoft: #4a4a4a;
+    --inkFaint: #8a8a8a;
+    --hint: #b5b5b5;
+    --paper: #fafaf7;
+    --paperAlt: #f3f1ea;
+    --rule: #cfccc2;
+    --yellow: #fff066;
+    --yellowSoft: #fff8c2;
+    --green: #d6ebcf;
+    --greenInk: #2b5d23;
+    --amber: #fde9b8;
+    --amberInk: #7a4f04;
+    --red: #f3d3d3;
+    --redInk: #8b1f1f;
+    --dashed: #9c9c9c;
+    --fHead: "Architects Daughter", "Caveat", system-ui, sans-serif;
+    --fBody: "Architects Daughter", "Caveat", "Comic Sans MS", system-ui, sans-serif;
+    --fMono: "Courier Prime", "Courier New", monospace;
+  }
+  html, body { margin: 0; padding: 0; background: var(--paper); font-family: var(--fBody); color: var(--ink); }
+  * { box-sizing: border-box; }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 36px 80px;
+  }
+
+  /* ── header ─────────────────────────────────────────── */
+  header.top {
+    display: flex; align-items: baseline; gap: 14px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+  header.top h1 {
+    font-family: var(--fHead);
+    font-size: 34px;
+    margin: 0;
+    font-weight: 400;
+    line-height: 1;
+  }
+  header.top .meta {
+    margin-left: auto;
+    font-family: var(--fMono);
+    font-size: 11px;
+    color: var(--inkFaint);
+    text-align: right;
+  }
+
+  .intro {
+    font-size: 14px;
+    color: var(--inkSoft);
+    line-height: 1.55;
+    max-width: 820px;
+    margin-bottom: 22px;
+  }
+  .intro em { background: var(--yellowSoft); font-style: normal; padding: 0 3px; }
+
+  /* ── legend / score ─────────────────────────────────── */
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .score {
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--paper);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .score .n { font-family: var(--fHead); font-size: 36px; line-height: 1; }
+  .score .lbl { font-family: var(--fMono); font-size: 10px; text-transform: uppercase; color: var(--inkFaint); letter-spacing: 0.5px; margin-top: 4px; }
+  .score.ship  { background: var(--green); }
+  .score.part  { background: var(--amber); }
+  .score.gap   { background: var(--red); }
+  .score.total { background: var(--paper); }
+
+  /* ── section heads ──────────────────────────────────── */
+  .sec-head {
+    font-family: var(--fMono);
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--inkFaint);
+    margin: 22px 0 10px;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 4px;
+  }
+
+  /* ── pick card ─────────────────────────────────────── */
+  .picks {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .pick {
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: 3px 3px 0 var(--ink);
+    overflow: hidden;
+  }
+  .pick .row {
+    display: grid;
+    grid-template-columns: 230px 1fr 1fr 220px;
+    gap: 0;
+  }
+  .pick .cell {
+    padding: 12px 14px;
+    border-right: 1px solid var(--rule);
+    min-height: 140px;
+  }
+  .pick .cell:last-child { border-right: none; }
+
+  .pick .hd {
+    display: flex; flex-direction: column; gap: 4px;
+    background: var(--paperAlt);
+  }
+  .pick .hd .num {
+    font-family: var(--fHead);
+    font-size: 22px;
+    line-height: 1;
+    color: var(--inkSoft);
+  }
+  .pick .hd .name {
+    font-family: var(--fHead);
+    font-size: 20px;
+    line-height: 1.05;
+  }
+  .pick .hd .pick-line {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .pick .hd .pick-line .hl {
+    background: var(--yellowSoft);
+    padding: 0 3px;
+  }
+  .pick .hd .status {
+    margin-top: 8px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--fMono);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 3px 8px;
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    align-self: flex-start;
+  }
+  .pick .hd .status.ship { background: var(--green); color: var(--greenInk); border-color: var(--greenInk); }
+  .pick .hd .status.part { background: var(--amber); color: var(--amberInk); border-color: var(--amberInk); }
+  .pick .hd .status.gap  { background: var(--red);   color: var(--redInk);   border-color: var(--redInk); }
+
+  .col-title {
+    font-family: var(--fMono);
+    font-size: 10px;
+    color: var(--inkFaint);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+  }
+  .pick .have ul, .pick .delta ul, .pick .next ul {
+    margin: 0; padding-left: 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .pick .have li { margin-bottom: 4px; }
+  .pick .delta li { margin-bottom: 4px; color: var(--inkSoft); }
+  .pick .next li { margin-bottom: 4px; }
+
+  .ref {
+    display: inline-block;
+    font-family: var(--fMono);
+    font-size: 11px;
+    background: #fff;
+    border: 1px solid var(--rule);
+    padding: 0 5px;
+    border-radius: 3px;
+    margin-right: 2px;
+  }
+  .strike { text-decoration: line-through; color: var(--inkFaint); }
+  .stub { color: var(--inkFaint); font-style: italic; }
+
+  .pick .next {
+    background: #fffdf2;
+  }
+
+  /* ── invariants ─────────────────────────────────────── */
+  .invariants {
+    border: 1.5px dashed var(--dashed);
+    border-radius: 8px;
+    padding: 14px 18px;
+    background: var(--paperAlt);
+    margin-top: 24px;
+  }
+  .invariants .col-title { margin-bottom: 8px; }
+  .inv-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+    font-size: 12px; color: var(--inkSoft); line-height: 1.45;
+  }
+  .inv-grid .inv {
+    border-left: 2px solid var(--rule); padding-left: 10px;
+  }
+  .inv-grid .inv strong { display: block; color: var(--ink); margin-bottom: 2px; font-family: var(--fHead); font-size: 14px; font-weight: 400; }
+  .inv-grid .ok { border-left-color: var(--greenInk); }
+  .inv-grid .wip { border-left-color: var(--amberInk); }
+
+  /* ── build order ────────────────────────────────────── */
+  .order {
+    margin-top: 24px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 14px 18px;
+    background: var(--paper);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .order h3 {
+    font-family: var(--fHead);
+    font-weight: 400;
+    font-size: 20px;
+    margin: 0 0 8px;
+  }
+  .order-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    font-size: 13px; line-height: 1.5;
+  }
+  .order-grid h4 {
+    font-family: var(--fMono); font-size: 10px; letter-spacing: 0.6px;
+    text-transform: uppercase; color: var(--inkFaint); margin: 0 0 4px;
+  }
+  .order-grid ul { margin: 0; padding-left: 16px; }
+
+  .footer {
+    margin-top: 22px;
+    font-size: 11px;
+    color: var(--inkFaint);
+    font-style: italic;
+    text-align: center;
+  }
+
+  @media (max-width: 980px) {
+    .pick .row { grid-template-columns: 1fr; }
+    .pick .cell { border-right: none; border-bottom: 1px solid var(--rule); min-height: 0; }
+    .pick .cell:last-child { border-bottom: none; }
+    .inv-grid { grid-template-columns: 1fr 1fr; }
+    .order-grid { grid-template-columns: 1fr; }
+    .scoreboard { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <h1>TilesApp · M1 picks ↔ what's built</h1>
+    <div class="meta">
+      reconciliation · v1<br/>
+      against · wireframes handoff sheet
+    </div>
+  </header>
+
+  <p class="intro">
+    Walking the 8 picks from the handoff sheet against the working files in this project. Each row notes
+    <em>what already exists</em>, the <em>delta to the pick</em>, and a <em>recommended next move</em> so you can decide where to put effort.
+    <br/><br/>
+    Verdict up top: the split is close to even — two surfaces are basically there, three need reshaping, three aren't built yet. The real holes are Inbox, the Saved-Views index, and the hybrid module-preview Today.
+  </p>
+
+  <div class="scoreboard">
+    <div class="score ship">
+      <div class="n">2</div>
+      <div class="lbl">★ shipped · close enough</div>
+    </div>
+    <div class="score part">
+      <div class="n">3</div>
+      <div class="lbl">◐ partial · needs reshape</div>
+    </div>
+    <div class="score gap">
+      <div class="n">3</div>
+      <div class="lbl">✗ gap · not built yet</div>
+    </div>
+    <div class="score total">
+      <div class="n">8</div>
+      <div class="lbl">total picks</div>
+    </div>
+  </div>
+
+  <div class="sec-head">Pick-by-pick</div>
+
+  <div class="picks">
+
+    <!-- ① LANDING -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">①</span>
+          <span class="name">Landing · Dashboard</span>
+          <div class="pick-line">Pick: <span class="hl">Hybrid E + C</span> — module previews as default frame; user can add/rearrange widgets.</div>
+          <span class="status gap">✗ Gap</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">TilesApp Theming.html</span> → <code>D2Dashboard</code> · Today w/ Overdue + Up Now sections (dense rows)</li>
+            <li><span class="ref">TilesApp Theming.html</span> → <code>WidgetShowcase</code> · D3 tile recipe in various containers</li>
+            <li><span class="ref">Pin and Checklist.html</span> → <code>Today w/ pinned strip</code></li>
+            <li><span class="ref">screens-v2 · DensityVariants / GroupByVariants</span></li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>What we have is the "C-ish" content list. The <span class="strike">E-style module preview rail</span> (Calendar / Notes / Lists each previewing their module) is missing.</li>
+            <li>No drag-to-reorder, hide, resize on Today rows. Dashboard ≠ a saved view of widgets yet.</li>
+            <li>No "My dashboards" concept (multiple saved dashboards in drawer).</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>New screen: <em>Today · module-rail</em> — Calendar peek, Notes pinned carousel peek, Lists peek, To-dos peek.</li>
+            <li>Edit-mode on Today: drag/hide/resize tiles (reuse Item-Detail's tile reorder vocab).</li>
+            <li>"Save dashboard" → appears under drawer's Saved Views.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② CALENDAR -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">②</span>
+          <span class="name">Calendar</span>
+          <div class="pick-line">Pick: <span class="hl">A · 3-day</span> · three columns w/ time gutter. Agenda + Month as alt views.</div>
+          <span class="status ship">★ Shipped</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">Calendar.html</span> → <code>CalendarThreeDayScreen</code> (3-Day · today + next two)</li>
+            <li>Plus <code>CalendarDayScreen</code>, <code>CalendarWeekScreen</code>, <code>CalendarMonthScreen</code> (compact + expanded)</li>
+            <li><code>DayDetailSheet</code>, <code>BackfillPicker</code>, <code>ApplyToPicker</code>, <code>PerItemCalendarScreen</code></li>
+            <li><code>DrawerWithCalendar</code> — drawer entry for the module</li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>Built version has 4 range tabs (Day · 3-Day · Week · Month). Pick wants 3-day primary, with Agenda + Month as alt views.</li>
+            <li><em>No Agenda view exists</em> — Day/Week aren't equivalent. Tiny lift, big win for "list of stuff today/tomorrow."</li>
+            <li>Routines/habits as a small all-day strip under day header — not done; routines live in timeline.</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>Add an Agenda screen — chronological list of events across N days w/ date headers.</li>
+            <li>Decide: keep Day + Week as alts, or drop in favor of Agenda + Month per pick.</li>
+            <li>Add all-day strip pattern at top of 3-Day for routines/habits.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ TO-DOS -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">③</span>
+          <span class="name">To-Dos (a view)</span>
+          <div class="pick-line">Pick: <span class="hl">A · flat list</span> grouped Overdue / Today / This week / No date / Done. Filter chips up top.</div>
+          <span class="status part">◐ Partial</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">TilesApp Theming.html</span> → <code>D2Dashboard</code> · already groups Overdue / Up Now</li>
+            <li><span class="ref">TilesApp Theming.html</span> → <code>D2ListView</code> · checklist (trip-packing) — but this is a single-list view, not the cross-cutting To-Dos system view</li>
+            <li><code>GroupByVariants</code> — the lens primitive exists</li>
+            <li>Drawer entry <code>overdue</code> exists in <span class="ref">menu-surfaces.jsx · VIEW_LIST</span></li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>No dedicated "To-Dos" system view that pulls all completable items across the pool.</li>
+            <li>Sections need to be 5-up: Overdue · Today · This week · No date · Done. Currently 2-up.</li>
+            <li>No filter chip rail at top (label / list / behavior).</li>
+            <li>Priority lanes (B) as header-toggle — not built.</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>Promote <code>D2Dashboard</code> to a To-Dos system view; extend section grouping.</li>
+            <li>Add filter chips (reuse <code>BehaviorChip</code> vocab) — chip rail just under header.</li>
+            <li>Header overflow ⋯ → "Group by priority" toggle (lanes).</li>
+            <li>Add it to <code>VIEW_LIST</code> as a system preset alongside Reminders.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ NOTES -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">④</span>
+          <span class="name">Notes</span>
+          <div class="pick-line">Pick: <span class="hl">A + scrollable pin carousel</span> — pinned row as h-scroll carousel; list of all notes below.</div>
+          <span class="status part">◐ Partial</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">Notes Landing.html</span> → 3 variants: <code>NotesGridLanding</code> (A · Keep), <code>NotesListLanding</code> (B · Apple/Bear), <code>NotesGroupedLanding</code> (C)</li>
+            <li><code>NotesByTagLanding</code> · tag view + override toggle</li>
+            <li><code>NotesEmptyLanding</code>, <code>NotesScopePicker</code>, <code>NoteVisibilityDetail</code></li>
+            <li><span class="ref">Pin and Checklist.html</span> → <code>Pinned strip on Today</code> (different surface)</li>
+            <li>Notes drawer entry under TilesApp core</li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>Pick was "A + pin carousel" — we have a Keep-style A (no pins) and a Bear-style B (no pins). The horizontal pin carousel for Notes specifically isn't built.</li>
+            <li>Existing pin pattern (Pin/Checklist · Today strip) is the right primitive — just needs to live atop the Notes list too.</li>
+            <li>Long-press → pin/unpin not wired in Notes variants.</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>New variant <code>NotesPinList</code> · combine pinned h-scroll carousel (2.something tiles visible) + <code>NotesListLanding</code> below.</li>
+            <li>Reuse pinned-strip primitive from Pin/Checklist; specialize tile shape for note preview.</li>
+            <li>Confirm: pick said "A" but body is Bear-style list. Worth reconfirming variant choice.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑤ LISTS -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">⑤</span>
+          <span class="name">Lists</span>
+          <div class="pick-line">Pick: <span class="hl">B · detail (mixed types)</span> — list members can be todos, notes, events, sub-lists, trackers. Filter chips up top.</div>
+          <span class="status part">◐ Partial</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">Item Detail.html</span> → <code>ListFlavor</code>, <code>ListWithAggregateFlavor</code> · list-as-item detail w/ member rows</li>
+            <li><span class="ref">TilesApp Theming.html</span> → <code>D2ListView</code> · checklist (homogeneous to-do rows)</li>
+            <li>Item-pool model (mock-data) already supports list parents w/ heterogeneous children</li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li><code>D2ListView</code> renders only checkbox rows. Pick wants mixed-type rendering — same row shape across todo/note/event/sub-list/tracker.</li>
+            <li>Filter chips (All / Open / Notes / By type) up top — not built.</li>
+            <li>The Item-Detail <code>ListFlavor</code> is close in spirit, but it's the detail shell; needs to be the same vocabulary in the standalone Lists view.</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>Promote <code>ListWithAggregateFlavor</code>'s row vocab into a shared <code>ItemRow</code> that any list/view can render.</li>
+            <li>Add chip-rail header to list-detail.</li>
+            <li>Defer the Lists index screen (pick said "drawer entry is enough for now").</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑥ SAVED VIEWS -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">⑥</span>
+          <span class="name">Saved Views</span>
+          <div class="pick-line">Pick: <span class="hl">Keep both</span> — Index screen (user surface) + view-anatomy explainer (engineer/PM reference).</div>
+          <span class="status gap">✗ Gap</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">Settings Drawer.html</span> → <code>DrawerRefined</code> w/ Saved Views section · 2 seeded ("Today", "All items")</li>
+            <li><span class="ref">menu-surfaces.jsx · VIEW_LIST</span> · structured registry of views w/ hue, hint, pinned</li>
+            <li>System presets exist conceptually (today, all, habits, meds, overdue)</li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>No standalone <em>Saved Views</em> index screen — only the drawer section listing them.</li>
+            <li>No view-anatomy / filter-spec explainer screen.</li>
+            <li>No distinction surfaced between "system preset (uneditable, introspectable)" vs "user-built (editable spec)".</li>
+            <li>No way to inspect/edit a view's filter spec.</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>New file <code>Saved Views.html</code> — 2 artboards: Index (system + user views) and Anatomy (filter spec breakdown).</li>
+            <li>Seed Anatomy w/ the "Today" preset: pool + filter rules + group-by + sort.</li>
+            <li>Wire drawer "Saved views" rows → tap → this index.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑦ INBOX -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">⑦</span>
+          <span class="name">Inbox</span>
+          <div class="pick-line">Pick: <span class="hl">As drawn</span> — first-class drawer entry. Quick-add landing. Items leave once they pick up list/label/schedule.</div>
+          <span class="status gap">✗ Gap</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><em class="stub">— no Inbox surface in any built file —</em></li>
+            <li>No "inbox" id in <span class="ref">menu-surfaces.jsx · VIEW_LIST</span> or <span class="ref">MODULES</span></li>
+            <li>Adjacent: <code>PickerV2Open</code> is the quick-capture entry, but it routes to a typed item, not a triage landing</li>
+            <li>Empty-state vocabulary exists (<code>NotesEmptyLanding</code>) — pattern to mimic</li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>Needs: drawer entry, landing screen, item rows (untriaged), long-press → triage sheet (→ To-do · + list · + label · schedule), brain-dump empty state.</li>
+            <li>Model rule: <em>inbox = state, not folder</em>. Item is in Inbox iff no list, no labels, no schedule. Add a derived filter rather than a real bucket.</li>
+            <li>Decide: auto-promote on swipe (open question in handoff)?</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>New file <code>Inbox.html</code> — landing, populated, empty (brain-dump), triage sheet, swipe states.</li>
+            <li>Add <code>inbox</code> view to <code>VIEW_LIST</code> w/ <em>pinned</em>; add as first drawer row in <code>MODULES.core</code>.</li>
+            <li>Hook quick-add: items without any of (list, label, schedule) land here automatically.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑧ + NEW PICKER -->
+    <div class="pick">
+      <div class="row">
+        <div class="cell hd">
+          <span class="num">⑧</span>
+          <span class="name">+ New picker</span>
+          <div class="pick-line">Pick: <span class="hl">✓ picker chrome</span> — bottom sheet · 8 type cards in 2-col grid · "type a name first" auto-pick hint.</div>
+          <span class="status ship">★ Shipped</span>
+        </div>
+        <div class="cell have">
+          <div class="col-title">What we have</div>
+          <ul>
+            <li><span class="ref">Create Item.html</span> → <code>PickerV2Open</code> · name-first grid w/ heuristic auto-pick AUTO chip</li>
+            <li>Six typed examples (call mom → Event, read 20 min → Habit, etc.) + no-match neutral</li>
+            <li>Plus <code>PickerOpen</code> (v1 dense list) — archived alt</li>
+            <li>Full create flow: empties, filleds, advanced expanded, tracker handoff, list re-entry chip</li>
+          </ul>
+        </div>
+        <div class="cell delta">
+          <div class="col-title">Delta to pick</div>
+          <ul>
+            <li>Picker chrome is bang-on the pick.</li>
+            <li>Minor: confirm sheet tone (neutral vs tinted from Tweaks) — both already exist as variants.</li>
+            <li>Worth wiring the auto-pick heuristic to its full keyword list for the next pass.</li>
+          </ul>
+        </div>
+        <div class="cell next">
+          <div class="col-title">Suggested next</div>
+          <ul>
+            <li>Pick a default tone (lean: neutral) and lock it.</li>
+            <li>Expand heuristic dictionary; document the rules inline.</li>
+            <li>Confirm 8 type cards align w/ <code>PICKER_ENTRIES</code> taxonomy.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.picks -->
+
+  <!-- ── Invariants check ─────────────────────────────── -->
+  <div class="invariants">
+    <div class="col-title">Invariants · how the build reflects them today</div>
+    <div class="inv-grid">
+      <div class="inv ok">
+        <strong>① One item pool</strong>
+        Mock-data + Item-Detail tile catalog assume it. Every row shape is universal. ✓
+      </div>
+      <div class="inv wip">
+        <strong>② To-dos = view</strong>
+        Concept exists in VIEW_LIST; no dedicated To-dos system view yet (see ③).
+      </div>
+      <div class="inv wip">
+        <strong>③ One write path</strong>
+        Tap-to-log primitive exists in <code>TapButton</code> + <code>CountStepper</code>. No NFC/voice surfaces yet — fine for M1.
+      </div>
+      <div class="inv wip">
+        <strong>④ Inbox = state</strong>
+        Not enforced anywhere yet — depends on ⑦ landing on a derived filter, not a folder.
+      </div>
+      <div class="inv ok">
+        <strong>⑤ Universal detail</strong>
+        Item Detail shell + 15-tile catalog already do this across all 6+ flavors. ✓
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Build order ─────────────────────────────────── -->
+  <div class="order">
+    <h3>What to actually touch next</h3>
+    <div class="order-grid">
+      <div>
+        <h4>This week · close the gaps</h4>
+        <ul>
+          <li><code>Inbox.html</code> — drawer entry, landing, triage sheet, empty</li>
+          <li><code>Saved Views.html</code> — index + filter-spec anatomy</li>
+          <li>Add <code>inbox</code> + <code>todos</code> to <span class="ref">VIEW_LIST</span></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Reshape · already 60% there</h4>
+        <ul>
+          <li>Promote <code>D2Dashboard</code> → To-Dos system view (5 sections + chip rail)</li>
+          <li>Add Agenda screen to <code>Calendar.html</code>; decide on Day/Week deprecation</li>
+          <li>Pinned carousel atop notes list → new <code>NotesPinList</code> variant</li>
+          <li>Mixed-type Lists detail (extract <code>ItemRow</code> from <code>ListFlavor</code>)</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Stretch · personalize</h4>
+        <ul>
+          <li>Editable Today (drag/hide/resize tiles)</li>
+          <li>"My dashboards" — save Today as a named view</li>
+          <li>Module-rail Today preview (E-style) as the default frame</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Open Qs still on the table from the handoff: routines/trackers as modules vs more views · where user-built views live in nav next to lists · auto-promote inbox swipes.
+  </div>
+
+</div>
+</body>
+</html>

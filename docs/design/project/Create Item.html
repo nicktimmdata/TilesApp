@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create Item · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+<script type="text/babel" src="settings-core.jsx"></script>
+
+<!-- create item -->
+<script type="text/babel" src="create-screens.jsx"></script>
+<script type="text/babel" src="picker-v2.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "heroKind": "todo",
+  "advanced": false,
+  "pickerStyle": "v2",
+  "v2Tone": "neutral"
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+  const Tdark = TOKENS.dark;
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Picker v2" />
+        <TweakRadio label="Sheet tone" value={t.v2Tone} options={['neutral', 'tinted']}
+          onChange={(v) => setTweak('v2Tone', v)} />
+        <TweakSection label="Hero form" />
+        <TweakSelect label="Show in hero slot" value={t.heroKind}
+          options={PICKER_ENTRIES.map(e => ({ value: e.id, label: e.name }))}
+          onChange={(v) => setTweak('heroKind', v)} />
+        <TweakToggle label="Hero · advanced expanded"
+          value={t.advanced} onChange={(v) => setTweak('advanced', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── SYSTEM ────────────────────────────────────────── */}
+        <DCSection id="system" title="Draft · Create-Item flow"
+          subtitle="Eight user-facing primitives; backend composition stays invisible. Picker → per-entry form → Item Detail. Advanced fields collapsed by default; save enables instantly with the title, routes immediately.">
+          <DCArtboard id="arch" label="System map · entries + composition + design calls" width={1080} height={820}>
+            <CreateArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PICKER v1 ─────────────────────────────────────── */}
+        <DCSection id="picker-v1" title="Picker v1 · dense list, frequency-first"
+          subtitle="Original draft. 8 dense rows in frequency order — Note, To-Do, Reminder, Event, Routine, Tracker, Habit, List. Each row carries a behavior-hue glyph + a short blurb so capture / structural / recurring read as visual clusters without explicit dividers.">
+          <DCArtboard id="v1-closed" label="Closed · dashboard with FAB" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerClosed T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v1-open-light" label="v1 · 8 rows · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}><PickerOpen T={TOKENS.light} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v1-open-dark" label="v1 · 8 rows · dark" width={ART_W} height={ART_H}>
+            <Phone dark><PickerOpen T={Tdark} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PICKER v2 ─────────────────────────────────────── */}
+        <DCSection id="picker-v2" title="Picker v2 · name-first grid (new)"
+          subtitle="New draft. The user types into the dashed field at the top; a tiny heuristic auto-picks a type and marks the matching card AUTO. The 8 cards underneath act as preset overrides. Footer is the pedagogical move: ‘all eight share the same underlying item · pick = preset’ teaches that the types are composition shortcuts, not separate categories.">
+          <DCArtboard id="v2-empty-light" label="v2 · empty · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}><PickerV2Open T={TOKENS.light} typedName="" tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-empty-dark" label="v2 · empty · dark" width={ART_W} height={ART_H}>
+            <Phone dark><PickerV2Open T={Tdark} typedName="" tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-event" label="Typing · ‘call mom’ → Event" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerV2Open T={T} typedName="call mom" focused tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-habit" label="Typing · ‘read 20 min daily’ → Habit" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerV2Open T={T} typedName="read 20 min daily" focused tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-reminder" label="Typing · ‘remind me at 3pm’ → Reminder" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerV2Open T={T} typedName="remind me at 3pm" focused tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-tracker" label="Typing · ‘track sleep’ → Tracker" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerV2Open T={T} typedName="track sleep" focused tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-list" label="Typing · ‘groceries list’ → List" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerV2Open T={T} typedName="groceries list" focused tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v2-no-match" label="Typing · no match — neutral" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PickerV2Open T={T} typedName="random thing" focused tone={t.v2Tone} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── HERO ──────────────────────────────────────────── */}
+        <DCSection id="hero" title="Hero form · driven by Tweaks"
+          subtitle="The form currently selected in the Tweaks panel. Use this slot to focus on one form at a time and toggle the advanced disclosure to feel the shape change.">
+          <DCArtboard id="hero-empty" label="Empty · just-opened" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CreateForm T={T} kind={t.heroKind} state="empty" advanced={t.advanced} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="hero-filled" label="Filled · ready to save" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CreateForm T={T} kind={t.heroKind} state="filled" advanced={t.advanced} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── 8 FORMS · EMPTY ──────────────────────────────── */}
+        <DCSection id="empties" title="All 8 forms · empty state"
+          subtitle="The just-opened state. Title field auto-focused; the next one or two contextual fields are visible; everything else is behind a single dashed “More options” disclosure. Same skeleton across all 8 — only the contextual fields swap.">
+          {PICKER_ENTRIES.map(e => (
+            <DCArtboard key={e.id} id={`empty-${e.id}`} label={`${e.name} · empty`} width={ART_W} height={ART_H}>
+              <Phone dark={dark}><CreateForm T={T} kind={e.id} state="empty" advanced={false} /></Phone>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        {/* ─── 8 FORMS · FILLED ─────────────────────────────── */}
+        <DCSection id="filled" title="All 8 forms · filled state"
+          subtitle="A realistic title + the contextual defaults each form opens with. Save button has flipped to its hue-tinted active state — tapping it routes to Item Detail. ‘More options’ still collapsed; the user got what they wanted without ever opening it.">
+          {PICKER_ENTRIES.map(e => (
+            <DCArtboard key={e.id} id={`filled-${e.id}`} label={`${e.name} · filled`} width={ART_W} height={ART_H}>
+              <Phone dark={dark}><CreateForm T={T} kind={e.id} state="filled" advanced={false} /></Phone>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        {/* ─── ADVANCED EXPANDED ─────────────────────────────── */}
+        <DCSection id="advanced" title="Advanced expanded · representative forms"
+          subtitle="To-Do reveals checklist + labels. Event reveals duration, recurrence, alert, labels. Routine reveals tap-tracking + specific time. List reveals the list-as-routine toggle. Same disclosure pattern: dashed rule, caret, contextual fields slide in below.">
+          {['todo','event','routine','list'].map(k => {
+            const e = PICKER_ENTRIES.find(x => x.id === k);
+            return (
+              <DCArtboard key={k} id={`adv-${k}`} label={`${e.name} · advanced open`} width={ART_W} height={ART_H}>
+                <Phone dark={dark}><CreateForm T={T} kind={k} state="filled" advanced /></Phone>
+              </DCArtboard>
+            );
+          })}
+        </DCSection>
+
+        {/* ─── TRACKER / HABIT HANDOFF ──────────────────────── */}
+        <DCSection id="handoff" title="Tracker · handoff to Build-a-Tracker"
+          subtitle="Tap “Set up” on the Log fields card → an inline slide-up sheet appears with the suggested fields for this primitive. Confirm opens the full Build-a-Tracker (bundle 01). “Set up later” is the quiet secondary that exits the sheet and leaves the Tracker saveable.">
+          <DCArtboard id="handoff-tracker" label="Tracker · log-fields handoff sheet" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><TrackerHandoff T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── LIST CONTEXT RE-ENTRY ────────────────────────── */}
+        <DCSection id="context" title="Re-entry · “+ Add” from inside a List"
+          subtitle="From inside a List, the FAB skips the picker and lands on the To-Do form with the parent list pinned as a removable chip at the top. Tap × on the chip to detach from the list — the picker isn’t needed because the context is unambiguous.">
+          <DCArtboard id="list-reentry" label="To-Do · parent list pre-set chip" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CreateForm T={T} kind="todo" state="empty" advanced={false} listContext="Friday log-off" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={40} right={120} rotate={-3} width={260}>
+          <strong>Two picker drafts.</strong> v1 = dense list, frequency-first. v2 = name-first grid that teaches the composition story. Toggle in Tweaks.
+        </DCPostIt>
+        <DCPostIt top={1100} right={80} rotate={2} width={250}>
+          Save is <strong>instant, not locked</strong>: title is the only required field, tap routes straight to Item Detail.
+        </DCPostIt>
+        <DCPostIt top={2400} right={100} rotate={-2} width={250}>
+          Advanced is <strong>one dashed disclosure</strong>, never nested. Same shape on every form so it’s muscle-memory.
+        </DCPostIt>
+        <DCPostIt top={4400} right={90} rotate={3} width={260}>
+          Tracker / Habit handoff is <strong>inline</strong>, not a route push. Skipping is one tap; never a dead-end.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

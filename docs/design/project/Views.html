@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Views · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+
+<!-- views -->
+<script type="text/babel" src="views-screens.jsx"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "preset": "today"
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+const ART_W = 460;
+const ART_H = 940;
+
+// Variants for the tweakable hero artboard
+const PRESETS = {
+  today: {
+    name: 'Today',     hint: 'Overdue + due today',     glyph: '◐', hue: 'amber',  system: true,
+    filters: [
+      { type: 'schedule', label: 'Due today',  hue: 'amber' },
+      { type: 'status',   label: '+ Overdue',  hue: 'amber' },
+    ],
+  },
+  habits: {
+    name: 'Habits',    hint: 'behavior: habit',         glyph: '↻', hue: 'teal',   system: true,
+    filters: [
+      { type: 'behavior', label: 'Habit', hue: 'teal' },
+    ],
+  },
+  errands: {
+    name: 'Errands',   hint: 'tag:errand · open',       glyph: '☷', hue: 'indigo', system: false,
+    filters: [
+      { type: 'label',    label: 'errand',     hue: 'indigo' },
+      { type: 'status',   label: 'open',       hue: 'slate' },
+    ],
+  },
+};
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+  const preset = PRESETS[t.preset] || PRESETS.today;
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Hero preset" />
+        <TweakSelect label="Preset" value={t.preset}
+          options={[
+            { value: 'today',   label: '◐ Today (system · default)' },
+            { value: 'habits',  label: '↻ Habits (system)' },
+            { value: 'errands', label: '☷ Errands (user-built)' },
+          ]}
+          onChange={(v) => setTweak('preset', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── REASONING ─────────────────────────────────────── */}
+        <DCSection id="thinking" title="Views · simpler sibling of Home"
+          subtitle="A View is a saved query over the item pool. The landing is the simplest possible frame — one header, one chip rail, one dense row list. Compose filters in place; save the combo as a named view; it lands under drawer › Saved Views with its own glyph and hue. Same row vocabulary as Today, Lists, Inbox — no new primitives.">
+          <DCArtboard id="arch" label="Architecture · four levers + visibility model"
+            width={1080} height={760}>
+            <ViewsArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── VIEW LANDING ──────────────────────────────────── */}
+        <DCSection id="landing" title="View landing · dense rows · 5 buckets"
+          subtitle="The default presentation for any system view. Header shows view identity (glyph + name + system/saved label). Chip rail shows active filters; tap a chip to edit, × to remove, ‘+ filter’ to add. Body is a single scrolling list grouped by the view's group-by — for Today, that's Overdue · Today · This week · No date · Done. Tapping ⋯ opens Save / Edit / Group by / Sort.">
+          <DCArtboard id="landing-default" label="Today · default · all 5 sections populated"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ViewLanding T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="landing-filtered"
+            label="Today + list:Medications · chip added · narrowed result"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <ViewLanding T={T} extraFilters={[
+                { type: 'list', label: 'List: Medications', hue: 'indigo' }
+              ]} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="landing-tweakable"
+            label={`Tweakable preset · current = ${preset.name}`}
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <ViewLanding T={T} view={{ id: t.preset, ...preset }} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── REFINE FLOW ───────────────────────────────────── */}
+        <DCSection id="refine" title="Refine · add filter · save view"
+          subtitle="Two sheets close the loop from canned system view → user-built saved view. ‘+ filter’ on the chip rail opens the Add-filter sheet (six filter types). Once at least one filter has been edited from a system preset, the ⋯ menu surfaces ‘Save as…’ which opens the Save-view sheet: name, glyph, hue, and two toggles (pin to drawer, show on Today).">
+          <DCArtboard id="add-filter" label="Add filter · bottom sheet · six types"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AddFilterSheet T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="save-view" label="Save view · name + glyph + hue + two toggles"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><SaveViewSheet T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── INDEX + ANATOMY ───────────────────────────────── */}
+        <DCSection id="index" title="Saved Views index · the M1 reconciliation pick"
+          subtitle="Index lives behind ‘Saved views’ in the drawer. Two sections: System views (seeded · uneditable · introspectable) and My views (editable · pinnable · deletable). Tapping a view opens its landing; long-pressing opens the anatomy. The anatomy is the engineer/PM reference — pool + filters + group-by + sort, with the rule logic visible.">
+          <DCArtboard id="saved-index" label="Saved views · index · system + user"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><SavedViewsIndex T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="anatomy" label="View anatomy · ‘Today’ preset broken down"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ViewAnatomy T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={120} right={70} rotate={-2} width={240}>
+          The landing is intentionally <em>flatter</em> than Home. Module-Rail is
+          the personalized canvas; the View landing is the canonical query result.
+        </DCPostIt>
+        <DCPostIt top={920} right={70} rotate={2} width={250}>
+          Chip rail is the <strong>only</strong> place filters live. No nested
+          menus. Tap → edit · × → remove · + filter → bottom sheet.
+        </DCPostIt>
+        <DCPostIt top={1900} right={90} rotate={-1.5} width={250}>
+          “Save as…” is the bridge from <em>refined system view</em> to
+          <em> user-built view</em>. The system one stays untouched; the saved
+          one carries the diff.
+        </DCPostIt>
+        <DCPostIt top={2700} right={80} rotate={2.5} width={260}>
+          Anatomy is read-only for system views and editable for user views —
+          the four levers (pool · filters · group-by · sort) are the same on both.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Settings Drawer · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- existing TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+
+<!-- settings -->
+<script type="text/babel" src="settings-core.jsx"></script>
+<script type="text/babel" src="settings-screens.jsx"></script>
+<script type="text/babel" src="drawer-variants.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "settingsHost": "push",
+  "topVariant": "list",
+  "drawerVariant": "locked"
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+function Card({ children }) { return <div style={{ height: '100%', overflow: 'hidden' }}>{children}</div>; }
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Settings TOP" />
+        <TweakRadio label="Variant" value={t.topVariant}
+          options={[{ value: 'list', label: 'List' }, { value: 'cards', label: 'Chip cards' }]}
+          onChange={(v) => setTweak('topVariant', v)} />
+        <TweakSection label="Drawer" />
+        <TweakRadio label="Visual" value={t.drawerVariant}
+          options={[{ value: 'locked', label: 'Locked C' }, { value: 'refined', label: 'Refined' }]}
+          onChange={(v) => setTweak('drawerVariant', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── TREE MAP / OVERVIEW ───────────────────────────── */}
+        <DCSection id="map" title="Settings Drawer · the full tree"
+          subtitle="Drawer → Settings (fullscreen push) → axis index → per-axis lists → add/edit forms. Plus parallel branches for NFC, Data, Display, About.">
+          <DCArtboard id="tree" label="Settings tree · architecture map" width={920} height={ART_H}>
+            <TreeMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DRAWER ─────────────────────────────────────────── */}
+        <DCSection id="drawer" title="Drawer states · locked + refined"
+          subtitle="At rest (☰ in header, dashboard underneath) → opening → fully open. The locked Direction C drawer ships; the Refined variant proposes identity slot, Saved Views section (seeded), and Settings moved to the footer.">
+          <DCArtboard id="dr-rest" label="At rest · ☰ in header" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirC T={T} initial="today" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="dr-opening" label="Opening · mid-animation" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DrawerOpening T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="dr-locked" label="Locked · Direction C" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DirCOpen T={T} pane="drawer" view="today" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="dr-refined" label="Refined · identity + saved views + settings footer" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <div style={{ position: 'relative', height: '100%' }}>
+                <DirC T={T} initial="today" />
+                <DrawerRefined T={T} active="today" />
+              </div>
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── SETTINGS TOP ───────────────────────────────────── */}
+        <DCSection id="top" title="Settings TOP · two variants"
+          subtitle="Reached from drawer → ⚙ (locked C) or footer row (refined). List variant is faster to scan, Cards variant teases the actual chip values of each label axis.">
+          <DCArtboard id="top-list"  label="A · List (matches RowField vocab)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><SettingsTopList T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="top-cards" label="B · Cards w/ chip cluster preview" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><SettingsTopCards T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── LABELS NEST ────────────────────────────────────── */}
+        <DCSection id="labels" title="Labels · axis index + per-axis lists"
+          subtitle="Three independent axes — Tags / Priority / Status. Per dec-0001 the word 'label' never appears in UI. Axis index uses chip-cluster previews; per-axis lists show values w/ swatches + usage counts.">
+          <DCArtboard id="lbl-index"    label="Labels TOP · axis index" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelsAxisIndex T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="lbl-tags"     label="Tags · list" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelValuesList T={T} title="Tags" values={TAGS} accentLabel="tag" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="lbl-priority" label="Priority · ordered list w/ drag handles" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelValuesList T={T} title="Priority" values={PRIORITIES} ordered accentLabel="level" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="lbl-status"   label="Status · list" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelValuesList T={T} title="Status" values={STATUSES} accentLabel="value" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── LABEL FORMS ────────────────────────────────────── */}
+        <DCSection id="forms" title="Add / Edit label · preset chip palette"
+          subtitle="Same form shape for Tags / Priority / Status. 14 preset color chips, no HSL picker (kept M2). Edit mode shows usage count + Delete; delete-in-use triggers the confirm sheet.">
+          <DCArtboard id="frm-add"  label="Add tag · empty" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelForm T={T} mode="new" axis="Tags" name="" color="crimson" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="frm-add-filled" label="Add tag · filled" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelForm T={T} mode="new" axis="Tags" name="Garden" color="moss" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="frm-edit" label="Edit tag · Health (in use on 8)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><LabelForm T={T} mode="edit" axis="Tags" name="Health" color="crimson" usage={8} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="frm-delete" label="Delete-in-use · confirm sheet" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DeleteInUseSheet T={T} name="Health" count={8} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── NFC ────────────────────────────────────────────── */}
+        <DCSection id="nfc" title="NFC tags · manage + edit binding"
+          subtitle="List of bound stickers with UID + bound item + last scan + a surface note. Edit screen lets the user repoint or unbind.">
+          <DCArtboard id="nfc-manage" label="Manage NFC tags" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NFCManage T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="nfc-edit"   label="Edit binding · pillbox-lid" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NFCEdit T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DATA / DISPLAY / ABOUT ─────────────────────────── */}
+        <DCSection id="rest" title="Data · Display · About"
+          subtitle="Single-screen surfaces. Data export hero CTA + history. Display covers Theme / Density / Display mode. About is identity + dev resources.">
+          <DCArtboard id="data" label="Data · Export hero" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DataExport T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="display" label="Display · theme + density + mode" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DisplaySettings T={T} mode={dark ? 'dark' : 'system'} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="about" label="About · identity + dev resources" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AboutScreen T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={120} rotate={-3} width={250}>
+          Settings = "virtual module." Fullscreen push. Hardware back returns to underlying screen, not drawer.
+        </DCPostIt>
+        <DCPostIt top={540} right={60} rotate={2} width={220}>
+          Refined drawer adds identity slot, Saved Views (seeded), settings as a footer row.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+// ─── Tree map artboard ─────────────────────────────────────────
+
+function TreeMap({ T }) {
+  return (
+    <div style={{ background: T.bg, color: T.fg, height: '100%', overflow: 'auto',
+      padding: 32, fontFamily: FONT, boxSizing: 'border-box' }}>
+      <div style={{ ...TYPE.title, fontFamily: FONT, fontSize: 26 }}>Settings · the tree</div>
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+        marginTop: 4, maxWidth: 600, lineHeight: 1.5 }}>
+        From Drawer ⚙ — fullscreen push, treated as a virtual module.
+        Every leaf is reachable in ≤4 taps. Each branch keeps its own
+        back-stack; hardware back unwinds the stack, then returns to
+        the underlying screen (not the drawer).
+      </div>
+
+      {/* the tree */}
+      <div style={{ marginTop: 28, display: 'grid', gridTemplateColumns: '180px 1fr', gap: 0 }}>
+        <TreeRoot T={T} />
+        <div style={{ display: 'grid', gap: 14 }}>
+          <TreeBranch T={T} title="Labels" hue={LABEL_BY_ID.crimson.hex}
+            crumbs={['Settings', 'Labels', '{axis}', '{value}']}
+            leaves={[
+              { name: 'Tags',     chips: TAGS.slice(0, 4) },
+              { name: 'Priority', chips: PRIORITIES },
+              { name: 'Status',   chips: STATUSES.slice(0, 4) },
+            ]}
+            terminal={['+ Add value', 'Edit value', 'Delete (in-use warning)']} />
+
+          <TreeBranch T={T} title="Data" hue={T.teal}
+            crumbs={['Settings', 'Data', '{action}']}
+            leaves={[
+              { name: 'NFC tags', meta: '3 bound · 1 manage screen + 1 edit binding' },
+              { name: 'Import / export', meta: 'JSON snapshot · hero CTA' },
+              { name: 'Log fields', meta: 'Settings entry for the Build-a-Tracker bundle' },
+            ]} />
+
+          <TreeBranch T={T} title="App" hue={T.fgMuted}
+            crumbs={['Settings', 'App', '{section}']}
+            leaves={[
+              { name: 'Display',       meta: 'Theme · density · display mode' },
+              { name: 'Notifications', meta: 'M2 detailed flow · placeholder M1' },
+              { name: 'Modules',       meta: 'M2 enable/disable' },
+            ]} />
+
+          <TreeBranch T={T} title="About" hue={T.fgSubtle}
+            crumbs={['Settings', 'About']}
+            leaves={[
+              { name: 'TilesApp',   meta: 'Version · build · attribution' },
+              { name: 'Developer',  meta: 'ADRs · diagnostic logs · reset prefs' },
+            ]} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TreeRoot({ T }) {
+  return (
+    <div style={{ position: 'relative', paddingRight: 16 }}>
+      <div style={{
+        padding: '14px 14px',
+        background: T.surface, borderRadius: R.md,
+        border: `1px solid ${T.borderStrong}`,
+        ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14,
+      }}>
+        <div style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgSubtle,
+          letterSpacing: 0.6 }}>ENTRY</div>
+        <div style={{ marginTop: 4 }}>Drawer ⚙</div>
+        <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+          marginTop: 4, fontSize: 12 }}>
+          Fullscreen push.<br/>Hardware back → underlying screen.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TreeBranch({ T, title, hue, crumbs, leaves, terminal }) {
+  return (
+    <div style={{ background: T.surface, borderRadius: R.md,
+      border: `1px solid ${T.border}`, padding: 16, position: 'relative' }}>
+      <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0,
+        width: 3, background: hue, borderTopLeftRadius: R.md, borderBottomLeftRadius: R.md }} />
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginLeft: 8 }}>
+        <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 15 }}>
+          Settings → {title}
+        </span>
+        <span style={{ ...TYPE.mono, fontFamily: MONO, color: T.fgFaint, fontSize: 11 }}>
+          {crumbs.join(' › ')}
+        </span>
+      </div>
+      <div style={{ marginLeft: 8, marginTop: 10, display: 'grid', gap: 6 }}>
+        {leaves.map(l => (
+          <div key={l.name} style={{ display: 'flex', alignItems: 'center', gap: 10,
+            paddingTop: 8, borderTop: `1px solid ${T.divider}` }}>
+            <div style={{ width: 6, height: 6, borderRadius: 3, background: hue }} />
+            <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14, minWidth: 100 }}>
+              {l.name}
+            </span>
+            {l.chips ? (
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                {l.chips.map(c => <LabelChip key={c.id} T={T} label={c} size="sm" />)}
+              </div>
+            ) : (
+              <span style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle, fontSize: 12 }}>
+                {l.meta}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      {terminal && (
+        <div style={{ marginLeft: 8, marginTop: 10, ...TYPE.micro, fontFamily: FONT,
+          color: T.fgFaint, letterSpacing: 0.4 }}>
+          TERMINALS · {terminal.join(' · ').toUpperCase()}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

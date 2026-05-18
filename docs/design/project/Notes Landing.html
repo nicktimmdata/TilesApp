@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Notes Landing · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+
+<!-- settings-core: LabelChip + LABEL_BY_ID -->
+<script type="text/babel" src="settings-core.jsx"></script>
+
+<!-- item detail (for AppShell reuse) -->
+<script type="text/babel" src="itemdetail-modules.jsx"></script>
+<script type="text/babel" src="itemdetail-flavors.jsx"></script>
+
+<!-- notes -->
+<script src="notes-data.js"></script>
+<script type="text/babel" src="notes-screens.jsx"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "preferred": "pinList"
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  // map preferred → component for the "hero" artboard
+  const HERO = t.preferred === 'pinList' ? NotesPinList
+            :  t.preferred === 'list'    ? NotesListLanding
+            :  t.preferred === 'grouped' ? NotesGroupedLanding
+            :                              NotesGridLanding;
+  const heroLabel = t.preferred === 'pinList' ? 'Pinned carousel + list · M1 pick'
+                  : t.preferred === 'list'    ? 'List · Apple/Bear-style dense'
+                  : t.preferred === 'grouped' ? 'Grouped · by label section'
+                  :                             'Grid · Keep-style masonry';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Hero variant" />
+        <TweakSelect label="Show in hero slot" value={t.preferred}
+          options={[
+            { value: 'pinList', label: '★ Pinned carousel + list (M1 pick)' },
+            { value: 'grid',    label: 'Grid (Keep masonry)' },
+            { value: 'list',    label: 'List (Apple/Bear)' },
+            { value: 'grouped', label: 'Grouped by label' },
+          ]}
+          onChange={(v) => setTweak('preferred', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── REASONING ─────────────────────────────────────── */}
+        <DCSection id="thinking" title="Draft · Notes landing + navigation"
+          subtitle="V2: notes are now a first-class behavior. Visibility resolves through three layers — per-note, per-list default, and per-tag override. The Notes landing defaults to the global-visible set, with a “Within:” chip to widen scope to a parent list or to all scopes. A separate “Notes by tag” view groups by tag and has a hidden affordance for the override.">
+          <DCArtboard id="arch" label="Architecture · behavior + visibility model" width={1080} height={820}>
+            <NotesArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DRAWER ───────────────────────────────────────── */}
+        <DCSection id="drawer" title="Where it lives in the sidebar"
+          subtitle="Slot Notes into the existing module-led drawer under TilesApp core, between Habits and Medications. Slate hue (same as the checklist behavior + the catch-all family) so it reads as neutral, not as another behavior color. Same 12px ‘count’ hint pattern.">
+          <DCArtboard id="drawer-open" label="Drawer · Notes pinned in core" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesDrawerScreen T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── M1 PICK · PINNED CAROUSEL + LIST ────────── */}
+        <DCSection id="pick" title="★ M1 pick · Pinned carousel + list"
+          subtitle="Picked from the handoff sheet. Pinned notes get a horizontal-scroll carousel up top (∼2.5 cards visible, swipe →, a dashed '+ Pin from any note' terminal card hints the affordance). The rest of the notes flow underneath as the Apple/Bear dense list, sorted by recency. Same header, filter strip, FAB as the other variants — only the body shape changes. Long-press a row to pin/unpin; tap to open the single-note editor.">
+          <DCArtboard id="pick-pinlist" label="Pinned carousel + list · default" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesPinList T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── HERO SLOT ─────────────────────────────────────── */}
+        <DCSection id="hero" title={`Hero · ${heroLabel}`}
+          subtitle="The variant currently selected in Tweaks. Use this slot to feel a direction in isolation before scrolling down to compare across all four options.">
+          <DCArtboard id="hero-art" label="Landing · current pick" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><HERO T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── VARIANTS ─────────────────────────────────────── */}
+        <DCSection id="variants" title="All four landing variants · side by side"
+          subtitle="★ Pinned + list · the M1 pick, carousel up top, dense list below. A · Keep-style 2-col masonry — color comes from label, body is the protagonist. B · Apple/Bear dense list — skim 30+ notes fast, label color as 3px stripe. C · Grouped-by-label sections — trades scroll length for legibility. All four share the same header, filter strip, and FAB.">
+          <DCArtboard id="v-pinlist" label="★ Pinned + list · the pick" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesPinList T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v-grid" label="A · Grid · Keep masonry" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesGridLanding T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v-list" label="B · List · Apple/Bear dense" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesListLanding T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="v-grouped" label="C · Grouped · by label section" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesGroupedLanding T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── STATES ───────────────────────────────────────── */}
+        <DCSection id="states" title="Empty, filtered, and the scope picker"
+          subtitle="Empty: copy reinforces that 'note' is a behavior now and that visibility has a default chain (standalone → global, child → list default). Filtered: a label active surfaces a tinted strip + Save view CTA. Scope picker: bottom sheet shown when you tap the “Within:” chip — lets you widen to All scopes, narrow to Standalone, or jump into a specific parent list.">
+          <DCArtboard id="s-empty" label="Empty · first-run" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesEmptyLanding T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="s-filtered" label="Active filter · Health only" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesFilteredLanding T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="s-scope" label="“Within:” scope picker · bottom sheet" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesScopePicker T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── BY TAG + OVERRIDE ───────────────────────────── */}
+        <DCSection id="bytag" title="Notes by tag · with the hidden override"
+          subtitle="A sibling view to Notes that groups by tag. The override toggle defaults to off — turning it on pulls in notes that are scoped `local` but carry a tag with `forceGlobal` set (e.g. Critical). The two screens below are the same view, off vs on, so you can see what gets added (look for the ⚐ marker on cards).">
+          <DCArtboard id="bytag-off" label="Notes by tag · overrides off (default)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesByTagLanding T={T} showOverrides={false} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="bytag-on" label="Notes by tag · overrides on" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NotesByTagLanding T={T} showOverrides /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PER-NOTE / PER-TAG EDITORS ──────────────────── */}
+        <DCSection id="editors" title="Where you flip the switches"
+          subtitle="Per-note visibility lives in the identity zone of a Note-flavor detail (radio pair: This list only / Global). Per-tag override lives under Advanced in the tag settings — out of the way because it's powerful. The note shown is `Therapist · prep`: scoped local to Therapy, but Critical's force-global override pulls it onto the global Notes landing anyway.">
+          <DCArtboard id="ed-note" label="Note detail · visibility editor" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NoteVisibilityDetail T={T} scope="local" tagOverride /></Phone>
+          </DCArtboard>
+          <DCArtboard id="ed-tag" label="Tag settings · Critical · force global override" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><TagOverrideSettings T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={140} rotate={-3} width={260}>
+          Notes is now a <strong>first-class behavior</strong>. Visibility resolves through 3 layers — see arch map.
+        </DCPostIt>
+        <DCPostIt top={780} right={60} rotate={2} width={230}>
+          The hero slot pulls from the Tweaks panel — swap variants there to compare without scrolling.
+        </DCPostIt>
+        <DCPostIt top={1700} right={110} rotate={-2} width={250}>
+          Override is intentionally <strong>hidden under Advanced</strong>. It's powerful (bypasses note + list scope), so we want users to discover it deliberately.
+        </DCPostIt>
+        <DCPostIt top={2400} right={90} rotate={3} width={240}>
+          Open Q for the hue: <code>note</code> shares slate with checklist. Possible 7th color (graphite?) if collision in chip rows becomes a problem.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

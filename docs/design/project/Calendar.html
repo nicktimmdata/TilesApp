@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendar · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+
+<!-- calendar -->
+<script type="text/babel" src="calendar-screens.jsx"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "density": "compact"
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Cell density (global month)" />
+        <TweakRadio label="Density" value={t.density} options={['compact', 'expanded']}
+          onChange={(v) => setTweak('density', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── REASONING ─────────────────────────────────────── */}
+        <DCSection id="thinking" title="Calendar · drawer module · two surfaces"
+          subtitle="Top-level entry in the side drawer. Global calendar (cross-item) and per-item history calendar share one visual vocabulary. Range tabs Day · 3-Day · Week · Month. Density toggle compact ↔ expanded. Bottom-sheet day detail. Tap-and-hold for backfill. Apply-to picker for recurring edits.">
+          <DCArtboard id="arch" label="Architecture · what each surface answers · interactions"
+            width={1080} height={820}>
+            <CalendarArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DRAWER ────────────────────────────────────────── */}
+        <DCSection id="drawer" title="Drawer · Calendar promoted in TilesApp module"
+          subtitle={`Calendar sits above All items, below Today. Hint surfaces a quick stat ("28 days active" this month) so the entry self-describes.`}>
+          <DCArtboard id="drawer" label="Side drawer · Calendar entry" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DrawerWithCalendar T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── GLOBAL MONTH ─────────────────────────────────── */}
+        <DCSection id="month" title="Global month · the home of the calendar module"
+          subtitle="May 2026. Today (Thu May 14) outline-rings teal. Past month subtly dim. Cells show what was logged (filled hue dot), what's scheduled (outlined dot), what was missed (amber-ring dot + corner cue). Tap a day for detail; tap-and-hold for backfill.">
+          <DCArtboard id="month-compact" label="Compact density · default · dot-stack cells"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarMonthScreen T={T} density="compact" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="month-expanded" label="Expanded density · chip-bar cells w/ item names"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarMonthScreen T={T} density="expanded" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="month-tweakable" label={`Tweakable · density follows Tweaks panel (${t.density})`}
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarMonthScreen T={T} density={t.density} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── RANGE VIEWS ──────────────────────────────────── */}
+        <DCSection id="ranges" title="Other ranges · Agenda · Week · 3-Day · Day"
+          subtitle="Range segments persist across screens. ★ Agenda is the M1 alt — chronological list across 7 days, w/ an ALL-DAY strip for routines/habits so they don't crowd timed events. 3-Day is three columns side-by-side (the M1 primary), Week is a date-list, Day is an hour timeline with a teal “now” line. Each respects the same People + Behavior filter row.">
+          <DCArtboard id="week" label="Week · date-list w/ today tinted" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarWeekScreen T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="3day" label="3-Day · today + next two" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarThreeDayScreen T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="agenda" label="★ Agenda · 7-day chronological (M1 alt)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarAgendaScreen T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="day" label="Day · hour timeline · now line" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CalendarDayScreen T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DAY DETAIL SHEET ─────────────────────────────── */}
+        <DCSection id="day-detail" title="Day detail · bottom-sheet on cell tap"
+          subtitle={`Preserves grid context. Sections: Logged · Scheduled · Missed. Missed rows carry a Backfill CTA. Past days also surface a "+ Log here" prompt; future days surface a tap-and-hold hint.`}>
+          <DCArtboard id="dsheet-today" label="Today (May 14) · scheduled + missed + logged"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact"
+                sheet={<DayDetailSheet T={T} date={{ y:2026, m:4, d:14 }} dimmed />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="dsheet-past" label="Past day (May 10) · Fridge clean missed → Backfill"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact"
+                sheet={<DayDetailSheet T={T} date={{ y:2026, m:4, d:10 }} dimmed />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="dsheet-future" label="Future day (May 24) · only scheduled · Lisbon trip"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact"
+                sheet={<DayDetailSheet T={T} date={{ y:2026, m:4, d:24 }} dimmed />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── BACKFILL FLOW ────────────────────────────────── */}
+        <DCSection id="backfill" title="Backfill · tap-and-hold a past day"
+          subtitle="Step 1: hold cell, it rings teal in place. Step 2: item picker sheet pre-fills the date. Step 3: log form opens; per-event fields if the item has them; “Backfilled” marker derived from actioned_at &lt; created_at. Streaks + stats credit it.">
+          <DCArtboard id="bf-hold" label="1 · Hold past day (May 5) · cell rings teal" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact" holdCell={{ d: 5 }} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="bf-picker" label="2 · Item picker · date pre-set" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact"
+                sheet={<BackfillPicker T={T} date={{ y:2026, m:4, d:5 }} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="bf-form" label="3 · Log form · backfill marker + capture fields" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact"
+                sheet={<BackfillForm T={T} date={{ y:2026, m:4, d:5 }}
+                  item={{ name:'Migraine' }} />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── APPLY-TO PICKER ──────────────────────────────── */}
+        <DCSection id="apply-to" title="Apply-to picker · editing a recurring occurrence"
+          subtitle={`Surfaces on Save of a recurring edit. Three options spelled out in plain dates: just this one / from now on / all events. Default is the safe middle ("this and future"). Cancel returns to the edit form.`}>
+          <DCArtboard id="apply" label="Apply-to · Standup time moved 09:30 → 10:00" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <CalendarMonthScreen T={T} density="compact"
+                sheet={<ApplyToPicker T={T} />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PER-ITEM CALENDAR ────────────────────────────── */}
+        <DCSection id="per-item" title="Per-item history calendar · 4-state cells"
+          subtitle={`Reached from Item Detail → History tile → "See full calendar." Each cell resolves to hit · miss · paused · non-day per dec-0011. Range toggle Month / Quarter / Year. Holding a cell still backfills, but pre-locks the item so the picker is skipped.`}>
+          <DCArtboard id="pi" label="Stretch · May 2026 · 21 hits · 6 misses · 2 paused"
+            width={ART_W} height={ART_H}>
+            <Phone dark={dark}><PerItemCalendarScreen T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── POSTITS ─────────────────────────────────────── */}
+        <DCPostIt top={20} right={120} rotate={-3} width={260}>
+          Calendar is a <strong>module entry</strong> in the drawer, not a bottom-tab. Stays consistent with the module-led drawer pattern from menu-surfaces.
+        </DCPostIt>
+        <DCPostIt top={1090} right={70} rotate={2} width={240}>
+          Density toggle lives in <strong>⋯ → View density</strong>. Compact is the default — phone-sized month is tight, dots survive the squeeze.
+        </DCPostIt>
+        <DCPostIt top={2300} right={100} rotate={-2} width={250}>
+          The hold-to-backfill gesture is the only place where the grid responds to a long-press. Discoverability: <strong>one-time tip the first time a user opens an item-detail history calendar</strong>.
+        </DCPostIt>
+        <DCPostIt top={3400} right={80} rotate={2} width={250}>
+          Apply-to copy uses <strong>actual dates</strong> ("Just Friday, May 22") instead of abstract labels ("This event only"). Less cognitive load when you're mid-edit.
+        </DCPostIt>
+        <DCPostIt top={4040} right={110} rotate={-2} width={260}>
+          Per-item calendar uses the same outline-ring "today" cue and dimmed-past treatment as the global calendar — the vocabulary stays singular.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

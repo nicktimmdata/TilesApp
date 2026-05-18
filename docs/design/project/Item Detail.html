@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Item Detail · Tile composition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- existing TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+
+<!-- settings-core reused for LabelChip + LABEL_BY_ID -->
+<script type="text/babel" src="settings-core.jsx"></script>
+
+<!-- item detail -->
+<script type="text/babel" src="itemdetail-modules.jsx"></script>
+<script type="text/babel" src="itemdetail-flavors.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "editing": false,
+  "detailedTrack": true
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+function Card({ children }) { return <div style={{ height: '100%', overflow: 'hidden' }}>{children}</div>; }
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="State" />
+        <TweakToggle label="Edit mode (reorder/remove)"
+          value={t.editing} onChange={(v) => setTweak('editing', v)} />
+        <TweakToggle label="Tracker · detailed-track tag"
+          value={t.detailedTrack} onChange={(v) => setTweak('detailedTrack', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── ARCHITECTURE ─────────────────────────────────────── */}
+        <DCSection id="arch" title="Item Detail · architecture map"
+          subtitle="Every detail screen has the same two zones — identity (fixed header) and tiles (composable body). Flavor = the default recipe of which tiles stack and in what order, inferred from the item's behaviors. User edits the recipe with the Edit button in the identity zone.">
+          <DCArtboard id="map" label="Two zones · two splits · one tile catalog" width={920} height={ART_H}>
+            <ArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── TILE CATALOG ────────────────────────────────────── */}
+        <DCSection id="catalog" title="Reusable modules · the tile catalog"
+          subtitle="Each tile is a self-contained module that can appear in any flavor. Sized to be content-driven. Stack vertically with consistent 10px gutters.">
+          <DCArtboard id="cat" label="All 15 modules · standalone view" width={920} height={1180}>
+            <ModuleCatalog T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── LIST FLAVORS ────────────────────────────────────── */}
+        <DCSection id="list" title="List flavor · scoped dashboard"
+          subtitle="Items with `list` behavior open into a member-list view — quick filter/sort/search inline, dense rows for members. List parents with repeated children get a Lifetime Aggregate tile above the list.">
+          <DCArtboard id="list-meds" label="Medications · simple list" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ListFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="list-ear" label="Ear infections · list + Lifetime Aggregate" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ListWithAggregateFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── NOTE FLAVOR ─────────────────────────────────────── */}
+        <DCSection id="note" title="Note flavor · text + attachments"
+          subtitle="No logging behavior — just body + attachments + optional people tags. The quietest detail. Reusable when any item needs notes alongside other tiles.">
+          <DCArtboard id="note-visit" label="Doctor visit · notes + attachments + people" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><NoteFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── EVENT FLAVORS ───────────────────────────────────── */}
+        <DCSection id="event" title="Calendar event flavors"
+          subtitle="Single event is basic: when + people + notes. Recurring event (Routine) adds Jump-to-date, History strip, and — when tagged detailed-track — a Completion-stats card that teases a deeper dashboard.">
+          <DCArtboard id="evt-single" label="Single event · Dentist cleaning" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><SingleEventFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="evt-routine" label="Routine · chore + detailed-track card" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><RoutineFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── TRACKER ─────────────────────────────────────────── */}
+        <DCSection id="tracker" title="Tracker flavor · per-log-fields"
+          subtitle="Past logs surface their captured fields inline (severity, triggers, rescue med). Field Summary aggregates each. When tagged detailed-track, a Completion-stats card on top teases the deeper tracking dashboard (build later).">
+          <DCArtboard id="trk-migraine" label="Migraine · tracker w/ detailed-track" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><TrackerFlavor T={T} editing={t.editing} detailedTrack={t.detailedTrack} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── MULTI-BEHAVIOR ──────────────────────────────────── */}
+        <DCSection id="multi" title="Multi-behavior composition"
+          subtitle="Amoxicillin = Routine + Alertable + Date-bounded. Tiles compose: Course Progress (date-bounded) + Next Up (alertable + scheduled) + Past Logs (recurring_habit) + Notes (always available). Default order: most-action-relevant first.">
+          <DCArtboard id="multi-amox" label="Amoxicillin · 4 default tiles" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MultiBehaviorFlavor T={T} editing={t.editing} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── EMPTY ───────────────────────────────────────────── */}
+        <DCSection id="empty" title="Empty state · newly created item"
+          subtitle="Just created, no logs yet. Identity zone is real; tiles zone shows their slots as dashed-outline placeholders so the user knows what's coming.">
+          <DCArtboard id="empty" label="Empty · 0 logs · placeholder tiles" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><EmptyDetailFlavor T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── EDIT MODE + ADD-TILE ────────────────────────────── */}
+        <DCSection id="edit" title="Edit mode + Add tile"
+          subtitle="The Edit button in the identity zone flips the detail into reorder mode — drag handles appear on each tile, ✕ to remove. Add tile opens the bottom-sheet catalog with greyed-out tiles when they need a behavior the item doesn't have yet.">
+          <DCArtboard id="edit-amox" label="Amoxicillin · edit mode active" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MultiBehaviorFlavor T={T} editing /></Phone>
+          </DCArtboard>
+          <DCArtboard id="edit-sheet" label="Add tile · bottom sheet" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AddTileSheet T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={120} rotate={-3} width={250}>
+          Two zones (identity fixed · tiles composable). One tile catalog. Flavor = which tiles + what order. Default recipe inferred from behaviors.
+        </DCPostIt>
+        <DCPostIt top={520} right={60} rotate={2} width={220}>
+          Completion-stats card teases a deeper "tracking dashboard" — that screen is a follow-on bundle, not here.
+        </DCPostIt>
+        <DCPostIt top={1020} right={140} rotate={-2} width={230}>
+          Persistence open Q: in-memory v1 (lose customization on reload) OR seed pd-ui-tiles per-item from day 1. Convention says lean lazy; might warrant locking before M2.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+// ─── Architecture map artboard ───────────────────────────────
+
+function ArchMap({ T }) {
+  return (
+    <div style={{ background: T.bg, color: T.fg, height: '100%', overflow: 'auto',
+      padding: 32, fontFamily: FONT, boxSizing: 'border-box' }}>
+      <div style={{ ...TYPE.title, fontFamily: FONT, fontSize: 26 }}>Two zones, two splits, one catalog</div>
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+        marginTop: 4, maxWidth: 640, lineHeight: 1.5 }}>
+        Every Item Detail has the same chrome (identity zone) and the
+        same composable body (tiles zone). The first big split is the
+        item's shape: <span style={{ color: T.indigo }}>list</span> vs
+        <span style={{ color: T.fg }}> atomic</span>. Within atomic,
+        sub-flavors are recipes over the same tile catalog.
+      </div>
+
+      <div style={{ marginTop: 28, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <ArchCol T={T} title="Zone A · Identity (fixed)" hue={T.fg}
+          items={[
+            'Behavior chips + detailed-track tag',
+            'Item name + sub',
+            'Edit button → reorder/remove tiles',
+            'Label chips by axis · Priority · Tags · Status',
+            'List memberships ("in Medications · Health")',
+            'Header icons · ⋯ menu · NFC link',
+          ]} />
+        <ArchCol T={T} title="Zone B · Tiles (composable)" hue={T.teal}
+          items={[
+            'Default recipe inferred from behaviors',
+            'User can reorder, remove, add tiles',
+            'Each tile = one reusable module',
+            'Most-action-relevant tile first',
+            'Variable height · content-driven',
+            'In-memory v1 · pd-ui-tiles M2',
+          ]} />
+      </div>
+
+      <div style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgSubtle,
+        letterSpacing: 0.6, margin: '28px 0 10px' }}>SPLIT 1 · LIST VS ATOMIC</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <SplitCard T={T} hue={T.indigo} title="List flavor"
+          examples="Medications · Pre-Workday Tasks · Ear Infections"
+          recipe={['FilterSortBar', 'Lifetime Aggregate (parent of children)', 'Member list (dashboard rows)']} />
+        <SplitCard T={T} hue={T.teal} title="Atomic flavors"
+          examples="Note · Single event · Routine · Tracker · Multi-behavior"
+          recipe={['Recipe varies by behavior combo', 'Most-action-relevant first', 'Same tile catalog as list flavor']} />
+      </div>
+
+      <div style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgSubtle,
+        letterSpacing: 0.6, margin: '28px 0 10px' }}>SPLIT 2 · ATOMIC SUB-FLAVORS</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+        <SubFlavor T={T} name="Note"          tiles={['Notes', 'Attachments', 'People']}              hue={T.slate} />
+        <SubFlavor T={T} name="Single event"  tiles={['Next Up', 'People', 'Notes']}                  hue={T.plum} />
+        <SubFlavor T={T} name="Routine"       tiles={['Next Up', 'Jump-to-date', '*Completion stats', 'History strip']} hue={T.plum} />
+        <SubFlavor T={T} name="Tracker"       tiles={['*Completion stats', 'Past logs', 'Field summary']} hue={T.teal} />
+        <SubFlavor T={T} name="Multi-behavior" tiles={['Course progress', 'Next Up', 'Past logs', 'Notes']} hue={T.amber} />
+      </div>
+
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgFaint,
+        marginTop: 10, fontSize: 12 }}>
+        * Completion stats tile only shows when the item is tagged
+        <span style={{ color: T.teal }}> ◐ detailed-track</span>.
+      </div>
+    </div>
+  );
+}
+
+function ArchCol({ T, title, items, hue }) {
+  return (
+    <div style={{ background: T.surface, borderRadius: R.md,
+      border: `1px solid ${T.border}`, padding: 16, position: 'relative' }}>
+      <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0,
+        width: 3, background: hue, borderTopLeftRadius: R.md, borderBottomLeftRadius: R.md }} />
+      <div style={{ ...TYPE.body, fontFamily: FONT, color: T.fg,
+        fontSize: 15, marginLeft: 8 }}>{title}</div>
+      <div style={{ marginLeft: 8, marginTop: 8, display: 'grid', gap: 6 }}>
+        {items.map(it => (
+          <div key={it} style={{ display: 'flex', alignItems: 'baseline', gap: 8,
+            paddingTop: 6, borderTop: `1px solid ${T.divider}` }}>
+            <span style={{ width: 4, height: 4, borderRadius: 2, background: hue, marginTop: 8 }} />
+            <span style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgMuted,
+              fontSize: 12.5 }}>{it}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SplitCard({ T, hue, title, examples, recipe }) {
+  return (
+    <div style={{ background: T.surface, borderRadius: R.md,
+      border: `1px solid ${T.border}`, padding: 14, position: 'relative' }}>
+      <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0,
+        width: 3, background: hue, borderTopLeftRadius: R.md, borderBottomLeftRadius: R.md }} />
+      <div style={{ marginLeft: 8 }}>
+        <div style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14 }}>{title}</div>
+        <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+          marginTop: 2, fontSize: 12 }}>{examples}</div>
+        <div style={{ display: 'grid', gap: 4, marginTop: 8 }}>
+          {recipe.map(r => (
+            <div key={r} style={{ ...TYPE.caption, fontFamily: MONO, color: T.fgMuted, fontSize: 11.5 }}>
+              · {r}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SubFlavor({ T, name, tiles, hue }) {
+  return (
+    <div style={{ background: T.surface, borderRadius: R.md,
+      border: `1px solid ${T.border}`, padding: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+        <span style={{ width: 6, height: 6, borderRadius: 3, background: hue }} />
+        <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 13 }}>{name}</span>
+      </div>
+      <div style={{ display: 'grid', gap: 4 }}>
+        {tiles.map(t => (
+          <div key={t} style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgMuted,
+            fontSize: 11.5, padding: '3px 6px', background: T.bg, borderRadius: 3 }}>
+            {t}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Tile catalog artboard ────────────────────────────────────
+
+function ModuleCatalog({ T }) {
+  return (
+    <div style={{ background: T.bg, color: T.fg, height: '100%', overflow: 'auto',
+      padding: 28, fontFamily: FONT, boxSizing: 'border-box' }}>
+      <div style={{ ...TYPE.title, fontFamily: FONT, fontSize: 26 }}>Tile catalog</div>
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+        marginTop: 4, maxWidth: 600 }}>
+        Each module renders identically across flavors. Stacked vertically
+        in the Tiles zone with 10px gutters. Edit mode adds a drag handle
+        + ✕ remove to every tile.
+      </div>
+
+      <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+        <CatCol T={T} title="Body modules">
+          <div style={{ marginLeft: -14, marginRight: -14 }}>
+            <NotesTile T={T} body="Tap to edit · free-text body with line breaks preserved." />
+            <AttachmentsTile T={T} attachments={MOCK_ATTACHMENTS} />
+          </div>
+        </CatCol>
+        <CatCol T={T} title="Stats">
+          <div style={{ marginLeft: -14, marginRight: -14 }}>
+            <CompletionStatsTile T={T} />
+            <FieldSummaryTile T={T} fields={[
+              { name: 'Severity',  detail: '47 logs · range 3–9',    value: '6.2' },
+              { name: 'Triggers',  detail: 'most common: Wine',       value: '18×' },
+            ]} />
+            <LifetimeAggregateTile T={T} />
+            <GoalProgressTile T={T} />
+          </div>
+        </CatCol>
+        <CatCol T={T} title="Timing">
+          <div style={{ marginLeft: -14, marginRight: -14 }}>
+            <NextUpTile T={T} when="Today · 19:30" countdown="6 hours" hue="amber"
+              secondary="Overdue alert if not logged by 22:00" />
+            <JumpToDateTile T={T} />
+            <HistoryStripTile T={T} />
+            <CourseProgressTile T={T} />
+          </div>
+        </CatCol>
+      </div>
+
+      <div style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgSubtle,
+        letterSpacing: 0.6, margin: '20px 0 6px' }}>OMITTED FROM THE CATALOG VIEW (RENDER INSIDE FLAVORS)</div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {['Identity zone (header)', 'Filter / sort bar', 'Member list', 'Past logs', 'People', 'Add-tile sheet'].map(n => (
+          <span key={n} style={{
+            ...TYPE.caption, fontFamily: FONT, color: T.fgMuted,
+            padding: '4px 10px', borderRadius: R.pill,
+            background: T.surface, border: `1px solid ${T.border}`, fontSize: 12,
+          }}>{n}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CatCol({ T, title, children }) {
+  return (
+    <div>
+      <div style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgSubtle,
+        letterSpacing: 0.6, padding: '0 14px 6px' }}>{title.toUpperCase()}</div>
+      {children}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
