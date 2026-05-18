@@ -3,19 +3,21 @@ id: 0024
 title: Capture-surfaces sequencing — 3-sprint foundational-to-specific
 date: 2026-05-17
 status: accepted
-summary: M1 capture-UI gap closed via 3-sprint sequence (S6.11 Xa Foundation → S6.12 Xb Scheduling → S6.13 Xc Quantity/Intent) before S7 Goals, with one design bundle per sprint on a bundle-gate cadence. Amended 2026-05-17 (custom-fields): Xc gains deliverable #5 (custom-field definition UI on Tracker creation) per dec-0025.
+summary: M1 capture-UI gap closed via 3-sprint sequence (S6.11 Xa Foundation → S6.12 Xb Scheduling → S6.13 Xc Quantity/Intent) before S7 Goals, with one design bundle per sprint on a bundle-gate cadence. Amended 2026-05-17 (custom-fields): Xc gains deliverable #5 (custom-field definition UI on Tracker creation) per dec-0025. Amended 2026-05-18 (design-foundation insert): S6.12 reassigned to Design Foundation (Drawer + Landing); Xb→S6.13, Xc→S6.14; S7 slides 1 sprint right. BottomSheet stays ad-hoc in Xa picker, no primitive extraction.
 key_locks:
   - "Shape F: foundational → broad → narrow sequence. Not single mega-sprint (A), not nine micro-sprints. Three sprints of 4-5 deliverables each."
   - "S6.11 (Xa Foundation): 8-picker first screen (dec-0017 routing) + form-row primitives (DateTimeRow, NumRow, TextAreaRow, RadioRow, CommaListRow) + CreateItem refactor to mount form-rows by behavior."
-  - "S6.12 (Xb Scheduling block): recurrence form (daily/weekly/monthly) + slot picker (HH:MM list) + single-event datetime + deadline picker + threshold_hours input."
-  - "S6.13 (Xc Quantity/Intent): pd-intent 2-radio + count_target num input + checklist textarea (1-per-line) + per-log-fields bottom-sheet on tap (Tracker=num, open-log=textarea, others=skip)."
-  - "Design cadence: one bundle per sprint, lead-by-1, bundle-gate. Bundle 1 (8-picker wires + form-row tokens) gates Xa start; may pull from in-flight landing+core-screens redesign."
+  - "S6.13 (Xb Scheduling block): recurrence form (daily/weekly/monthly) + slot picker (HH:MM list) + single-event datetime + deadline picker + threshold_hours input. (Slot shifted from S6.12 — Amendment 2026-05-18 design-foundation insert.)"
+  - "S6.14 (Xc Quantity/Intent): pd-intent 2-radio + count_target num input + checklist textarea (1-per-line) + per-log-fields bottom-sheet on tap (Tracker=num, open-log=textarea, others=skip). (Slot shifted from S6.13 — Amendment 2026-05-18 design-foundation insert.)"
+  - "Design cadence: bundle-gate per sprint. Bundle 1 (Xa form-row tokens + 8-picker wires) ✅ shipped. Foundation Bundle (Drawer Direction C + Landing module-rail) gates S6.12 — largely captured during S6.11 in design-rework-plan convo. Bundle 3 (scheduling) gates S6.13. Bundle 4 (quantity/intent) gates S6.14. Per-surface bundles gate S6.15+ incremental swaps. (Supersedes original lead-by-1 bundle list — Amendment 2026-05-18 design-foundation insert.)"
   - "S7 Goals hard-prereq is Xc complete — pd-intent (Tracker vs Habit) and count_target are inputs to Goal-bound Habit, so Goals derivations cannot dogfood without them."
   - "Per-log-fields sheet implemented as additive 4th branch in tap dispatcher per dec-0014 (promptForField branch fires before log write). No refactor of existing 3-branch precedence."
-  - "S6.13 (Xc) gains 5th deliverable: custom-field definition UI on Tracker creation. Writes parent-scoped property_defs row with parent_item_id + locked_to_parent flag per dec-0025; reuses Xa form-row primitives. (Amended 2026-05-17 — custom-fields.)"
+  - "S6.14 (Xc) gains 5th deliverable: custom-field definition UI on Tracker creation. Writes parent-scoped property_defs row with parent_item_id + locked_to_parent flag per dec-0025; reuses Xa form-row primitives. (Amended 2026-05-17 — custom-fields. Slot shifted from S6.13 — Amendment 2026-05-18 design-foundation insert.)"
+  - "S6.12 = Design Foundation: Drawer Direction C w/ identity slot + footer gear (`nav.jsx` + `drawer-variants.jsx` → RN) + Landing module-rail (`landing-modulerail.jsx` → RN). Inserted between Xa and Xb to lock drawer/landing contracts before capture-form sprints inherit them. BottomSheet stays ad-hoc in `src/components/picker/` per user 2026-05-18 — no primitive extraction. (Amendment 2026-05-18 design-foundation insert.)"
 open_specifics:
   - "Whether in-flight landing-redesign supersedes the 8-picker layout entirely, or 8-picker sits as one screen behind a new landing."
   - "Minimum-depth sufficiency — revisit at dogfood-week-1 whether text-input forms are usable in practice or need designer pass before more entries."
+  - "Foundation Bundle sign-off — drawer/landing locks captured in design-rework-plan convo 2026-05-18 + `docs/design/project/` files; verify constitutes complete bundle before `/pm-sprint-start M1-S6.12` dispatches. (Amendment 2026-05-18 design-foundation insert.)"
 affected_files:
   - "docs/milestone-plan.md#m1-sprint-slots — rename S6.11 to 'Capture Foundation (Xa)', add S6.12 'Capture Scheduling (Xb)' + S6.13 'Capture Quantity/Intent (Xc)', shift S7 Goals slot position"
   - "docs/sessions/M1-S6.11-prep.md — resolve anchor decision (foundation-vs-S7-jump) as resolved=foundation-continuation; lock Xa scope per key_lock #2"
@@ -23,6 +25,9 @@ affected_files:
   - "docs/sessions/M1-S6.13-prep.md — new prep doc; Xc scope per key_lock #4"
   - "docs/decisions/0014-item-property-storage-architecture.md — add Amendment 2026-05-17 for tap-dispatcher 4th branch (promptForField) per Xc per-log-fields sheet"
   - "docs/ui-map.md — add capture-form surfaces (Xa form-row primitives, Xb scheduling forms, Xc quantity/intent forms)"
+  - "docs/sessions/M1-S6.12-prep.md — REWRITE: was Xb scope, now Design Foundation scope (Drawer + Landing). Per Amendment 2026-05-18 design-foundation insert."
+  - "docs/sessions/M1-S6.13-prep.md — RENAME-receive from former S6.12-prep, Xb scope retained verbatim. Per Amendment 2026-05-18 design-foundation insert."
+  - "docs/sessions/M1-S6.14-prep.md — RENAME-receive from former S6.13-prep, Xc scope retained verbatim. Per Amendment 2026-05-18 design-foundation insert."
 sprint: M1-S6.11
 revisit_at: dogfood-week-1
 north_stars: [1, 6, 7, 8]
@@ -103,4 +108,35 @@ Two open_specifics remain for dogfood-week-1:
 - Whether the in-flight landing-redesign supersedes the 8-picker entirely.
 - Minimum-depth sufficiency of Xa's text-input forms (vs needing designer pass before more entries).
 
-S6.11 wrap UX call: **List add-members at-create** dropped from Xa to keep scope tight (item-picker already exists in edit-list flow; duplicating into Create would expand scope). Forward-plan note filed against S6.12 to add member-picker to Create List flow — NS-8 capture-speed reason.
+S6.11 wrap UX call: **List add-members at-create** dropped from Xa to keep scope tight (item-picker already exists in edit-list flow; duplicating into Create would expand scope). Forward-plan note filed against S6.12 to add member-picker to Create List flow — NS-8 capture-speed reason. **Note (per Amendment 2026-05-18 design-foundation insert):** this forward-plan note travels with Xb scope to the new S6.13 prep doc.
+
+## Amendment — 2026-05-18 (design-foundation insert)
+
+S6.12 slot reassigned from Xb Scheduling → Design Foundation (Drawer + Landing). Xb shifts to S6.13. Xc shifts to S6.14. S7 Goals slides 1 sprint right. Xa (S6.11) already shipped pre-amendment.
+
+**New sequence:**
+
+| Slot | Sprint |
+|---|---|
+| S6.11 | Xa Foundation ✅ shipped |
+| S6.12 | **Design Foundation** (Drawer Direction C + identity slot + footer gear; Landing module-rail) — NEW |
+| S6.13 | Xb Scheduling (was S6.12) |
+| S6.14 | Xc Quantity/Intent (was S6.13) |
+| S6.15+ | Incremental design swaps (ItemDetail / Calendar / Notes / Settings / Pin+Checklist / Views / Builder) |
+| S7 | Goals (slides 1 sprint right; Xc→S7 hard-prereq holds per key_lock #6) |
+
+**Rationale.** Without Foundation insertion, Xb/Xc capture forms ship against current shell + re-ship after design swap = double-touch on every CreateItem-routed surface. Foundation-first locks drawer/landing contracts so Xb/Xc forms inherit final shell first-touch. Matches user direction 2026-05-18 to get design sprints going ASAP + answers two-mental-model concern raised in `conversation-design-rework-plan` (one shell from S6.12 onward, no hybrid). NS-1 (drawer/landing factored once, every surface inherits) + NS-3 (consistent shell from S6.12) decisive. NS-7 still holds — capture gaps still close before S7.
+
+**Sub-decision: BottomSheet stays ad-hoc.** Per user 2026-05-18, picker v2 BottomSheet inside `src/components/picker/` is fine as-is. No primitive extraction in Foundation sprint scope. Future picker / add-field / menu consumers may extract on demand if a third consumer materializes.
+
+**Foreclosed:** Xb/Xc shipping in parallel with Foundation (would re-introduce two-mental-model risk). Single-sprint Foundation+Xb merge (scope explosion).
+
+**Leaves open:** Foundation Bundle sign-off verification (per `open_specifics` entry added in this amendment). Saved Views section in drawer remains deferred to S10 per drawer lock in design-rework-plan convo.
+
+**Mechanical file ops executed this amendment:**
+
+- `git mv docs/sessions/M1-S6.13-prep.md docs/sessions/M1-S6.14-prep.md` (Xc scope retained)
+- `git mv docs/sessions/M1-S6.12-prep.md docs/sessions/M1-S6.13-prep.md` (Xb scope retained)
+- New `docs/sessions/M1-S6.12-prep.md` written w/ Foundation scope
+
+Source: `docs/sessions/conversation-design-rework-plan/running.md` Working artifact (Option C hybrid locked 2026-05-18) — this amendment operationalizes that lock into sprint slots.

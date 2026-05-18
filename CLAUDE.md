@@ -98,7 +98,7 @@ Recurring-event tracker with stateful timers and tap-to-log mechanics. Full desi
 ## Current Status
 
 - **Last completed:** M1-S6.11 (Xa Foundation — 8-entry picker (BottomSheet, v2 layout per dec-0009 hardcoded post-2026-05-18 resolution) + 5 form-row primitives (TextRow, TextAreaRow, DateTimeRow, NumRow, RadioRow, CommaListRow) + form chrome (FormShell/FormHeader/FormBody/SaveBar/FieldLabel/MoreOptions/Chip/ChipRow) + CreateItem entryId-routed refactor w/ per-entry layouts seeded from `src/lib/pickerPresets.ts` + behavior-preview chip row + Dashboard FAB Alert.alert→PickerSheet swap. Rich-row state (recurrence/cadence/target/deadline/etc.) in-memory only; DB wires land Xb/Xc per dec-0024. 280/280 tests green; tsc clean; phone smoke per device) — 2026-05-18.
-- **Next:** M1-S6.12 (Xb Scheduling — recurrence/slot/datetime/deadline/threshold_hours forms wire Xa's in-memory rich-row state to DB; sprint test = soccer-mom amox case end-to-end). M1-S7 (Goals) resumes once foundation phase closes (Xc).
+- **Next:** M1-S6.12 (Design Foundation — Drawer Direction C w/ identity slot + footer gear; Landing module-rail. Per [dec-0024](docs/decisions/0024-capture-surfaces-sequencing.md) Amendment 2026-05-18 (design-foundation insert) — inserted between Xa and Xb to lock drawer/landing contracts before capture forms render inside them. Xb shifts to S6.13; Xc to S6.14; S7 slides 1 sprint right). M1-S7 (Goals) resumes once foundation phase closes (Xc at S6.14).
 - **Sprint history:** `git log --oneline --grep='^S[0-9]'`.
 - **Full milestone plan:** [docs/milestone-plan.md](docs/milestone-plan.md).
 
