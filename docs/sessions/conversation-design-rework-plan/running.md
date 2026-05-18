@@ -63,7 +63,7 @@ _(none)_
 | Drawer layouts | `drawer-explorations.jsx` (4 variants) | All abandoned per README — pick one or delete |
 | Picker | `create-screens.jsx` (order-first) vs `picker-v2.jsx` (name-first grid) | ✅ **RESOLVED 2026-05-18: v2 ships in S6.11.** Pre-resolves dec-0009 open_specific "v1 vs v2 variant selection (was: locks post-dogfood-week-1)". ADR amendment needed via `/pm-decision-explore 0009`. |
 | Builder | 5 builder files (`simple` vs `core/entry/flows/screens`) | ✅ **RESOLVED 2026-05-18.** Canonical stack = `builder-core.jsx` (primitives) + `builder-entry.jsx` (entry points) + `builder-simple.jsx` (v2 Quieter shell) + Flow B from `builder-flows.jsx` (one-step bottom-sheet add-field). Kill `builder-screens.jsx` (V1/V2/V3 exploration done). Kill Flow A from `builder-flows.jsx`. V3 WYSIWYG considered + rejected (risk vs reward). **Watch:** Flow B sheet needs scrollable behavior when pre-shipped fields + type chips overflow viewport — backlogged as polish, not blocking. |
-| Dashboard | `directions.jsx` 3 variants | v2 dense-rows locked per README — kill other 2? |
+| Dashboard | `directions.jsx` 3 variants | ✅ **RESOLVED 2026-05-18 (no decision needed).** D2 dense rows already locked: canonical `TilesApp Theming.html` renders only `D2Dashboard`; `M1 Reconciliation.html` references it as canonical 4×. D1 + D3 only referenced by `TilesApp Theming v1.html` (archive). Dead-code strip from `directions.jsx` bundles w/ theming archive cleanup pass. |
 | Theming | v1/v2 archives + 2 standalone bundles | Safe to delete archives |
 
 **Safe to delete (archives):** Build-a-Tracker v1, Theming v1/v2, Theming standalone (both), Menus archive, nav-directions archive, M1 Reconciliation (if reconciled elsewhere).
