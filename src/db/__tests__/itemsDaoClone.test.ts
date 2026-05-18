@@ -207,16 +207,17 @@ describe('itemsDao.clone', () => {
       itemsDao.clone(source.id, 'use-template', { user_id: 'u-1' })
     ).rejects.toThrow();
 
-    // No child item row should exist — the transaction rolled back.
+    // No child item row should exist — the transaction rolled back. Scope to
+    // this test's user_id to avoid counting migration_016 dogfood seed items.
     const allItems = await adapter.getAllAsync<{ id: string }>(
-      `SELECT id FROM items WHERE id != ?`,
+      `SELECT id FROM items WHERE user_id = 'u-1' AND id != ?`,
       source.id
     );
     expect(allItems).toHaveLength(0);
 
-    // No action_logs row for any child should exist.
+    // No action_logs row for any child should exist (scoped to this user).
     const allLogs = await adapter.getAllAsync<{ id: string }>(
-      `SELECT id FROM action_logs`
+      `SELECT id FROM action_logs WHERE user_id = 'u-1'`
     );
     expect(allLogs).toHaveLength(0);
 

@@ -45,9 +45,13 @@ describe('migration_012_ui_objects', () => {
       `INSERT INTO object_settings (id, key, value_text, item_id, object_id, created_at)
        VALUES ('os-1', 'k', 'v', 'it-1', NULL, '2026-05-17T00:00:00.000Z')`
     ).run();
-    expect(db.prepare('SELECT COUNT(*) AS c FROM object_settings').get()).toEqual({ c: 1 });
+    expect(
+      db.prepare(`SELECT COUNT(*) AS c FROM object_settings WHERE id = 'os-1'`).get()
+    ).toEqual({ c: 1 });
     db.prepare(`DELETE FROM items WHERE id = 'it-1'`).run();
-    expect(db.prepare('SELECT COUNT(*) AS c FROM object_settings').get()).toEqual({ c: 0 });
+    expect(
+      db.prepare(`SELECT COUNT(*) AS c FROM object_settings WHERE id = 'os-1'`).get()
+    ).toEqual({ c: 0 });
     db.close();
   });
 
@@ -62,7 +66,9 @@ describe('migration_012_ui_objects', () => {
        VALUES ('os-1', 'k', 'v', NULL, 'obj-1', '2026-05-17T00:00:00.000Z')`
     ).run();
     db.prepare(`DELETE FROM objects WHERE id = 'obj-1'`).run();
-    expect(db.prepare('SELECT COUNT(*) AS c FROM object_settings').get()).toEqual({ c: 0 });
+    expect(
+      db.prepare(`SELECT COUNT(*) AS c FROM object_settings WHERE id = 'os-1'`).get()
+    ).toEqual({ c: 0 });
     db.close();
   });
 
@@ -77,7 +83,9 @@ describe('migration_012_ui_objects', () => {
        VALUES ('os-1', 'k', 'v', 'it-1', NULL, '2026-05-17T00:00:00.000Z')`
     ).run();
     db.prepare(`UPDATE items SET is_archived = 1 WHERE id = 'it-1'`).run();
-    expect(db.prepare('SELECT COUNT(*) AS c FROM object_settings').get()).toEqual({ c: 1 });
+    expect(
+      db.prepare(`SELECT COUNT(*) AS c FROM object_settings WHERE id = 'os-1'`).get()
+    ).toEqual({ c: 1 });
     db.close();
   });
 });

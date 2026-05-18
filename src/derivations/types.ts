@@ -26,23 +26,30 @@ export interface DerivContext {
   asof?: string;
 }
 
+// Shape-union dispatch (dec-0013 amendment 2026-05-17, S6.10 lock):
+// - bare array = union (item matches if it has ANY listed behavior). Empty = universal.
+// - { all: [...] } = intersection (item matches only if it has ALL listed behaviors).
+//   `all: []` is degenerate; treat as universal (no constraint).
+export type AppliesTo = BehaviorName[] | { all: BehaviorName[] };
+
 export interface Derivation<T, Args extends unknown[] = []> {
   name: string;
-  appliesTo: BehaviorName[]; // empty array = universal (applies to all items)
+  appliesTo: AppliesTo;
   dependsOn: DependsOn[];
   compute: (item: Item, ctx: DerivContext, ...args: Args) => Promise<T>;
 }
 
-// Q2 sprint-start lock: union semantics. Item matches if it has ANY listed
-// behavior. Empty appliesTo = universal. Forward-planned gate before S6.9 to
-// re-check; if intersection case surfaces, add requiresAll: true flag or
-// re-litigate via /pm-decision-explore.
-export function appliesUnion(
+export function appliesGate(
   item: Item,
   derivation: Derivation<unknown, unknown[]>
 ): boolean {
-  if (derivation.appliesTo.length === 0) return true;
-  return item.behaviors.some((b) => derivation.appliesTo.includes(b));
+  const gate = derivation.appliesTo;
+  if (Array.isArray(gate)) {
+    if (gate.length === 0) return true;
+    return item.behaviors.some((b) => gate.includes(b));
+  }
+  if (gate.all.length === 0) return true;
+  return gate.all.every((b) => item.behaviors.includes(b));
 }
 
 // Re-exports used by derivation files to keep the import surface tidy.

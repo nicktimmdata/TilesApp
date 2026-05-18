@@ -574,6 +574,76 @@ Adjacent existing work to load before brainstorming:
 
 ---
 
+### Per-item pd scoping vs global property_defs
+
+**Type:** `idea`
+
+**One-liner:** Custom fields like `pd-psi_start` / `pd-psi_end` for a Filled Tires tracker today must be added to global `property_defs` w/ `allowed_kinds` JSON gate — there's no mechanism for "this pd exists only for this item." Question: should custom fields be visible only to owning item, or stay globally registered w/ practical scoping via naming convention + per-log-fields config list?
+
+**Source:** M1-S6.10 sprint-start dogfood scenario walk (2026-05-17). User provided Practice Organizer list w/ "Filled Tires" tracker capturing PSI start / end per fill. Today's path: add pds to global `property_defs`, name them `pd-psi_start` / `pd-psi_end` (intent-scoped via naming), reference in tracker's `behavior_config.per-log-fields.fields = ['pd-psi_start', 'pd-psi_end']`. Friction: pds technically reusable globally; any future regular-kind item could carry them. Architectural Q surfaced during F5 scope walk — user asked "did we account for adding custom fields and assigning them as allowed only for item adding field to or global?"
+
+**Status:** `untouched`
+
+**Notes:**
+
+Two shapes on the table:
+
+- **A. Stay global, scope via convention.** Naming convention + `behavior_config.per-log-fields.fields` list = practical per-item scope. Pros: zero schema change, matches dec-0014 + dec-0019 lock (pds are global registry). Cons: collisions possible (two items both want a `pd-temperature`); creation UX doesn't show "your custom fields"; multi-item reuse of a custom-named pd is accidental.
+- **B. Per-item pd scoping.** New mechanism — pd row carries `owner_item_id` (nullable; null = global system pd). Pros: clean creation UX ("add a custom field to THIS item"); collision-free namespacing per item. Cons: new schema mechanism; need to decide what "global vs per-item" means when reused across user-created items.
+
+Brainstorm prompts:
+- How often does user actually create a custom field? Dogfood signal needed before committing to (B)'s schema cost.
+- Does "shared custom field across multiple items" become a real use case (e.g., temperature on multiple thermal-tracking items)? If yes → per-item scoping is too restrictive; need namespace primitive instead.
+- Per dec-0019 NS-1: same pd reusable across kinds via `allowed_kinds` JSON. Does per-item scoping break that pattern?
+- Could `pd-ui-*` graduation rule (dec-0020 three-tier) extend to custom domain pds? In-memory default → seeded per-item → graduated to shared.
+
+Adjacent existing work to load:
+- `docs/decisions/0014-item-property-storage-architecture.md` — property_defs as global registry
+- `docs/decisions/0019-occurrence-as-item.md` — `allowed_kinds` JSON gate (kind-level, not item-level)
+- `docs/decisions/0020-ui-object-storage.md` — `pd-ui-*` three-tier graduation rule
+- `docs/decisions/0017-user-facing-creation-taxonomy.md` — Tracker / Habit creation flow w/ per-log-fields capture form
+
+**M1 implication:** F5 dogfood seed (Practice Organizer) uses path A for Filled Tires placeholder ("countable" only, no PSI capture in M1). Real Filled Tires PSI capture form is out of M1-S6.10 scope per Won't-do. Walk when dogfood produces real friction signal.
+
+**Side-quest of:** M1-S6.10 sprint-start F5 widget-stub dogfood scenario walk (2026-05-17).
+
+---
+
+### Hide-if-logged-within-rule — generalized auto-hide derivation
+
+**Type:** `idea`
+
+**One-liner:** Items that should disappear from a surface after one log in current cycle ("Saw That Weird Thing" tapped once on Wednesday → hide from Practice widget for rest of practice) want a generalized `hideIfLoggedThisCycle` derivation predicate + `object_settings` overlay — could subsume the per-(list × item) `completable_within_list` override pattern locked at F5.
+
+**Source:** M1-S6.10 sprint-start F5 widget-stub dogfood walk (2026-05-17). User said: "weird thing is mountable in general, but would like to mark complete within list and hide. could end up being a hide if logged within rule. ok to defer if too complex, push to brainstorm post sprint." Captures a generalization candidate the locked `completable_within_list` override gestures at — auto-hide derived from log presence in current cycle window rather than explicit per-membership completion flag.
+
+**Status:** `untouched`
+
+**Notes:**
+
+Two shapes on the table:
+
+- **A. Explicit completable-within-list override (current F5 lock).** object_settings row per-(item × list) carrying `completable_within_list: true`. Tap inside list = sets per-cycle completion flag (where? membership row? object_settings cycle-scoped row? TBD). Hides on widget when flag set + cycle current. Pros: explicit user control; clear UI. Cons: redundant w/ "did the user log this in current cycle?" — derivable from existing action_logs + cycleWindow derivation.
+- **B. Hide-if-logged-within-rule derivation.** New derivation `hideIfLoggedThisCycle(item_id, surface_id)` → boolean. Reads: action_logs (any field_set for item in current cycle window per parent list's cycleWindow), plus `object_settings.hide_if_logged` flag per-(item × surface). Pros: no new flag state to maintain — pure derivation. Composable w/ other auto-hide cases. Cons: tighter coupling between dashboard render + derivation chain; perf cost on widget render (one cycle-aware log query per item).
+
+Brainstorm prompts:
+- Could this subsume per-(item × surface) explicit-completion-state entirely? I.e., dashboard "completed today" = derivation, not stored state.
+- Touches dec-0013 derivations registry — would add a 19th derivation. Does it want union or intersection `appliesTo` (per F2 lock)?
+- Per dec-0020 NS-4 carve-out: object_settings holds the `hide_if_logged` flag (UI pref); derivation runs against action_logs (domain state). Two-layer architecture.
+- Does this generalize beyond list-membership? E.g., "hide from dashboard if logged today" as a per-item setting w/ no parent list?
+- Naming: `hideIfLoggedThisCycle` vs `autoHideOnLog` vs `tapOnceOnlyPerCycle` — user-mental-model framing matters per NS-3.
+
+Adjacent existing work to load:
+- `docs/decisions/0013-derivations-registry.md` — derivation pattern; F2 Amendment 2026-05-17 (`appliesTo` shape-union variant)
+- `docs/decisions/0020-ui-object-storage.md` — object_settings overlay model
+- `docs/sessions/M1-S6.10-prep.md` — F5 lock w/ explicit `completable_within_list` per-(item × list) override (the simpler version this would generalize)
+
+**M1 implication:** Out of M1-S6.10 scope. F5 locks the simpler `completable_within_list` shape; this brainstorm is the generalization candidate for a later sprint if "Saw That Weird Thing" + similar tap-once items proliferate. Walk if dogfood surfaces multiple instances wanting the same pattern.
+
+**Side-quest of:** M1-S6.10 sprint-start F5 widget-stub dogfood scenario walk (2026-05-17).
+
+---
+
 ## Entry format example
 
 ---

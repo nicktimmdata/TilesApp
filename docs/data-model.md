@@ -208,10 +208,11 @@ Table property_defs {
   - `pd-is_adhoc` (number 0/1, allowed_kinds=[regular])
   - `pd-auto_extension_rule` (text, allowed_values=[strict, user_confirm, fixed], default=strict, allowed_kinds=[regular])
   - `pd-tracker_color` (text, allowed_kinds=[regular])
-**S6.7 SHIPPED via migration 008b:** 6 occurrence-only system pds seeded:
-  - `pd-tap` (text, allowed_kinds=[occurrence], is_system=1 — source of tap classification: "manual" | "nfc" | "widget" | ...)
+**S6.7 SHIPPED via migration 008b:** 6 occurrence-only system pds seeded (4 still pure-occurrence post-S6.10).
+**S6.10 mig_015 widening:** `pd-tap` + `pd-actioned_at` widened to `allowed_kinds=[regular, occurrence]` + `defaulted_active_kinds=[regular, occurrence]`. Reason: tapDispatcher writes pd-tap on parent regular items in 3 branches (non-recurring completable, per-log-fields, countable) where no occurrence model exists; pre-mig_015 the `effectiveProperty` allowed_kinds gate silently dropped those rows. Path (b) — widen kinds — chosen over materialize-on-tap (a) per dec-0019 lazy-materialization principle. Semantic: "pd-tap = item was actioned regardless of kind." NS-1 (one pd reusable across kinds).
+  - `pd-tap` (text, allowed_kinds=[regular, occurrence] — post-mig_015; is_system=1 — source of tap classification: "manual" | "nfc" | "widget" | ...)
   - `pd-scheduled_at` (date, allowed_kinds=[occurrence] — original slot datetime; mirrors items.original_slot)
-  - `pd-actioned_at` (date, allowed_kinds=[occurrence] — when user actually did it; backfill-friendly)
+  - `pd-actioned_at` (date, allowed_kinds=[regular, occurrence] — post-mig_015; when user actually did it; backfill-friendly)
   - `pd-aura` (text, allowed_kinds=[occurrence] — free-text mood/context tag)
   - `pd-severity` (number 0..5, allowed_kinds=[occurrence] — validation `{"min":0,"max":5}`)
   - `pd-occurrence_color` (text, allowed_kinds=[occurrence] — per-occurrence color override)
@@ -351,7 +352,7 @@ Table objects {
   user_id text [note: 'nullable in M1 (no auth yet)']
   created_at text [not null]
 
-  Note: 'S6.9 SHIPPED (migration 012, dec-0020). UI artifacts — surfaces, modes, arrangements assembled by the user. NOT items (items = things in user life; objects = app arrangements of things). Direct-mutation, NOT event-sourced (dec-0020 NS-4 carve-out; see invariants.md inv-001 carve-out).'
+  Note: 'S6.9 SHIPPED (migration 012, dec-0020). UI artifacts — surfaces, modes, arrangements assembled by the user. NOT items (items = things in user life; objects = app arrangements of things). Direct-mutation, NOT event-sourced (dec-0020 NS-4 carve-out; see invariants.md inv-001 carve-out). **S6.10 dogfood seed (migration_016):** 1 widget row `obj-practice-widget` (type=`widget`, name=`Practice Widget`) — the canonical resolver test surface for the Practice Organizer list. See Cascade APIs §"WidgetStubScreen" + F5 lock in M1-S6.10-prep.md. Widget exercises `accent_color` (per-(member × widget) override) + `hide_completed_on_surface` (per-(list × widget) override).'
 }
 
 Table object_settings {
@@ -370,7 +371,7 @@ Table object_settings {
     object_id [name: 'idx_object_settings_object']
   }
 
-  Note: 'S6.9 SHIPPED (migration 012, dec-0020). Per-(object × item) UI setting overrides. NULLable object_id + item_id carry scope: row w/ object_id NULL = item-wide; row w/ item_id NULL = surface-wide; both set = (surface × item) layer. Resolver walks per-key precedence chain (src/lib/uiSettingsResolver.ts PRECEDENCE const + default chain item_object > item > object > default). Direct-mutation, NOT event-sourced. Exactly one of value_text/value_num/value_json populated per row (DAO-enforced, NOT a DB CHECK — NS-5).'
+  Note: 'S6.9 SHIPPED (migration 012, dec-0020). Per-(object × item) UI setting overrides. NULLable object_id + item_id carry scope: row w/ object_id NULL = item-wide; row w/ item_id NULL = surface-wide; both set = (surface × item) layer. Resolver walks per-key precedence chain (src/lib/uiSettingsResolver.ts PRECEDENCE const + default chain item_object > item > object > default). Direct-mutation, NOT event-sourced. Exactly one of value_text/value_num/value_json populated per row (DAO-enforced, NOT a DB CHECK — NS-5). **S6.10 dogfood seed (migration_016):** 10 rows for Practice Organizer — 1 `hide_completed_on_surface` (list × widget), 7 `accent_color` (per member × widget), 2 `completable_within_list` (external items, object_id NULL — future list-context keying when consumer needs it).'
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -491,6 +492,8 @@ Routine / Tracker / Habit share carriers and differ by intent + schedule:
 ### Cascade APIs (S6.7 SHIPPED — [dec-0016 Amendment 2026-05-17](decisions/0016-item-lineage-architecture.md))
 
 **`itemsDao.deleteItem(id, {past, stats, now?})`** — Cascade-on-delete. Soft-delete = parent archived (never hard DELETE). Future materialized occurrences archived unconditionally. Past occurrences archived only if `past='drop'`. Action_logs of past occurrences hard-deleted only if `past='drop' AND stats='drop'`. Invalid combo (`past='keep' AND stats='drop'`) rejected with `/past=keep.*stats=preserve/`. Defaults: `past='keep'`, `stats='preserve'` (delete-forward calendar-event pattern). `now` injectable for test determinism. Atomic via `withTransactionAsync`.
+
+**`itemsDao.archiveItem(id, options?)`** (S6.10 F1 SHIPPED — [dec-0016 Amendment 2026-05-17](decisions/0016-item-lineage-architecture.md)) — Archive cascade. Options shape: `{ also_archive?: ID[] }`. Bare `archiveItem(id)` archives parent only (backward-compatible). With `also_archive`, UPDATE `is_archived = 1` on parent + every listed id in one `withTransactionAsync` block — partial archives don't survive a crash. DAO surface is intentionally flat (just an ID list); UI carries all cascade policy: Scope-label walk (lt-scope=internal → include; external → skip), recursion through nested lists, per-nested-list user re-prompt. Diverges from `deleteItem`'s `{past, stats}` shape because archive ranges across more scenarios than recurrence-edit; UI gathers per-case and computes the flat list. Existing 2 callsites (`ListDetail.tsx`, `Dashboard.tsx`) pass single-arg → no behavior change.
 
 **`itemsDao.editAncestor(id, change, {cascade, cutoff?})`** — Cascade-at-write. Always updates the ancestor itself. `cascade='none'` skips descendants. `cascade='forward'` (default per delete-forward parallel) updates descendants whose `original_slot > cutoff`. `cascade='all'` updates all descendants regardless of slot. Descendants identified by `origin_id = ancestor.id AND kind = 'occurrence'`. `change` is a partial Item shape (`name`, `notes`, `behaviors`, `behavior_config`); empty change short-circuits before transaction opens. Atomic via `withTransactionAsync`.
 

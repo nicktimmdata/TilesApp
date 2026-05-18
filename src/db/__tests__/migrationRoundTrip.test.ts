@@ -363,9 +363,12 @@ describe('migration round-trip', () => {
       'pd-auto_extension_rule',
       'pd-tracker_color',
       'pd-complete',
+      // migration_015 widened pd-tap + pd-actioned_at to include 'regular'.
+      'pd-tap',
+      'pd-actioned_at',
     ];
 
-    test('seeds 15 regular-kind system pds', () => {
+    test('seeds 17 regular-kind system pds (incl. mig_015 widening of pd-tap, pd-actioned_at)', () => {
       const db = freshMigratedDb();
       const rows = db
         .prepare(
@@ -449,15 +452,15 @@ describe('migration round-trip', () => {
       db.close();
     });
 
-    test('occurrence pds carry allowed_kinds=["occurrence"]', () => {
+    test('pure-occurrence pds carry allowed_kinds=["occurrence"] (post mig_015: pd-tap + pd-actioned_at excluded)', () => {
       const db = freshMigratedDb();
       const rows = db
         .prepare(
           `SELECT id, allowed_kinds FROM property_defs
-           WHERE id IN ('pd-tap','pd-scheduled_at','pd-actioned_at',
-                        'pd-aura','pd-severity','pd-occurrence_color')`
+           WHERE id IN ('pd-scheduled_at','pd-aura','pd-severity','pd-occurrence_color')`
         )
         .all() as Array<{ id: string; allowed_kinds: string }>;
+      expect(rows).toHaveLength(4);
       for (const r of rows) {
         const kinds = JSON.parse(r.allowed_kinds) as string[];
         expect(kinds).toEqual(['occurrence']);

@@ -33,6 +33,7 @@ import {
 } from '../db/membershipsDao';
 import { DEFAULT_USER_ID } from '../lib/user';
 import { primaryBehavior } from '../lib/behavior';
+import { logTap } from '../lib/tapLog';
 import {
   behaviorHue,
   colors,
@@ -160,11 +161,23 @@ export function ListDetail({
     async (entry: ChildEntry) => {
       const behavior = primaryBehavior(entry.item);
       if (!behavior) return;
-      // TODO(S6.10): wire to writePath.recordAction once pd-tap (occurrence-only)
-      // is seeded in S6.7 and the tap-to-log gesture handler lands per dec-0014
-      // amendment 2026-05-15. Dogfood gap per foundation-split spec §S6.6 row.
-      console.warn('ListDetail tap-to-log disabled during S6.6+ foundation phase — pending S6.10+ re-wire.');
       disarm();
+      try {
+        const result = await logTap({ item: entry.item, gesture: 'right_half_tap' });
+        if (!result.ok) {
+          Alert.alert('Tap not logged', `Reason: ${result.reason}`);
+          return;
+        }
+        if (result.latest_log) {
+          setLatestActions((prev) => {
+            const next = new Map(prev);
+            next.set(result.target_item_id, result.latest_log!);
+            return next;
+          });
+        }
+      } catch (err: unknown) {
+        Alert.alert('Log failed', err instanceof Error ? err.message : String(err));
+      }
     },
     [disarm]
   );

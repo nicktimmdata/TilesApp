@@ -41,7 +41,7 @@ open_specifics:
   - "Off-rule materialized child render UX (rule shrank below them) — locked direction (render distinctly); specifics defer to UI sprint (added 2026-05-14)"
   - "pd-promoted_to_template lifecycle event — lean pure cache-table writes (no event); revisit if event-sourcing of promotion intent becomes valuable (added 2026-05-14)"
 sprint: M1-S6.5
-revisit_at: post-M1-S6.10
+revisit_at: post-M1-S7
 north_stars: [1, 2, 4]
 ---
 
@@ -252,6 +252,30 @@ editAncestor(id, {
 - Per-behavior cascade override (e.g., lists may want different cascade than recurring items) — deferred per existing `open_specifics` entry.
 - UI dialog wording for the delete-prompt ("delete past too?" + "preserve stats?") — S6.10+ UI sprint.
 - `data-model.md` cascade-API mention — landed in S6.7 Task 15 §"materialization handler + tap dispatcher" subsection adjacent.
+
+## Amendment 2026-05-17 — S6.10 archiveItem cascade API
+
+Surfaced via M1-S6.10 F1 lock per `docs/sessions/M1-S6.10-prep.md`. Implementation-time decision: the cascade-on-delete `deleteItem({past, stats})` API (locked above) handles recurrence-edit-style soft-delete cleanly, but archive ranges across more scenarios (single-item archive, list + members archive, nested-list recurse). The earlier amendment did not pin the archive surface.
+
+**Locked change — DAO signature:**
+
+```typescript
+archiveItem(id: ID, options?: {
+  also_archive?: ID[],   // additional items to set is_archived=1 in same withTransactionAsync
+}): Promise<void>
+```
+
+- Bare `archiveItem(id)` = parent only. Backward-compatible w/ S4 / S6 callsites (`ListDetail.tsx`, `Dashboard.tsx`) that pass 1-arg.
+- `also_archive` = flat ID list. UI carries all cascade policy (Scope-label walk via `lt-scope=internal`/`external`, recursion through nested lists, per-nested-list user re-prompt). DAO just applies the flat list atomically.
+- Atomic via `withTransactionAsync` — partial archives don't survive a crash. NS-2 (no presumed cascade default) + NS-5 (policy in UI code).
+
+**Why not the `{past, stats}` shape from `deleteItem`:** archive doesn't have a natural past/future split. A list-archive that walks internal members is a fundamentally different scenario than archiving a recurring parent's future slots. Putting all policy in the UI gathers per-case and computes one flat list per call.
+
+**UX spec carry-over to S7 (cascade-on-archive UI prompt):** on archive click → prompt "yes/no" → if yes: walk Scope labels (internal members → include; external → skip); per-nested-list member → re-prompt user ("this is also a list — archive its members too?"); recurse. UI computes flat ID list, passes to single `archiveItem` call. Anchor: carry-over items 8-1 / 8-2 in `docs/superpowers/specs/2026-05-17-m1-s6-10-audit-output.md`.
+
+**Out of scope of this amendment** (separately tracked):
+- The UI prompt dialog itself — S7+ UX sprint.
+- Per-list-behavior archive-policy override (some lists may want bulk-archive default) — deferred to dogfood.
 
 ## Notes
 

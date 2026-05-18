@@ -423,6 +423,16 @@ Pointers: `docs/sessions/conversation-type-behavior-from-stories/review-windowA.
 
 ## Edge cases to watch
 
+### Seed migrations adding rows to common tables break global-state test assertions
+
+**Trigger:** A new migration seeds rows into `items` / `objects` / `object_settings` / `property_defs` / etc. and pre-existing test files that did `SELECT COUNT(*) FROM <table>` against a `freshMigratedDb()` start failing because they assumed the table was empty post-migration.
+
+**Symptom:** Tests that test cascade FK behavior, DAO list-all, or row-count invariants on common tables fail w/ "Expected: N, Received: N + seed_row_count" after any new seed migration ships.
+
+**Suspected cause:** Pre-S6.10 tests asserted global state (`COUNT(*) FROM object_settings`) instead of scoped state (`COUNT(*) FROM object_settings WHERE id = 'os-1'` or `WHERE item_id IN (...)`). Worked while seed migrations only seeded `property_defs` rows. mig_016 (Practice Organizer dogfood seed) added 10 `object_settings` rows + 8 `items` rows + 1 `objects` row, breaking 5 test suites at S6.10 sprint-start.
+
+**Workaround / re-open path:** Scope every test assertion to the test's own data — by primary key (`WHERE id = 'os-1'`), by user_id (test fixtures use `'u-1'`, mig_016 uses `'local-user'`), or by entity prefix (`WHERE item_id LIKE 'it-test-%'`). Fixed during S6.10 T8 for: `migration_012.test.ts`, `objectsDao.test.ts`, `objectSettingsDao.test.ts`, `itemsDaoClone.test.ts`, `migrationRoundTrip.test.ts`. Future seed migrations should review existing test assertions before shipping.
+
 ### Item-detail composition-predicate confusion (overlapping behaviors)
 
 **Trigger:** Dogfood signal that "what tiles / menu options surface on item-detail" is hard to predict or teach. Symptoms to recognize:

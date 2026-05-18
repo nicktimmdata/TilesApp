@@ -27,6 +27,8 @@ export const MIGRATION_FILES: readonly string[] = [
   'migration_012_ui_objects.sql',
   'migration_013_people.sql',
   'migration_014_seed_pd_complete.sql',
+  'migration_015_expand_pd_tap_actioned_at_kinds.sql',
+  'migration_016_seed_practice_organizer.sql',
 ];
 
 export function openTestDb(): DB {

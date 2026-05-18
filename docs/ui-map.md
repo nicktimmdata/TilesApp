@@ -26,6 +26,7 @@ flowchart TD
     ManageStatus[Manage Status]
     ListDetail[List Detail]
     ItemDetail[Item Detail]
+    WidgetStub[Practice Widget<br/><i>F5 stub</i>]
 
     %% Planned
     GoalEditor["Goal Editor<br/><i>(planned S7)</i>"]:::planned
@@ -38,6 +39,7 @@ flowchart TD
     Dashboard -->|tap item row| ItemDetail
     Dashboard -->|long-press: Edit| EditItem
     Dashboard -->|drawer footer| GlobalSettings
+    Dashboard -->|drawer: Practice Widget| WidgetStub
 
     GlobalSettings -->|Manage NFC tags| ManageNFCTags
     GlobalSettings -->|Tags row| ManageTags
@@ -104,6 +106,8 @@ Form also collects: name + optional Priority / Status / Tags assignments at crea
 **Manage Tags / Manage Priority / Manage Status** — three user-facing destinations sharing one parameterized `ManageLabels.tsx` screen (scoped by label_type name). Each lets the user create / rename / recolor / delete values under its type. Per [decision 0001](decisions/0001-labels-are-developer-concept.md) the word "label" never appears in the UI — these are three distinct features in the user mental model, one labels system in code.
 
 **List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Read-only label chips below the title; ⋯ context menu has "Edit properties" → EditItem and "Remove items". Recursive (a list can contain a list). When the list has a `scheduled.deadline`, member rendering follows the propagation mode set on `behavior_config.list` (story 9 = soft due hint inherited per-member; story 24 = header-only display) — mode-call still open, see [synthesis-paired §Two propagation modes](sessions/conversation-type-behavior-from-stories/synthesis-paired.md). Members tagged Scope=`internal` (per [dec-0016](decisions/0016-item-lineage-architecture.md) labels-as-filter mechanism) are hidden from other surfaces (dashboard / search / sorted views) but visible here; List Detail offers a "show child items" / expandable toggle to surface them.
+
+**Practice Widget** — S6.10 F5 stub. Drawer-reachable surface that validates the `uiSettingsResolver` per-(item × surface) chain on a real dogfood seed (Practice Organizer list per [migration_016](../../migrations/sqlite/migration_016_seed_practice_organizer.sql)). Read-only: lists members with `accent_color` per-(member × widget) override applied as a colored bar, filters completed items if `hide_completed_on_surface` is set on (list × widget). NO tap-to-log, NO checklist UI, NO completable_within_list semantics — render-only data validation. Tap-to-act behavior lands S7+ when widget rendering becomes a real surface. Source: `src/screens/WidgetStubScreen.tsx`; settings model: [dec-0020](decisions/0020-ui-object-storage.md).
 
 **Item Detail** — opens a single non-list item. Read-only label chips grouped by type (Tags / Priority / Status) plus the lists this item belongs to. ⋯ context menu has "Edit item" → EditItem. Body = composition of per-behavior reporting modules, stacked when item has multiple behaviors:
 

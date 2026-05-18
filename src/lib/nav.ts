@@ -9,7 +9,7 @@
 
 import type { ColorKey } from '../theme/tokens';
 
-export type ViewId = 'all';
+export type ViewId = 'all' | 'practice-widget';
 export type ModuleId = 'core';
 
 export interface NavView {
@@ -36,6 +36,13 @@ export const VIEWS: Record<ViewId, NavView> = {
     hue: 'slate',
     glyph: '☰',
   },
+  'practice-widget': {
+    id: 'practice-widget',
+    name: 'Practice Widget',
+    hint: 'F5 stub',
+    hue: 'teal',
+    glyph: '◧',
+  },
 };
 
 export const MODULES: NavModule[] = [
@@ -44,7 +51,7 @@ export const MODULES: NavModule[] = [
     name: 'TilesApp',
     hue: 'slate',
     glyph: '◇',
-    views: ['all'],
+    views: ['all', 'practice-widget'],
   },
 ];
 

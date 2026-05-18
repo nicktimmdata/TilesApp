@@ -26,13 +26,14 @@ key_locks:
   - "S6.8 wrap (2026-05-17): Part 1 shipped — 7 first citizens registered in programmatic catalog at `src/derivations/index.ts`: lastLogged, done (partial — complete branch + child-overlay only; windowClosed/targetReached deferred to S6.9+), effectiveConfig, effectiveProperty (origin_id walk only — membership-tree walk deferred), parentActiveOn (direct-parent only), effectiveOccurrences (w/ child-overlay + parentActiveOn filter), periodCount (Monday-of-week math fixed). `lib/generateOccurrences` slot generator (daily+weekly; monthly/custom deferred). `appliesUnion` helper enforces Q2 union semantics."
   - "S6.8 wrap: rebuild canary phase 3 green — derivation re-resolution after action_logs replay produces identical snapshot (pure registry, no cache to wipe). Pattern proves Option A `state from events` invariant for the read-side."
   - "S6.8 wrap Q1 lock: deferred to S6.9+: `windowClosed`, `targetReached` (bound-branch implementations of `done`), `isPaused` (blocks on lifecycle:pause writers landing). `propertyInScope` (membership-tree walk variant of effectiveProperty) deferred — S6.5-prep 2026-05-15 loose lock narrowed effectiveProperty to origin_id-only; membership inheritance surfaces via render-time join when needed."
-  - "S6.8 wrap Q2 lock: `appliesTo: BehaviorName[]` union semantics by default (item matches if it has ANY listed behavior; empty array = universal). Forward-planned gate at M1-S6.9-prep.md 2026-05-17 entry — re-review before S6.9 implementation; if AND-case surfaces, add `requiresAll: true` flag per derivation or re-litigate default."
+  - "S6.8 wrap Q2 lock: `appliesTo: BehaviorName[]` union semantics by default (item matches if it has ANY listed behavior; empty array = universal). Forward-planned gate at M1-S6.9-prep.md 2026-05-17 entry — re-review before S6.9 implementation; if AND-case surfaces, add `requiresAll: true` flag per derivation or re-litigate default. **SUPERSEDED 2026-05-17 (S6.10 sprint-start) — see shape-union lock below.**"
+  - "S6.10 sprint-start (2026-05-17) supersedes Q2 union-default lock: shape-union variant. `appliesTo: BehaviorName[]` (bare array) = union; `appliesTo: { all: BehaviorName[] }` = intersection. Empty array = universal. Helper renamed `appliesUnion` → `appliesGate`. Bound-branch derivations (windowClosed/targetReached/listCompletion family) use `{all: [...]}` shape."
   - "S6.8 wrap Q3 lock: TS-only confirmed; no SQL `v_*` materialization landed. Option D escape hatch unused. `sqlite-smoke/queries/` untouched. Promotion to Option D triggers only on measured pressure (S7+)."
   - "S6.8 wrap Q4 lock: H3 back-of-envelope measured — `effectiveOccurrences` over 100 parents × 10 overrides × 30-day range = 1.32ms p95 over 20 samples, ~38× headroom under 50ms threshold. NOT a sprint gate per Q4 lock (test passes regardless; warn-on-miss only). Resolves prior `H3 perf smoke-test pending` open_specific."
 open_specifics:
   - "Part 2 materialization strategy — genuinely pending S7 walk; Option A is the lean, not the lock"
   - "Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk"
-  - "`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question. S6.9 wrap (2026-05-17): re-review gate carries forward to **S6.10 sprint-start dispatch** (no new derivations landed in S6.9 — windowClosed/targetReached/isPaused still deferred per Q1 lock). Forward-plan note filed in `M1-S6.10-prep.md`. Resolution paths unchanged: (a) keep union default if no AND-case surfaces, (b) add `requiresAll: true` flag if one derivation needs intersection, (c) re-litigate default via `/pm-decision-explore` if multiple surface."
+  - "~~`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question. S6.9 wrap (2026-05-17): re-review gate carries forward to **S6.10 sprint-start dispatch** (no new derivations landed in S6.9 — windowClosed/targetReached/isPaused still deferred per Q1 lock). Forward-plan note filed in `M1-S6.10-prep.md`. Resolution paths unchanged: (a) keep union default if no AND-case surfaces, (b) add `requiresAll: true` flag if one derivation needs intersection, (c) re-litigate default via `/pm-decision-explore` if multiple surface.~~ **RESOLVED 2026-05-17 (S6.10 sprint-start):** shape-union variant locked — `appliesTo: BehaviorName[] | { all: BehaviorName[] }`. Bare array = union (current behavior); `{all: [...]}` = intersection. ~22% of seed catalog wants AND (bound-branches windowClosed/targetReached; listCompletion family). Helper `appliesUnion` → `appliesGate`. See Amendment 2026-05-17 (S6.10 sprint-start) below."
   - "Exact S6.5/S7 split of remaining derivations — S6.8 ships 7 first citizens; S6.9+ ships windowClosed/targetReached/isPaused (bound branches + pause writers); S7 ships goalMet/cycleWindow/softDueHint/defaultVsExplicitRate/listCompletionState/listCompletionRate/propertyInScope. propertyInScope membership-tree walk variant deferred per S6.5-prep 2026-05-15 loose lock."
   - "`goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%` — deferred to M1-S7 entry, not seeded"
   - "`softDueHint` propagation mode (implicit deadline inheritance vs display-only header hint) — differentiator still open per synthesis-paired table"
@@ -267,6 +268,52 @@ Decision stays `status: open` for Part 2 (materialization strategy) walk at S7 e
 - S6.9 forward-plan note for `appliesTo` review gate — already filed at M1-S6.9-prep.md.
 - Bound-branch derivations (windowClosed/targetReached) — S6.9 scope per Q1 lock.
 - Part 2 materialization strategy — genuinely pending S7 walk.
+
+## Amendment 2026-05-17 — S6.10 sprint-start (`appliesTo` semantics shape-union variant)
+
+Surfaced via M1-S6.10 sprint-start `/pm-decision-explore` walk per the forward-plan gate filed at `docs/sessions/M1-S6.9-prep.md` and re-filed at `docs/sessions/M1-S6.10-prep.md`. Gate carried forward through S6.9 (zero new derivations shipped) and triggered at S6.10 dispatch per `docs/superpowers/specs/2026-05-17-m1-s6-10-audit-output.md` F2 row. Resolves the Q2 union-default open question — supersedes S6.8 wrap Q2 lock.
+
+**Locked change — `appliesTo` shape-union variant:**
+
+```typescript
+type Derivation<T, Args = []> = {
+  // ...
+  appliesTo: BehaviorName[] | { all: BehaviorName[] };
+};
+```
+
+- **Bare array** `appliesTo: ['scheduled']` = union semantics. Item matches if it has ANY listed behavior. Empty array `[]` = universal. Matches S6.8 Q2 lock for all currently shipped derivations.
+- **Shape variant** `appliesTo: { all: ['date-bounded', 'scheduled'] }` = intersection. Item matches iff it has ALL listed behaviors. Used by bound-branch derivations.
+- **Helper rename** `appliesUnion(item, derivation)` → `appliesGate(item, derivation)` in `src/derivations/types.ts`. New helper dispatches on shape: array → union check, object → all-of check. ~6 LOC extension.
+
+**Why shape-union over alternatives:**
+
+Seed-catalog audit (18 derivations + 1 view) at S6.10 dispatch:
+- ~10/18 universal `appliesTo: []` — semantics moot (lastLogged, done, effectiveConfig, effectiveProperty, parentActiveOn, isPaused, propertyInScope, etc).
+- ~4/18 want intersection: `windowClosed` (needs `date-bounded` AND `scheduled` to read `scheduled.deadline`); `targetReached` (needs `count-bounded` AND `countable`); `listCompletionState` + `listCompletionRate` (need `list` AND `scheduled` for clone-per-cycle case).
+- ~4/18 single-behavior (effectiveOccurrences, softDueHint, defaultVsExplicitRate, periodCount) — semantics moot.
+
+Alternatives walked:
+- **(a) keep union, internal compute handles partial cases** — pushes per-derivation gate logic into each `compute` body; fragments intent across files.
+- **(b) `requiresAll: true` flag** — adds adjacent line to type; semantic spread across two type fields.
+- **(c) flip default to intersection w/ `unionFallback: true`** — breaks ~14/18 derivations that want union; backward-noisy.
+- **(d) split into `AnyOfDerivation` + `AllOfDerivation` types** — doubles type machinery, test harness, catalog buckets to serve 22% minority.
+- **(e) shape-union variant (LOCKED)** — one type. Semantic declared inline at the call site. Pulls (d)'s clarity into (b)'s footprint. ~6 LOC for `appliesGate` helper.
+
+**NS fit:** NS-1 ✓ (one derivation primitive). NS-2 ✓ (intersection earned per-use, no flag clutter for the majority case). NS-3-adjacent ✓ (catalog reads honestly at declaration site — `{all: ['date-bounded','scheduled']}` is self-documenting at registration).
+
+**Implication:**
+- key_locks updated (Q2 union-default superseded; new shape-union lock added).
+- open_specific "appliesTo union vs intersection" RESOLVED.
+- S7 bound-branch derivations (`windowClosed`, `targetReached`) declare `appliesTo: { all: [...] }` at registration.
+- listCompletion family (S7) lands with `appliesTo: { all: ['list', 'scheduled'] }`.
+- No data migration (registry is code-side; pure type extension).
+- S6.10 implementation: rename `appliesUnion` → `appliesGate`, extend gate to dispatch on array vs object shape, update existing 7 first citizens (no semantic change — all currently use bare-array form).
+
+**Out of scope of this amendment** (separately tracked):
+- Bound-branch derivations themselves (windowClosed, targetReached) — S7 scope per dec-0013 Q1 lock (deferred to S6.9+; landing-sprint TBD).
+- Re-registering S6.8 first citizens — semantics unchanged (all use bare-array form).
+- Part 2 materialization strategy — still pending S7 walk per Decision Part 2.
 
 ## Notes
 

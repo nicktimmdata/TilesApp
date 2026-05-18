@@ -43,7 +43,9 @@ describe('objectsDao', () => {
     await objectsDao.create({ id: 'obj-1', type: 'dashboard', name: 'D1' });
     await objectsDao.create({ id: 'obj-2', type: 'mode', name: 'M1' });
     await objectsDao.create({ id: 'obj-3', type: 'dashboard', name: 'D2' });
-    expect((await objectsDao.list()).length).toBe(3);
+    const all = await objectsDao.list();
+    const testIds = all.map((o) => o.id).filter((id) => ['obj-1', 'obj-2', 'obj-3'].includes(id));
+    expect(testIds.sort()).toEqual(['obj-1', 'obj-2', 'obj-3']);
     expect((await objectsDao.list({ type: 'dashboard' })).map((o) => o.id).sort()).toEqual([
       'obj-1',
       'obj-3',

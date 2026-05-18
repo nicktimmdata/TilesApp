@@ -188,9 +188,27 @@ export async function updateItem(input: UpdateItemInput): Promise<void> {
   await db.runAsync(`UPDATE items SET ${sets.join(', ')} WHERE id = ?`, params);
 }
 
-export async function archiveItem(id: ID): Promise<void> {
-  const db = await dbHandle();
-  await db.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', id);
+// Archive cascade (F1 lock 2026-05-17 — dec-0016 Amendment).
+// Flat `also_archive` ID list — UI carries all cascade policy (Scope-label
+// walk, recursion, per-nested-list prompt). DAO just applies the flat list
+// atomically in one transaction so partial archives don't survive a crash.
+// Bare `archiveItem(id)` = parent only; backward-compatible.
+export async function archiveItem(
+  id: ID,
+  options?: { also_archive?: ID[] }
+): Promise<void> {
+  const handle = await dbHandle();
+  const also = options?.also_archive ?? [];
+  await handle.withTransactionAsync(async () => {
+    await handle.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', id);
+    if (also.length > 0) {
+      const placeholders = also.map(() => '?').join(', ');
+      await handle.runAsync(
+        `UPDATE items SET is_archived = 1 WHERE id IN (${placeholders})`,
+        ...also
+      );
+    }
+  });
 }
 
 export async function unarchiveItem(id: ID): Promise<void> {

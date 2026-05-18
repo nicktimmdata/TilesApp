@@ -20,6 +20,7 @@ import { GlobalSettings } from './src/screens/GlobalSettings';
 import { ManageNFCTags } from './src/screens/ManageNFCTags';
 import { ListDetail } from './src/screens/ListDetail';
 import { ItemDetail } from './src/screens/ItemDetail';
+import { WidgetStubScreen } from './src/screens/WidgetStubScreen';
 import { colors, spacing, type as typeStyles } from './src/theme/tokens';
 
 // Routes that can sit on the navigation stack. Boot states (loading/error)
@@ -33,7 +34,8 @@ type Route =
   | { kind: 'manage-tags' }
   | { kind: 'manage-labels'; typeName: string }
   | { kind: 'list-detail'; listId: string }
-  | { kind: 'item-detail'; itemId: string };
+  | { kind: 'item-detail'; itemId: string }
+  | { kind: 'widget-stub' };
 
 type AppState =
   | { kind: 'loading' }
@@ -172,6 +174,12 @@ export default function App() {
             `"${result.item.name}" has no behaviors set. Edit the item first.`
           );
           return;
+        case 'rejected':
+          Alert.alert(
+            'Scan not logged',
+            `"${result.item.name}" tap rejected (${result.reason}).`
+          );
+          return;
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -297,6 +305,9 @@ export default function App() {
           onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
           onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
           onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
+          onPickView={(id) => {
+            if (id === 'practice-widget') push({ kind: 'widget-stub' });
+          }}
         />
       );
       break;
@@ -381,6 +392,9 @@ export default function App() {
           onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
         />
       );
+      break;
+    case 'widget-stub':
+      screen = <WidgetStubScreen onBack={back} />;
       break;
   }
 

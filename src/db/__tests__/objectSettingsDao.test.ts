@@ -61,7 +61,9 @@ describe('objectSettingsDao', () => {
     await objectSettingsDao.upsert({ key: 'density', item_id: 'it-1', object_id: null, value_text: 'spacious' });
     const got = await objectSettingsDao.get({ key: 'density', item_id: 'it-1', object_id: null });
     expect(got?.value_text).toBe('spacious');
-    const all = db.prepare('SELECT COUNT(*) AS c FROM object_settings').get() as { c: number };
+    const all = db
+      .prepare(`SELECT COUNT(*) AS c FROM object_settings WHERE item_id = 'it-1'`)
+      .get() as { c: number };
     expect(all.c).toBe(1);
   });
 

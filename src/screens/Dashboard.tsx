@@ -18,6 +18,7 @@ import {
   type AssignedLabel,
 } from '../db/labelsDao';
 import { primaryBehavior } from '../lib/behavior';
+import { logTap } from '../lib/tapLog';
 import { DEFAULT_USER_ID } from '../lib/user';
 import type { ViewId } from '../lib/nav';
 import { colors, spacing, type as typeStyles } from '../theme/tokens';
@@ -31,6 +32,7 @@ interface Props {
   onOpenList: (listId: ID) => void;
   onOpenItem: (itemId: ID) => void;
   onEdit: (itemId: ID) => void;
+  onPickView: (id: ViewId) => void;
   refreshKey: number;
 }
 
@@ -46,6 +48,7 @@ export function Dashboard({
   onOpenList,
   onOpenItem,
   onEdit,
+  onPickView,
   refreshKey,
 }: Props) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -123,11 +126,23 @@ export function Dashboard({
     async (item: Item) => {
       const behavior = primaryBehavior(item);
       if (!behavior) return;
-      // TODO(S6.10): wire to writePath.recordAction once pd-tap (occurrence-only)
-      // is seeded in S6.7 and the tap-to-log gesture handler lands per dec-0014
-      // amendment 2026-05-15. Dogfood gap per foundation-split spec §S6.6 row.
-      console.warn('Dashboard tap-to-log disabled during S6.6+ foundation phase — pending S6.10+ re-wire.');
       disarm();
+      try {
+        const result = await logTap({ item, gesture: 'right_half_tap' });
+        if (!result.ok) {
+          Alert.alert('Tap not logged', `Reason: ${result.reason}`);
+          return;
+        }
+        if (result.latest_log) {
+          setLatestActions((prev) => {
+            const next = new Map(prev);
+            next.set(result.target_item_id, result.latest_log!);
+            return next;
+          });
+        }
+      } catch (err: unknown) {
+        Alert.alert('Log failed', err instanceof Error ? err.message : String(err));
+      }
     },
     [disarm]
   );
@@ -224,9 +239,7 @@ export function Dashboard({
       activeViewId={ACTIVE_VIEW}
       contextMenu={contextMenu}
       fab={{ label: 'New item', onPress: openNewMenu }}
-      onPickView={() => {
-        // Only one view today; nothing to switch to.
-      }}
+      onPickView={onPickView}
       onOpenGlobalSettings={onOpenGlobalSettings}
       onSimScan={onSimScan}
     >
