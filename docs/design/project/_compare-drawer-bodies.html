@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Drawer-body comparison · S6.12 Foundation port</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<!-- foundations -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+<script type="text/babel" src="drawer-variants.jsx"></script>
+
+<!-- AppShell + label colors -->
+<script type="text/babel" src="settings-core.jsx"></script>
+<script type="text/babel" src="itemdetail-modules.jsx"></script>
+<script type="text/babel" src="itemdetail-flavors.jsx"></script>
+
+<!-- calendar/notes/pin data for landing tile bodies -->
+<script type="text/babel" src="calendar-screens.jsx"></script>
+<script src="notes-data.js"></script>
+<script type="text/babel" src="notes-screens.jsx"></script>
+<script type="text/babel" src="pin-checklist.jsx"></script>
+
+<!-- landing + its MyDashboardsDrawer -->
+<script type="text/babel" src="landing-modulerail.jsx"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light"
+}/*EDITMODE-END*/;
+
+const ART_W = 460;
+const ART_H = 940;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+// Wrap DrawerRefined in the open-drawer overlay so it renders standalone
+function DrawerRefinedStandalone({ T }) {
+  return (
+    <div style={{ position: 'relative', height: '100%', background: T.bg }}>
+      <DirC T={T} initial="today" />
+      <Drawer T={T}>
+        {/* identity slot */}
+        <div style={{ padding: '18px 16px 14px', borderBottom: `1px solid ${T.border}`,
+          display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 36, height: 36, borderRadius: R.pill,
+            background: T.surface2, color: T.fgMuted, border: `1px solid ${T.border}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            ...TYPE.caption, fontFamily: FONT, fontWeight: 600, fontSize: 13 }}>J</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14 }}>Jamie</div>
+            <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+              fontSize: 11, marginTop: 2 }}>local · v0.1</div>
+          </div>
+        </div>
+
+        <div style={{ flex: 1, overflow: 'auto' }}>
+          <DrawerSection T={T} label="Modules">
+            <ModuleNav T={T} active="today" />
+          </DrawerSection>
+        </div>
+
+        <div style={{ borderTop: `1px solid ${T.border}`, padding: '4px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px' }}>
+            <span style={{ color: T.fgMuted, fontSize: 16, width: 22, textAlign: 'center' }}>⚙</span>
+            <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14, flex: 1 }}>Settings</span>
+            <span style={{ color: T.fgFaint, fontSize: 18 }}>›</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 12px' }}>
+            <span style={{ color: T.fgSubtle, fontSize: 14, width: 22, textAlign: 'center' }}>＋</span>
+            <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fgMuted, fontSize: 13.5, flex: 1 }}>Browse modules</span>
+            <span style={{ color: T.fgFaint, fontSize: 16 }}>›</span>
+          </div>
+        </div>
+      </Drawer>
+    </div>
+  );
+}
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── EXPLAINER ─────────────────────────────────────── */}
+        <DCSection id="explainer"
+          title="Drawer-body comparison · S6.12 Foundation port decision"
+          subtitle="Inventory pass for S6.12 surfaced two competing drawer bodies in canonical files. The 2026-05-18 lock table only weighed Option A vs the pre-refinement nav.jsx drawer. Option B was introduced later by landing-modulerail.jsx work and wasn't on the lock table. Today (Module Rail).html canonical canvas actually renders Option B as its drawer artboard — so the lock and the canvas point at different bodies. Need to pick which one S6.12 ports to React Native.">
+        </DCSection>
+
+        {/* ─── OPTION A ─────────────────────────────────────── */}
+        <DCSection id="opt-a"
+          title="Option A — DrawerRefined (drawer-variants.jsx)"
+          subtitle="The 2026-05-18 lock target. Adopts refinements #1 (identity slot header) + #3 (footer gear row). Saved Views section (#2) deferred to S10 to avoid nav-to-nowhere. Modules-section in the body comes from ModuleNav (nav.jsx) — module-led navigation per Direction C. Minimal additions over locked nav.jsx; conservative scope for M1.">
+          <DCArtboard id="opt-a-art" label="DrawerRefined · drawer open" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><DrawerRefinedStandalone T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── OPTION B ─────────────────────────────────────── */}
+        <DCSection id="opt-b"
+          title="Option B — MyDashboardsDrawer (landing-modulerail.jsx)"
+          subtitle="What the canonical Today (Module Rail).html canvas actually renders. Same identity slot + footer settings, BUT adds a 'My dashboards' section at the top (Home/Morning/Work day/Wind down) AND a Saved Views section + Modules section below. This is the multi-dashboard concept — every landing tile arrangement is a saved dashboard, swappable from the drawer. NOT in the 2026-05-18 lock table — surfaced by landing work after.">
+          <DCArtboard id="opt-b-art" label="MyDashboardsDrawer · Home active" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MyDashboardsDrawer T={T} active="home" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="opt-b-morning" label="MyDashboardsDrawer · Morning active" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MyDashboardsDrawer T={T} active="morning" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── OPTION C (hybrid) ─────────────────────────────── */}
+        <DCSection id="opt-c"
+          title="Option C — hybrid (DrawerRefined chrome + single seeded dashboard row)"
+          subtitle="Port DrawerRefined chrome (identity slot + footer gear) AND add a 'My dashboards' section seeded with only 'Home' for M1. Multi-dashboard machinery deferred; the SECTION exists so users see the concept and Saved Views (#2) stays deferred separately. Future S10 unlocks both — user-created dashboards + user-saved views — without redoing drawer chrome. (No artboard for C — it's a paper combination of A's footer + B's seeded section.)">
+        </DCSection>
+
+        {/* ─── LANDING FOR REFERENCE ─────────────────────────── */}
+        <DCSection id="landing-ref"
+          title="Module-rail landing · for reference"
+          subtitle="The 6-tile widget set per Today (Module Rail).html canonical: Pinned · Today · Calendar · Inbox · Notes · Lists. This is the entry-point set the prep doc was asking about. It is the landing-page widget array, NOT the drawer's module-nav list (drawer Modules nav has 4 entries: Calendar/Notes/Lists/Inbox — separate concept). Showing here so both pieces of S6.12 Foundation Bundle are visible together.">
+          <DCArtboard id="landing-art" label="ModuleRailLanding · Home · default" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ModuleRailLanding T={T} dashboardName="Home" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={140} rotate={-3} width={260}>
+          <strong>The question:</strong> S6.12 ports drawer to React Native. Which body — A, B, or C?
+          A = conservative, matches 2026-05-18 lock. B = matches canonical canvas + opens multi-dashboard.
+          C = chrome of A + tiny preview of B.
+        </DCPostIt>
+        <DCPostIt top={1000} right={70} rotate={2} width={240}>
+          The "<strong>My dashboards</strong>" section in B is where the landing widget tiles get their
+          identity. Every arrangement of tiles IS a dashboard. Switch arrangements from the drawer.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
