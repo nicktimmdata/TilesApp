@@ -7,80 +7,83 @@ Running doc: `docs/sessions/conversation-design-rework-plan/running.md`
 
 ## What's done
 
-- **5 design-rework locks captured** (commits `79a8c7e`, `a92cb46`, `248323a`, `369fcbc`, `575b49a`):
-  - Picker v2 (name-first grid w/ auto-pick) ships S6.11 — pre-resolves dec-0009 dogfood A/B.
-  - Drawer = `nav.jsx` Direction C + adopted refinements #1 (identity slot header) + #3 (settings gear footer); #2 Saved Views deferred to S10.
-  - Builder canonical = `builder-core.jsx` + `builder-entry.jsx` + `builder-simple.jsx` (v2 Quieter) + Flow B in `builder-flows.jsx` (one-step add-field bottom-sheet).
-  - Dashboard D2 Dense Rows (no decision — already canonical in `TilesApp Theming.html` + `M1 Reconciliation.html`).
-- **Corpus cleanup pass** (commits `e66a5af`, `14135f0`): -1123 lines net. 9 dead files removed (theming archives, drawer-explorations, builder-screens, etc.). 3 JSX files dead-code stripped (D1/D3 from `directions.jsx`, Flow A from `builder-flows.jsx`, BuilderWysiwygQuiet from `builder-simple.jsx`).
-- **Canonical pointers refreshed** (commit `8b06a47`): `docs/design/project/CLAUDE.md` §2 annotated w/ lock provenance + per-file canonical status; §3 archive list pruned to single entry.
-- **dec-0009 amended** (commit `a456da3`): picker v2 pre-resolved before dogfood, frontmatter + body updated, dec-0024 landing open_specific noted as independently still open.
-- **Backlog entry added**: Flow B add-field bottom-sheet scroll behavior queued in Build-when (`docs/backlog.md`).
-- **Option C implementation sequencing locked** (commit `e2f0ca9`): hybrid foundation-sprint-then-incremental-swap. Working-artifact body in running doc ready as draft for next ADR.
+- **All 5 design-rework locks captured** prior wrap (picker v2, Drawer Direction C w/ adopted refinements, Builder canonical stack, Dashboard D2, plus corpus cleanup of -1123 lines / 9 dead files).
+- **Option C hybrid sequencing operationalized** via `dec-0024` Amendment 2026-05-18 (design-foundation insert) — user vetoed new ADR in favor of slot shift on existing decision. Commit `b022dbf`.
+- **Slot reassignments landed:**
+  - S6.12 = Design Foundation (Drawer Direction C + identity slot + footer gear; Landing module-rail) — NEW.
+  - S6.13 = Xb Scheduling (was S6.12).
+  - S6.14 = Xc Quantity/Intent (was S6.13).
+  - S7 Goals slides 1 sprint right; Xc → S7 hard-prereq still holds per dec-0024 key_lock #6.
+  - S6.15+ = incremental design swaps (ItemDetail / Calendar / Notes / Settings / Pin+Checklist / Views / Builder) one surface per sprint reusing S6.12 shell.
+- **Sub-decision locked:** BottomSheet stays ad-hoc inside `src/components/picker/` per user 2026-05-18 ("picker fine as-is"). No primitive extraction in Foundation sprint. Future picker / add-field / menu consumers may extract on demand.
+- **Mechanical file ops executed:** `git mv` M1-S6.12-prep → M1-S6.13-prep (Xb); `git mv` M1-S6.13-prep → M1-S6.14-prep (Xc); new M1-S6.12-prep created as Foundation scope.
+- **Canonical synchronization:** `docs/milestone-plan.md` slot table + CLAUDE.md Current Status Next: line + running.md Working artifact all refreshed to new sequence.
 
 ## What's next
 
-1. **New ADR** — `/pm-decision-explore` for design-implementation sequencing. Working artifact in running doc is the body draft. Heavy ADR (multi-sprint, cascading deps, may amend dec-0024).
-2. **S6.14 prep doc** — `/pm-sprint-plan-add` for foundation sprint (Drawer + Landing + BottomSheet primitive) once new ADR confirms sprint slot.
-3. **Side-quest unresolved** — `conversation-design-workflow` (handoff hygiene rule for future Claude Design bundles). Not started.
-4. **Possible dec-0024 amendment** — if BottomSheet primitive port hoists from S6.13 Xc into S6.11 Xa.
+1. **S6.12 dispatch gating** — Foundation Bundle sign-off (new `open_specifics` entry in dec-0024). Pre-sprint inventory pass: walk `docs/design/project/` for Drawer + Landing canonical artifacts, confirm each lock has a corresponding source, flag missing pieces. `/pm-sprint-start M1-S6.12` MUST verify before dispatch.
+2. **Side-quest unresolved** — `conversation-design-workflow` (handoff hygiene rule for future Claude Design bundles). Not started this thread either.
+3. **dec-0009 in-flight Pillar-3 audit** — prior handoff listed 3 partial affected_files entries pending S6.11 Xa wrap. Xa shipped 2026-05-18 — verify-pass at S6.11 sprint-wrap (or now) would close them.
 
 ## Files touched
 
-- `docs/sessions/conversation-design-rework-plan/running.md` — new convo doc, scaffold + many lock entries + Option C working artifact.
-- `docs/sessions/conversation-design-workflow/running.md` — new side-quest convo (parent: this one).
-- `docs/backlog.md` — Flow B scroll behavior Build-when entry.
-- `docs/decisions/0009-new-picker-bottom-sheet.md` — amended (picker v2 pre-resolved).
-- `docs/design/project/CLAUDE.md` — §2 + §3 canonical refresh.
-- `docs/design/project/directions.jsx` — D1 + D3 stripped (519→144 lines).
-- `docs/design/project/builder-flows.jsx` — Flow A stripped.
-- `docs/design/project/builder-simple.jsx` — BuilderWysiwygQuiet stripped.
-- `docs/design/project/Build-a-Tracker.html` — WYSIWYG artboards + builder-screens script tag stripped.
-- `docs/design/project/Today (Module Rail).html` — drawer-explorations script tag + 4 IA-exploration artboards stripped.
-- `docs/design/project/{9 deleted files}` — see commit `e66a5af` for full list.
+- `docs/sessions/conversation-design-rework-plan/running.md` — Last resumed stamp + Working artifact operationalized (Option C → dec-0024 Amendment route documented).
+- `docs/decisions/0024-capture-surfaces-sequencing.md` — Amendment 2026-05-18 (design-foundation insert): frontmatter (summary, key_locks #3/#4/#5/#8 updated, new #9; open_specifics +1; affected_files +3) + body Amendment block w/ slot table + rationale.
+- `docs/sessions/M1-S6.12-prep.md` — NEW (Foundation scope: Drawer + Landing + Foundation Bundle gate + pre-sprint resolution candidates).
+- `docs/sessions/M1-S6.13-prep.md` — RENAME from former S6.12-prep; in-file slot refs + Bundle 2→3 + start-cmd refs + addressed-to slot updated. Xb scope retained verbatim.
+- `docs/sessions/M1-S6.14-prep.md` — RENAME from former S6.13-prep; in-file slot refs + Bundle 3→4 + start-cmd refs + addressed-to slot updated. Xc scope retained verbatim.
+- `docs/milestone-plan.md` — M1-S6.5+ + M1-S7 lines refreshed for new sequence.
+- `CLAUDE.md` — Current Status Next: line refreshed for S6.12 Foundation.
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-design-rework-plan/running.md` — full state + Option C working artifact body (= ADR draft).
+1. `docs/sessions/conversation-design-rework-plan/running.md` — full state + Working artifact reflecting dec-0024 Amendment route.
 2. `docs/sessions/conversation-design-rework-plan/handoff.md` — this file.
-3. `docs/design/project/CLAUDE.md` — refreshed canonical pointers w/ lock provenance.
-4. `docs/decisions/0009-new-picker-bottom-sheet.md` — amended picker ADR (template for "amendment under accepted status" pattern).
-5. `docs/decisions/0024-capture-surfaces-sequencing.md` — current sprint sequencing baseline; new ADR may amend.
-6. `docs/sessions/conversation-design-workflow/running.md` — side-quest convo for handoff hygiene rule.
+3. `docs/decisions/0024-capture-surfaces-sequencing.md` — sequencing lock + Amendment 2026-05-18 (design-foundation insert) at body end.
+4. `docs/sessions/M1-S6.12-prep.md` — Foundation sprint scope (Drawer + Landing) + Foundation Bundle gate.
+5. `docs/design/project/CLAUDE.md` — canonical pointers w/ lock provenance.
+6. `docs/sessions/conversation-design-workflow/running.md` — side-quest still untouched (parent: this thread).
 
 ## Key locked conventions / decisions
 
-- **Picker v2 only** ships S6.11 (no v1 ship, no dogfood A/B). Per amended dec-0009.
-- **Drawer Direction C + identity slot + footer gear** = canonical nav shell. Saved Views section explicitly deferred to S10.
-- **Builder v2 Quieter** = canonical shell + Flow B (one-step bottom-sheet) for add-field.
-- **Dashboard D2 Dense Rows** = canonical (already, no change).
-- **Option C hybrid implementation**: foundation sprint (Drawer + Landing + BottomSheet primitive) lands first, then incremental per-surface swaps.
+- **Sprint sequence:** S6.11 Xa ✅ → S6.12 Foundation → S6.13 Xb → S6.14 Xc → S6.15+ incremental swaps → S7 Goals.
+- **Drawer Direction C** w/ identity slot header (avatar + name + scope chip + version) + footer gear row. Saved Views section deferred to S10.
+- **Landing = module-rail** (module-led nav per Direction C). Dashboard becomes a module within the rail, not the landing itself (likely; locks at pre-sprint).
+- **BottomSheet ad-hoc** in `src/components/picker/` — NOT a shared primitive in Foundation sprint scope.
+- **Bundle-gate cadence (amended):** Bundle 1 (Xa form-rows) ✅; Foundation Bundle gates S6.12; Bundle 3 (scheduling) gates S6.13; Bundle 4 (quantity/intent) gates S6.14; per-surface bundles gate S6.15+.
 
 ## Out of scope (queued separate)
 
-- **Handoff hygiene rule** for future Claude Design bundles — `conversation-design-workflow` (side-quest convo).
-- **Flow B sheet scroll behavior** — `docs/backlog.md` Build-when entry.
-- **Saved Views section in drawer** — deferred to S10 per drawer lock.
-- **Auto-pick heuristic refinement** (picker v2's `autoPickFor`) — per dec-0009 "Leaves open".
-- **Picker-as-landing vs picker-as-sheet** — dec-0024 open_specific, revisit dogfood-week-1.
+- **Handoff hygiene rule** for future Claude Design bundles → `conversation-design-workflow` (still untouched).
+- **Flow B sheet scroll behavior** → `docs/backlog.md` Build-when entry.
+- **Saved Views section in drawer** → deferred to S10 per drawer lock.
+- **Auto-pick heuristic refinement** (`autoPickFor`) → per dec-0009 "Leaves open".
+- **Picker-as-landing vs picker-as-sheet** → dec-0024 open_specific, revisit dogfood-week-1.
+- **BottomSheet primitive extraction** → on-demand if a third consumer materializes; not Foundation scope.
 
 ## Affected-files verification (Pillar 3)
 
-`dec-0009` (amended, picker BottomSheet):
-- ⚠️ `App.tsx — remove Alert.alert '+ New' picker; mount BottomSheet picker` — partial (M in git status, work in-flight per S6.11 Xa)
-- ⚠️ `src/components/picker/ — new BottomSheet picker component, v2 only` — partial (?? dir untracked, scaffolding in-flight)
-- ⚠️ `src/theme/tokens.ts — verify BottomSheet tokens present` — not verified this session
+`dec-0024` (Amended 2026-05-18 design-foundation insert) — 3 new affected_files entries from this amendment:
+- ✅ `docs/sessions/M1-S6.12-prep.md` — landed (new file w/ Foundation scope per spec).
+- ✅ `docs/sessions/M1-S6.13-prep.md` — landed (rename + in-file slot refs updated; Xb scope retained verbatim per spec).
+- ✅ `docs/sessions/M1-S6.14-prep.md` — landed (rename + in-file slot refs updated; Xc scope retained verbatim per spec).
 
-Totals: `0 landed / 0 missed / 3 partial`. All 3 are in-flight per S6.11 Xa (current sprint); not blocked, sprint-wrap audit will reverify.
+`dec-0024` (pre-existing affected_files re-verification):
+- ✅ `docs/milestone-plan.md#m1-sprint-slots` — refreshed this turn (S6.12 Foundation; Xb/Xc shifted; S6.15+ swaps; S7 slides).
+- ✅ `docs/sessions/M1-S6.11-prep.md` — anchor decision resolved at Xa wrap (historical).
+- ✅ `docs/decisions/0014-item-property-storage-architecture.md` — Amendment 2026-05-17 landed (historical, per S6.10).
+- ⚠️ `docs/ui-map.md` — pending Xb/Xc form-surface entries land at those sprint wraps (S6.13 + S6.14); partial.
 
-Other locks this thread did not produce ADRs — they're convo-internal verdicts that will be canonicalized in the next ADR (design-implementation-sequencing). No manifest to audit yet.
+Totals: `7 landed / 0 missed / 1 partial`. Partial is forward-deferred to capture-sprint wraps — not a wrap blocker.
+
+`dec-0009` (amended; picker BottomSheet) — prior handoff flagged 3 partials in-flight per S6.11 Xa. Xa shipped 2026-05-18; re-verify recommended at S6.11 sprint-wrap (this thread didn't re-walk them).
 
 ## Drift flags surfaced
 
-- `docs/decisions/0024-capture-surfaces-sequencing.md` — may need amendment if BottomSheet primitive port hoists from S6.13 Xc into S6.11 Xa (would change `key_lock` #5 design-cadence bullet). Flag for next ADR + sprint-plan resolution.
-- `docs/milestone-plan.md` — needs new S6.14 foundation sprint slot + S6.15+ incremental swap slots. Cannot edit until new ADR locks the slot count + naming.
-- `CLAUDE.md` (root) Current Status block — will need refresh on next sprint-plan land (NOT yet — too early).
+- `docs/ui-map.md` — Drawer + Landing surfaces will need entries when S6.12 Foundation ships. Not declared in any ADR manifest yet (dec-0024 affected_files only references capture forms). Candidate: append "drawer + landing" to dec-0024 affected_files at S6.12 wrap, OR file separately.
+- `docs/design/project/CLAUDE.md` — refreshed §2 + §3 prior wrap. No further drift this turn.
+- `CLAUDE.md` (root) Current Status — refreshed Next: line this turn. Last completed line was already current (S6.11 wrap landed pre-resume).
 
 ## Suggested startup prompt for new chat
 
-> Resume `conversation-design-rework-plan`. Open new `/pm-decision-explore` for design-implementation sequencing — body draft is in `## Working artifact` of the running doc. Heavy ADR. Confirm Option C hybrid + check for dec-0024 amendment (BottomSheet hoist S6.13→S6.11). On ADR land, create `M1-S6.14-prep.md` for foundation sprint via `/pm-sprint-plan-add`.
+> Resume `conversation-design-rework-plan`. Active state: dec-0024 Amendment 2026-05-18 (design-foundation insert) landed; S6.12 = Design Foundation (Drawer + Landing). Next gating action = Foundation Bundle sign-off — pre-sprint inventory pass walking `docs/design/project/` to confirm Drawer + Landing locks have canonical artifacts before `/pm-sprint-start M1-S6.12`. Side-quest `conversation-design-workflow` still untouched.
