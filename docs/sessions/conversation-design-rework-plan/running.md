@@ -78,7 +78,38 @@ _(none)_
 
 ## Working artifact
 
-_(none)_
+### Implementation sequencing — Option C locked 2026-05-18
+
+User confirmed hybrid implementation approach:
+
+**Foundation sprint** (next, candidate M1-S6.14 — after S6.13 Xc closes capture-foundation phase):
+- Drawer Direction C w/ identity slot + footer gear (`nav.jsx` + `drawer-variants.jsx` → RN)
+- Landing module-rail (`landing-modulerail.jsx` → RN)
+- BottomSheet primitive (shared dep for picker + add-field + future menus)
+
+Rationale: nav + landing contracts gate every other surface. BottomSheet already needed by Xa (S6.11) picker v2 + Xc (S6.13) add-field Flow B, so primitive port is shared overhead.
+
+**Incremental swap sprints** (M1-S6.15+ as capacity allows):
+- Item Detail v2 (`screens-v2.jsx` → RN)
+- Calendar (`calendar-screens.jsx`)
+- Notes (`notes-screens.jsx` + `notes-data.js`)
+- Settings (`settings-core.jsx` + `settings-screens.jsx`)
+- Pin + Checklist (`pin-checklist.jsx`)
+- Views (`views-screens.jsx`)
+- Build-a-Tracker shell + Flow B (`builder-simple.jsx` + `builder-core.jsx` + `builder-entry.jsx` + Flow B in `builder-flows.jsx`) — could fold into Xc (S6.13) if scope allows, else its own sprint.
+
+**Sequencing tension** w/ dec-0024 (capture-foundation S6.11–S6.13):
+- Picker v2 + form-row primitives + CreateItem refactor + Build-a-Tracker creation flow already scheduled S6.11–S6.13 per dec-0024.
+- Overlap = BottomSheet primitive port. Option: hoist BottomSheet from S6.13 Xc into S6.11 Xa (already locked by dec-0009) so foundation sprint inherits it instead of re-porting.
+
+**Next action (new chat):** open new `/pm-decision-explore` for sprint sequencing — heavy ADR (multi-sprint, cascading deps, affects dec-0024). Body draft above is the working artifact for that ADR.
+
+**Affected files for the new ADR (target manifest):**
+- `docs/milestone-plan.md#m1-sprint-slots` — add S6.14 foundation sprint slot + S6.15+ incremental swap slots; shift S7 Goals position
+- `docs/sessions/M1-S6.14-prep.md` — new prep doc; foundation sprint scope per locks above
+- `docs/decisions/0024-capture-surfaces-sequencing.md` — amendment if BottomSheet hoist forces Xa scope shift
+- `docs/decisions/NNNN-design-implementation-sequencing.md` — new ADR (this work)
+- `CLAUDE.md` Current Status block — refresh on sprint-plan land
 
 ---
 
