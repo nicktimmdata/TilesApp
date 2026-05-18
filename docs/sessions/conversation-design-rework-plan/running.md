@@ -1,0 +1,85 @@
+# Conversation: design-rework-plan
+
+Started: 2026-05-18
+
+> **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
+
+---
+
+## State
+
+Plan full design rework before next feature sprint. User concern: incrementally applying design = two mental models live simultaneously (old code + new design) → drift, rework, inconsistency. Landing page especially sets nav contracts everything else inherits — needs holistic treatment.
+
+**Working hypothesis (to validate this thread):**
+1. Close M1-S6.11 foundation sprint as planned (scope already defined).
+2. Dedicate next sprint (M1-S6.12 candidate) as **design-freeze sprint** — no code. Output = locked handoff bundle in `docs/design/project/` + ADR(s) on nav/landing contracts.
+3. Subsequent sprints implement against frozen spec.
+
+**Open questions to work through here:**
+- Scope of "full design rework" — landing only, or full surface inventory (Dashboard, ListDetail, Calendar, Settings, Build-a-Tracker, etc.)? Many new `.html` / `.jsx` files in `docs/design/project/` untracked — need inventory pass to see what's already shaped vs still TBD.
+- ADR boundary — one big nav/landing ADR, or split (nav, landing, theming, picker each their own)?
+- Relationship to existing locked design decisions ([dec-0003](docs/decisions/0003-interaction-model.md) interaction model, [dec-0009](docs/decisions/0009-new-picker-bottom-sheet.md) picker). Are those still binding or revisited?
+- Implementation order after freeze — landing first (sets nav), or rip out worst-friction surface first?
+- Risk: design freeze ≠ design done. What's "frozen enough" to start implementing without rework-the-rework?
+
+**Pre-existing context:**
+- `docs/design/project/` has ~30 untracked `.html` + `.jsx` files (Build-a-Tracker, Calendar, Create Item, Item Detail, Notes Landing, Settings Drawer, Theming standalone, Today Module Rail, Views, drawer-explorations, picker-v2, etc.) — design work already in motion, not yet reconciled.
+- CLAUDE.md Design section already locks: dense rows layout, Direction C navigation (drawer + module-led), tokens via `src/theme/tokens.ts`.
+
+---
+
+## Parked
+
+_(none)_
+
+---
+
+## Drafts
+
+### Design file audit — `docs/design/project/` (2026-05-18)
+
+42 files + `uploads/` subdir (10 ref specs, ~404KB).
+
+**Grouped by surface:**
+
+- **Landing/Dashboard** — `Today (Module Rail).html`, `landing-modulerail.jsx`, `directions.jsx` (3 dashboard variants — Quiet Grid / Dense Rows / D3)
+- **Item Detail** — `Item Detail.html`, `itemdetail-modules.jsx`, `itemdetail-flavors.jsx`, `screens-v2.jsx` (locked v2 per README)
+- **Create / Picker** — `Create Item.html`, `create-screens.jsx`, `picker-v2.jsx` (competing variant)
+- **Build-a-Tracker** — `Build-a-Tracker.html` (v2), `builder-core.jsx`, `builder-entry.jsx`, `builder-flows.jsx`, `builder-simple.jsx`, `builder-screens.jsx` + v1 archive
+- **Calendar** — `Calendar.html`, `calendar-screens.jsx`
+- **Notes** — `Notes Landing.html`, `notes-screens.jsx`, `notes-data.js`
+- **Nav/Drawer** — `nav.jsx` (locked Direction C), `drawer-explorations.jsx` (4 variants), `drawer-variants.jsx` (refinement option), `menu-shared.jsx`, `menu-surfaces.jsx` + nav-directions/Menus archives
+- **Settings + Pin/Checklist** — `Settings Drawer.html`, `settings-core.jsx`, `settings-screens.jsx`, `Pin and Checklist.html`, `pin-checklist.jsx`
+- **Views** — `Views.html`, `views-screens.jsx`
+- **Theming/System** — `TilesApp Theming.html` (v3 canonical), `foundations.jsx`, `tokens.js` (canonical token spec) + v1/v2/standalone archives
+- **Infra/Utility** — `tiles-components.jsx`, `android-frame.jsx`, `design-canvas.jsx`, `tweaks-panel.jsx`, `mock-data.js`, `.design-canvas.state.json`
+- **Meta** — `M1 Reconciliation.html`, `CLAUDE.md`
+
+**Overlap / competing options flagged ⚠:**
+
+| Surface | Competing files | Decision needed |
+|---|---|---|
+| Drawer | `nav.jsx` (locked) vs `drawer-variants.jsx` (refinement w/ Saved Views + user slot) | Refinement adopted or rejected? |
+| Drawer layouts | `drawer-explorations.jsx` (4 variants) | All abandoned per README — pick one or delete |
+| Picker | `create-screens.jsx` (order-first) vs `picker-v2.jsx` (name-first grid) | ✅ **RESOLVED 2026-05-18: v2 ships in S6.11.** Pre-resolves dec-0009 open_specific "v1 vs v2 variant selection (was: locks post-dogfood-week-1)". ADR amendment needed via `/pm-decision-explore 0009`. |
+| Builder | 5 builder files (`simple` vs `core/entry/flows/screens`) | Which is canonical v2? |
+| Dashboard | `directions.jsx` 3 variants | v2 dense-rows locked per README — kill other 2? |
+| Theming | v1/v2 archives + 2 standalone bundles | Safe to delete archives |
+
+**Safe to delete (archives):** Build-a-Tracker v1, Theming v1/v2, Theming standalone (both), Menus archive, nav-directions archive, M1 Reconciliation (if reconciled elsewhere).
+
+**README cross-check:** locked direction matches inventory (dense rows + Direction C). Canonical files in README all present.
+
+**Implication for freeze sprint scope:** can't freeze until 6 overlap decisions resolved (drawer, picker, builder, dashboard, theming-cleanup, drawer-explorations-cleanup). Each is a small ADR or `/pm-decision-explore` ticket.
+
+---
+
+## Working artifact
+
+_(none)_
+
+---
+
+## Held
+
+_(none)_
