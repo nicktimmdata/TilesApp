@@ -3,7 +3,7 @@ id: 0024
 title: Capture-surfaces sequencing — 3-sprint foundational-to-specific
 date: 2026-05-17
 status: accepted
-summary: M1 capture-UI gap closed via 3-sprint sequence (S6.11 Xa Foundation → S6.12 Xb Scheduling → S6.13 Xc Quantity/Intent) before S7 Goals, with one design bundle per sprint on a bundle-gate cadence.
+summary: M1 capture-UI gap closed via 3-sprint sequence (S6.11 Xa Foundation → S6.12 Xb Scheduling → S6.13 Xc Quantity/Intent) before S7 Goals, with one design bundle per sprint on a bundle-gate cadence. Amended 2026-05-17 (custom-fields): Xc gains deliverable #5 (custom-field definition UI on Tracker creation) per dec-0025.
 key_locks:
   - "Shape F: foundational → broad → narrow sequence. Not single mega-sprint (A), not nine micro-sprints. Three sprints of 4-5 deliverables each."
   - "S6.11 (Xa Foundation): 8-picker first screen (dec-0017 routing) + form-row primitives (DateTimeRow, NumRow, TextAreaRow, RadioRow, CommaListRow) + CreateItem refactor to mount form-rows by behavior."
@@ -12,6 +12,7 @@ key_locks:
   - "Design cadence: one bundle per sprint, lead-by-1, bundle-gate. Bundle 1 (8-picker wires + form-row tokens) gates Xa start; may pull from in-flight landing+core-screens redesign."
   - "S7 Goals hard-prereq is Xc complete — pd-intent (Tracker vs Habit) and count_target are inputs to Goal-bound Habit, so Goals derivations cannot dogfood without them."
   - "Per-log-fields sheet implemented as additive 4th branch in tap dispatcher per dec-0014 (promptForField branch fires before log write). No refactor of existing 3-branch precedence."
+  - "S6.13 (Xc) gains 5th deliverable: custom-field definition UI on Tracker creation. Writes parent-scoped property_defs row with parent_item_id + locked_to_parent flag per dec-0025; reuses Xa form-row primitives. (Amended 2026-05-17 — custom-fields.)"
 open_specifics:
   - "Bundle 1 ready-date — gates Xa start; depends on in-flight landing-redesign cadence."
   - "Form-row primitive component naming — locks at Xa start when CreateItem refactor lands."

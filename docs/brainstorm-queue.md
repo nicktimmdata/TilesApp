@@ -582,7 +582,7 @@ Adjacent existing work to load before brainstorming:
 
 **Source:** M1-S6.10 sprint-start dogfood scenario walk (2026-05-17). User provided Practice Organizer list w/ "Filled Tires" tracker capturing PSI start / end per fill. Today's path: add pds to global `property_defs`, name them `pd-psi_start` / `pd-psi_end` (intent-scoped via naming), reference in tracker's `behavior_config.per-log-fields.fields = ['pd-psi_start', 'pd-psi_end']`. Friction: pds technically reusable globally; any future regular-kind item could carry them. Architectural Q surfaced during F5 scope walk — user asked "did we account for adding custom fields and assigning them as allowed only for item adding field to or global?"
 
-**Status:** `untouched`
+**Status:** `resolved` — graduated to `docs/decisions/0025-custom-field-storage.md` (2026-05-17). User proposed refined option B′ (parent_item_id + locked_to_parent flag on property_defs) which resolves both A's collision risk and B's lost-reuse path via a single sharing-flag promotion mechanic. Lands as dec-0024 Xc deliverable #5 (S6.13).
 
 **Notes:**
 
