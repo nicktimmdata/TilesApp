@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Today · Module Rail · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="menu-shared.jsx"></script>
+<script type="text/babel" src="menu-surfaces.jsx"></script>
+<script type="text/babel" src="nav.jsx"></script>
+
+<!-- settings + detail (for AppShell reuse + label colors used by notes peek) -->
+<script type="text/babel" src="settings-core.jsx"></script>
+<script type="text/babel" src="itemdetail-modules.jsx"></script>
+<script type="text/babel" src="itemdetail-flavors.jsx"></script>
+
+<!-- calendar (CAL_EVENTS) -->
+<script type="text/babel" src="calendar-screens.jsx"></script>
+
+<!-- notes (GLOBAL_NOTES + primaryLabel) -->
+<script src="notes-data.js"></script>
+<script type="text/babel" src="notes-screens.jsx"></script>
+
+<!-- pin · checklist (PINNED_ITEMS, PinnedStrip) -->
+<script type="text/babel" src="pin-checklist.jsx"></script>
+
+<!-- the module-rail landing -->
+<script type="text/babel" src="landing-modulerail.jsx"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "dashboard": "home"
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+
+const ART_W = 460;
+const ART_H = 940;
+
+const DASHBOARDS = {
+  home:    { name: 'Home',      hint: '6 tiles · pinned + today + cal + inbox + notes + lists' },
+  morning: { name: 'Morning',   hint: 'Habits + meds + breakfast' },
+  work:    { name: 'Work day',  hint: 'Calendar + inbox + lists' },
+};
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+  const d = DASHBOARDS[t.dashboard] || DASHBOARDS.home;
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Active dashboard" />
+        <TweakSelect label="Hero shows" value={t.dashboard}
+          options={[
+            { value: 'home',    label: '★ Home (default seed)' },
+            { value: 'morning', label: 'Morning' },
+            { value: 'work',    label: 'Work day' },
+          ]}
+          onChange={(v) => setTweak('dashboard', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── REASONING ─────────────────────────────────────── */}
+        <DCSection id="thinking" title="① Landing · Hybrid module previews + editable widgets"
+          subtitle="The M1 pick: module previews (E) as the default frame, but every preview is a widget the user can reorder, hide, resize, or remove. The current arrangement IS a saved dashboard. Multiple dashboards live under drawer › My dashboards. Same row + chip vocabulary as the rest of TilesApp — Today, Notes, Calendar, etc. just show up here as living previews.">
+          <DCArtboard id="arch" label="Architecture · widget tile + dashboard model" width={1080} height={700}>
+            <ModuleRailArchMap T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── HERO ──────────────────────────────────────────── */}
+        <DCSection id="hero" title={`Hero · ${d.name} · default state`}
+          subtitle="The current dashboard as it ships at rest. Tap any header chevron to open the module. Long-press anywhere or tap ⋯ to enter edit mode.">
+          <DCArtboard id="hero-default" label={`${d.name} · default landing`} width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ModuleRailLanding T={T} dashboardName={d.name} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── EDIT MODE ─────────────────────────────────────── */}
+        <DCSection id="edit" title="Edit mode · drag, hide, save"
+          subtitle="Long-press a tile or tap ⋯ → Edit dashboard to enter. Drag handle on the left of every tile; ✕ removes it from this arrangement. A '+ Add a tile' slot appears at the end. ‘Save as…’ in the editing hint promotes the current set to a named dashboard under drawer › My dashboards.">
+          <DCArtboard id="edit-active" label="Edit mode · all tiles" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ModuleRailLanding T={T} editing dashboardName={d.name} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DRAWER ────────────────────────────────────────── */}
+        <DCSection id="drawer" title="Drawer · My dashboards section"
+          subtitle="Where the multi-dashboard concept surfaces. ‘My dashboards’ sits at the top — Home is seeded, others are user-created. Saved Views still live below as a separate section (filters over the item pool, not arrangements of tiles). Modules sit below that for direct entry to each.">
+          <DCArtboard id="drawer-mydash" label="Drawer · open · Home active" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MyDashboardsDrawer T={T} active="home" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="drawer-morning" label="Drawer · ‘Morning’ active" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MyDashboardsDrawer T={T} active="morning" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={140} rotate={-3} width={260}>
+          A <strong>dashboard</strong> is just a saved arrangement of widget tiles. The hybrid keeps the easy
+          module-preview entry but lets power users shape their own home.
+        </DCPostIt>
+        <DCPostIt top={900} right={70} rotate={2} width={240}>
+          Edit-mode handles are <em>per-tile</em>, not a global drag overlay. Easier to discover; tap-targets stay
+          ergonomic on phone.
+        </DCPostIt>
+        <DCPostIt top={1900} right={110} rotate={-2} width={250}>
+          ‘Saved views’ stay separate from dashboards. View = filter over the pool. Dashboard = arrangement of
+          tiles (one of which can be a saved view).
+        </DCPostIt>
+        <DCPostIt top={2700} right={90} rotate={2} width={260}>
+          Same content, four hierarchies. <strong>A</strong> teaches the four buckets equally. <strong>B</strong>{' '}
+          makes jumps feel like buttons. <strong>C</strong> trains module-as-mental-model. <strong>D</strong>{' '}
+          assumes power users who type, not tap.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

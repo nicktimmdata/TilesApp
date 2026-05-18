@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Build-a-Tracker · v2 · Quiet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- existing TilesApp design system -->
+<script src="tokens.js"></script>
+<script src="mock-data.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tiles-components.jsx"></script>
+<script type="text/babel" src="directions.jsx"></script>
+<script type="text/babel" src="screens-v2.jsx"></script>
+
+<!-- build-a-tracker -->
+<script type="text/babel" src="builder-core.jsx"></script>
+<script type="text/babel" src="builder-flows.jsx"></script>
+<script type="text/babel" src="builder-entry.jsx"></script>
+<script type="text/babel" src="builder-simple.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "advanced": false,
+  "showPreview": false,
+  "reorderDemo": false
+}/*EDITMODE-END*/;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>{children}</AndroidDevice>
+    </div>
+  );
+}
+function Card({ children }) { return <div style={{ height: '100%', overflow: 'hidden' }}>{children}</div>; }
+
+const ART_W = 460;
+const ART_H = 940;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+  const advanced = t.advanced;
+  const preview = t.showPreview;
+  const reorder = t.reorderDemo;
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode}
+          options={['light', 'dark']}
+          onChange={(v) => setTweak('mode', v)} />
+
+        <TweakSection label="Builder · global" />
+        <TweakToggle label="Advanced disclosure"
+          value={t.advanced} onChange={(v) => setTweak('advanced', v)} />
+        <TweakToggle label="Show log-time preview"
+          value={t.showPreview} onChange={(v) => setTweak('showPreview', v)} />
+        <TweakToggle label="Reorder mode"
+          value={t.reorderDemo} onChange={(v) => setTweak('reorderDemo', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── INTRO / DELTA ──────────────────────────────────── */}
+        <DCSection id="intro" title="v2 · Quieter Build-a-Tracker"
+          subtitle="Direction shift from v1: reuse-scope dropped from builder rows (admin'd in Settings instead), single-line rows with mono type-hints on the right, one-at-a-time add flow, Simple/Advanced disclosure. v1 lives at 'Build-a-Tracker v1 (archive).html'.">
+          <DCArtboard id="delta" label="What changed · v1 → v2" width={760} height={ART_H}>
+            <Delta T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── BUILDER · SIMPLE (default) ─────────────────────── */}
+        <DCSection id="builder" title="Builder · default Simple view"
+          subtitle="Name + type-hint per row. No scope chip, no required marker, no preview pane by default. Empty / 1 field / 4-field migraine end-state.">
+          <DCArtboard id="b-empty" label="Empty" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={[]} advanced={advanced} showPreview={preview} reordering={reorder} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="b-one" label="1 field" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={ONE_FIELD} advanced={advanced} showPreview={preview} reordering={reorder} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="b-four" label="4 fields · migraine end-state" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={MIGRAINE_FIELDS} advanced={advanced} showPreview={preview} reordering={reorder} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="builder-modes" title="Builder · mode comparison"
+          subtitle="Same 4-field state — Simple (cleanest) ↔ Advanced (shows required markers) ↔ Reorder mode ↔ with Preview pane.">
+          <DCArtboard id="m-simple"   label="Simple (default)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={MIGRAINE_FIELDS} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="m-advanced" label="Advanced disclosure on" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={MIGRAINE_FIELDS} advanced /></Phone>
+          </DCArtboard>
+          <DCArtboard id="m-reorder"  label="Reorder mode" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={MIGRAINE_FIELDS} reordering /></Phone>
+          </DCArtboard>
+          <DCArtboard id="m-preview"  label="With preview pane (opt-in)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><BuilderQuiet T={T} fields={MIGRAINE_FIELDS} showPreview /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── ADD-FIELD FLOW · one at a time ─────────────────── */}
+        <DCSection id="add" title="Add one field · bottom sheet"
+          subtitle="Tap '+ Add field' opens a small bottom sheet with the pre-shipped fields as chips, plus 'Custom field…' inline. One tap on a chip adds it.">
+          <DCArtboard id="add-sheet" label="Quick-add sheet" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AddFieldQuickSheet T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="add-focused" label="Sheet · severity focused" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AddFieldQuickSheet T={T} focused="severity" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── FIELD-DETAIL · simple + advanced ───────────────── */}
+        <DCSection id="detail" title="Field-detail subform · Simple by default"
+          subtitle="What 'Custom field…' opens. Name + type + minimum config visible. 'Show advanced' discloses required + default. No scope chooser — new fields stay scoped to this tracker; promote later from Settings.">
+          <DCArtboard id="d-scale" label="Scale · severity (simple)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} name="Severity" type="scale" config={{ min: 1, max: 10 }} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="d-scale-adv" label="Scale · severity (advanced disclosed)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} name="Severity" type="scale" config={{ min: 1, max: 10 }} advanced required defaultVal={5} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="d-number" label="Number · dose" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} name="Dose" type="number" config={{ unit: 'mg' }} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="d-text" label="Text · notes" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} name="Notes" type="text" config={{}} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="d-multi" label="Multi-tag · triggers (options editor)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} name="Triggers" type="multitag"
+              config={{ options: ['Wine', 'Stress', 'Skipped meal', 'Bad sleep', 'Bright light'] }} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="d-yesno" label="Yes/No · aura" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} name="Aura" type="yesno" config={{}} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="d-edit" label="Edit · severity" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FieldDetailQuiet T={T} mode="edit" name="Severity" type="scale"
+              config={{ min: 1, max: 10 }} advanced required defaultVal={5} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── SETTINGS · MANAGE LOG FIELDS ──────────────────── */}
+        <DCSection id="settings" title="Settings · Manage log fields"
+          subtitle="Reuse-scope lives here, NOT in the builder. Promote tracker-scoped fields to global, edit defaults, delete unused ones. Reached via Drawer ⚙ → Tags & labels → Log fields.">
+          <DCArtboard id="s-manage" label="Manage log fields" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ManageLogFields T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── ENTRY POINTS ──────────────────────────────────── */}
+        <DCSection id="entry" title="Entry points"
+          subtitle="Where the builder is reachable from. New-item flow (Tracker preset surfaces a 'Build log template' CTA) and Item Detail ⋯ → Edit log fields.">
+          <DCArtboard id="e-create" label="New item · Tracker preset" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CreateTrackerFlow T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="e-detail" label="Item Detail ⋯ menu" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ItemDetailMenu T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={20} right={120} rotate={-3} width={250}>
+          Quieter. Drop scope visuals, drop chips, drop preview pane by default. One-at-a-time add.
+        </DCPostIt>
+        <DCPostIt top={520} right={60} rotate={2} width={220}>
+          Open Qs: does "Simple/Advanced" need to be persisted per-user? Should "Advanced" affect builder rows too (show subtle ✱ for required) or only the detail form?
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Delta artboard — explains the v1 → v2 changes side-by-side.
+
+function Delta({ T }) {
+  return (
+    <div style={{ background: T.bg, color: T.fg, height: '100%', overflow: 'auto',
+      padding: 28, fontFamily: FONT, boxSizing: 'border-box' }}>
+      <div style={{ ...TYPE.title, fontFamily: FONT, fontSize: 26 }}>v1 → v2 · quieter</div>
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle,
+        marginTop: 4, maxWidth: 560, lineHeight: 1.5 }}>
+        Each row was carrying a field-type chip, a scope chip, and a
+        required marker. That's three pieces of metadata per row on a
+        phone-width surface. v2 commits to one — the type — and moves
+        scope to where it belongs (Settings).
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 24 }}>
+        <DeltaCol T={T} title="v1 · busy" subtitle="3 pieces of metadata per row" tone="strike">
+          <DeltaRowV1 T={T} name="Severity"   type="scale"    scope="global" required />
+          <DeltaRowV1 T={T} name="Triggers"   type="multitag" scope="global" />
+          <DeltaRowV1 T={T} name="Rescue med" type="text"     scope="global" />
+          <DeltaRowV1 T={T} name="Aura"       type="yesno"    scope="item"   />
+        </DeltaCol>
+        <DeltaCol T={T} title="v2 · quiet" subtitle="Name + type hint. Nothing else.">
+          <DeltaRowV2 T={T} name="Severity"   type="scale" />
+          <DeltaRowV2 T={T} name="Triggers"   type="multitag" />
+          <DeltaRowV2 T={T} name="Rescue med" type="text" />
+          <DeltaRowV2 T={T} name="Aura"       type="yesno" />
+        </DeltaCol>
+      </div>
+
+      <div style={{ ...TYPE.micro, fontFamily: FONT, color: T.fgSubtle,
+        letterSpacing: 0.6, margin: '28px 0 10px' }}>OTHER CHANGES</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <ChangeCard T={T} title="Reuse-scope dropped" body="Settings → Manage log fields is where global fields are promoted, edited, deleted. The builder doesn't surface this." />
+        <ChangeCard T={T} title="One-at-a-time add" body="Bottom-sheet picker with chips + 'Custom field…'. Tap one chip → it's added. No 'select many from a list' pattern." />
+        <ChangeCard T={T} title="Simple / Advanced" body="Builder default is Simple. Advanced disclosure on the detail form reveals required + default-value. Persisted per user." />
+        <ChangeCard T={T} title="Preview pane off by default" body="Available but hidden. The WYSIWYG builder shows the form natively — no separate pane needed." />
+      </div>
+    </div>
+  );
+}
+
+function DeltaCol({ T, title, subtitle, children, tone }) {
+  return (
+    <div style={{
+      background: T.surface, borderRadius: R.md,
+      border: `1px solid ${T.border}`, padding: 14,
+      opacity: tone === 'strike' ? 0.78 : 1,
+    }}>
+      <div style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14 }}>
+        {title}
+        {tone === 'strike' && <span style={{ color: T.danger, marginLeft: 8, fontFamily: MONO,
+          fontSize: 11, letterSpacing: 0.4 }}>BEFORE</span>}
+        {!tone && <span style={{ color: T.teal, marginLeft: 8, fontFamily: MONO,
+          fontSize: 11, letterSpacing: 0.4 }}>AFTER</span>}
+      </div>
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle, marginTop: 2, marginBottom: 10 }}>
+        {subtitle}
+      </div>
+      <div style={{ background: T.bg, borderRadius: R.sm,
+        border: `1px solid ${T.border}` }}>{children}</div>
+    </div>
+  );
+}
+
+function DeltaRowV1({ T, name, type, scope, required }) {
+  return (
+    <div style={{ padding: '10px 14px', borderBottom: `1px solid ${T.divider}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 13 }}>{name}</span>
+        {required && <span style={{ color: T.amber, fontFamily: MONO }}>*</span>}
+      </div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 5 }}>
+        <FieldTypeChip T={T} type={type} />
+        <ScopeBadge T={T} scope={scope} variant="chip" />
+      </div>
+    </div>
+  );
+}
+
+function DeltaRowV2({ T, name, type }) {
+  return (
+    <div style={{ padding: '12px 14px', borderBottom: `1px solid ${T.divider}`,
+      display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 13, flex: 1 }}>{name}</span>
+      <TypeHint T={T} type={type} />
+    </div>
+  );
+}
+
+function ChangeCard({ T, title, body }) {
+  return (
+    <div style={{
+      background: T.surface, borderRadius: R.md,
+      border: `1px solid ${T.border}`, padding: 14,
+    }}>
+      <div style={{ ...TYPE.body, fontFamily: FONT, color: T.fg, fontSize: 14 }}>{title}</div>
+      <div style={{ ...TYPE.caption, fontFamily: FONT, color: T.fgSubtle, marginTop: 4, lineHeight: 1.5 }}>
+        {body}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
