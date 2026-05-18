@@ -15,7 +15,8 @@ Out of scope (don't add as nodes): drawer, header ⋯ context menu, FAB itself, 
 ```mermaid
 flowchart TD
     Boot([Loading / Error])
-    Dashboard[Dashboard<br/><i>root</i>]
+    Landing[Landing<br/><i>root · 6-tile module-rail</i>]
+    ModulePlaceholder[Module Placeholder<br/><i>Pinned/Calendar/Inbox/Notes/Lists stub</i>]
     CreateItem[Create Item]
     EditItem[Edit Item]
     RegisterTag[Register NFC Tag]
@@ -32,14 +33,17 @@ flowchart TD
     GoalEditor["Goal Editor<br/><i>(planned S7)</i>"]:::planned
     ExportData["Export Data<br/><i>(planned S9)</i>"]:::planned
 
-    Boot -->|DB ready| Dashboard
+    Boot -->|DB ready| Landing
 
-    Dashboard -->|FAB → 8-picker sheet| CreateItem
-    Dashboard -->|tap list row| ListDetail
-    Dashboard -->|tap item row| ItemDetail
-    Dashboard -->|long-press: Edit| EditItem
-    Dashboard -->|drawer footer| GlobalSettings
-    Dashboard -->|drawer: Practice Widget| WidgetStub
+    Landing -->|FAB → 8-picker sheet| CreateItem
+    Landing -->|Today tile row tap right| Landing
+    Landing -->|Today tile row tap left| ItemDetail
+    Landing -->|Lists tile row tap| ListDetail
+    Landing -->|long-press tile row| EditItem
+    Landing -->|drawer module tap| ModulePlaceholder
+    Landing -->|drawer footer ⚙| GlobalSettings
+    GlobalSettings -->|Dev: Practice Widget| WidgetStub
+    ModulePlaceholder -->|☰ drawer| Landing
 
     GlobalSettings -->|Manage NFC tags| ManageNFCTags
     GlobalSettings -->|Tags row| ManageTags
@@ -74,7 +78,9 @@ flowchart TD
 
 ### Current
 
-**Dashboard** — the always-present root. Lists all items + lists. Entry point for creating new items and navigating into details. Drawer toggle in header (left), settings access via drawer footer, FAB for "+ New." NFC scans and dev sim-scan funnel through here when no other screen is active.
+**Landing** — the always-present root (M1-S6.12; replaces Dashboard.tsx). Renders 6 widget tiles in a vertical module-rail per `src/lib/landingTiles.ts` × `src/lib/moduleNav.ts`: **Pinned · Today · Calendar · Inbox · Notes · Lists**. Today tile loads up to 8 active items via `ItemRow` — right-half tap = tap-to-log (preserves Dashboard's core capability per dec-0024 M1-S6.12-prep locked answer #1); left-half tap → ItemDetail; long-press → QuickActionSheet. Lists tile loads `items` with `list` behavior — tap row → ListDetail. Other 4 tiles show placeholder bodies (real previews land S6.15+). Header: ☰ → drawer open; title "Home" + date subtitle. FAB → PickerSheet (mounted at App.tsx root per locked answer #5). NFC scans and live-NFC cold-start funnel into `App.runScan` regardless of active screen.
+
+**Module Placeholder** — empty-state screen "Module coming in S6.15+" reused for Pinned / Calendar / Inbox / Notes / Lists per dec-0024 M1-S6.12-prep locked answer #2. Header: ☰ opens drawer; ✕ closes back to Landing. Today drawer-tap bypasses placeholder (resets to Landing per locked answer #1 — Today content lives on the Today tile).
 
 **Create Item** — entry-routed creation screen. FAB **+ New** opens an **8-entry picker** (BottomSheet, v2 layout — `src/components/picker/PickerSheet.tsx`; M1-S6.11 Xa per [dec-0009](decisions/0009-new-picker-bottom-sheet.md) + [dec-0017](decisions/0017-user-facing-creation-taxonomy.md)). Tap a card → push `create-item` route with `entryId` (+ optional pre-filled name from picker input). Each entry mounts its own form layout (Xa form-row primitives in `src/components/forms/*`) and seeds the new item's `behaviors[]` from `src/lib/pickerPresets.ts`. Picker footer carries a de-emphasized **Register NFC tag →** link to the existing RegisterTag flow.
 
@@ -107,7 +113,7 @@ Form also collects: name + optional Priority / Status / Tags assignments at crea
 
 **List Detail** — opens a list item. Shows its membership and supports drill-down into sub-lists or items. Read-only label chips below the title; ⋯ context menu has "Edit properties" → EditItem and "Remove items". Recursive (a list can contain a list). When the list has a `scheduled.deadline`, member rendering follows the propagation mode set on `behavior_config.list` (story 9 = soft due hint inherited per-member; story 24 = header-only display) — mode-call still open, see [synthesis-paired §Two propagation modes](sessions/conversation-type-behavior-from-stories/synthesis-paired.md). Members tagged Scope=`internal` (per [dec-0016](decisions/0016-item-lineage-architecture.md) labels-as-filter mechanism) are hidden from other surfaces (dashboard / search / sorted views) but visible here; List Detail offers a "show child items" / expandable toggle to surface them.
 
-**Practice Widget** — S6.10 F5 stub. Drawer-reachable surface that validates the `uiSettingsResolver` per-(item × surface) chain on a real dogfood seed (Practice Organizer list per [migration_016](../../migrations/sqlite/migration_016_seed_practice_organizer.sql)). Read-only: lists members with `accent_color` per-(member × widget) override applied as a colored bar, filters completed items if `hide_completed_on_surface` is set on (list × widget). NO tap-to-log, NO checklist UI, NO completable_within_list semantics — render-only data validation. Tap-to-act behavior lands S7+ when widget rendering becomes a real surface. Source: `src/screens/WidgetStubScreen.tsx`; settings model: [dec-0020](decisions/0020-ui-object-storage.md).
+**Practice Widget** — S6.10 F5 stub. GlobalSettings → Dev section → "Practice widget" row (relocated from drawer in S6.12 per dec-0024 M1-S6.12-prep locked answer #3). Validates the `uiSettingsResolver` per-(item × surface) chain on a real dogfood seed (Practice Organizer list per [migration_016](../../migrations/sqlite/migration_016_seed_practice_organizer.sql)). Read-only: lists members with `accent_color` per-(member × widget) override applied as a colored bar, filters completed items if `hide_completed_on_surface` is set on (list × widget). NO tap-to-log, NO checklist UI, NO completable_within_list semantics — render-only data validation. Tap-to-act behavior lands S7+ when widget rendering becomes a real surface. Source: `src/screens/WidgetStubScreen.tsx`; settings model: [dec-0020](decisions/0020-ui-object-storage.md).
 
 **Item Detail** — opens a single non-list item. Read-only label chips grouped by type (Tags / Priority / Status) plus the lists this item belongs to. ⋯ context menu has "Edit item" → EditItem. Body = composition of per-behavior reporting modules, stacked when item has multiple behaviors:
 
@@ -149,9 +155,7 @@ These don't originate from a UI tap but they *cause* navigation. Worth knowing b
 
 **NFC cold-start** — app was launched by tapping a tag while closed. After DB init completes, the launch tag is fed into the same `runScan` path above. May land the user on Register NFC Tag if the tag is unbound.
 
-**Hardware back (Android)** — pops the navigation stack. If a modal (drawer, context menu) is open, that closes first; the stack only pops once nothing else is dismissible. At the root (Dashboard with empty stack tail) it falls through to the OS exit.
-
-**Dev "Simulate scan"** *(removeable)* — drawer DEV section emits fake UIDs into the same `runScan` funnel. Lets us exercise the unbound and orphan paths without a physical tag. Strip when live NFC is fully trusted.
+**Hardware back (Android)** — pops the navigation stack. If a modal (drawer, picker, context menu) is open, that closes first; the stack only pops once nothing else is dismissible. At the root (Landing with empty stack tail) it falls through to the OS exit.
 
 ---
 

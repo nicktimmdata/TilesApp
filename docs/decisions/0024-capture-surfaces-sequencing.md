@@ -16,7 +16,6 @@ key_locks:
   - "S6.12 = Design Foundation: Drawer Direction C w/ identity slot + footer gear (`nav.jsx` + `drawer-variants.jsx` → RN) + Landing module-rail (`landing-modulerail.jsx` → RN). Inserted between Xa and Xb to lock drawer/landing contracts before capture-form sprints inherit them. BottomSheet stays ad-hoc in `src/components/picker/` per user 2026-05-18 — no primitive extraction. (Amendment 2026-05-18 design-foundation insert.)"
 open_specifics:
   - "Minimum-depth sufficiency — revisit at dogfood-week-1 whether text-input forms are usable in practice or need designer pass before more entries."
-  - "Foundation Bundle sign-off — drawer/landing locks captured in design-rework-plan convo 2026-05-18 + `docs/design/project/` files; verify constitutes complete bundle before `/pm-sprint-start M1-S6.12` dispatches. (Amendment 2026-05-18 design-foundation insert.)"
 affected_files:
   - "docs/milestone-plan.md#m1-sprint-slots — rename S6.11 to 'Capture Foundation (Xa)', add S6.12 'Capture Scheduling (Xb)' + S6.13 'Capture Quantity/Intent (Xc)', shift S7 Goals slot position"
   - "docs/sessions/M1-S6.11-prep.md — resolve anchor decision (foundation-vs-S7-jump) as resolved=foundation-continuation; lock Xa scope per key_lock #2"
@@ -149,3 +148,11 @@ Resolution per S6.12 Foundation Bundle inventory pass (`docs/sessions/M1-S6.12-p
 - **8-picker (S6.11 Xa BottomSheet picker)** = accessed via FAB on landing, NOT the landing itself. FAB migrates to module-rail landing surface in S6.12 port.
 
 Frontmatter `open_specifics` entry struck; "Amendment — 2026-05-18 (Xa landed)" closing-paragraph open_specifics list reduced from 2 to 1.
+
+## Amendment — 2026-05-18 (Foundation Bundle shipped)
+
+S6.12 Design Foundation landed. `open_specifics` entry "Foundation Bundle sign-off — verify drawer/landing locks constitute complete bundle before `/pm-sprint-start M1-S6.12` dispatches" — RESOLVED. Bundle was signed off pre-dispatch in `docs/sessions/M1-S6.12-prep.md` Resolution status §1-§5 (7/7 locks resolved) and the sprint shipped 2026-05-18 with the RN port: `src/components/drawer/*` (DrawerSheet, IdentitySlot, MyDashboardsSection, ModulesSection, FooterGearRow, DrawerSection, coMountRule) + `src/screens/Landing.tsx` + `src/components/landing/WidgetTile.tsx` + `src/lib/{moduleNav,landingTiles}.ts` + `src/screens/ModulePlaceholder.tsx`. Dashboard.tsx retired; tap-to-log preserved on Today tile rows per locked answer #1. 287/287 tests green; tsc clean; phone smoke OK after status-bar regression fix.
+
+Capture-form sprints (S6.13 Xb / S6.14 Xc) now inherit final shell first-touch — no two-mental-model risk, no post-design rewire on CreateItem-routed surfaces. Foundation lock holds; Goals (S7) slot stays 1 right per key_lock #6.
+
+Frontmatter `open_specifics` reduced from 2 to 1: only "Minimum-depth sufficiency" remains (dogfood-week-1).

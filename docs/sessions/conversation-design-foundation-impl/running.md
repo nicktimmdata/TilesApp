@@ -1,6 +1,7 @@
 # Conversation: design-foundation-impl
 
 Started: 2026-05-18
+Last resumed: 2026-05-18
 Parent: ../conversation-design-rework-plan/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
@@ -11,7 +12,7 @@ Parent: ../conversation-design-rework-plan/running.md
 
 **Sprint:** M1-S6.12 — Design Foundation (Drawer Direction C + Landing module-rail).
 **Spawn reason:** `design-rework-plan` thread locked the contracts (Direction C drawer + 6-tile landing module-rail + identity slot + footer gear + co-mount semantics + dec-0024 Amendment 2026-05-18 design-foundation insert). This child carries the **RN port impl** — narrower, sprint-cadence, non-design work. Parent stays the canonical design-locks home.
-**Status:** plan locked 2026-05-18 (this turn); implementation begins in next chat.
+**Status:** SHIPPED 2026-05-18. 11 files added + 4 edits + Dashboard.tsx deleted; 287/287 tests green (+7 new: coMountRule + moduleNav shape); tsc clean; phone smoke OK after status-bar regression fix (paddingTop on Landing/ModulePlaceholder/DrawerSheet per NavShell convention). Sprint wrap: `/pm-sprint-wrap M1-S6.12`.
 
 ### Plan locked (from `/pm-sprint-start M1-S6.12` Step 4)
 

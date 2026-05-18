@@ -20,6 +20,7 @@ interface Props {
   onOpenManageTags: () => void;
   // typeName matches label_types.name ('tag' | 'priority' | 'status').
   onOpenManageLabels: (typeName: string) => void;
+  onOpenWidgetStub: () => void;
 }
 
 const T = colors.light;
@@ -46,6 +47,7 @@ export function GlobalSettings({
   onBack,
   onOpenManageTags,
   onOpenManageLabels,
+  onOpenWidgetStub,
 }: Props) {
   const groups: Group[] = [
     {
@@ -91,6 +93,18 @@ export function GlobalSettings({
           onPress: () => onOpenManageLabels('status'),
         },
         { id: 'export', name: 'Import / export', hint: 'JSON snapshot', glyph: '↗' },
+      ],
+    },
+    {
+      label: 'Dev',
+      items: [
+        {
+          id: 'practice-widget',
+          name: 'Practice widget',
+          hint: 'Tap-stub for the upcoming home-screen widget',
+          glyph: '▤',
+          onPress: onOpenWidgetStub,
+        },
       ],
     },
     {

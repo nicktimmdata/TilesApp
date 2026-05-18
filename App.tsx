@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,7 +12,8 @@ import { StatusBar } from 'expo-status-bar';
 import NfcManager, { NfcEvents, type TagEvent } from 'react-native-nfc-manager';
 import { runMigrations } from './src/db/migrate';
 import { handleScan } from './src/lib/nfc';
-import { Dashboard } from './src/screens/Dashboard';
+import { Landing } from './src/screens/Landing';
+import { ModulePlaceholder } from './src/screens/ModulePlaceholder';
 import { CreateItem } from './src/screens/CreateItem';
 import { EditItem } from './src/screens/EditItem';
 import { ManageLabels } from './src/screens/ManageLabels';
@@ -21,13 +23,23 @@ import { ManageNFCTags } from './src/screens/ManageNFCTags';
 import { ListDetail } from './src/screens/ListDetail';
 import { ItemDetail } from './src/screens/ItemDetail';
 import { WidgetStubScreen } from './src/screens/WidgetStubScreen';
-import { colors, spacing, type as typeStyles } from './src/theme/tokens';
+import { DrawerSheet } from './src/components/drawer/DrawerSheet';
+import { IdentitySlot } from './src/components/drawer/IdentitySlot';
+import { MyDashboardsSection } from './src/components/drawer/MyDashboardsSection';
+import { ModulesSection } from './src/components/drawer/ModulesSection';
+import { FooterGearRow } from './src/components/drawer/FooterGearRow';
+import { applyDrawerOpen } from './src/components/drawer/coMountRule';
+import { PickerSheet } from './src/components/picker/PickerSheet';
 import type { EntryId } from './src/components/picker/PickerEntries';
+import type { ModuleId } from './src/lib/moduleNav';
+import { colors, spacing, type as typeStyles } from './src/theme/tokens';
 
-// Routes that can sit on the navigation stack. Boot states (loading/error)
-// are separate — they don't participate in back navigation.
+// Route stack lives last-on-top. Landing is the always-present root.
+// 'module-placeholder' shares one route for the 5 stubbed module surfaces
+// (Pinned/Calendar/Inbox/Notes/Lists) per M1-S6.12 locked answer #2.
 type Route =
-  | { kind: 'dashboard' }
+  | { kind: 'landing' }
+  | { kind: 'module-placeholder'; moduleId: ModuleId }
   | { kind: 'create-item'; entryId: EntryId; initialName?: string }
   | { kind: 'edit-item'; itemId: string }
   | { kind: 'register-tag'; prefilledUid?: string }
@@ -44,26 +56,24 @@ type AppState =
   | { kind: 'ready' };
 
 const T = colors.light;
-const ROOT_ROUTE: Route = { kind: 'dashboard' };
+const ROOT_ROUTE: Route = { kind: 'landing' };
 // Same UID inside this window prompts a confirm before logging again.
-// Tunable in testing per the S6 prompt.
 const SCAN_DEDUP_WINDOW_MS = 5000;
 
 export default function App() {
   const [boot, setBoot] = useState<AppState>({ kind: 'loading' });
-  // Stack — last entry is the visible screen. Push to navigate forward,
-  // pop on back. Dashboard is the always-present root.
   const [stack, setStack] = useState<Route[]>([ROOT_ROUTE]);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [pickerVisible, setPickerVisible] = useState(false);
 
-  // Mirror the stack into a ref so the BackHandler listener (mounted once)
-  // can read the current depth synchronously without re-subscribing.
+  // Mirror stack into a ref so single-mount listeners read current depth
+  // synchronously without re-subscribing on every change.
   const stackRef = useRef(stack);
   stackRef.current = stack;
 
-  // Per-UID timestamp of the last scan attempt (any outcome, including
-  // cancels). Lives in a ref so updates don't re-render and so the value
-  // stays stable across the runScan call's awaits.
+  // Per-UID timestamp of the last scan attempt. Lives in a ref so updates
+  // don't re-render and the value stays stable across the runScan call.
   const lastScanRef = useRef(new Map<string, number>());
 
   useEffect(() => {
@@ -75,17 +85,15 @@ export default function App() {
       });
   }, []);
 
-  // Android hardware back: pop the stack if there's somewhere to go back to.
-  // Modals (drawer, context menu) handle their own back via Modal.onRequestClose
-  // and run BEFORE this listener, so opening one and pressing back closes it
-  // without affecting the stack.
+  // Android hardware back: drawer + picker handle their own dismiss via
+  // Modal.onRequestClose BEFORE this fires. Falls through to stack-pop.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (stackRef.current.length > 1) {
         setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
         return true;
       }
-      return false; // root → let default (exit app) happen
+      return false;
     });
     return () => sub.remove();
   }, []);
@@ -100,12 +108,61 @@ export default function App() {
     setStack([ROOT_ROUTE]);
   }
 
-  // App-level scan funnel. CONTEXT.md §2 — every trigger source (live NFC,
-  // dev sim button, future webhooks) lands here so the alert flow + dedup
-  // are consistent regardless of which screen is mounted. handleScan() does
-  // the lookup; this wraps it with UI: the 5s same-UID confirm, the alerts
-  // for unbound/archived/orphan/no-behavior, and the refreshKey bump that
-  // makes the Dashboard re-fetch when next mounted.
+  // M1-S6.12-prep §5: drawer-open auto-dismisses picker. React batches both
+  // setState calls; animations overlap (no waiting for picker slide-down).
+  // Rule lives in coMountRule.applyDrawerOpen — unit-tested independently.
+  const openDrawer = useCallback(() => {
+    setPickerVisible((pv) => {
+      const next = applyDrawerOpen({ pickerVisible: pv, drawerOpen: false });
+      return next.pickerVisible;
+    });
+    setDrawerOpen(true);
+  }, []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  const openPicker = useCallback(() => setPickerVisible(true), []);
+
+  const handlePickerPick = useCallback(
+    (entryId: EntryId, typedName: string) => {
+      setPickerVisible(false);
+      push({
+        kind: 'create-item',
+        entryId,
+        initialName: typedName.trim() || undefined,
+      });
+    },
+    []
+  );
+
+  const handlePickerRegisterTag = useCallback(() => {
+    setPickerVisible(false);
+    push({ kind: 'register-tag' });
+  }, []);
+
+  const handleDrawerPickHome = useCallback(() => {
+    closeDrawer();
+    resetToRoot();
+  }, [closeDrawer]);
+
+  // Today content lives on Landing's Today tile per locked answer #1.
+  // Other modules → placeholder per locked answer #2.
+  const handleDrawerPickModule = useCallback(
+    (id: ModuleId) => {
+      closeDrawer();
+      if (id === 'today') {
+        resetToRoot();
+        return;
+      }
+      push({ kind: 'module-placeholder', moduleId: id });
+    },
+    [closeDrawer]
+  );
+
+  const handleDrawerOpenSettings = useCallback(() => {
+    closeDrawer();
+    push({ kind: 'global-settings' });
+  }, [closeDrawer]);
+
   const runScan = useCallback(async (uid: string) => {
     const now = Date.now();
     const lastScan = lastScanRef.current.get(uid);
@@ -123,8 +180,6 @@ export default function App() {
           { cancelable: true, onDismiss: () => resolve(false) }
         );
       });
-      // Slide the window forward on every attempt (confirm or cancel) so
-      // rapid repeat-tapping keeps the prompt up rather than escaping it.
       lastScanRef.current.set(uid, Date.now());
       if (!confirmed) return;
     } else {
@@ -188,13 +243,8 @@ export default function App() {
     }
   }, []);
 
-  // Single dispatcher for any tag-detected source (live NFC foreground, cold-
-  // start, dev sim button). Routes the UID based on the active screen:
-  //   - register-tag open → replace the route's prefilledUid (RegisterTag's
-  //     prefilledUid useEffect will sync the input + show "Tag UID updated")
-  //   - anywhere else → runScan (the alert-driven log path)
-  // Both live NFC and the dev sim funnel through here so they're behaviorally
-  // identical — that's the A/B parity from the S6 prompt.
+  // Single dispatcher for any tag-detected source (live NFC, cold-start).
+  // Routes UID based on active screen: register-tag prefill update, else scan.
   const onTagDetected = useCallback(
     (uid: string) => {
       const top = stackRef.current[stackRef.current.length - 1];
@@ -211,16 +261,9 @@ export default function App() {
     [runScan]
   );
 
-  // Mirror onTagDetected into a ref so the NFC event listener (registered
-  // once on boot=ready) always calls the latest version without needing
-  // unregister/re-register on every callback identity change.
   const onTagDetectedRef = useRef(onTagDetected);
   onTagDetectedRef.current = onTagDetected;
 
-  // Live NFC. CONTEXT.md §2 — every trigger source funnels into the same
-  // path. Foreground listener handles taps while the app is open; cold-start
-  // path handles the case where the OS launched us via NFC intent (the Expo
-  // plugin set up the AndroidManifest intent filters at prebuild time).
   useEffect(() => {
     if (boot.kind !== 'ready') return;
     let active = true;
@@ -233,8 +276,6 @@ export default function App() {
         await NfcManager.start();
         if (!active) return;
 
-        // Listener first so we don't miss an event between register and the
-        // listener being installed.
         NfcManager.setEventListener(
           NfcEvents.DiscoverTag,
           (tag: TagEvent | null) => {
@@ -243,14 +284,11 @@ export default function App() {
         );
         await NfcManager.registerTagEvent();
 
-        // Cold-start: app was launched by tapping a tag with the app closed.
         const launchTag = await NfcManager.getLaunchTagEvent();
         if (active && launchTag?.id) {
           onTagDetectedRef.current(String(launchTag.id));
         }
       } catch (err: unknown) {
-        // NFC disabled / not supported / permission missing — log and
-        // continue. Sim scan still works; live just won't fire.
         const msg = err instanceof Error ? err.message : String(err);
         console.warn('[NFC] init failed:', msg);
       }
@@ -290,27 +328,33 @@ export default function App() {
   }
 
   const current = stack[stack.length - 1];
+  const drawerHomeActive = current.kind === 'landing';
+  const drawerActiveModule: ModuleId | undefined =
+    current.kind === 'module-placeholder' ? current.moduleId : undefined;
 
   let screen: React.ReactNode;
   switch (current.kind) {
-    case 'dashboard':
+    case 'landing':
       screen = (
-        <Dashboard
+        <Landing
           refreshKey={refreshKey}
-          onNewItem={(entryId, initialName) =>
-            push({ kind: 'create-item', entryId, initialName })
-          }
-          onRegisterTag={(prefilledUid) =>
-            push({ kind: 'register-tag', prefilledUid })
-          }
-          onSimScan={onTagDetected}
-          onOpenGlobalSettings={() => push({ kind: 'global-settings' })}
-          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+          onOpenDrawer={openDrawer}
+          onOpenPicker={openPicker}
           onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
+          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
           onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
-          onPickView={(id) => {
-            if (id === 'practice-widget') push({ kind: 'widget-stub' });
-          }}
+          onOpenModule={(id) =>
+            push({ kind: 'module-placeholder', moduleId: id })
+          }
+        />
+      );
+      break;
+    case 'module-placeholder':
+      screen = (
+        <ModulePlaceholder
+          moduleId={current.moduleId}
+          onMenu={openDrawer}
+          onBack={back}
         />
       );
       break;
@@ -359,6 +403,7 @@ export default function App() {
           onOpenManageLabels={(typeName) =>
             push({ kind: 'manage-labels', typeName })
           }
+          onOpenWidgetStub={() => push({ kind: 'widget-stub' })}
         />
       );
       break;
@@ -403,14 +448,29 @@ export default function App() {
       break;
   }
 
-  // resetToRoot is reserved for cases where the stack should snap home (e.g.
-  // drawer view-pick from a deeply nested screen). Keep it referenced so it
-  // doesn't get tree-shaken away while only the dashboard view exists.
-  void resetToRoot;
-
   return (
     <>
       {screen}
+      <PickerSheet
+        visible={pickerVisible}
+        onPick={handlePickerPick}
+        onRegisterTag={handlePickerRegisterTag}
+        onClose={() => setPickerVisible(false)}
+      />
+      <DrawerSheet visible={drawerOpen} onClose={closeDrawer}>
+        <IdentitySlot />
+        <ScrollView style={drawerStyles.body}>
+          <MyDashboardsSection
+            active={drawerHomeActive}
+            onPickHome={handleDrawerPickHome}
+          />
+          <ModulesSection
+            activeId={drawerActiveModule}
+            onPick={handleDrawerPickModule}
+          />
+        </ScrollView>
+        <FooterGearRow onSettings={handleDrawerOpenSettings} />
+      </DrawerSheet>
       <StatusBar style="auto" />
     </>
   );
@@ -431,4 +491,8 @@ const styles = StyleSheet.create({
     marginTop: spacing[2],
     textAlign: 'center',
   },
+});
+
+const drawerStyles = StyleSheet.create({
+  body: { flex: 1 },
 });
