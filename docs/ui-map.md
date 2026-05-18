@@ -123,6 +123,8 @@ Modules wire up across later sessions; the composition contract is fixed.
 
 ### Planned (M1)
 
+**Capture-surfaces** *(M1-S6.11 Xa Foundation / S6.12 Xb Scheduling / S6.13 Xc Quantity-Intent)* — per [dec-0024](decisions/0024-capture-surfaces-sequencing.md) Shape F. Xa adds the 8-entry picker (per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md); bottom-sheet vs full-screen pending design Bundle 1) plus 5 form-row primitives consumed inside CreateItem. Xb fills CreateItem with scheduling forms (recurrence / slot / single-event datetime / deadline / threshold_hours). Xc fills CreateItem + tap-time bottom-sheet with quantity / intent / custom-field-def UI per [dec-0025](decisions/0025-custom-field-storage.md). Form-row primitives + form variants render inside the existing CreateItem node, so the only candidate NEW node is the 8-picker if design lands as full-screen vs bottom-sheet — lock at Bundle 1 sign-off.
+
 **Goal Editor** *(M1-S7)* — add / edit / archive a goal on an item. Probably opened from Item Detail rather than as a top-level destination, but full-screen so it counts as a node here.
 
 **Export Data** *(M1-S9)* — fullscreen surface (likely under Global Settings) that emits a JSON snapshot of the database. One-shot action; probably no further nav.
