@@ -85,6 +85,9 @@ Read in parallel:
 - **Pinned entries** across `brainstorm-queue.md`, `backlog.md` Needs-triage,
   `docs/user-stories/*.md` (grep for `**Pinned:**` body line). Surface any pinned
   entries relevant to this sprint's scope as candidate inputs to the plan.
+- `docs/design/README.md` (design-bundle inventory + locked layout/nav
+  direction). Don't read individual design HTML/chat files yet — Step 3.5
+  pulls the relevant ones once the sketch names UI surfaces.
 
 Output a one-screen summary:
 
@@ -94,6 +97,7 @@ Sprint prep: <path or "none yet">.
 Open decisions: N (will triage in Step 2).
 Resolved decisions tagged for this sprint: M.
 Pinned entries (sprint-relevant): K — <one-line list or "none">.
+Design bundle: <count> design files indexed; primary = <path from README>.
 
 Critical rules in play: <list of rule numbers>.
 ```
@@ -157,6 +161,49 @@ they catch scope creep and assumption errors before code lands. Don't
 shrink them to nothing; surface real items.
 
 Pause for user review. Accept edits.
+
+### Step 3.5 — Map plan to design files
+
+Plan sketch is in hand. Reconcile against the `docs/design/` bundle so UI
+work isn't built blind to mocks the user already iterated on. Skip with
+one sentence if the sprint has zero UI surface area (pure logic, migration,
+infra) — but still scan the design README's inventory section once.
+
+1. Pull file inventory from `docs/design/README.md` (already read in
+   Step 1). Note any chat transcripts referenced (`docs/design/chats/*.md`)
+   and the primary project file flagged in the README's "READ THIS FIRST"
+   block.
+
+2. For each item in Step 3's "Files to add" / "Files to edit" that carries
+   UI surface area (screens, components, widgets, dashboards, modals),
+   map it to a specific design artifact. Render as a compact table:
+
+   ```
+   Plan → design map:
+     src/screens/Foo.tsx          → docs/design/project/foo-screen.html
+     src/components/BarRow.tsx    → covered by tiles-components.jsx (dense-rows)
+     src/components/NewWidget.tsx → NO DESIGN — clarifying Q below
+   ```
+
+3. **For UI files mapped to a design artifact, read that artifact** (HTML
+   prototype and any chat transcript that drove it) before drafting
+   clarifying Qs. Don't ask questions the design already answers.
+
+4. **Surface clarifying questions to the user** in one batch. Typical
+   shapes:
+   - "Plan touches X — which design file covers it?" (when ambiguous)
+   - "Design shows behavior Y — in scope this sprint, or deferred?"
+   - "No design for Z — wireframe inline, or escalate to Claude Design
+     before implementing?"
+   - "Design conflicts with locked decision/invariant N — which wins?"
+   - "Design assumes data shape D — does the schema currently expose it?"
+
+   Pause for user answers. Unresolved design Qs that change plan structure
+   become plan-spawned decisions — route them through Step 4.
+
+5. Record the final map + resolved Qs in `docs/sessions/M{X}-S{Y}-prep.md`
+   under a `## Design mapping` block so implementation can reference it
+   without re-deriving. Announce the prep-doc edit per workflow.md.
 
 ### Step 4 — Resolve plan-spawned decisions
 
