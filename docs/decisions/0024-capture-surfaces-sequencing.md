@@ -14,8 +14,6 @@ key_locks:
   - "Per-log-fields sheet implemented as additive 4th branch in tap dispatcher per dec-0014 (promptForField branch fires before log write). No refactor of existing 3-branch precedence."
   - "S6.13 (Xc) gains 5th deliverable: custom-field definition UI on Tracker creation. Writes parent-scoped property_defs row with parent_item_id + locked_to_parent flag per dec-0025; reuses Xa form-row primitives. (Amended 2026-05-17 — custom-fields.)"
 open_specifics:
-  - "Bundle 1 ready-date — gates Xa start; depends on in-flight landing-redesign cadence."
-  - "Form-row primitive component naming — locks at Xa start when CreateItem refactor lands."
   - "Whether in-flight landing-redesign supersedes the 8-picker layout entirely, or 8-picker sits as one screen behind a new landing."
   - "Minimum-depth sufficiency — revisit at dogfood-week-1 whether text-input forms are usable in practice or need designer pass before more entries."
 affected_files:
@@ -91,3 +89,18 @@ NS-1 (reusable, modular) is the deciding factor: factoring form-row primitives i
 - Conversation: `docs/sessions/conversation-m1-capture-surfaces-gap/running.md`.
 - Related: dec-0017 (user-facing creation taxonomy — the 8 entries Xa routes to); dec-0015 (intent routine/tracker/habit split — Xc's `pd-intent` picker); dec-0014 (item-property storage — Xc's tap-dispatcher 4th branch is an amendment); dec-0023 (materialization handler — already shipped, Xb's scheduling forms feed it).
 - Distinct from dec-0011 (capture-surface parity), which addresses quick-capture entry surfaces (Siri / widget / share-sheet) — different domain.
+
+## Amendment — 2026-05-18 (Xa landed)
+
+Two open_specifics close at Xa land:
+
+- **Bundle 1 ready-date** — gate MET 2026-05-18 per `docs/sessions/M1-S6.11-prep.md` Resolution status entry. Bundle 1 = 47-file design handoff in `docs/design/project/` (picker v1+v2, all 8 forms empty/filled/advanced states, form chrome scaffolding).
+- **Form-row primitive component naming** — locked at Xa land. Form chrome matches design-source names (`FormShell` / `FormHeader` / `FormBody` / `SaveBar` / `FieldLabel` / `MoreOptions` / `Chip` / `ChipRow` / `BottomSheet`). Form-row primitives carry the **Row** suffix per key_lock #2: `TextRow` (single-line), `TextAreaRow` (multi-line), `DateTimeRow` (combined date+time tile; internals stub-only in Xa), `NumRow` (−/value/+ integer stepper), `RadioRow` (single-select chip group built atop `ChipRow` + `Chip`), `CommaListRow` (multi-line text → string[] with local raw-text state so trailing newlines survive). Pure-logic helpers tested (`autoPickFor`, `pickerPresets`, `createItem.presets`).
+
+Xa shipped the 8-entry picker as a BottomSheet (per dec-0009 v2-hardcoded) + form-row primitive library + CreateItem refactor mounting per-entry layouts seeded from `src/lib/pickerPresets.ts`. Rich-row state (recurrence/cadence/target/deadline/etc.) is rendered visually but persisted in-memory only — DB wires for those values are Xb (scheduling) and Xc (intent/count/checklist/per-log-fields) deliverables.
+
+Two open_specifics remain for dogfood-week-1:
+- Whether the in-flight landing-redesign supersedes the 8-picker entirely.
+- Minimum-depth sufficiency of Xa's text-input forms (vs needing designer pass before more entries).
+
+S6.11 wrap UX call: **List add-members at-create** dropped from Xa to keep scope tight (item-picker already exists in edit-list flow; duplicating into Create would expand scope). Forward-plan note filed against S6.12 to add member-picker to Create List flow — NS-8 capture-speed reason.

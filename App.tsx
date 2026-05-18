@@ -22,12 +22,13 @@ import { ListDetail } from './src/screens/ListDetail';
 import { ItemDetail } from './src/screens/ItemDetail';
 import { WidgetStubScreen } from './src/screens/WidgetStubScreen';
 import { colors, spacing, type as typeStyles } from './src/theme/tokens';
+import type { EntryId } from './src/components/picker/PickerEntries';
 
 // Routes that can sit on the navigation stack. Boot states (loading/error)
 // are separate — they don't participate in back navigation.
 type Route =
   | { kind: 'dashboard' }
-  | { kind: 'create-item' }
+  | { kind: 'create-item'; entryId: EntryId; initialName?: string }
   | { kind: 'edit-item'; itemId: string }
   | { kind: 'register-tag'; prefilledUid?: string }
   | { kind: 'global-settings' }
@@ -296,7 +297,9 @@ export default function App() {
       screen = (
         <Dashboard
           refreshKey={refreshKey}
-          onNewItem={() => push({ kind: 'create-item' })}
+          onNewItem={(entryId, initialName) =>
+            push({ kind: 'create-item', entryId, initialName })
+          }
           onRegisterTag={(prefilledUid) =>
             push({ kind: 'register-tag', prefilledUid })
           }
@@ -314,6 +317,8 @@ export default function App() {
     case 'create-item':
       screen = (
         <CreateItem
+          entryId={current.entryId}
+          initialName={current.initialName}
           onCancel={back}
           onCreated={() => {
             setRefreshKey((k) => k + 1);

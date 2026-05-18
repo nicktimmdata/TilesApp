@@ -12,7 +12,7 @@ key_locks:
   - "App.tsx Alert.alert '+ New' code removed at Xa land."
   - "BottomSheet primitive port: backdrop tap-to-dismiss, gesture-to-dismiss, height calc."
 open_specifics:
-  - "BottomSheet primitive ship shape — Xa ports from menu-surfaces.jsx; refinement at sprint dispatch."
+  - "Variant winner (v1 vs v2) — DEFERRED to dogfood-week-1 per dec-0024 open_specifics; v2 hardcoded as the only ported variant at Xa land 2026-05-18 (post-2026-05-18 Amendment) — dogfood may surface variant-A regret."
 affected_files:
   - "App.tsx — remove Alert.alert '+ New' picker; mount BottomSheet picker"
   - "src/components/picker/ — new BottomSheet picker component, v2 only (name-first grid w/ auto-pick heuristic)"
@@ -84,6 +84,12 @@ Variant choice pre-resolved to **v2 only** (PickerV2Sheet) in `docs/sessions/con
 Frontmatter consequences: `open_specifics` entry for "v1 vs v2 variant selection" removed (resolved); `key_locks` updated to reflect v2-only ship + amendment provenance; `affected_files` `src/components/picker/` entry updated to "v2 only" instead of "two variants".
 
 Independence: the dec-0024 open_specific "Whether in-flight landing-redesign supersedes 8-picker layout entirely" is a different question (does the picker live behind a new landing or stay on the dashboard FAB) and remains unresolved.
+
+## Amendment — 2026-05-18 (BottomSheet primitive shipped)
+
+BottomSheet primitive ship shape resolved at Xa land: `src/components/BottomSheet.tsx` uses RN `Modal` (transparent + slide animation + Android `onRequestClose` for hardware back) with `Pressable` backdrop tap-to-dismiss + sheet view at flex-end. Border-top radius defaults to `radius.xl` (16) per design; callers can override (PickerSheet uses default). `shadow.lg` + `colors.{light,dark}.overlay` consumed unchanged from `src/theme/tokens.ts`. Gesture-to-dismiss (swipe) NOT implemented — backdrop tap + hardware back cover the dismiss surface; swipe-down deferred until a usability gap surfaces. PickerSheet composes inside (`docs/design/project/picker-v2.jsx` → `src/components/picker/PickerSheet.tsx`) supplying grabber + header + name input + 2-col grid of PickerCards + Register-NFC footer link.
+
+Frontmatter consequence: `open_specifics` "BottomSheet primitive ship shape" entry removed (resolved). The remaining `open_specifics` entry tracks variant-A regret signal during dogfood-week-1 (v2-only ship may surface friction not visible during pre-resolution UX merit assessment).
 
 ## Notes
 

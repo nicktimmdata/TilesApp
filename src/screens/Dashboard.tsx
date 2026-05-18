@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { ItemRow } from '../components/ItemRow';
 import { QuickActionSheet } from '../components/QuickActionSheet';
+import { PickerSheet } from '../components/picker/PickerSheet';
+import type { EntryId } from '../components/picker/PickerEntries';
 import { NavShell } from '../components/nav/NavShell';
 import type { ContextMenuConfig } from '../components/nav/ContextMenu';
 import { getLatestActionByItemIds } from '../db/actionLogsDao';
@@ -25,7 +27,7 @@ import { colors, spacing, type as typeStyles } from '../theme/tokens';
 import type { ActionLog, ID, Item } from '../types';
 
 interface Props {
-  onNewItem: () => void;
+  onNewItem: (entryId: EntryId, initialName?: string) => void;
   onRegisterTag: (prefilledUid?: string) => void;
   onSimScan: (uid: string) => void;
   onOpenGlobalSettings: () => void;
@@ -61,6 +63,7 @@ export function Dashboard({
   const [armedId, setArmedId] = useState<ID | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheetItem, setSheetItem] = useState<Item | null>(null);
+  const [pickerVisible, setPickerVisible] = useState(false);
   const armedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearArmedTimer = useCallback(() => {
@@ -193,19 +196,21 @@ export function Dashboard({
   );
 
   const openNewMenu = useCallback(() => {
-    Alert.alert(
-      'Add',
-      undefined,
-      [
-        { text: 'New item', onPress: onNewItem },
-        { text: 'Register NFC tag', onPress: () => onRegisterTag() },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-      // Explicit cancelable so the Android back button dismisses the dialog.
-      // RN's default has been inconsistent across versions.
-      { cancelable: true }
-    );
-  }, [onNewItem, onRegisterTag]);
+    setPickerVisible(true);
+  }, []);
+
+  const handlePickerPick = useCallback(
+    (entryId: EntryId, initialName: string) => {
+      setPickerVisible(false);
+      onNewItem(entryId, initialName.trim() || undefined);
+    },
+    [onNewItem]
+  );
+
+  const handlePickerRegisterTag = useCallback(() => {
+    setPickerVisible(false);
+    onRegisterTag();
+  }, [onRegisterTag]);
 
   // All items in S4.5 are stubs — none wired to real behavior yet. They're
   // here so the ⋯ surface exists for users to discover.
@@ -307,6 +312,13 @@ export function Dashboard({
         onLog={handleSheetLog}
         onArchive={handleSheetArchive}
         onEdit={handleSheetEdit}
+      />
+
+      <PickerSheet
+        visible={pickerVisible}
+        onPick={handlePickerPick}
+        onRegisterTag={handlePickerRegisterTag}
+        onClose={() => setPickerVisible(false)}
       />
     </NavShell>
   );

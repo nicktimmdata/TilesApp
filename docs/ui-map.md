@@ -34,7 +34,7 @@ flowchart TD
 
     Boot -->|DB ready| Dashboard
 
-    Dashboard -->|FAB: + New| CreateItem
+    Dashboard -->|FAB → 8-picker sheet| CreateItem
     Dashboard -->|tap list row| ListDetail
     Dashboard -->|tap item row| ItemDetail
     Dashboard -->|long-press: Edit| EditItem
@@ -76,7 +76,7 @@ flowchart TD
 
 **Dashboard** — the always-present root. Lists all items + lists. Entry point for creating new items and navigating into details. Drawer toggle in header (left), settings access via drawer footer, FAB for "+ New." NFC scans and dev sim-scan funnel through here when no other screen is active.
 
-**Create Item** — form for adding a new item. Starts with the **8-entry picker** per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) (accepted 2026-05-15); FAB **+ New** opens the picker. Each entry pre-wires backend default behaviors + surfaces composition extensions in the form below the picker.
+**Create Item** — entry-routed creation screen. FAB **+ New** opens an **8-entry picker** (BottomSheet, v2 layout — `src/components/picker/PickerSheet.tsx`; M1-S6.11 Xa per [dec-0009](decisions/0009-new-picker-bottom-sheet.md) + [dec-0017](decisions/0017-user-facing-creation-taxonomy.md)). Tap a card → push `create-item` route with `entryId` (+ optional pre-filled name from picker input). Each entry mounts its own form layout (Xa form-row primitives in `src/components/forms/*`) and seeds the new item's `behaviors[]` from `src/lib/pickerPresets.ts`. Picker footer carries a de-emphasized **Register NFC tag →** link to the existing RegisterTag flow.
 
 | Picker entry | User mental model | Form-time composition extensions | Notes |
 |---|---|---|---|
@@ -123,7 +123,7 @@ Modules wire up across later sessions; the composition contract is fixed.
 
 ### Planned (M1)
 
-**Capture-surfaces** *(M1-S6.11 Xa Foundation / S6.12 Xb Scheduling / S6.13 Xc Quantity-Intent)* — per [dec-0024](decisions/0024-capture-surfaces-sequencing.md) Shape F. Xa adds the 8-entry picker (per [dec-0017](decisions/0017-user-facing-creation-taxonomy.md); bottom-sheet vs full-screen pending design Bundle 1) plus 5 form-row primitives consumed inside CreateItem. Xb fills CreateItem with scheduling forms (recurrence / slot / single-event datetime / deadline / threshold_hours). Xc fills CreateItem + tap-time bottom-sheet with quantity / intent / custom-field-def UI per [dec-0025](decisions/0025-custom-field-storage.md). Form-row primitives + form variants render inside the existing CreateItem node, so the only candidate NEW node is the 8-picker if design lands as full-screen vs bottom-sheet — lock at Bundle 1 sign-off.
+**Capture-surfaces** *(S6.12 Xb Scheduling / S6.13 Xc Quantity-Intent)* — per [dec-0024](decisions/0024-capture-surfaces-sequencing.md) Shape F. **Xa (S6.11) SHIPPED 2026-05-18** — 8-entry picker (BottomSheet, v2 per dec-0009), 5 form-row primitives + form chrome, CreateItem refactored to mount per-entry layouts. Xb fills CreateItem with scheduling forms (recurrence / slot / single-event datetime / deadline / threshold_hours) — wires Xa's stub rich-row state to DB. Xc fills CreateItem + tap-time bottom-sheet with quantity / intent / custom-field-def UI per [dec-0025](decisions/0025-custom-field-storage.md). No new screen nodes — all rendered inside the existing CreateItem node; the 8-picker is a BottomSheet (interaction surface, not node) per granularity rule.
 
 **Goal Editor** *(M1-S7)* — add / edit / archive a goal on an item. Probably opened from Item Detail rather than as a top-level destination, but full-screen so it counts as a node here.
 
