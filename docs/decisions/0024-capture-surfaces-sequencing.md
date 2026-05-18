@@ -1,0 +1,92 @@
+---
+id: 0024
+title: Capture-surfaces sequencing — 3-sprint foundational-to-specific
+date: 2026-05-17
+status: accepted
+summary: M1 capture-UI gap closed via 3-sprint sequence (S6.11 Xa Foundation → S6.12 Xb Scheduling → S6.13 Xc Quantity/Intent) before S7 Goals, with one design bundle per sprint on a bundle-gate cadence.
+key_locks:
+  - "Shape F: foundational → broad → narrow sequence. Not single mega-sprint (A), not nine micro-sprints. Three sprints of 4-5 deliverables each."
+  - "S6.11 (Xa Foundation): 8-picker first screen (dec-0017 routing) + form-row primitives (DateTimeRow, NumRow, TextAreaRow, RadioRow, CommaListRow) + CreateItem refactor to mount form-rows by behavior."
+  - "S6.12 (Xb Scheduling block): recurrence form (daily/weekly/monthly) + slot picker (HH:MM list) + single-event datetime + deadline picker + threshold_hours input."
+  - "S6.13 (Xc Quantity/Intent): pd-intent 2-radio + count_target num input + checklist textarea (1-per-line) + per-log-fields bottom-sheet on tap (Tracker=num, open-log=textarea, others=skip)."
+  - "Design cadence: one bundle per sprint, lead-by-1, bundle-gate. Bundle 1 (8-picker wires + form-row tokens) gates Xa start; may pull from in-flight landing+core-screens redesign."
+  - "S7 Goals hard-prereq is Xc complete — pd-intent (Tracker vs Habit) and count_target are inputs to Goal-bound Habit, so Goals derivations cannot dogfood without them."
+  - "Per-log-fields sheet implemented as additive 4th branch in tap dispatcher per dec-0014 (promptForField branch fires before log write). No refactor of existing 3-branch precedence."
+open_specifics:
+  - "Bundle 1 ready-date — gates Xa start; depends on in-flight landing-redesign cadence."
+  - "Form-row primitive component naming — locks at Xa start when CreateItem refactor lands."
+  - "Whether in-flight landing-redesign supersedes the 8-picker layout entirely, or 8-picker sits as one screen behind a new landing."
+  - "Minimum-depth sufficiency — revisit at dogfood-week-1 whether text-input forms are usable in practice or need designer pass before more entries."
+affected_files:
+  - "docs/milestone-plan.md#m1-sprint-slots — rename S6.11 to 'Capture Foundation (Xa)', add S6.12 'Capture Scheduling (Xb)' + S6.13 'Capture Quantity/Intent (Xc)', shift S7 Goals slot position"
+  - "docs/sessions/M1-S6.11-prep.md — resolve anchor decision (foundation-vs-S7-jump) as resolved=foundation-continuation; lock Xa scope per key_lock #2"
+  - "docs/sessions/M1-S6.12-prep.md — new prep doc; Xb scope per key_lock #3"
+  - "docs/sessions/M1-S6.13-prep.md — new prep doc; Xc scope per key_lock #4"
+  - "docs/decisions/0014-item-property-storage-architecture.md — add Amendment 2026-05-17 for tap-dispatcher 4th branch (promptForField) per Xc per-log-fields sheet"
+  - "docs/ui-map.md — add capture-form surfaces (Xa form-row primitives, Xb scheduling forms, Xc quantity/intent forms)"
+sprint: M1-S6.11
+revisit_at: dogfood-week-1
+north_stars: [1, 6, 7, 8]
+---
+
+> **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
+
+## What's being decided
+
+How and when the capture-UI gap (eight entry forms that today are stubbed at raw behavior-chip level) closes in the M1 plan.
+
+## Why now
+
+S6.10 audit (2026-05-17) confirmed M1 trajectory does not slot any sprint for capture-surface buildout. Foundation phase shipped the substrate — `action_logs` uniform write path, derivations scaffold, materialization handler, `property_defs`/`item_properties`, `objects`/`object_settings`, people primitive — but the user cannot enter scheduling data, intent, count targets, or per-log field values. The `scheduled` chip in CreateItem toggles, then accepts no data. Soccer-mom dogfood test (NS-8) confirmed three of four use cases blocked by the capture gap.
+
+## Options considered
+
+### A — Single sprint, all 9 gaps minimal
+
+- **App:** one S6.X sprint scopes the full 8-picker plus every capture form at minimum depth.
+- **Data:** same substrate; UI surface only.
+- **North star fit:** NS-7 ✓ (single dogfood unlock). NS-1 ✗ (no time to factor form-row primitives — risk of duplicated picker code across nine forms).
+- **Tradeoff:** scope-blow risk; partial completion at sprint end leaves dogfood half-shipped.
+
+### B — Two sprints, scheduling block then property block
+
+- **App:** S6.Xa scopes scheduling forms (6 gaps); S6.Xb scopes property/intent forms (3 gaps).
+- **Data:** same substrate.
+- **North star fit:** NS-1 ✓ (coherent theme per sprint). NS-7 ⚠ (partial dogfood at end of Xa).
+- **Tradeoff:** skips the explicit foundation pass — primitives emerge implicitly inside the first sprint, harder to refactor later.
+
+### E — Scaffold + design-pass split
+
+- **App:** S6.Xa scaffolds all 9 gaps as raw text-inputs (functional, ugly); S6.Xb applies the design bundle.
+- **Data:** same substrate.
+- **North star fit:** NS-7 ✓ (dogfood end of Xa even ugly). NS-3 ✗ (raw-input UI risks shipping user-language gaps that designed forms would catch).
+- **Tradeoff:** rework cost if the design bundle changes data shape — every form gets double-touched.
+
+### F — Three sprints, foundational → broad → narrow
+
+- **App:** S6.11 (Xa) lands the entry layer plus form-row primitives. S6.12 (Xb) ships scheduling forms reusing Xa primitives. S6.13 (Xc) ships quantity/intent forms reusing Xa primitives.
+- **Data:** same substrate; a form-row primitive library is introduced in Xa as reusable React components.
+- **North star fit:** NS-1 ✓✓ (primitives factor first, reused across Xb/Xc). NS-6 ✓ (each sprint ships a dogfoodable slice). NS-7 ✓ (all nine gaps land before S7). NS-8 ✓ (minimum-depth forms = fastest entry).
+- **Tradeoff:** three sprints pre-S7 instead of two; calendar shift.
+
+## Decision
+
+Shape F. Three sprints in sequence: S6.11 (Xa Foundation) → S6.12 (Xb Scheduling) → S6.13 (Xc Quantity/Intent), then S7 Goals.
+
+## Reasoning
+
+NS-1 (reusable, modular) is the deciding factor: factoring form-row primitives in a dedicated foundation sprint avoids duplicated picker code across the nine capture forms. NS-6 (dogfood-first) is preserved because each sprint ships a coherent dogfoodable slice — Xb unlocks the soccer-mom amox routine case, Xc unlocks the Disney 12x quantity case. NS-7 (no shipped gaps) holds because all nine gaps land before S7 Goals begins, and S7's derivations have a hard prerequisite on Xc (pd-intent + count_target as inputs to Goal-bound Habit).
+
+## Consequences
+
+**Commits to:** three sprints of capture-UI work before S7 Goals; a form-row primitive library introduced in Xa as the reusable component layer for every later capture surface; a tap dispatcher 4th branch for post-tap field prompting (Amendment to dec-0014); design hand-off bundles delivered one sprint ahead of each capture sprint.
+
+**Forecloses:** running S7 Goals in parallel with Xc — they share input substrate (intent, count_target). Forecloses single-sprint mega-buildout (Shape A) and scaffold-then-polish (Shape E).
+
+**Leaves open:** Bundle 1 ready-date (the in-flight landing-redesign cadence governs Xa start). Form-row primitive component naming. Whether the in-flight landing-redesign sits in front of the 8-picker or replaces it.
+
+## Notes
+
+- Conversation: `docs/sessions/conversation-m1-capture-surfaces-gap/running.md`.
+- Related: dec-0017 (user-facing creation taxonomy — the 8 entries Xa routes to); dec-0015 (intent routine/tracker/habit split — Xc's `pd-intent` picker); dec-0014 (item-property storage — Xc's tap-dispatcher 4th branch is an amendment); dec-0023 (materialization handler — already shipped, Xb's scheduling forms feed it).
+- Distinct from dec-0011 (capture-surface parity), which addresses quick-capture entry surfaces (Siri / widget / share-sheet) — different domain.
