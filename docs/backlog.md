@@ -159,6 +159,16 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 
 ## Build-when items
 
+### Flow B add-field bottom-sheet — scroll behavior for overflowing chips
+
+**Trigger:** Pre-shipped field chips + type chips in Flow B add-field bottom-sheet exceed sheet viewport height during builder implementation (depends on final chip count + sheet max-height).
+
+**Today:** Flow B locked as canonical add-field picker for Build-a-Tracker (2026-05-18, `conversation-design-rework-plan`). Static mock in `docs/design/project/Build-a-Tracker.html` artboard "Add one field · bottom sheet" — chips render flat, no scroll affordance. Real implementation will surface the overflow when N exceeds viewport.
+
+**Migration path:** Add scrollable inner container to bottom-sheet body. Pick at implementation time depending on final chip count: native scroll w/ sticky type-section header, or accordion-collapse pre-shipped chips below a "view all" disclosure. Pure UX polish, not blocking design freeze.
+
+---
+
 ### Template-promotion clone dialog (use-template vs duplicate)
 
 **Trigger:** When the clone action lands as a user-facing affordance (likely during M1-S6.5+ foundation phase or later — first time UI exposes "clone this item" or "use as template" controls).

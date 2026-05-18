@@ -8,6 +8,8 @@ Started: 2026-05-18
 
 ## State
 
+Children: design-workflow (started 2026-05-18)
+
 Plan full design rework before next feature sprint. User concern: incrementally applying design = two mental models live simultaneously (old code + new design) → drift, rework, inconsistency. Landing page especially sets nav contracts everything else inherits — needs holistic treatment.
 
 **Working hypothesis (to validate this thread):**
