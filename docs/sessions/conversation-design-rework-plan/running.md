@@ -59,7 +59,7 @@ _(none)_
 
 | Surface | Competing files | Decision needed |
 |---|---|---|
-| Drawer | `nav.jsx` (locked) vs `drawer-variants.jsx` (refinement w/ Saved Views + user slot) | Refinement adopted or rejected? |
+| Drawer | `nav.jsx` (locked) vs `drawer-variants.jsx` (refinement w/ Saved Views + user slot) | ✅ **RESOLVED 2026-05-18: adopt #1 + #3, defer #2.** Identity slot (header avatar "Jamie / local · v0.1") + settings gear → footer row adopted. Rationale: lock accurate spacing now so header chrome doesn't reflow when M2 multi-user lands. Saved Views section (#2) deferred to S10 — seeding placeholder routes pre-feature = nav-to-nowhere. |
 | Drawer layouts | `drawer-explorations.jsx` (4 variants) | All abandoned per README — pick one or delete |
 | Picker | `create-screens.jsx` (order-first) vs `picker-v2.jsx` (name-first grid) | ✅ **RESOLVED 2026-05-18: v2 ships in S6.11.** Pre-resolves dec-0009 open_specific "v1 vs v2 variant selection (was: locks post-dogfood-week-1)". ADR amendment needed via `/pm-decision-explore 0009`. |
 | Builder | 5 builder files (`simple` vs `core/entry/flows/screens`) | Which is canonical v2? |
