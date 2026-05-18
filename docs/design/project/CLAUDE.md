@@ -138,6 +138,12 @@ Don't add files to uploads/. Don't edit files in uploads/.
 - When adding tweakable canvases, use the `tweaks-panel.jsx` helpers
   (`TweaksPanel`, `useTweaks`, `TweakRadio`, etc.) and wrap defaults in
   the `/*EDITMODE-BEGIN*/.../*EDITMODE-END*/` markers so they persist.
+- **"Module-rail" = widget-tile feed, NOT a side nav rail.** When you
+  see `landing-modulerail.jsx` / `Today (Module Rail).html` / "module-
+  rail" in any design doc, the term refers to the vertical column of
+  widget tiles on the landing surface — module previews stacked in a
+  scroll. Direction C navigation uses a drawer (per `nav.jsx` lock),
+  not a rail.
 
 ---
 

@@ -15,7 +15,6 @@ key_locks:
   - "S6.14 (Xc) gains 5th deliverable: custom-field definition UI on Tracker creation. Writes parent-scoped property_defs row with parent_item_id + locked_to_parent flag per dec-0025; reuses Xa form-row primitives. (Amended 2026-05-17 — custom-fields. Slot shifted from S6.13 — Amendment 2026-05-18 design-foundation insert.)"
   - "S6.12 = Design Foundation: Drawer Direction C w/ identity slot + footer gear (`nav.jsx` + `drawer-variants.jsx` → RN) + Landing module-rail (`landing-modulerail.jsx` → RN). Inserted between Xa and Xb to lock drawer/landing contracts before capture-form sprints inherit them. BottomSheet stays ad-hoc in `src/components/picker/` per user 2026-05-18 — no primitive extraction. (Amendment 2026-05-18 design-foundation insert.)"
 open_specifics:
-  - "Whether in-flight landing-redesign supersedes the 8-picker layout entirely, or 8-picker sits as one screen behind a new landing."
   - "Minimum-depth sufficiency — revisit at dogfood-week-1 whether text-input forms are usable in practice or need designer pass before more entries."
   - "Foundation Bundle sign-off — drawer/landing locks captured in design-rework-plan convo 2026-05-18 + `docs/design/project/` files; verify constitutes complete bundle before `/pm-sprint-start M1-S6.12` dispatches. (Amendment 2026-05-18 design-foundation insert.)"
 affected_files:
@@ -104,8 +103,7 @@ Two open_specifics close at Xa land:
 
 Xa shipped the 8-entry picker as a BottomSheet (per dec-0009 v2-hardcoded) + form-row primitive library + CreateItem refactor mounting per-entry layouts seeded from `src/lib/pickerPresets.ts`. Rich-row state (recurrence/cadence/target/deadline/etc.) is rendered visually but persisted in-memory only — DB wires for those values are Xb (scheduling) and Xc (intent/count/checklist/per-log-fields) deliverables.
 
-Two open_specifics remain for dogfood-week-1:
-- Whether the in-flight landing-redesign supersedes the 8-picker entirely.
+One open_specific remains for dogfood-week-1:
 - Minimum-depth sufficiency of Xa's text-input forms (vs needing designer pass before more entries).
 
 S6.11 wrap UX call: **List add-members at-create** dropped from Xa to keep scope tight (item-picker already exists in edit-list flow; duplicating into Create would expand scope). Forward-plan note filed against S6.12 to add member-picker to Create List flow — NS-8 capture-speed reason. **Note (per Amendment 2026-05-18 design-foundation insert):** this forward-plan note travels with Xb scope to the new S6.13 prep doc.
@@ -140,3 +138,14 @@ S6.12 slot reassigned from Xb Scheduling → Design Foundation (Drawer + Landing
 - New `docs/sessions/M1-S6.12-prep.md` written w/ Foundation scope
 
 Source: `docs/sessions/conversation-design-rework-plan/running.md` Working artifact (Option C hybrid locked 2026-05-18) — this amendment operationalizes that lock into sprint slots.
+
+## Amendment — 2026-05-18 (landing-vs-8-picker resolved by Option C drawer lock)
+
+`open_specifics` entry "Whether in-flight landing-redesign supersedes the 8-picker layout entirely, or 8-picker sits as one screen behind a new landing" — RESOLVED.
+
+Resolution per S6.12 Foundation Bundle inventory pass (`docs/sessions/M1-S6.12-prep.md` Resolution status §3 — Option C drawer lock):
+
+- **Landing** = 6-tile module-rail per `docs/design/project/landing-modulerail.jsx#allTiles` (lines 394-401): Pinned · Today · Calendar · Inbox · Notes · Lists. Replaces Dashboard-as-landing posture.
+- **8-picker (S6.11 Xa BottomSheet picker)** = accessed via FAB on landing, NOT the landing itself. FAB migrates to module-rail landing surface in S6.12 port.
+
+Frontmatter `open_specifics` entry struck; "Amendment — 2026-05-18 (Xa landed)" closing-paragraph open_specifics list reduced from 2 to 1.
