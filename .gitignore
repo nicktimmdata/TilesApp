@@ -6,6 +6,9 @@ node_modules/
 # user inputs
 user_inputs/
 
+# design handoff bundle extraction (intermediate; canonical files live in docs/design/project/)
+docs/design/_incoming/
+
 # Expo
 .expo/
 dist/

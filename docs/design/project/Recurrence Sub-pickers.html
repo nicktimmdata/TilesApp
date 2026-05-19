@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recurrence Sub-pickers · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- design system -->
+<script src="tokens.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<!-- screens -->
+<script type="text/babel" src="recurrence-helpers.jsx"></script>
+<script type="text/babel" src="recurrence-screens.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "weeklyPreset": "custom",
+  "monthlyMode": "dow"
+}/*EDITMODE-END*/;
+
+const ART_W = 460;
+const ART_H = 880;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={840}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column',
+          background: TOKENS[dark ? 'dark' : 'light'].bg, position: 'relative', overflow: 'hidden' }}>
+          {children}
+        </div>
+      </AndroidDevice>
+    </div>
+  );
+}
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light','dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Weekly · B" />
+        <TweakSelect label="Preset" value={t.weeklyPreset}
+          options={[
+            { value: 'every',    label: 'Every day' },
+            { value: 'weekdays', label: 'Weekdays' },
+            { value: 'weekends', label: 'Weekends' },
+            { value: 'custom',   label: 'Custom (Mon Wed Fri)' },
+          ]}
+          onChange={(v) => setTweak('weeklyPreset', v)} />
+        <TweakSection label="Monthly · B" />
+        <TweakRadio label="Mode" value={t.monthlyMode}
+          options={['dom','dow']}
+          onChange={(v) => setTweak('monthlyMode', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── PROBLEM ─────────────────────────────────────────── */}
+        <DCSection id="problem" title="The hole"
+          subtitle="Today: tapping Weekly or Monthly produces a recurrence rule with no `byday` / `bymonthday`. The scheduler has to default — and the user has no way to say ‘Mon/Wed/Fri’ or ‘the 15th’ without dropping into Custom… (which doesn't exist yet either).">
+          <DCArtboard id="problem-now" label="Now · Weekly chip · nothing below" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><RecCurrent T={T} on="weekly" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="problem-now-monthly" label="Now · Monthly · same hole" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><RecCurrent T={T} on="monthly" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="model" label="Data model · what the form persists" width={520} height={ART_H}>
+            <RecModelCard T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── WEEKLY · A ──────────────────────────────────────── */}
+        <DCSection id="weekly-a" title="Weekly · A  — inline weekday chips  (recommended default)"
+          subtitle="7 round day-chips reveal directly below the chip row when Weekly is on. The Weekly chip's label updates to summarise (`Weekly · Mon, Wed, Fri`). One tap = one weekday toggled. No sheet, no navigation.">
+          <DCArtboard id="wa-default" label="A · default seed · today's weekday only" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyA T={T} selected={[3]} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wa-mwf" label="A · Mon · Wed · Fri" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyA T={T} selected={[1, 3, 5]} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wa-every" label="A · every day (collapses chip to ‘Every day’)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyA T={T} selected={[0, 1, 2, 3, 4, 5, 6]} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wa-dark" label="A · dark" width={ART_W} height={ART_H}>
+            <Phone dark><WeeklyA T={TOKENS.dark} selected={[1, 3, 5]} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── WEEKLY · B ──────────────────────────────────────── */}
+        <DCSection id="weekly-b" title="Weekly · B  — preset shortcuts + per-day overrides"
+          subtitle="Adds ‘Every day / Weekdays / Weekends’ above the per-day chips. Preset taps write through to the per-day state (no parallel source of truth). Touching a per-day chip after a preset just deselects the preset. Wider, but kills the 3-taps-to-Weekdays case.">
+          <DCArtboard id="wb-weekdays" label="B · Weekdays preset · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}><WeeklyB T={TOKENS.light} selected={[1, 2, 3, 4, 5]} preset="weekdays" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wb-weekends" label="B · Weekends preset" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyB T={T} selected={[0, 6]} preset="weekends" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wb-custom" label="B · custom (Mon Wed Fri) · no preset lit" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyB T={T} selected={[1, 3, 5]} preset="" /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wb-dark" label="B · Every day preset · dark" width={ART_W} height={ART_H}>
+            <Phone dark><WeeklyB T={TOKENS.dark} selected={[0, 1, 2, 3, 4, 5, 6]} preset="every" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── WEEKLY · C ──────────────────────────────────────── */}
+        <DCSection id="weekly-c" title="Weekly · C  — interval stepper (every N weeks)"
+          subtitle="Adds the ‘every N weeks’ stepper to the same card. Covers bi-weekly / every-3-weeks without leaving the chip-row pattern. Cost: the sub-card grows. Recommendation — ship this in the same form, not behind Custom…, since bi-weekly is very common.">
+          <DCArtboard id="wc-every2" label="C · every 2 weeks on Tue" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyC T={T} n={2} selected={[2]} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="wc-every3" label="C · every 3 weeks on Mon Thu" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><WeeklyC T={T} n={3} selected={[1, 4]} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── MONTHLY · A ─────────────────────────────────────── */}
+        <DCSection id="monthly-a" title="Monthly · A  — day-of-month grid + ‘Last day’"
+          subtitle="5-row × 7-col grid of 1–31. Below the grid, a dedicated ‘Last day of month’ toggle handles the 28/29/30/31 ambiguity without needing the user to count. Saves as `bymonthday: [-1]`. Multi-select supported (1st & 15th) but quiet — single-select is the path the visual encourages.">
+          <DCArtboard id="ma-12" label="A · the 12th" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MonthlyA T={T} day={12} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="ma-last" label="A · last day of month" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MonthlyA T={T} lastDay /></Phone>
+          </DCArtboard>
+          <DCArtboard id="ma-dark" label="A · dark" width={ART_W} height={ART_H}>
+            <Phone dark><MonthlyA T={TOKENS.dark} day={28} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── MONTHLY · B ─────────────────────────────────────── */}
+        <DCSection id="monthly-b" title="Monthly · B  — day-of-month  ↔  day-of-week-position"
+          subtitle="Segmented toggle at the top of the sub-card. ‘Day of month’ shows the grid from A; ‘Day of week’ shows ordinal + weekday selectors with a mini month preview lighting the matching cell. The visual preview is what makes ‘2nd Friday’ feel safe — the user sees the day before saving.">
+          <DCArtboard id="mb-dow" label="B · 2nd Friday" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MonthlyB T={T} mode="dow" ord={2} dow={5} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="mb-last-dow" label="B · last Monday" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MonthlyB T={T} mode="dow" ord={5} dow={1} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="mb-dom" label="B · day of month (segment flipped)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MonthlyB T={T} mode="dom" day={1} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── MONTHLY · C ─────────────────────────────────────── */}
+        <DCSection id="monthly-c" title="Monthly · C  — compact chip strip (no grid)"
+          subtitle="Horizontal scroll of common days (1, 5, 10, 15, 20, 25, 28) + ‘Other…’ that opens a numeric keypad. Eats far less vertical space than A. Trade-off: hides days 2–4, 6–9, etc behind a tap — fine for ‘pay rent on the 15th’; bad for picking your friend's birthday.">
+          <DCArtboard id="mc-15" label="C · the 15th" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MonthlyC T={T} day={15} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── CUSTOM ESCAPE ───────────────────────────────────── */}
+        <DCSection id="custom" title="Custom… — full-screen editor"
+          subtitle="The escape hatch. Owns: interval, period (days/weeks/months/years), the right sub-picker for that period, and ‘Ends’ (Never / On date / After N). A live preview at the top reads the rule back in English plus the next 3 instance dates. Confirm with Done; the form chip becomes ‘Custom · every 3 weeks’.">
+          <DCArtboard id="custom-screen" label="Custom · every 3 weeks on Mon & Thu" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><CustomEditorScreen T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="custom-dark" label="Custom · dark" width={ART_W} height={ART_H}>
+            <Phone dark><CustomEditorScreen T={TOKENS.dark} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PARITY ──────────────────────────────────────────── */}
+        <DCSection id="parity" title="Cross-form parity"
+          subtitle="The same sub-picker pattern slots into every form that has a recurrence chip row — only the hue changes. Tracker reset cadence is identical to Routine, just hue=olive.">
+          <DCArtboard id="parity-reminder" label="Reminder · Weekly · M W F · amber hue" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ParityReminder T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="parity-event" label="Event · Monthly · 2nd Thu · plum hue" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><ParityEvent T={T} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── POST-ITS ────────────────────────────────────────── */}
+        <DCPostIt top={40} right={100} rotate={-2} width={280}>
+          <strong>The bones.</strong> Top-level chip = <code>freq</code>. Sub-card = the
+          modifier (<code>byday</code> / <code>bymonthday</code>). Custom… = the
+          everything-else.
+        </DCPostIt>
+
+        <DCPostIt top={1020} right={70} rotate={2} width={260}>
+          Recommend <strong>Weekly · A</strong> as the M1 ship. 95% of weekly routines are 1–3
+          weekdays; round chips read instantly and match the Habit "Target" stepper density.
+        </DCPostIt>
+
+        <DCPostIt top={1980} right={120} rotate={-3} width={260}>
+          <strong>Weekly · C</strong> (every-N) should ship in M1 too. Bi-weekly is common
+          and you don't want users dropping into Custom… for it.
+        </DCPostIt>
+
+        <DCPostIt top={2840} right={80} rotate={2} width={280}>
+          Recommend <strong>Monthly · B</strong> as the M1 ship. The day-of-week-position case
+          (2nd Friday, last Monday) is too common to push to Custom…, and the segmented toggle
+          makes it discoverable without forcing the choice.
+        </DCPostIt>
+
+        <DCPostIt top={3760} right={90} rotate={-2} width={260}>
+          Skip <strong>Monthly · C</strong>. Saves space we don't need — the grid fits.
+        </DCPostIt>
+
+        <DCPostIt top={4360} right={100} rotate={3} width={280}>
+          <strong>Custom…</strong> is a full screen, not a sheet. The mental model is "leave
+          the form, build a rule, come back" — a sheet that overlays the form makes the
+          recurrence chip the loudest thing in the room.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

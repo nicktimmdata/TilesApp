@@ -40,6 +40,9 @@ The agreed layout direction is **dense rows** (v1+v2, 2026-05-02), with **D3 (mi
 - `docs/design/project/tiles-components.jsx`, `screens-v2.jsx` — web prototypes for layout; reference for *visual* output only, not for structure.
 - `docs/design/project/nav.jsx`, `menu-shared.jsx`, `menu-surfaces.jsx` — v3 nav prototypes (Drawer, ContextMenu, GlobalMenu, BottomSheet primitives).
 - `docs/design/project/TilesApp Theming.html` — current canvas (v3, dense rows + nav). Archives: `v1.html`, `v2.html`, `TilesApp Menus (archive).html`.
+- `docs/design/project/Time Picker.html` + `time-picker.jsx` — HH:MM slot-picker variants (A Stepper / B Wheel / C Keypad / D Hybrid bucket+precise / E Inline). Bundle 3 close 2026-05-18 for S6.13 Xb scheduling. **Superseded by Multi-slot Routine.html slot editor for Routine use; retained for Reminder/Event single-time pickers.**
+- `docs/design/project/Recurrence Sub-pickers.html` + `recurrence-screens.jsx` + `recurrence-helpers.jsx` — Weekly/Monthly sub-picker variants + Custom escape. Locks 2026-05-19: Weekly B (presets + per-day overrides) + Monthly B (segmented dom/dow) + Custom full-screen editor.
+- `docs/design/project/Multi-slot Routine.html` + `routine-slots.jsx` — Multi-slot routine display + Anytime semantics + Slot editor sheet (HybridSheet successor). Locks 2026-05-19: Display A (stacked rows) + Anytime C (per-slot null union) + Slot editor sheet.
 
 ## System decisions (all locked)
 

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multi-slot Routine · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- design system -->
+<script src="tokens.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<!-- screens -->
+<script type="text/babel" src="recurrence-helpers.jsx"></script>
+<script type="text/babel" src="routine-slots.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "displayVariant": "stacked",
+  "anytimeVariant": "exclusive"
+}/*EDITMODE-END*/;
+
+const ART_W = 460;
+const ART_H = 880;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={840}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column',
+          background: TOKENS[dark ? 'dark' : 'light'].bg, position: 'relative', overflow: 'hidden' }}>
+          {children}
+        </div>
+      </AndroidDevice>
+    </div>
+  );
+}
+
+function HERO_DISPLAY(variant, T) {
+  switch (variant) {
+    case 'buckets':  return <MultiB T={T} />;
+    case 'timeline': return <MultiC T={T} />;
+    case 'stacked':
+    default:         return <MultiA T={T} />;
+  }
+}
+
+function HERO_ANYTIME(variant, T) {
+  switch (variant) {
+    case 'empty':    return <AnytimeB T={T} hasSlot={false} />;
+    case 'per-slot': return <AnytimeC T={T} />;
+    case 'exclusive':
+    default:         return <AnytimeA T={T} anytime />;
+  }
+}
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light','dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Multi-slot display" />
+        <TweakSelect label="Hero variant" value={t.displayVariant}
+          options={[
+            { value: 'stacked',  label: 'A · Stacked rows' },
+            { value: 'buckets',  label: 'B · Buckets + slot pills' },
+            { value: 'timeline', label: 'C · Day-bar timeline' },
+          ]}
+          onChange={(v) => setTweak('displayVariant', v)} />
+        <TweakSection label="Anytime semantics" />
+        <TweakSelect label="Hero variant" value={t.anytimeVariant}
+          options={[
+            { value: 'exclusive', label: 'A · Exclusive chip' },
+            { value: 'empty',     label: 'B · Empty slots = anytime' },
+            { value: 'per-slot',  label: 'C · Per-slot null' },
+          ]}
+          onChange={(v) => setTweak('anytimeVariant', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── PROBLEM ─────────────────────────────────────────── */}
+        <DCSection id="problem" title="The hole"
+          subtitle="Today: ‘Time of day’ is a single-select chip row of buckets, with one floating ‘+ Set time’ chip that resolves to one HH:MM. No way to express ‘brush teeth at 7am and 9pm.’ ‘Anytime’ is one of four mutually-exclusive buckets — semantics aren't pinned down.">
+          <DCArtboard id="problem-current" label="Now · Routine form · single slot" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><SlotCurrent T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="problem-model" label="Recommended data shape" width={520} height={ART_H}>
+            <SlotModelCard T={T} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── HERO ────────────────────────────────────────────── */}
+        <DCSection id="hero" title="Hero · pick a display in Tweaks"
+          subtitle="The Tweaks panel switches between the three multi-slot display variants and the three Anytime semantics. Side-by-side artboards below let you read them all at once.">
+          <DCArtboard id="hero-display" label="Hero · multi-slot display" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>{HERO_DISPLAY(t.displayVariant, T)}</Phone>
+          </DCArtboard>
+          <DCArtboard id="hero-anytime" label="Hero · Anytime semantics" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>{HERO_ANYTIME(t.anytimeVariant, T)}</Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DISPLAY · A — stacked rows ──────────────────────── */}
+        <DCSection id="display-a" title="Display · A — stacked slot rows  (recommended)"
+          subtitle="Each slot is its own row: 28×28 hue tile + mono HH:MM + bucket caption + ✕ to delete. ‘+ Add time’ dashed CTA sits below. Bucket is derived from HH:MM, not user-picked — keeps the form data-clean. Matches existing TileRow density and reads top-to-bottom like a list.">
+          <DCArtboard id="da-two" label="A · 2 slots (07:00 / 21:00)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <MultiA T={T} slots={[
+                { hhmm: '07:00', bucket: 'Morning' },
+                { hhmm: '21:00', bucket: 'Evening' },
+              ]} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="da-three" label="A · 3 slots · meds" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <MultiA T={T} slots={[
+                { hhmm: '08:00', bucket: 'Morning' },
+                { hhmm: '13:00', bucket: 'Afternoon' },
+                { hhmm: '20:00', bucket: 'Evening' },
+              ]} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="da-empty" label="A · empty · before any slot added" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MultiA T={T} slots={[]} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="da-dark" label="A · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <MultiA T={TOKENS.dark} slots={[
+                { hhmm: '07:00', bucket: 'Morning' },
+                { hhmm: '21:00', bucket: 'Evening' },
+              ]} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DISPLAY · B — buckets + slot pills ──────────────── */}
+        <DCSection id="display-b" title="Display · B — bucket multi-select + slot pills"
+          subtitle="Keeps the Morning/Afternoon/Evening chip row from M1 but switches it to multi-select; each lit chip expands a row below with the HH:MM pill. Familiar vocabulary, but the chip row becomes ambiguous — is it a filter or a selector? — and ‘two slots in the same bucket’ has no home.">
+          <DCArtboard id="db-two" label="B · Morning + Evening lit" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MultiB T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="db-three" label="B · M + A + E (meds)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <MultiB T={T} slots={[
+                { b: 'Morning',   t: '08:00' },
+                { b: 'Afternoon', t: '13:00' },
+                { b: 'Evening',   t: '20:00' },
+              ]} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── DISPLAY · C — day-bar timeline ──────────────────── */}
+        <DCSection id="display-c" title="Display · C — day-bar timeline"
+          subtitle="A 24-hour strip with slots as labelled pins. Below the strip, the same compact list as A. Very readable at a glance for 3+ slots; lets the user see the gaps between doses. Cost: vertical space, and the strip is only sensible for daily recurrence.">
+          <DCArtboard id="dc-three" label="C · 3 slots on the strip" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><MultiC T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="dc-four" label="C · 4 slots · clustered" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <MultiC T={T} slots={[
+                { hhmm: '06:30' }, { hhmm: '12:00' },
+                { hhmm: '17:30' }, { hhmm: '22:00' },
+              ]} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="dc-dark" label="C · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <MultiC T={TOKENS.dark} slots={[
+                { hhmm: '08:00' }, { hhmm: '14:00' }, { hhmm: '20:00' },
+              ]} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── ANYTIME · A — exclusive chip ────────────────────── */}
+        <DCSection id="anytime-a" title="Anytime · A — exclusive chip  (recommended)"
+          subtitle="‘Anytime’ sits next to the timed slots as a special chip, separated by a thin divider, mutually exclusive with all specific slots. Picking it clears slots[] and writes a single { kind: 'anytime' } slot. Two states; both readable.">
+          <DCArtboard id="aa-on" label="A · Anytime on · slots cleared" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AnytimeA T={T} anytime /></Phone>
+          </DCArtboard>
+          <DCArtboard id="aa-off" label="A · timed slot · Anytime off" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AnytimeA T={T} anytime={false} /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── ANYTIME · B — empty = anytime ───────────────────── */}
+        <DCSection id="anytime-b" title="Anytime · B — empty slots = anytime"
+          subtitle="No explicit ‘Anytime’ affordance. If user leaves slots empty, the routine is anytime by definition — empty-state caption explains. Cleanest model; weakest discoverability (user may think they need to set a time and abandon).">
+          <DCArtboard id="ab-empty" label="B · 0 slots · anytime by default" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AnytimeB T={T} hasSlot={false} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="ab-one" label="B · 1 slot · specific" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AnytimeB T={T} hasSlot /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── ANYTIME · C — per-slot null ─────────────────────── */}
+        <DCSection id="anytime-c" title="Anytime · C — per-slot null"
+          subtitle="A slot itself can be { kind: 'anytime' }. Allows mixed routines: ‘take meds at 07:00, also log a second dose sometime in the day.’ More expressive, but the ∞-row in the slot list looks like a UI bug to a casual user — most won't grasp the distinction from B.">
+          <DCArtboard id="ac-mixed" label="C · specific + anytime · mixed" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><AnytimeC T={T} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="ac-only" label="C · single anytime slot" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <AnytimeC T={T} slots={[{ kind: 'anytime' }]} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── SLOT EDITOR SHEET ────────────────────────────────── */}
+        <DCSection id="editor" title="Slot editor · HybridSheet successor"
+          subtitle="Opened by ‘+ Add time’ or tapping an existing slot row. Per-slot picker: bucket choice seeds an HH:MM you can nudge ±5min, plus a reminder-offset chip row. ‘Save as Anytime’ at the bottom (radio) is the explicit escape — this is what produces { kind: 'anytime' }.">
+          <DCArtboard id="ed-morning" label="Editor · Morning · 07:00" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SlotEditorOverForm T={T} hue="teal" bucket="Morning" hhmm="07:00" />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="ed-evening" label="Editor · Evening · 21:30" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SlotEditorOverForm T={T} hue="teal" bucket="Evening" hhmm="21:30" />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="ed-dark" label="Editor · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <SlotEditorOverForm T={TOKENS.dark} hue="teal" bucket="Morning" hhmm="07:00" />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── POST-ITS ────────────────────────────────────────── */}
+        <DCPostIt top={40} right={110} rotate={-2} width={280}>
+          <strong>The bones.</strong> <code>slots: Slot[]</code> on the routine. Each
+          Slot is either <code>specific</code> (HH:MM + derived bucket) or
+          <code>anytime</code>. Empty array = not set.
+        </DCPostIt>
+
+        <DCPostIt top={1020} right={80} rotate={2} width={280}>
+          Recommend <strong>Display · A (stacked rows)</strong> for M1. Honest about what
+          a slot is — a discrete time row. Plays well with the existing Tile / Row
+          density and trivially extends to 1, 2, or 5 slots.
+        </DCPostIt>
+
+        <DCPostIt top={1980} right={70} rotate={-3} width={260}>
+          <strong>Display · B</strong> tries to keep the bucket chip row from M1 but breaks
+          its single-select grammar. Skip.
+        </DCPostIt>
+
+        <DCPostIt top={2680} right={100} rotate={2} width={260}>
+          <strong>Display · C</strong> is gorgeous and reserve it for Item Detail visualization,
+          not the create form. The strip is too dense for first-touch.
+        </DCPostIt>
+
+        <DCPostIt top={3580} right={90} rotate={-2} width={300}>
+          Recommend <strong>Anytime · A (exclusive chip)</strong>. ‘Anytime’ is a real,
+          named state the scheduler treats specially — it deserves an affordance.
+          Mutually-exclusive keeps the data model clean (no mixed states to validate).
+        </DCPostIt>
+
+        <DCPostIt top={4540} right={110} rotate={3} width={280}>
+          The editor sheet's bottom row — <strong>‘Save as Anytime’</strong> radio — is
+          where the explicit Anytime slot is created. ‘+ Add time’ on the form is for
+          timed slots; this is for untimed.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

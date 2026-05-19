@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Time Picker · TilesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: #f0eee9; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- design system -->
+<script src="tokens.js"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<!-- time picker -->
+<script type="text/babel" src="time-picker.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "light",
+  "hue": "teal",
+  "heroVariant": "stepper"
+}/*EDITMODE-END*/;
+
+const ART_W = 460;
+const ART_H = 940;
+
+function Phone({ children, dark }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start',
+      padding: 20, background: '#0e1620', height: '100%', boxSizing: 'border-box' }}>
+      <AndroidDevice dark={dark} width={412} height={892}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column',
+          background: TOKENS[dark ? 'dark' : 'light'].bg, position: 'relative', overflow: 'hidden' }}>
+          {children}
+        </div>
+      </AndroidDevice>
+    </div>
+  );
+}
+
+function HERO_SHEET(variant, T, hue) {
+  switch (variant) {
+    case 'wheel':   return <WheelSheet T={T} hue={hue} />;
+    case 'keypad':  return <KeypadSheet T={T} hue={hue} />;
+    case 'hybrid':  return <HybridSheet T={T} hue={hue} />;
+    case 'stepper':
+    default:        return <StepperSheet T={T} hue={hue} />;
+  }
+}
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const T = TOKENS[t.mode];
+  const dark = t.mode === 'dark';
+
+  return (
+    <>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Mode" value={t.mode} options={['light','dark']}
+          onChange={(v) => setTweak('mode', v)} />
+        <TweakSection label="Accent" />
+        <TweakSelect label="Hue · which form" value={t.hue}
+          options={[
+            { value: 'teal',   label: 'teal · Routine / Habit' },
+            { value: 'amber',  label: 'amber · Reminder' },
+            { value: 'plum',   label: 'plum · Event' },
+          ]}
+          onChange={(v) => setTweak('hue', v)} />
+        <TweakSection label="Hero" />
+        <TweakSelect label="Hero variant" value={t.heroVariant}
+          options={[
+            { value: 'stepper', label: 'A · Stepper sheet' },
+            { value: 'wheel',   label: 'B · Wheel sheet' },
+            { value: 'keypad',  label: 'C · Keypad sheet' },
+            { value: 'hybrid',  label: 'D · Bucket + precise' },
+          ]}
+          onChange={(v) => setTweak('heroVariant', v)} />
+      </TweaksPanel>
+
+      <DesignCanvas>
+        {/* ─── THE PROBLEM ─────────────────────────────────────── */}
+        <DCSection id="problem" title="The problem"
+          subtitle="Morning / Afternoon / Evening / Anytime is a UX bucket, not a scheduler input. The reminder daemon needs an HH:MM string. This canvas proposes a picker that produces one — while preserving the bucket vocabulary the user thinks in.">
+          <DCArtboard id="model" label="Handoff · data model + UI states" width={620} height={ART_H}>
+            <div style={{ padding: 20, background: '#f0eee9', height: '100%' }}>
+              <ModelCard T={T} />
+            </div>
+          </DCArtboard>
+          <DCArtboard id="before" label="Before · chip-only (current M1)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FormChipState T={T} hue={t.hue} filled={false} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="after" label="After · filled chip (19:30 · Evening)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><FormChipState T={T} hue={t.hue} filled /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── HERO ─────────────────────────────────────────────── */}
+        <DCSection id="hero" title="Hero · the variant in the Tweaks panel"
+          subtitle="Pick a variant in Tweaks to focus on one picker — sheet appears over a dimmed Routine form. The four variants live side-by-side below.">
+          <DCArtboard id="hero-art" label="Hero · selected variant" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={HERO_SHEET(t.heroVariant, T, t.hue)} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── A · STEPPER ─────────────────────────────────────── */}
+        <DCSection id="stepper" title="A · Stepper sheet  (recommended default)"
+          subtitle="Two big mono digit columns, ▲/▼ above and below each, AM/PM pill toggle. Minute step defaults to 5 (most routines don't need :07 precision). Most TilesApp-native: matches the Habit ‘Target per day’ stepper aesthetic, no gestures to learn.">
+          <DCArtboard id="stepper-light" label="Stepper · 07:00 AM · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}>
+              <SheetOverForm T={TOKENS.light} sheet={<StepperSheet T={TOKENS.light} hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="stepper-dark" label="Stepper · 07:00 AM · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <SheetOverForm T={TOKENS.dark} sheet={<StepperSheet T={TOKENS.dark} hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="stepper-eve" label="Stepper · 19:30 (Evening preset)" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<StepperSheet T={T} hour={7} minute={30} ampm="PM" hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── B · WHEEL ───────────────────────────────────────── */}
+        <DCSection id="wheel" title="B · Wheel sheet"
+          subtitle="Three scroll columns — hour, minute, AM/PM — with a single tinted selection band. Familiar iOS-pattern, but the rows are flat and digits are mono so it doesn't read as out of place. Quick chip row underneath for one-tap defaults.">
+          <DCArtboard id="wheel-light" label="Wheel · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}>
+              <SheetOverForm T={TOKENS.light} sheet={<WheelSheet T={TOKENS.light} hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="wheel-dark" label="Wheel · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <SheetOverForm T={TOKENS.dark} sheet={<WheelSheet T={TOKENS.dark} hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── C · KEYPAD ──────────────────────────────────────── */}
+        <DCSection id="keypad" title="C · Keypad sheet"
+          subtitle="HH:MM display with cursor-style underline on the active digit, dialpad below. Fastest path for power users who type ‘0700’ without thinking. Backspace lives where the lower-right key would otherwise sit empty.">
+          <DCArtboard id="keypad-light" label="Keypad · 07:00 · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}>
+              <SheetOverForm T={TOKENS.light} sheet={<KeypadSheet T={TOKENS.light} entered="0700" hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="keypad-partial" label="Keypad · partial entry ‘07’" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<KeypadSheet T={T} entered="07" hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="keypad-dark" label="Keypad · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <SheetOverForm T={TOKENS.dark} sheet={<KeypadSheet T={TOKENS.dark} entered="0700" hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── D · HYBRID ──────────────────────────────────────── */}
+        <DCSection id="hybrid" title="D · Bucket + precise"
+          subtitle="Keeps the Morning / Afternoon / Evening / Night vocabulary the user already knows — but tapping a bucket seeds a real HH:MM the user can nudge with ±1 / ±5 buttons or the day-bar slider. ‘Anytime’ is an explicit escape hatch at the bottom, not a fifth bucket.">
+          <DCArtboard id="hybrid-morning" label="Hybrid · Morning · 07:00" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<HybridSheet T={T} bucket="Morning" time="07:00" hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="hybrid-evening" label="Hybrid · Evening · 19:30" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<HybridSheet T={T} bucket="Evening" time="19:30" hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="hybrid-light" label="Hybrid · light" width={ART_W} height={ART_H}>
+            <Phone dark={false}>
+              <SheetOverForm T={TOKENS.light} sheet={<HybridSheet T={TOKENS.light} hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="hybrid-dark" label="Hybrid · dark" width={ART_W} height={ART_H}>
+            <Phone dark>
+              <SheetOverForm T={TOKENS.dark} sheet={<HybridSheet T={TOKENS.dark} hue={t.hue} />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── E · INLINE ──────────────────────────────────────── */}
+        <DCSection id="inline" title="E · Inline expand  (no sheet)"
+          subtitle="Alternative for forms where the picker shouldn't dominate the screen. The ‘+ Set time’ chip expands inline into a compact stepper + presets card; the form stays scrollable around it. Trade-off: less precision affordance than a sheet, but zero overlay friction.">
+          <DCArtboard id="inline-collapsed" label="Inline · collapsed · just chips" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><InlineForm T={T} hue={t.hue} expanded={false} /></Phone>
+          </DCArtboard>
+          <DCArtboard id="inline-expanded" label="Inline · expanded · 07:00 AM" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><InlineForm T={T} hue={t.hue} expanded /></Phone>
+          </DCArtboard>
+          <DCArtboard id="inline-evening" label="Inline · expanded · 19:30 PM" width={ART_W} height={ART_H}>
+            <Phone dark={dark}><InlineForm T={T} hue={t.hue} expanded time="19:30" ampm="PM" /></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ─── PER-FORM HUE ────────────────────────────────────── */}
+        <DCSection id="hues" title="Hue per form"
+          subtitle="Same picker, different accent based on the form's behavior hue. Teal for Routine / Habit (recurring_habit), amber for Reminder (alertable), plum for Event (scheduled). The hue is also the bucket pill, the digit color, and the confirm button.">
+          <DCArtboard id="hue-teal" label="Routine · teal" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<StepperSheet T={T} hue="teal" />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="hue-amber" label="Reminder · amber" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<StepperSheet T={T} hue="amber" />} />
+            </Phone>
+          </DCArtboard>
+          <DCArtboard id="hue-plum" label="Event · plum" width={ART_W} height={ART_H}>
+            <Phone dark={dark}>
+              <SheetOverForm T={T} sheet={<StepperSheet T={T} hue="plum" />} />
+            </Phone>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt top={40} right={120} rotate={-3} width={280}>
+          <strong>The fix is the data model, not the chip.</strong> Buckets stay in the UI as
+          quick-picks; the model stores <em>both</em> <code>hhmm</code> and a derived <code>bucket</code> so
+          list grouping ("evening routines") still works.
+        </DCPostIt>
+        <DCPostIt top={1000} right={80} rotate={2} width={260}>
+          <strong>A · Stepper</strong> is the recommended default. Flattest, matches existing
+          Habit-target stepper, no scroll-gesture learning curve.
+        </DCPostIt>
+        <DCPostIt top={2900} right={90} rotate={-2} width={260}>
+          <strong>D · Hybrid</strong> is the diplomatic answer if PM doesn't want to lose the
+          bucket vocabulary entirely. Bucket seeds time → time is what scheduler reads.
+        </DCPostIt>
+        <DCPostIt top={4200} right={100} rotate={3} width={260}>
+          <strong>E · Inline</strong> for forms where time isn't the headline (e.g. List → make
+          recurring). Less precision affordance — fine for soft contexts.
+        </DCPostIt>
+      </DesignCanvas>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
