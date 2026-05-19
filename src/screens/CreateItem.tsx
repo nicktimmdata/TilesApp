@@ -12,7 +12,7 @@
 // counts / per-log-fields). Labels keep working as in the pre-refactor form.
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { BehaviorChip } from '../components/BehaviorChip';
 import { Chip } from '../components/forms/Chip';
 import { ChipRow } from '../components/forms/ChipRow';
@@ -40,6 +40,7 @@ import {
 import { recordAction } from '../db/writePath';
 import { newId } from '../lib/id';
 import { presetFor } from '../lib/pickerPresets';
+import { type QuickPickToken, quickPickResolve } from '../lib/quickPickResolve';
 import { recurrenceBuild } from '../lib/recurrenceBuild';
 import { hhmmToBucket } from '../lib/timeBuckets';
 import { DEFAULT_USER_ID } from '../lib/user';
@@ -65,19 +66,6 @@ const SECTION_TITLES: Record<string, string> = {
   status: 'STATUS',
 };
 
-const RECURRENCE_OPTIONS = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-] as const;
-
-const TIME_OF_DAY_OPTIONS = [
-  { value: 'morning', label: 'Morning' },
-  { value: 'afternoon', label: 'Afternoon' },
-  { value: 'evening', label: 'Evening' },
-  { value: 'anytime', label: 'Anytime' },
-] as const;
-
 const HABIT_CADENCE_OPTIONS = [
   { value: 'daily', label: 'Daily' },
   { value: 'weekly', label: 'Weekly' },
@@ -93,12 +81,6 @@ const REPEAT_OPTIONS = [
   { value: 'never', label: 'Never' },
   { value: 'daily', label: 'Daily' },
   { value: 'weekly', label: 'Weekly' },
-] as const;
-
-const ALERT_OPTIONS = [
-  { value: 'none', label: 'None' },
-  { value: 'ten', label: '10 min before' },
-  { value: 'attime', label: 'At time' },
 ] as const;
 
 const DEADLINE_QUICK = [
@@ -130,9 +112,6 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
   const [cadence, setCadence] = useState<string | null>(null);
   const [resetCadence, setResetCadence] = useState<string | null>('never');
   const [repeat, setRepeat] = useState<string | null>('never');
-  const [alertWhen, setAlertWhen] = useState<string | null>('none');
-  const [deadline, setDeadline] = useState<string | null>(null);
-  const [reminderQuick, setReminderQuick] = useState<string | null>(null);
   const [target, setTarget] = useState<number | null>(null);
   const [checklist, setChecklist] = useState<string[]>([]);
   const [listItems, setListItems] = useState<string[]>([]);
@@ -308,10 +287,6 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
         setCadence,
         target,
         setTarget,
-        deadline,
-        setDeadline,
-        reminderQuick,
-        setReminderQuick,
         listItems,
         setListItems,
         checklist,
@@ -330,6 +305,14 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
         setEditingSlotIdx,
         setSlotSheetVisible,
         onCustomRecurrence: () => onCustomRecurrence?.(slots, customRules?.[0], (rules) => { setCustomRules(rules); setRecurrenceKind('custom'); }),
+        startDt,
+        setStartDt,
+        endDt,
+        setEndDt,
+        dueDt,
+        setDueDt,
+        pickerOpen,
+        setPickerOpen,
       })}
 
       <MoreOptions
@@ -346,8 +329,6 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
             setResetCadence,
             repeat,
             setRepeat,
-            alertWhen,
-            setAlertWhen,
           })}
 
           {orderedTypeData.map(({ type, options }) => {
@@ -419,6 +400,21 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
           setEditingSlotIdx(null);
         }}
       />
+      <DateTimePickerSheet
+        visible={pickerOpen !== null}
+        initial={pickerOpen === 'start' && startDt ? new Date(startDt.at) :
+                 pickerOpen === 'end' && endDt ? new Date(endDt.at) :
+                 pickerOpen === 'due' && dueDt ? new Date(dueDt.at) :
+                 undefined}
+        mode="datetime"
+        onConfirm={(iso) => {
+          if (pickerOpen === 'start') setStartDt({ at: iso });
+          if (pickerOpen === 'end')   setEndDt({ at: iso });
+          if (pickerOpen === 'due')   setDueDt({ at: iso });
+          setPickerOpen(null);
+        }}
+        onCancel={() => setPickerOpen(null)}
+      />
     </>
   );
 }
@@ -432,10 +428,6 @@ interface PrimaryProps {
   setCadence: (v: string) => void;
   target: number | null;
   setTarget: (v: number) => void;
-  deadline: string | null;
-  setDeadline: (v: string) => void;
-  reminderQuick: string | null;
-  setReminderQuick: (v: string) => void;
   listItems: string[];
   setListItems: (v: string[]) => void;
   checklist: string[];
@@ -455,6 +447,15 @@ interface PrimaryProps {
   setEditingSlotIdx: (v: number | null) => void;
   setSlotSheetVisible: (v: boolean) => void;
   onCustomRecurrence: () => void;
+  // Datetime (Xb — event / reminder / todo)
+  startDt: DatetimeValue | null;
+  setStartDt: (v: DatetimeValue) => void;
+  endDt: DatetimeValue | null;
+  setEndDt: (v: DatetimeValue) => void;
+  dueDt: DatetimeValue | null;
+  setDueDt: (v: DatetimeValue) => void;
+  pickerOpen: null | 'start' | 'end' | 'due';
+  setPickerOpen: (v: null | 'start' | 'end' | 'due') => void;
 }
 
 function renderEntryPrimary(p: PrimaryProps) {
@@ -470,22 +471,25 @@ function renderEntryPrimary(p: PrimaryProps) {
           />
         </>
       );
-    case 'todo':
+    case 'todo': {
       return (
         <>
           <FieldLabel optional>Deadline</FieldLabel>
+          <DateTimeRow
+            label="Date · time"
+            valueLabel={p.dueDt ? formatDtForDisplay(p.dueDt.at) : null}
+            placeholder="Pick a date"
+            onPress={() => p.setPickerOpen('due')}
+          />
           <ChipRow>
             {DEADLINE_QUICK.map((q) => (
-              <Chip
-                key={q.value}
-                on={p.deadline === q.value}
-                hue="plum"
-                onPress={() => p.setDeadline(q.value)}
-              >
+              <Chip key={q.value} hue="plum" onPress={() => {
+                const iso = quickPickResolve(q.value as QuickPickToken, new Date());
+                p.setDueDt({ at: iso, token: q.value });
+              }}>
                 {q.label}
               </Chip>
             ))}
-            <Chip onPress={() => stubPick('Pick date…')}>Pick date…</Chip>
           </ChipRow>
           <FieldLabel optional>Checklist</FieldLabel>
           <CommaListRow
@@ -495,40 +499,49 @@ function renderEntryPrimary(p: PrimaryProps) {
           />
         </>
       );
-    case 'event':
+    }
+    case 'event': {
       return (
         <>
           <FieldLabel>Starts</FieldLabel>
           <DateTimeRow
             label="Date · time"
+            valueLabel={p.startDt ? formatDtForDisplay(p.startDt.at) : null}
             placeholder="Pick a time"
-            onPress={() => stubPick('Pick event start')}
+            onPress={() => p.setPickerOpen('start')}
+          />
+          <FieldLabel optional>Ends</FieldLabel>
+          <DateTimeRow
+            label="Date · time"
+            valueLabel={p.endDt ? formatDtForDisplay(p.endDt.at) : null}
+            placeholder="Pick a time"
+            onPress={() => p.setPickerOpen('end')}
           />
         </>
       );
+    }
     case 'list':
       // Members added via edit-list after creation. Surfacing an item picker
       // inside Create would duplicate that flow; Xa ships empty-list creation
       // and the user adds members from the list detail screen.
       return null;
-    case 'reminder':
+    case 'reminder': {
       return (
         <>
           <FieldLabel>When</FieldLabel>
           <DateTimeRow
             label="Date · time"
+            valueLabel={p.startDt ? formatDtForDisplay(p.startDt.at) : null}
             placeholder="Pick a time"
-            onPress={() => stubPick('Pick reminder time')}
+            onPress={() => p.setPickerOpen('start')}
           />
           <View style={styles.gap8}>
             <ChipRow>
               {REMINDER_QUICK.map((q) => (
-                <Chip
-                  key={q.value}
-                  on={p.reminderQuick === q.value}
-                  hue="amber"
-                  onPress={() => p.setReminderQuick(q.value)}
-                >
+                <Chip key={q.value} hue="amber" onPress={() => {
+                  const iso = quickPickResolve(q.value as QuickPickToken, new Date());
+                  p.setStartDt({ at: iso, token: q.value });
+                }}>
                   {q.label}
                 </Chip>
               ))}
@@ -536,6 +549,7 @@ function renderEntryPrimary(p: PrimaryProps) {
           </View>
         </>
       );
+    }
     case 'routine': {
       const scheme = p.scheme;
       const handleRecurrencePick = (k: 'daily' | 'weekly' | 'monthly' | 'custom') => {
@@ -634,8 +648,6 @@ interface AdvancedProps {
   setResetCadence: (v: string) => void;
   repeat: string | null;
   setRepeat: (v: string) => void;
-  alertWhen: string | null;
-  setAlertWhen: (v: string) => void;
 }
 
 function renderEntryAdvanced(p: AdvancedProps) {
@@ -645,24 +657,7 @@ function renderEntryAdvanced(p: AdvancedProps) {
     case 'todo':
       return null;
     case 'event':
-      return (
-        <>
-          <FieldLabel optional>Repeat</FieldLabel>
-          <RadioRow
-            options={REPEAT_OPTIONS}
-            selected={p.repeat}
-            onSelect={p.setRepeat}
-            hue="plum"
-          />
-          <FieldLabel optional>Alert</FieldLabel>
-          <RadioRow
-            options={ALERT_OPTIONS}
-            selected={p.alertWhen}
-            onSelect={p.setAlertWhen}
-            hue="amber"
-          />
-        </>
-      );
+      return null;
     case 'reminder':
       return (
         <>
@@ -739,10 +734,6 @@ function LogFieldsTile({ entryId }: { entryId: 'tracker' | 'habit' }) {
   );
 }
 
-function stubPick(label: string) {
-  Alert.alert(label, 'Picker UI ships in Xb.');
-}
-
 const TITLE_PLACEHOLDERS: Record<EntryId, string> = {
   note: "What's on your mind?",
   todo: 'What needs to be done?',
@@ -757,7 +748,7 @@ const TITLE_PLACEHOLDERS: Record<EntryId, string> = {
 const MORE_COUNT: Record<EntryId, string | undefined> = {
   note: 'labels',
   todo: 'labels',
-  event: 'repeat · alert · labels',
+  event: 'labels',
   list: 'labels',
   reminder: 'repeat · labels',
   routine: 'labels',
@@ -825,6 +816,13 @@ const styles = StyleSheet.create({
 // ScrollView import kept silent — FormBody supplies the scroll; this file
 // references ScrollView only for the rare embedded-scroll case (none today).
 void ScrollView;
+
+function formatDtForDisplay(iso: string): string {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return `${date} · ${time}`;
+}
 
 function buildRoutineRules(
   kind: 'daily' | 'weekly' | 'monthly' | 'custom' | null,
