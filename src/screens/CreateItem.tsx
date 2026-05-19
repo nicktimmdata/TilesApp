@@ -12,19 +12,23 @@
 // counts / per-log-fields). Labels keep working as in the pre-refactor form.
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { BehaviorChip } from '../components/BehaviorChip';
 import { Chip } from '../components/forms/Chip';
 import { ChipRow } from '../components/forms/ChipRow';
 import { CommaListRow } from '../components/forms/CommaListRow';
 import { DateTimeRow } from '../components/forms/DateTimeRow';
+import { DateTimePickerSheet } from '../components/forms/DateTimePickerSheet';
 import { FieldLabel } from '../components/forms/FieldLabel';
 import { FormShell } from '../components/forms/FormShell';
+import { MonthlySubPicker } from '../components/forms/MonthlySubPicker';
 import { MoreOptions } from '../components/forms/MoreOptions';
 import { NumRow } from '../components/forms/NumRow';
 import { RadioRow } from '../components/forms/RadioRow';
+import { SlotEditorSheet } from '../components/forms/SlotEditorSheet';
 import { TextAreaRow } from '../components/forms/TextAreaRow';
 import { TextRow } from '../components/forms/TextRow';
+import { WeeklySubPicker } from '../components/forms/WeeklySubPicker';
 import { LabelChip } from '../components/LabelChip';
 import { type EntryId, pickerEntry } from '../components/picker/PickerEntries';
 import { createItem } from '../db/itemsDao';
@@ -33,16 +37,21 @@ import {
   listLabelTypes,
   listLabelsByType,
 } from '../db/labelsDao';
+import { recordAction } from '../db/writePath';
+import { newId } from '../lib/id';
 import { presetFor } from '../lib/pickerPresets';
+import { recurrenceBuild } from '../lib/recurrenceBuild';
+import { hhmmToBucket } from '../lib/timeBuckets';
 import { DEFAULT_USER_ID } from '../lib/user';
-import { colors, spacing, type as typeStyles } from '../theme/tokens';
-import type { ID, Label, LabelType } from '../types';
+import { colors, fontFamily, spacing, type as typeStyles } from '../theme/tokens';
+import type { DatetimeValue, ID, JSONValue, Label, LabelType, RecordActionFieldInput, RuleObj, Slot } from '../types';
 
 interface Props {
   entryId: EntryId;
   initialName?: string;
   onCancel: () => void;
   onCreated: () => void;
+  onCustomRecurrence?: (slots: Slot[], initial: RuleObj | undefined, onSave: (rules: RuleObj[]) => void) => void;
 }
 
 interface LoadedTypeData {
@@ -105,7 +114,7 @@ const REMINDER_QUICK = [
   { value: 'tomorrow', label: 'tomorrow' },
 ] as const;
 
-export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props) {
+export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustomRecurrence }: Props) {
   const scheme = useColorScheme();
   const T = scheme === 'dark' ? colors.dark : colors.light;
   const entry = pickerEntry(entryId);
@@ -117,10 +126,7 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Per-entry rich-row state — Xa renders the visual primitive; persistence
-  // for these lands in Xb (scheduling) and Xc (counts / intent).
-  const [recurrence, setRecurrence] = useState<string | null>(null);
-  const [timeOfDay, setTimeOfDay] = useState<string | null>(null);
+  // Per-entry rich-row state — Xb wires scheduling; Xc wires counts / intent.
   const [cadence, setCadence] = useState<string | null>(null);
   const [resetCadence, setResetCadence] = useState<string | null>('never');
   const [repeat, setRepeat] = useState<string | null>('never');
@@ -130,6 +136,21 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props)
   const [target, setTarget] = useState<number | null>(null);
   const [checklist, setChecklist] = useState<string[]>([]);
   const [listItems, setListItems] = useState<string[]>([]);
+
+  // Routine scheduling state (Xb)
+  const [recurrenceKind, setRecurrenceKind] = useState<'daily' | 'weekly' | 'monthly' | 'custom' | null>(null);
+  const [byday, setByday] = useState<number[]>([]);
+  const [bymonthday, setBymonthday] = useState<number[]>([]);
+  const [customRules, setCustomRules] = useState<RuleObj[] | null>(null);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [editingSlotIdx, setEditingSlotIdx] = useState<number | null>(null);
+  const [slotSheetVisible, setSlotSheetVisible] = useState(false);
+
+  // Datetime state for event / reminder / todo (wired in 5.3-5.5)
+  const [startDt, setStartDt] = useState<DatetimeValue | null>(null);
+  const [endDt, setEndDt] = useState<DatetimeValue | null>(null);
+  const [dueDt, setDueDt] = useState<DatetimeValue | null>(null);
+  const [pickerOpen, setPickerOpen] = useState<null | 'start' | 'end' | 'due'>(null);
 
   // Labels — preserved from pre-refactor form.
   const [typeData, setTypeData] = useState<LoadedTypeData[]>([]);
@@ -187,6 +208,38 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props)
         notes: entryId === 'note' && notes.trim() ? notes : null,
         behaviors: preset.behaviors,
       });
+
+      const fields: RecordActionFieldInput[] = [];
+
+      if (entryId === 'routine') {
+        const rules: RuleObj[] = customRules ?? buildRoutineRules(recurrenceKind, byday, bymonthday, slots);
+        if (rules.length > 0) {
+          fields.push({ property_def_id: 'pd-recurrence', value_json: rules as unknown as JSONValue });
+        }
+      }
+
+      if (entryId === 'event') {
+        if (startDt) fields.push({ property_def_id: 'pd-start_datetime', value_json: startDt as unknown as JSONValue });
+        if (endDt)   fields.push({ property_def_id: 'pd-end_datetime',   value_json: endDt as unknown as JSONValue });
+      }
+
+      if (entryId === 'reminder') {
+        if (startDt) fields.push({ property_def_id: 'pd-start_datetime', value_json: startDt as unknown as JSONValue });
+      }
+
+      if (entryId === 'todo') {
+        if (dueDt) fields.push({ property_def_id: 'pd-due_datetime', value_json: dueDt as unknown as JSONValue });
+      }
+
+      if (fields.length > 0) {
+        await recordAction({
+          item_id: created.id,
+          user_id: DEFAULT_USER_ID,
+          source: 'manual',
+          fields,
+        });
+      }
+
       for (const [, set] of selected) {
         if (set.size === 0) continue;
         await applyAssignmentToggle({
@@ -248,12 +301,9 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props)
 
       {renderEntryPrimary({
         entryId,
+        scheme,
         notes,
         setNotes,
-        recurrence,
-        setRecurrence,
-        timeOfDay,
-        setTimeOfDay,
         cadence,
         setCadence,
         target,
@@ -267,6 +317,19 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props)
         checklist,
         setChecklist,
         hue: entry.hue,
+        recurrenceKind,
+        setRecurrenceKind,
+        byday,
+        setByday,
+        bymonthday,
+        setBymonthday,
+        customRules,
+        setCustomRules,
+        slots,
+        setSlots,
+        setEditingSlotIdx,
+        setSlotSheetVisible,
+        onCustomRecurrence: () => onCustomRecurrence?.(slots, customRules?.[0], (rules) => { setCustomRules(rules); setRecurrenceKind('custom'); }),
       })}
 
       <MoreOptions
@@ -331,26 +394,40 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated }: Props)
   );
 
   return (
-    <FormShell
-      entryId={entryId}
-      canSave={canSave}
-      saveLabel={saveLabel}
-      onCancel={onCancel}
-      onSave={handleSave}
-    >
-      {body}
-    </FormShell>
+    <>
+      <FormShell
+        entryId={entryId}
+        canSave={canSave}
+        saveLabel={saveLabel}
+        onCancel={onCancel}
+        onSave={handleSave}
+      >
+        {body}
+      </FormShell>
+      <SlotEditorSheet
+        visible={slotSheetVisible}
+        initial={editingSlotIdx !== null ? slots[editingSlotIdx] : undefined}
+        hue="teal"
+        onCancel={() => { setSlotSheetVisible(false); setEditingSlotIdx(null); }}
+        onSave={(slot) => {
+          if (editingSlotIdx !== null) {
+            setSlots(slots.map((s, i) => i === editingSlotIdx ? slot : s));
+          } else {
+            setSlots([...slots, slot]);
+          }
+          setSlotSheetVisible(false);
+          setEditingSlotIdx(null);
+        }}
+      />
+    </>
   );
 }
 
 interface PrimaryProps {
   entryId: EntryId;
+  scheme: ReturnType<typeof useColorScheme>;
   notes: string;
   setNotes: (v: string) => void;
-  recurrence: string | null;
-  setRecurrence: (v: string) => void;
-  timeOfDay: string | null;
-  setTimeOfDay: (v: string) => void;
   cadence: string | null;
   setCadence: (v: string) => void;
   target: number | null;
@@ -364,6 +441,20 @@ interface PrimaryProps {
   checklist: string[];
   setChecklist: (v: string[]) => void;
   hue: ReturnType<typeof pickerEntry>['hue'];
+  // Routine scheduling (Xb)
+  recurrenceKind: 'daily' | 'weekly' | 'monthly' | 'custom' | null;
+  setRecurrenceKind: (v: 'daily' | 'weekly' | 'monthly' | 'custom' | null) => void;
+  byday: number[];
+  setByday: (v: number[]) => void;
+  bymonthday: number[];
+  setBymonthday: (v: number[]) => void;
+  customRules: RuleObj[] | null;
+  setCustomRules: (v: RuleObj[] | null) => void;
+  slots: Slot[];
+  setSlots: (v: Slot[]) => void;
+  setEditingSlotIdx: (v: number | null) => void;
+  setSlotSheetVisible: (v: boolean) => void;
+  onCustomRecurrence: () => void;
 }
 
 function renderEntryPrimary(p: PrimaryProps) {
@@ -445,25 +536,78 @@ function renderEntryPrimary(p: PrimaryProps) {
           </View>
         </>
       );
-    case 'routine':
+    case 'routine': {
+      const scheme = p.scheme;
+      const handleRecurrencePick = (k: 'daily' | 'weekly' | 'monthly' | 'custom') => {
+        if (k === 'custom') {
+          p.onCustomRecurrence();
+          return;
+        }
+        p.setRecurrenceKind(k);
+        p.setCustomRules(null);
+      };
       return (
         <>
           <FieldLabel>Recurrence</FieldLabel>
-          <RadioRow
-            options={RECURRENCE_OPTIONS}
-            selected={p.recurrence}
-            onSelect={p.setRecurrence}
-            hue="teal"
-          />
-          <FieldLabel optional>Time of day</FieldLabel>
-          <RadioRow
-            options={TIME_OF_DAY_OPTIONS}
-            selected={p.timeOfDay}
-            onSelect={p.setTimeOfDay}
-            hue="teal"
-          />
+          <ChipRow>
+            {(['daily', 'weekly', 'monthly'] as const).map(k => (
+              <Chip key={k} on={p.recurrenceKind === k && p.customRules === null} hue="teal" onPress={() => handleRecurrencePick(k)}>
+                {k[0].toUpperCase() + k.slice(1)}
+              </Chip>
+            ))}
+            <Chip on={p.customRules !== null} hue="teal" onPress={() => handleRecurrencePick('custom')}>Custom…</Chip>
+          </ChipRow>
+          {p.recurrenceKind === 'weekly' && p.customRules === null && (
+            <WeeklySubPicker selected={p.byday} onChange={p.setByday} hue="teal" />
+          )}
+          {p.recurrenceKind === 'monthly' && p.customRules === null && (
+            <MonthlySubPicker
+              bymonthday={p.bymonthday}
+              byday={p.byday.map(i => (['SU','MO','TU','WE','TH','FR','SA'] as const)[i])}
+              onChange={(next) => {
+                if (next.bymonthday !== undefined) { p.setBymonthday(next.bymonthday); p.setByday([]); }
+                if (next.byday !== undefined) {
+                  const DOW = ['SU','MO','TU','WE','TH','FR','SA'];
+                  const idxs = next.byday.map(t => DOW.indexOf(t.replace(/^-?\d+/, '')));
+                  p.setByday(idxs.filter(i => i >= 0)); p.setBymonthday([]);
+                }
+              }}
+              hue="teal"
+            />
+          )}
+
+          <FieldLabel optional>Times</FieldLabel>
+          {p.slots.length === 0 && (
+            <View style={[styles.emptySlotCard, { borderColor: scheme === 'dark' ? colors.dark.borderStrong : colors.light.borderStrong }]}>
+              <Text style={[typeStyles.caption, { color: scheme === 'dark' ? colors.dark.fgSubtle : colors.light.fgSubtle, textAlign: 'center' }]}>
+                No specific times — fires daily, no reminders
+              </Text>
+            </View>
+          )}
+          {p.slots.map((s, i) => (
+            <Pressable key={i} onPress={() => { p.setEditingSlotIdx(i); p.setSlotSheetVisible(true); }} style={[styles.slotRow, { backgroundColor: scheme === 'dark' ? colors.dark.surface : colors.light.surface, borderColor: scheme === 'dark' ? colors.dark.border : colors.light.border }]}>
+              <View style={[styles.slotGlyph, { backgroundColor: s.kind === 'anytime' ? (scheme === 'dark' ? colors.dark.surface2 : colors.light.surface2) : (scheme === 'dark' ? colors.dark.tealSoft : colors.light.tealSoft) }]}>
+                <Text style={{ color: s.kind === 'anytime' ? (scheme === 'dark' ? colors.dark.fgSubtle : colors.light.fgSubtle) : (scheme === 'dark' ? colors.dark.teal : colors.light.teal) }}>{s.kind === 'anytime' ? '∞' : '◷'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fontFamily.mono, fontSize: 16, fontWeight: '600', color: scheme === 'dark' ? colors.dark.fg : colors.light.fg }}>
+                  {s.kind === 'anytime' ? 'Anytime' : s.hhmm}
+                </Text>
+                {s.kind === 'specific' && (
+                  <Text style={[typeStyles.caption, { color: scheme === 'dark' ? colors.dark.fgSubtle : colors.light.fgSubtle }]}>{hhmmToBucket(s.hhmm)}</Text>
+                )}
+              </View>
+              <Pressable onPress={() => p.setSlots(p.slots.filter((_, idx) => idx !== i))}>
+                <Text style={{ color: scheme === 'dark' ? colors.dark.fgFaint : colors.light.fgFaint, fontSize: 16, padding: 4 }}>✕</Text>
+              </Pressable>
+            </Pressable>
+          ))}
+          <Pressable onPress={() => { p.setEditingSlotIdx(null); p.setSlotSheetVisible(true); }} style={[styles.addSlotRow, { borderColor: scheme === 'dark' ? colors.dark.borderStrong : colors.light.borderStrong }]}>
+            <Text style={{ color: scheme === 'dark' ? colors.dark.teal : colors.light.teal, fontWeight: '600' }}>+ Add time</Text>
+          </Pressable>
         </>
       );
+    }
     case 'tracker':
       return <LogFieldsTile entryId="tracker" />;
     case 'habit':
@@ -672,8 +816,26 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
+  emptySlotCard: { padding: 14, borderWidth: 1, borderRadius: 8, borderStyle: 'dashed', marginTop: spacing[2] },
+  slotRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1, borderRadius: 8, marginTop: spacing[2] },
+  slotGlyph: { width: 28, height: 28, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+  addSlotRow: { padding: 10, borderWidth: 1, borderRadius: 8, borderStyle: 'dashed', alignItems: 'center', marginTop: spacing[2] },
 });
 
 // ScrollView import kept silent — FormBody supplies the scroll; this file
 // references ScrollView only for the rare embedded-scroll case (none today).
 void ScrollView;
+
+function buildRoutineRules(
+  kind: 'daily' | 'weekly' | 'monthly' | 'custom' | null,
+  bydayIdxs: number[],
+  bymonthday: number[],
+  slots: Slot[]
+): RuleObj[] {
+  if (kind === null || kind === 'custom') return [];
+  const DOW_TOKENS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  const form = { kind, slots } as Parameters<typeof recurrenceBuild>[0];
+  if (kind === 'weekly' && bydayIdxs.length > 0)   form.byday = bydayIdxs.map(i => DOW_TOKENS[i]);
+  if (kind === 'monthly' && bymonthday.length > 0) form.bymonthday = bymonthday;
+  return recurrenceBuild(form, newId);
+}

@@ -370,6 +370,9 @@ export default function App() {
             setRefreshKey((k) => k + 1);
             back();
           }}
+          onCustomRecurrence={(slots, initial, onSave) =>
+            push({ kind: 'custom-recurrence', slots, initial, onSave })
+          }
         />
       );
       break;
