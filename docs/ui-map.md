@@ -131,6 +131,16 @@ Modules wire up across later sessions; the composition contract is fixed.
 
 **Capture-surfaces** *(S6.12 Xb Scheduling / S6.13 Xc Quantity-Intent)* — per [dec-0024](decisions/0024-capture-surfaces-sequencing.md) Shape F. **Xa (S6.11) SHIPPED 2026-05-18** — 8-entry picker (BottomSheet, v2 per dec-0009), 5 form-row primitives + form chrome, CreateItem refactored to mount per-entry layouts. Xb fills CreateItem with scheduling forms (recurrence / slot / single-event datetime / deadline / threshold_hours) — wires Xa's stub rich-row state to DB. Xc fills CreateItem + tap-time bottom-sheet with quantity / intent / custom-field-def UI per [dec-0025](decisions/0025-custom-field-storage.md). No new screen nodes — all rendered inside the existing CreateItem node; the 8-picker is a BottomSheet (interaction surface, not node) per granularity rule.
 
+### Xb scheduling forms (M1-S6.13, 2026-05-19)
+
+- **`SlotEditorSheet`** (bottom-sheet) — Routine slot picker. Bucket chips (Morning / Afternoon / Evening / Night) seed HH:MM; ±5min nudges refine; Save-as-Anytime escape per Anytime C lock. Persists `Slot` discriminated union row.
+- **`DateTimePickerSheet`** (native modal) — Wrapper for `@react-native-community/datetimepicker`. Calendar Event start/end, Reminder When, To-Do Deadline open via this. Android shows native date-then-time flow in datetime mode.
+- **`WeeklySubPicker`** (inline-reveal) — Sub-card under top-level Weekly chip. Preset row (Every / Weekdays / Weekends) writes through to per-day chip state. Round-chip multi-select for 7-day pattern.
+- **`MonthlySubPicker`** (inline-reveal) — Sub-card under top-level Monthly chip. Segmented control toggles DoM grid (1-31 + last-day) vs DoW ord+weekday selectors.
+- **`CustomRecurrenceScreen`** (full-screen route) — Custom… chip pushes this screen (route added in `App.tsx`). Header + preview band + interval stepper + period segmented + sub-picker reuse + Ends Never/On date/After N. Returns RuleObj[] via onSave.
+- **`CreateItem` Routine entry** — replaces Xa stub radios with Display A multi-slot list + top-level recurrence chip row. Writes `pd-recurrence` value_json = RuleObj[] built via `recurrenceBuild` helper.
+- **`CreateItem` Event/Reminder/To-Do entries** — replace Xa stub `Alert.alert(...)` with `DateTimeRow` + DateTimePickerSheet. Reminder + To-Do also offer quick-pick chips resolving via `quickPickResolve` at tap time.
+
 **Goal Editor** *(M1-S7)* — add / edit / archive a goal on an item. Probably opened from Item Detail rather than as a top-level destination, but full-screen so it counts as a node here.
 
 **Export Data** *(M1-S9)* — fullscreen surface (likely under Global Settings) that emits a JSON snapshot of the database. One-shot action; probably no further nav.
