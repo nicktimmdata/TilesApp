@@ -59,3 +59,26 @@ Sprint-wrap pass re-greps to confirm every code ref migrated or intentionally re
 **For future Phase 2+ impl prompts:** baseline accepted as 166/167. **ANY OTHER red test in `src/db` after a code change = NEW regression. Halt + diagnose. Do NOT mis-classify NEW reds as "the known one" — verify by running the named test on a base SHA without your changes.**
 
 **Follow-up tracking:** `docs/backlog.md` Needs-triage entry "Test pollution: `itemsDaoClone.test.ts:208` red in suite after mig 017" (added 2026-05-19; hypothesis + fix candidates documented there).
+
+---
+
+## Phase 6 receipts (2026-05-19)
+
+- ✅ docs/decisions/0019-occurrence-as-item.md — Amendment 2026-05-19 (Slot[])
+- ✅ docs/decisions/0018-notification-trigger-architecture.md — Amendment 2026-05-19 (drop pd-alert_at)
+- ✅ docs/decisions/0014-item-property-storage-architecture.md — Amendment 2026-05-19 (pd taxonomy)
+- ✅ docs/decisions/0024-capture-surfaces-sequencing.md — Amendment 2026-05-19 (threshold_hours scope shift)
+- ✅ docs/data-model.md — §Properties + §Behaviors pd-*_datetime
+- ✅ docs/ui-map.md — 5 Xb surfaces
+- ✅ docs/sessions/M1-S6.14-prep.md — forward-plan note for threshold_hours
+
+## Final audit pass (2026-05-19)
+
+- ✅ src/ — clean (zero unintended refs for all three names)
+- ✅ migrations/ — only mig 017 itself references the old names (in its UPDATE/DELETE statements — intentional)
+- 📜 docs/sessions/conversation-xb-scheduling-impl/ — multiple refs (running.md + handoff.md), all historical/frozen paper-trail
+- 📜 docs/sessions/M1-S6.13-prep.md — refs in pre-sprint resolution section, all historical/frozen
+- 📜 docs/superpowers/plans/2026-05-19-m1-s6-13-xb-scheduling.md — multiple refs in this sprint's plan, all historical
+- 📜 docs/superpowers/specs/ — 1 ref in older foundation-split spec, historical
+- 📜 docs/decisions/ — refs in dec-0018 ADR body + amendment historical citations (intentional — body describes superseded pd-alert_at for future reader orientation; amendment section is the paper-trail)
+- 📜 docs/data-model.md line 451 — S6.6 historical seed note "14 regular-kind system pds seeded (...pd-start_date, pd-end_date...)" accurately records what mig 008 seeded; mig 017 renamed; intentional historical citation
