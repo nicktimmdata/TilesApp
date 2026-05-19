@@ -141,3 +141,24 @@ The notification consumer (S6.10+ UI sprint) resolves the correct UI surface by 
 - Final accept-flip of this ADR — must happen pre-M1-S8 dispatch (per Critical Rule 8 + sprint timing).
 - M1-S8 implementation — wires the renamed `target_item_id` field, reads `item.kind` to route render, uses materializationHandler if recurring.
 - Backlog adjustments to `pd-follow_up_offset` cardinality + cancel-on-edit semantics — still open_specifics, untouched by this amendment.
+
+## Amendment 2026-05-19 — drop pd-alert_at from Option A
+
+Surfaced in side-quest conversation `xb-scheduling-impl` Step 3 lock walk 2026-05-19. While wiring the Reminder entry's "When" field to `writePath.recordAction`, the question surfaced: do Reminders write `pd-alert_at` (time-based trigger pd from this ADR's key_lock #10) OR `pd-start_datetime` (the unified datetime pd landed in Xb mig 017)?
+
+**Decision: `pd-alert_at` is DROPPED entirely.** A standalone alertable Reminder's fire-time IS its start datetime — adding a separate `pd-alert_at` row duplicates `pd-start_datetime` for zero gain. The Reminder entry writes `pd-start_datetime` directly.
+
+`pd-alert_offset` (recurrence-based, minutes-from-occurrence) and `pd-follow_up_offset` (event-relative) SURVIVE — they encode RELATIVE offsets that aren't expressible as absolute datetimes. M1-S8 persists those when it ships.
+
+**Locked changes.**
+
+- Option A's "Three new property_defs" list (line 17) drops to TWO: `pd-alert_offset` + `pd-follow_up_offset`.
+- "Time-based" trigger (line 53) reframes: Reminder writes `pd-start_datetime` (now allowed_kinds=[regular]) — no separate pd needed.
+- key_lock line 10 "three trigger types" sentence: "time-based" still exists conceptually but maps to `pd-start_datetime`, not a dedicated pd.
+
+**Implication.** Status STAYS `open` (M1-S8 hasn't dispatched). Zero code touched this sprint by this amendment specifically — `pd-alert_at` was never implemented (no code refs per Xb sprint audit). Doc-only paper-trail.
+
+**Out of scope of this amendment** (separately tracked):
+- Final accept-flip of this ADR — pre-M1-S8 dispatch per Critical Rule 8.
+- M1-S8 notification scheduling consumer wiring — reads `pd-start_datetime` on Reminder kind items via `item.behaviors[].includes('alertable')` predicate.
+- pd-alert_offset / pd-follow_up_offset persistence — M1-S8.
