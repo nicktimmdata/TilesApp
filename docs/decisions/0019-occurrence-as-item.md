@@ -173,6 +173,23 @@ Surfaced in side-quest conversation `schedule-fragment-grammar` (spun from `brai
 - ~~Materialization handler architecture (queue location, idempotency check mechanism) — M1-S6.5 forward-plan.~~ RESOLVED 2026-05-17 per dec-0023 (global queue + event-log scan).
 - dec-0018 amendment will need `target_rule_id` field on notification trigger (deferred to M1-S8 amendment dispatch alongside existing `target_occurrence_id` reframe).
 
+### Amendment 2026-05-19 — RuleObj.slots `string[]` → `Slot[]` discriminated union
+
+Surfaced in side-quest conversation `xb-scheduling-impl` (2026-05-19). Multi-slot Routine design pass (`docs/design/project/Multi-slot Routine.html`) drove the need to represent mixed routines — e.g. "7am specific dose + sometime second dose." Bare `string[]` of HH:MM can express the first but not the second; encoding sentinel like `null` in the array conflates "no time" with "anytime" (which is a first-class user intent per CQ-B Anytime C lock).
+
+**Locked change.**
+
+- `RuleObj.slots` reshapes from `string[]` to **`Slot[]`** where `Slot = {kind:'specific', hhmm: string, reminder_offset_min?: number} | {kind:'anytime'}`.
+- `generateOccurrences` filters `slots.filter(s => s.kind === 'specific')` before emitting timed occurrences — `anytime` slots are NOT emitted (no scheduled time = no scheduler dispatch).
+- `reminder_offset_min` is M1-S8 territory (pd-alert_offset surface); Xb renders the affordance but does NOT persist offset.
+
+**Read-path implication.** `effectiveOccurrences` reads slots from inside each `RuleObj` rather than from `behavior_config.scheduled.slots` (which is removed from the behavior_config denormalization for Xb). Single source of truth: `pd-recurrence.value_json[].slots`.
+
+**Out of scope of this amendment** (separately tracked):
+- `pd-alert_offset` persistence — M1-S8.
+- Per-slot edit affordance UX evolution (slot reordering, slot duplication) — backlog, dogfood-driven.
+- Multi-rule stacked UX (e.g. "weekly base + monthly extra") — Xb supports single-rule per call; multi-rule UI deferred to S7+ if dogfood demands.
+
 ## Notes
 
 - Conversation source: `docs/sessions/conversation-occurrence-as-item-reframe/running.md` (sessions 1+2 walks 2026-05-13/14, audit 2026-05-14, items 1-5 lock-ins 2026-05-14). Handoff: `docs/sessions/conversation-occurrence-as-item-reframe/handoff.md`.
