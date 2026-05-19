@@ -118,11 +118,11 @@ Table behavior_types {
 
   Note: '''Canonical metadata per behavior. Per-item overrides merge from items.behavior_config at read time.
 **S6.6 SHIPPED via migration 006:** retired seeds `recurring_habit` + `checklist` DROPPED; `list` also DROPPED (BLOCKED on brainstorm-queue "List behavior — full management surface"). Final catalog = 7 rows:
-  - `scheduled` (required: pd-recurrence; optional: pd-cadence, pd-start_date, pd-end_date, pd-recurs_with_parent)
+  - `scheduled` (required: pd-recurrence; optional: pd-cadence, pd-start_datetime, pd-end_datetime, pd-recurs_with_parent)
   - `completable` (no pds)
   - `alertable` (optional: pd-late_threshold_min, pd-early_threshold_min)
   - `countable` (no pds)
-  - `date-bounded` (required: pd-start_date, pd-end_date)
+  - `date-bounded` (required: pd-start_datetime, pd-end_datetime)
   - `count-bounded` (required: pd-count_target)
   - `per-log-fields` (optional: pd-tracked_properties, pd-is_adhoc, pd-auto_extension_rule, pd-tracker_color)
 `list` will be re-seeded by a future migration once the management-surface design lands. Per dec-0017 lock #5.'''
@@ -199,8 +199,9 @@ Table property_defs {
   - `pd-recurs_with_parent` (number 0/1, allowed_kinds=[regular])
   - `pd-recurrence` (json_array `array<RuleObj>` per ADR 0019 Amendment 2026-05-16, allowed_kinds=[regular])
   - `pd-cadence` (text, allowed_kinds=[regular])
-  - `pd-start_date` (date, allowed_kinds=[regular])
-  - `pd-end_date` (date, allowed_kinds=[regular])
+  - `pd-start_datetime` (json_object, allowed_kinds=[regular])
+  - `pd-end_datetime` (json_object, allowed_kinds=[regular])
+  - `pd-due_datetime` (json_object, allowed_kinds=[regular])
   - `pd-late_threshold_min` (number, allowed_kinds=[regular])
   - `pd-early_threshold_min` (number, allowed_kinds=[regular])
   - `pd-count_target` (number, allowed_kinds=[regular])

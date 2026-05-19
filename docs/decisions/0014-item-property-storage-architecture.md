@@ -265,6 +265,27 @@ Surfaced in parent conversation `type-behavior-from-stories` walk-end synthesis 
 - `ui-map.md` gesture-handler / creation-entries section — separate canonical doc edit per dec-0017 `affected_files`.
 - `dec-0015` amendment for scope-clean + gate phrase rename — sibling amendment, separate file.
 
+### Amendment 2026-05-19 — pd taxonomy collapse + json_object datetime shape
+
+Surfaced in side-quest conversation `xb-scheduling-impl` Step 3 lock walk 2026-05-19. Xb wires Routine recurrence + Event start/end + Reminder fire-time + To-Do deadline. Pre-Xb pd taxonomy carried `pd-start_date` + `pd-end_date` (type=`date`) with no due-date pd — Xb design needs a To-Do deadline pd, and the `date` type can't express HH:MM precision needed for Calendar Event start time and Reminder fire-time.
+
+**Locked changes.**
+
+- `pd-start_date` → **`pd-start_datetime`**. Type changes `date` → `json_object`. Value shape `{at: ISO 8601 UTC, token?: string}`. Drives: Calendar Event start, Reminder fire-time, date-bounded item start, Goals start.
+- `pd-end_date` → **`pd-end_datetime`**. Same type + shape change. Drives: Calendar Event end, date-bounded item end, Goals end.
+- **NEW `pd-due_datetime`** (`json_object`, `allowed_kinds=[regular]`). Drives To-Do deadline. Resolves the `pd-end_date` vs `pd-due_date` semantic conflation flagged in `conversation-brainstorm-status-drift-audit/handoff.md:64`.
+- `token?` field on the value shape captures quick-pick provenance (`'tonight'`, `'today'`, `'in15'`, etc.). Save-time resolution uses `src/lib/quickPickResolve.ts`; display may re-resolve relative tokens when surfacing (not implemented Xb; future).
+- Date-only cases (date-bounded item windows, Goals) write `T00:00:00.000Z` time portion — schema-consistent without UI changing meaning.
+
+**Migration.** `migrations/sqlite/migration_017_pd_datetime_collapse.sql` (Xb sprint): inserts the three new pds; backfills `action_logs` + `item_properties` rows from `value_date` → `value_json {at}`; REPLACE()s `pd-start_date`/`pd-end_date` literals inside `behavior_types.optional_properties`/`required_properties` JSON cells; deletes the old date pds. Pre-launch — backfill is no-op in current state but SQL is spec-correct.
+
+**Read-path implication.** `behaviorConfigCache.ts` PD_TO_BEHAVIOR_KEY swaps `pd-start_date`/`pd-end_date` → `pd-start_datetime`/`pd-end_datetime` (scheduled keys) and adds `pd-due_datetime` → completable.due_datetime. `effectiveProperty` reads return the `json_object` whole-cell; consumers parse `.at` for the ISO.
+
+**Out of scope of this amendment** (separately tracked):
+- `pd-actioned_at` is already `date` in seed (mig 008b) — separate. Reshape if/when Xc surfaces backfill-edit UX.
+- Per-occurrence override of datetime (e.g. forward-shift) — handled by occurrence-as-item materialization per dec-0019, not by a new pd.
+- Timezone handling (display layer) — `at` is always UTC ISO; UI uses device tz for display. Backlog if user-facing tz override needed.
+
 ## Reasoning
 
 NS-1 + NS-5 push toward B (one primitive, RI on types/values). NS-2 pushes toward A or D (don't earn structure until query demands). The B→B′ refinement surfaced when the user pressed on a real tension: if `effort` is required by `loggable` *and* `completable`, where does it live? A duplicates it across `behavior_config` keys; B has the table but doesn't say *which behavior needs it*. B′ resolves both — properties belong to the item (not the behavior), and behaviors declare requirements via `required_properties` name lookup. Promotion (adding a behavior) reuses existing rows; no duplication. NS-3 is the deciding refinement: "fields belong to the item, behaviors decide if they're required" matches the user's mental model better than "fields are scoped to the behavior that introduced them."
