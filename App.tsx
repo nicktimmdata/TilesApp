@@ -22,6 +22,7 @@ import { GlobalSettings } from './src/screens/GlobalSettings';
 import { ManageNFCTags } from './src/screens/ManageNFCTags';
 import { ListDetail } from './src/screens/ListDetail';
 import { ItemDetail } from './src/screens/ItemDetail';
+import { CustomRecurrenceScreen } from './src/screens/CustomRecurrenceScreen';
 import { WidgetStubScreen } from './src/screens/WidgetStubScreen';
 import { DrawerSheet } from './src/components/drawer/DrawerSheet';
 import { IdentitySlot } from './src/components/drawer/IdentitySlot';
@@ -48,7 +49,8 @@ type Route =
   | { kind: 'manage-labels'; typeName: string }
   | { kind: 'list-detail'; listId: string }
   | { kind: 'item-detail'; itemId: string }
-  | { kind: 'widget-stub' };
+  | { kind: 'widget-stub' }
+  | { kind: 'custom-recurrence'; initial?: import('./src/types').RuleObj; slots: import('./src/types').Slot[]; onSave: (rules: import('./src/types').RuleObj[]) => void };
 
 type AppState =
   | { kind: 'loading' }
@@ -445,6 +447,16 @@ export default function App() {
       break;
     case 'widget-stub':
       screen = <WidgetStubScreen onBack={back} />;
+      break;
+    case 'custom-recurrence':
+      screen = (
+        <CustomRecurrenceScreen
+          initial={current.initial}
+          slots={current.slots}
+          onCancel={back}
+          onSave={(rules) => { current.onSave(rules); back(); }}
+        />
+      );
       break;
   }
 
