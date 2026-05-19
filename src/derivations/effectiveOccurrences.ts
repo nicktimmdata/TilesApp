@@ -1,5 +1,4 @@
 import type { Derivation, ID } from './types';
-import type { JSONObject } from '../types';
 import { generateOccurrences, type RuleFragment, type DateRange } from './lib/generateOccurrences';
 import { parentActiveOn } from './parentActiveOn';
 
@@ -41,10 +40,7 @@ export const effectiveOccurrences: Derivation<Occurrence[], [range: DateRange]> 
     if (!recurrenceRow) return [];
 
     const rules = JSON.parse(recurrenceRow.value_json) as RuleFragment[];
-    const sched = (item.behavior_config?.scheduled as JSONObject | undefined) ?? {};
-    const slots = (sched.slots as string[] | undefined) ?? [];
-
-    const ruleSlots = generateOccurrences(rules, slots, range);
+    const ruleSlots = generateOccurrences(rules, range);
     if (ruleSlots.length === 0) return [];
 
     const children = await ctx.db.getAllAsync<ChildRow>(

@@ -24,7 +24,7 @@ function seed(db: DB): Item {
     db.prepare(
       `INSERT INTO item_properties (item_id, property_def_id, value_json, updated_at)
        VALUES (?, 'pd-recurrence', ?, '2026-05-01T00:00:00.000Z')`
-    ).run(id, JSON.stringify([{ id: 'r1', freq: 'daily' }]));
+    ).run(id, JSON.stringify([{ id: 'r1', freq: 'daily', slots: [{ kind: 'specific', hhmm: '07:00' }] }]));
 
     for (let j = 0; j < OVERRIDES_PER_PARENT; j++) {
       const slot = `2026-05-${String(j + 1).padStart(2, '0')}T07:00:00.000Z`;

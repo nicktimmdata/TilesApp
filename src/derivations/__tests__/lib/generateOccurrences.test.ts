@@ -1,88 +1,87 @@
+// src/derivations/__tests__/lib/generateOccurrences.test.ts
 import { generateOccurrences, type RuleFragment } from '../../lib/generateOccurrences';
 
 describe('generateOccurrences', () => {
-  test('daily freq produces one entry per day × slot in range', () => {
-    const rules: RuleFragment[] = [{ id: 'r1', freq: 'daily' }];
-    const slots = ['07:00', '20:00'];
-    const got = generateOccurrences(rules, slots, {
-      start: '2026-05-17',
-      end: '2026-05-19',
-    });
-    expect(got).toEqual([
-      { rule_id: 'r1', original_slot: '2026-05-17T07:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-05-17T20:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-05-18T07:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-05-18T20:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-05-19T07:00:00.000Z' },
+  test('empty rules → empty output', () => {
+    expect(generateOccurrences([], { start: '2026-05-19', end: '2026-05-21' })).toEqual([]);
+  });
+
+  test('daily rule w/ one specific slot, 3-day range → 3 occurrences', () => {
+    const rules: RuleFragment[] = [
+      { id: 'r1', freq: 'daily', slots: [{ kind: 'specific', hhmm: '08:00' }] },
+    ];
+    const result = generateOccurrences(rules, { start: '2026-05-19', end: '2026-05-21' });
+    expect(result).toEqual([
+      { rule_id: 'r1', original_slot: '2026-05-19T08:00:00.000Z' },
+      { rule_id: 'r1', original_slot: '2026-05-20T08:00:00.000Z' },
+      { rule_id: 'r1', original_slot: '2026-05-21T08:00:00.000Z' },
+    ]);
+  });
+
+  test('daily rule w/ 3 specific slots → 3 per date', () => {
+    const rules: RuleFragment[] = [
+      { id: 'r1', freq: 'daily', slots: [
+        { kind: 'specific', hhmm: '08:00' },
+        { kind: 'specific', hhmm: '14:00' },
+        { kind: 'specific', hhmm: '20:00' },
+      ]},
+    ];
+    const result = generateOccurrences(rules, { start: '2026-05-19', end: '2026-05-19' });
+    expect(result).toEqual([
+      { rule_id: 'r1', original_slot: '2026-05-19T08:00:00.000Z' },
+      { rule_id: 'r1', original_slot: '2026-05-19T14:00:00.000Z' },
       { rule_id: 'r1', original_slot: '2026-05-19T20:00:00.000Z' },
     ]);
   });
 
-  test('weekly freq produces one entry per 7-day step from start', () => {
-    const rules: RuleFragment[] = [{ id: 'r1', freq: 'weekly' }];
-    const slots = ['09:00'];
-    const got = generateOccurrences(rules, slots, {
-      start: '2026-05-17',
-      end: '2026-06-07',
-    });
-    expect(got).toEqual([
-      { rule_id: 'r1', original_slot: '2026-05-17T09:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-05-24T09:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-05-31T09:00:00.000Z' },
-      { rule_id: 'r1', original_slot: '2026-06-07T09:00:00.000Z' },
+  test('anytime slot → NOT emitted (no timed occurrence)', () => {
+    const rules: RuleFragment[] = [
+      { id: 'r1', freq: 'daily', slots: [{ kind: 'anytime' }] },
+    ];
+    expect(generateOccurrences(rules, { start: '2026-05-19', end: '2026-05-21' })).toEqual([]);
+  });
+
+  test('mixed specific + anytime → only specific emitted', () => {
+    const rules: RuleFragment[] = [
+      { id: 'r1', freq: 'daily', slots: [
+        { kind: 'specific', hhmm: '07:00' },
+        { kind: 'anytime' },
+      ]},
+    ];
+    expect(generateOccurrences(rules, { start: '2026-05-19', end: '2026-05-19' })).toEqual([
+      { rule_id: 'r1', original_slot: '2026-05-19T07:00:00.000Z' },
     ]);
   });
 
-  test('multiple rules combine output (one fragment per rule per slot)', () => {
+  test('weekly rule emits every 7 days', () => {
     const rules: RuleFragment[] = [
-      { id: 'r-daily', freq: 'daily' },
-      { id: 'r-weekly', freq: 'weekly' },
+      { id: 'r1', freq: 'weekly', slots: [{ kind: 'specific', hhmm: '09:00' }] },
     ];
-    const slots = ['12:00'];
-    const got = generateOccurrences(rules, slots, {
-      start: '2026-05-17',
-      end: '2026-05-18',
-    });
-    expect(got).toEqual(
-      expect.arrayContaining([
-        { rule_id: 'r-daily', original_slot: '2026-05-17T12:00:00.000Z' },
-        { rule_id: 'r-daily', original_slot: '2026-05-18T12:00:00.000Z' },
-        { rule_id: 'r-weekly', original_slot: '2026-05-17T12:00:00.000Z' },
-      ])
-    );
-    expect(got).toHaveLength(3);
-  });
-
-  test('empty rules produces empty array', () => {
-    expect(generateOccurrences([], ['07:00'], { start: '2026-05-17', end: '2026-05-19' })).toEqual([]);
-  });
-
-  test('empty slots produces empty array', () => {
-    const rules: RuleFragment[] = [{ id: 'r1', freq: 'daily' }];
-    expect(generateOccurrences(rules, [], { start: '2026-05-17', end: '2026-05-19' })).toEqual([]);
-  });
-
-  test('unknown freq is skipped silently (monthly/custom deferred)', () => {
-    const rules: RuleFragment[] = [
-      { id: 'r1', freq: 'monthly' as 'daily' },
-      { id: 'r2', freq: 'daily' },
-    ];
-    const got = generateOccurrences(rules, ['08:00'], {
-      start: '2026-05-17',
-      end: '2026-05-18',
-    });
-    expect(got).toEqual([
-      { rule_id: 'r2', original_slot: '2026-05-17T08:00:00.000Z' },
-      { rule_id: 'r2', original_slot: '2026-05-18T08:00:00.000Z' },
+    const result = generateOccurrences(rules, { start: '2026-05-19', end: '2026-06-02' });
+    expect(result.map(r => r.original_slot)).toEqual([
+      '2026-05-19T09:00:00.000Z',
+      '2026-05-26T09:00:00.000Z',
+      '2026-06-02T09:00:00.000Z',
     ]);
   });
 
-  test('range with start === end produces single-day output', () => {
-    const rules: RuleFragment[] = [{ id: 'r1', freq: 'daily' }];
-    const got = generateOccurrences(rules, ['07:00'], {
-      start: '2026-05-17',
-      end: '2026-05-17',
-    });
-    expect(got).toEqual([{ rule_id: 'r1', original_slot: '2026-05-17T07:00:00.000Z' }]);
+  test('monthly + custom freq skipped (S6.8 Q1 lock — monthly deferred)', () => {
+    const rules: RuleFragment[] = [
+      { id: 'r-m', freq: 'monthly', slots: [{ kind: 'specific', hhmm: '10:00' }] },
+      { id: 'r-c', freq: 'custom',  slots: [{ kind: 'specific', hhmm: '10:00' }] },
+    ];
+    expect(generateOccurrences(rules, { start: '2026-05-19', end: '2026-07-19' })).toEqual([]);
+  });
+
+  test('multi-rule overlap allowed (vitamin dual-dose case)', () => {
+    const rules: RuleFragment[] = [
+      { id: 'r1', freq: 'daily', slots: [{ kind: 'specific', hhmm: '07:00' }] },
+      { id: 'r2', freq: 'daily', slots: [{ kind: 'specific', hhmm: '07:00' }] },
+    ];
+    const result = generateOccurrences(rules, { start: '2026-05-19', end: '2026-05-19' });
+    expect(result).toEqual([
+      { rule_id: 'r1', original_slot: '2026-05-19T07:00:00.000Z' },
+      { rule_id: 'r2', original_slot: '2026-05-19T07:00:00.000Z' },
+    ]);
   });
 });

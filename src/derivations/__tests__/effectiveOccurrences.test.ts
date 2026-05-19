@@ -17,7 +17,7 @@ function seedParent(db: DB, id: string, slots: string[], freq: 'daily' | 'weekly
   db.prepare(
     `INSERT INTO item_properties (item_id, property_def_id, value_json, updated_at)
      VALUES (?, 'pd-recurrence', ?, '2026-05-17T00:00:00.000Z')`
-  ).run(id, JSON.stringify([{ id: 'r1', freq }]));
+  ).run(id, JSON.stringify([{ id: 'r1', freq, slots: slots.map(hhmm => ({ kind: 'specific', hhmm })) }]));
   return {
     id,
     user_id: 'u-1',

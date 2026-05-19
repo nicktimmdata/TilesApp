@@ -1,18 +1,20 @@
+// src/derivations/lib/generateOccurrences.ts
 // Pure slot-list generator for recurring item rules.
-// S6.8 scope: daily + weekly only. monthly / custom-cron deferred (NS-2 —
+// S6.8 scope: daily + weekly only. monthly + custom deferred (NS-2 —
 // daily + weekly cover all M1 dogfood patterns per dec-0017 scheduled scope).
 //
-// pd-recurrence shape (per dec-0019 fragment grammar):
-//   Array<{ id: string, freq: 'daily' | 'weekly' | ... }>
-// Slots are time-of-day strings ('HH:MM') from behavior_config.scheduled.slots.
-//
-// Output is one entry per (rule × date matching freq in range × slot in slots).
-// original_slot is ISO 8601 UTC with the YYYY-MM-DD from the calendar date
-// and HH:MM:00.000Z from the slot string.
+// Per ADR 0019 amendments:
+//   - 2026-05-16: pd-recurrence = Rule[] (array of fragments); each fragment
+//     carries stable uuid id inside value_json.
+//   - 2026-05-19: RuleObj.slots = Slot[] discriminated union. `anytime` slots
+//     are NOT emitted (no scheduled time). `specific` slots emit one row each.
+
+import type { Slot } from '../../types';
 
 export interface RuleFragment {
   id: string;
-  freq: 'daily' | 'weekly';
+  freq: 'daily' | 'weekly' | 'monthly' | 'custom';
+  slots: Slot[];
 }
 
 export interface DateRange {
@@ -27,28 +29,29 @@ export interface OccurrenceSlot {
 
 export function generateOccurrences(
   rules: RuleFragment[],
-  slots: string[],
   range: DateRange
 ): OccurrenceSlot[] {
-  if (rules.length === 0 || slots.length === 0) return [];
+  if (rules.length === 0) return [];
   const out: OccurrenceSlot[] = [];
 
   for (const rule of rules) {
     if (rule.freq !== 'daily' && rule.freq !== 'weekly') continue;
+    const specificSlots = rule.slots.filter(
+      (s): s is Extract<Slot, { kind: 'specific' }> => s.kind === 'specific'
+    );
+    if (specificSlots.length === 0) continue;
 
     const dates = enumerateDates(range, rule.freq);
     for (const date of dates) {
-      for (const slot of slots) {
+      for (const slot of specificSlots) {
         out.push({
           rule_id: rule.id,
-          original_slot: `${date}T${slot}:00.000Z`,
+          original_slot: `${date}T${slot.hhmm}:00.000Z`,
         });
       }
     }
   }
 
-  // Stable sort for deterministic output: rule order preserved, then date asc,
-  // then slot string order (already insertion order). Tests rely on this.
   return out;
 }
 
