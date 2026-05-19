@@ -138,6 +138,23 @@ S6.12 slot reassigned from Xb Scheduling → Design Foundation (Drawer + Landing
 
 Source: `docs/sessions/conversation-design-rework-plan/running.md` Working artifact (Option C hybrid locked 2026-05-18) — this amendment operationalizes that lock into sprint slots.
 
+## Amendment — 2026-05-19 (threshold_hours scope shift to Xc)
+
+Surfaced during Bundle 3 close 2026-05-18 (Time Picker.html handoff) — no design surface was delivered for `threshold_hours`, and the alertable threshold tuning is post-creation flow (Edit-Item) territory in practice, not capture-speed-critical.
+
+**Locked change.**
+
+- key_lock #3 `S6.13 (Xb Scheduling block)` deliverables drops `threshold_hours input`. Final Xb deliverables: recurrence form (daily/weekly/monthly) + slot picker (HH:MM list via SlotEditorSheet) + single-event datetime + deadline picker.
+- key_lock #4 `S6.14 (Xc Quantity/Intent)` deliverables GAINS `alertable.threshold_hours num input` as 6th deliverable. Wires the NumRow primitive (Xa) to write `pd-late_threshold_min` / `pd-early_threshold_min` per existing pd taxonomy. EditItem alertable section is the carrying surface.
+
+**Reason.** NumRow primitive already exists from Xa (S6.11). No design surface needed for a num input — chip + value visually established. Capture-speed argument doesn't apply (alertable thresholds get tuned post-creation in practice). Bundling threshold_hours with Xc Tracker/Habit creation flow keeps it adjacent to count_target / pd-intent pickers that share the same EditItem advanced disclosure.
+
+**Implication.** Xb (S6.13) ships without `threshold_hours`. Xc (S6.14) prep doc gains a forward-plan note (`/pm-sprint-plan-add` against S6.14) to surface this when Xc dispatches. M1-S6.14-prep already exists per Amendment 2026-05-18 file ops.
+
+**Out of scope of this amendment** (separately tracked):
+- Tracker reset-cadence DB write — also Xc per existing scope.
+- List add-members at-create — forward-plan note carries from S6.11 / Xb prep to Xc evaluation.
+
 ## Amendment — 2026-05-18 (landing-vs-8-picker resolved by Option C drawer lock)
 
 `open_specifics` entry "Whether in-flight landing-redesign supersedes the 8-picker layout entirely, or 8-picker sits as one screen behind a new landing" — RESOLVED.
