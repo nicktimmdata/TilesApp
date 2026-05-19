@@ -395,3 +395,34 @@ export interface ObjectSetting {
 // Typed alias for the seeded scope label IDs. dec-0016 T4 visibility cascade
 // vocabulary: 'label-scope-internal' = default; 'label-scope-external' = opt-in.
 export type ScopeLabelId = 'label-scope-internal' | 'label-scope-external';
+
+// ── M1-S6.13 Xb Scheduling types ─────────────────────────────────────────────
+
+// Slot grammar per ADR 0019 amendment 2026-05-19.
+// `specific` = HH:MM time of day; `anytime` = no specific slot, no reminders.
+// `reminder_offset_min` is M1-S8 territory (pd-alert_offset); Xb renders the
+// chip but does not persist offset.
+export type Slot =
+  | { kind: 'specific'; hhmm: string; reminder_offset_min?: number }
+  | { kind: 'anytime' };
+
+// RuleObj fragment grammar per dec-0019 amendment 2026-05-16 + 2026-05-19.
+// Each fragment has a stable uuid id; slots[] amends string[] to Slot[].
+export interface RuleObj {
+  id: string;
+  freq: 'daily' | 'weekly' | 'monthly' | 'custom';
+  interval?: number;
+  byday?: string[];
+  bymonthday?: number[];
+  until?: string | null;
+  count?: number | null;
+  slots: Slot[];
+}
+
+// Datetime value shape across pd-start_datetime / pd-end_datetime / pd-due_datetime.
+// `at` = ISO 8601 UTC. `token` = optional quick-pick provenance ('tonight',
+// 'today', 'in15', etc.); display layer may re-resolve when relative.
+export interface DatetimeValue {
+  at: string;
+  token?: string;
+}
