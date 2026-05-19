@@ -31,3 +31,31 @@ Sprint-wrap pass re-greps to confirm every code ref migrated or intentionally re
 - :125 (date-bounded behavior required_properties)
 - :202 (pd-start_date row)
 - :203 (pd-end_date row)
+
+---
+
+## Phase 1 receipts (2026-05-19)
+
+- ✅ migrations/sqlite/migration_006_behaviors_reshape.sql:29,46 — REPLACE() in mig 017 step 4 rewrites optional_properties + required_properties JSON in-place
+- ✅ migrations/sqlite/migration_008_seed_pd_regular.sql:29,30 — DELETE in mig 017 step 5; new rows inserted step 1
+- ✅ src/db/behaviorConfigCache.ts:17,18 — mapping swapped
+- ✅ src/db/__tests__/migrationRoundTrip.test.ts:356,357 — expectedPds swapped, count 17→18
+- ✅ src/db/__tests__/writePath.test.ts:84,97 — pd-start_date → pd-start_datetime, value_date → value_json shape
+- ➕ src/db/__tests__/testDbHelper.ts — parallel `MIGRATION_FILES` array append (not in plan; discovered during impl)
+- ➕ src/db/migrate.ts — explicit array append for mig 017
+
+---
+
+## Known suite baseline (post-mig-017)
+
+`npx jest src/db` baseline = **166 / 167** as of commit `53e790a` (mig 017 lands).
+
+**Known failing:** `src/db/__tests__/itemsDaoClone.test.ts:208`
+- Test name: `itemsDao.clone › atomicity: no child row if bumpCloneCount throws (templates table dropped mid-clone)`
+- Suite-only pollution; passes standalone (`npx jest src/db/__tests__/itemsDaoClone.test.ts` = 7/7).
+- `--runInBand` does NOT fix — order-dependent state pollution, not parallel race.
+- NOT a product bug per inspection — clone atomicity invariant intact; test harness fragility surfaced by mig 017's mutations to `property_defs` + `behavior_types`.
+
+**For future Phase 2+ impl prompts:** baseline accepted as 166/167. **ANY OTHER red test in `src/db` after a code change = NEW regression. Halt + diagnose. Do NOT mis-classify NEW reds as "the known one" — verify by running the named test on a base SHA without your changes.**
+
+**Follow-up tracking:** `docs/backlog.md` Needs-triage entry "Test pollution: `itemsDaoClone.test.ts:208` red in suite after mig 017" (added 2026-05-19; hypothesis + fix candidates documented there).

@@ -22,6 +22,18 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Test pollution: `itemsDaoClone.test.ts:208` red in suite after mig 017
+
+**Surfaced:** 2026-05-19 from M1-S6.13 Phase 1 (mig 017 pd_datetime_collapse).
+
+`itemsDao.clone › atomicity: no child row if bumpCloneCount throws (templates table dropped mid-clone)` passes standalone (`npx jest src/db/__tests__/itemsDaoClone.test.ts` = 7/7) but fails in full `src/db` suite (166/167) after mig 017 lands. Suite-only — `--runInBand` also reproduces. NOT a product bug per inspection (clone atomicity invariant intact). Hypothesis (UNVERIFIED): mig 017's INSERT/DELETE on `property_defs` + REPLACE() on `behavior_types` interacts w/ module-level `behaviorConfigCache.ts` state OR testDb singleton handle polluted by an earlier test. Distinct from existing Edge case "Seed migrations adding rows to common tables break global-state test assertions" — that's `COUNT(*)` scoping; this is module-cache / handle state.
+
+Two impl attempts both mis-classified as "pre-existing" — re-implementing without diagnosing the polluter just reproduces the failure. Real fix needs root-cause investigation BEFORE code patch. Sized: ~30-60 min triage + fix. Fix candidates: (a) invalidate `behaviorConfigCache` between tests; (b) fresh-import cache module per test; (c) replace `DROP TABLE templates` sabotage w/ FK violation. Until fix lands, S6.13 sprint-wrap accepts 166/167 baseline w/ this test as the documented known-failure.
+
+Pointers: `MIGRATION_NOTES.md` "Known suite baseline" (post-S6.13); `src/db/__tests__/itemsDaoClone.test.ts:208`; `src/db/behaviorConfigCache.ts`; commit `4c57c69` (S6.7 atomicity test added).
+
+---
+
 ### Past-completable render policy (overdue / missed / expired states)
 
 **Surfaced:** 2026-05-16 from `conversation-deepdive-item-types` permanent-wrap (residual from original 9-item Parked corpus, item 3 reframe).
