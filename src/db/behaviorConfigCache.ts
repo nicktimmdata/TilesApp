@@ -12,10 +12,12 @@ import { getDatabase } from './db';
 
 const PD_TO_BEHAVIOR_KEY: Record<string, { behavior: string; key: string }> = {
   // scheduled
-  'pd-recurrence': { behavior: 'scheduled', key: 'recurrence' },
-  'pd-cadence':    { behavior: 'scheduled', key: 'cadence' },
-  'pd-start_date': { behavior: 'scheduled', key: 'start_date' },
-  'pd-end_date':   { behavior: 'scheduled', key: 'end_date' },
+  'pd-recurrence':     { behavior: 'scheduled', key: 'recurrence' },
+  'pd-cadence':        { behavior: 'scheduled', key: 'cadence' },
+  'pd-start_datetime': { behavior: 'scheduled', key: 'start_datetime' },
+  'pd-end_datetime':   { behavior: 'scheduled', key: 'end_datetime' },
+  // completable (deadline lives on completable per dec-0024 Xb — To-Do entry)
+  'pd-due_datetime':   { behavior: 'completable', key: 'due_datetime' },
   // alertable
   'pd-late_threshold_min':  { behavior: 'alertable', key: 'late_threshold_min' },
   'pd-early_threshold_min': { behavior: 'alertable', key: 'early_threshold_min' },
@@ -26,9 +28,9 @@ const PD_TO_BEHAVIOR_KEY: Record<string, { behavior: string; key: string }> = {
   'pd-is_adhoc':            { behavior: 'per-log-fields', key: 'is_adhoc' },
   'pd-auto_extension_rule': { behavior: 'per-log-fields', key: 'auto_extension_rule' },
   'pd-tracker_color':       { behavior: 'per-log-fields', key: 'tracker_color' },
-  // date-bounded — start_date / end_date may also surface as date-bounded
+  // date-bounded — start_datetime / end_datetime may also surface as date-bounded
   // keys; resolved by which behavior is present on items.behaviors[]. See
-  // resolution rule below.
+  // resolution rule above.
 };
 
 // ── Test seam ────────────────────────────────────────────────────────────────

@@ -353,8 +353,9 @@ describe('migration round-trip', () => {
       'pd-recurs_with_parent',
       'pd-recurrence',
       'pd-cadence',
-      'pd-start_date',
-      'pd-end_date',
+      'pd-start_datetime',
+      'pd-end_datetime',
+      'pd-due_datetime',
       'pd-late_threshold_min',
       'pd-early_threshold_min',
       'pd-count_target',
@@ -368,7 +369,7 @@ describe('migration round-trip', () => {
       'pd-actioned_at',
     ];
 
-    test('seeds 17 regular-kind system pds (incl. mig_015 widening of pd-tap, pd-actioned_at)', () => {
+    test('seeds 18 regular-kind system pds (incl. mig_015 widening, mig_017 datetime collapse)', () => {
       const db = freshMigratedDb();
       const rows = db
         .prepare(

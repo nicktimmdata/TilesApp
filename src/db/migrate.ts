@@ -26,6 +26,7 @@ const MIGRATIONS: Migration[] = [
   { name: '014_seed_pd_complete', asset: require('../../migrations/sqlite/migration_014_seed_pd_complete.sql') },
   { name: '015_expand_pd_tap_actioned_at_kinds', asset: require('../../migrations/sqlite/migration_015_expand_pd_tap_actioned_at_kinds.sql') },
   { name: '016_seed_practice_organizer', asset: require('../../migrations/sqlite/migration_016_seed_practice_organizer.sql') },
+  { name: '017_pd_datetime_collapse', asset: require('../../migrations/sqlite/migration_017_pd_datetime_collapse.sql') },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {

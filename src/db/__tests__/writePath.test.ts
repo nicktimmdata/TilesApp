@@ -81,8 +81,8 @@ describe('recordAction', () => {
       source: 'manual',
       fields: [
         { property_def_id: 'pd-count_target', value_num: 8 },
-        { property_def_id: 'pd-start_date', value_date: '2026-06-01' },
-        { property_def_id: 'pd-recurrence', value_json: [{ id: 'rule-1', freq: 'daily' }] },
+        { property_def_id: 'pd-start_datetime', value_json: { at: '2026-06-01T00:00:00.000Z' } },
+        { property_def_id: 'pd-recurrence', value_json: [{ id: 'rule-1', freq: 'daily', slots: [{ kind: 'specific', hhmm: '07:00' }] }] },
       ],
     });
     expect(result.log_ids).toHaveLength(3);
@@ -93,15 +93,15 @@ describe('recordAction', () => {
       .get(result.log_ids[0]) as { value_num: number };
     expect(numLog.value_num).toBe(8);
 
-    const dateProp = db
-      .prepare("SELECT value_date FROM item_properties WHERE property_def_id = 'pd-start_date' AND item_id = 'it-w1'")
-      .get() as { value_date: string };
-    expect(dateProp.value_date).toBe('2026-06-01');
+    const dtProp = db
+      .prepare("SELECT value_json FROM item_properties WHERE property_def_id = 'pd-start_datetime' AND item_id = 'it-w1'")
+      .get() as { value_json: string };
+    expect(JSON.parse(dtProp.value_json)).toEqual({ at: '2026-06-01T00:00:00.000Z' });
 
     const jsonProp = db
       .prepare("SELECT value_json FROM item_properties WHERE property_def_id = 'pd-recurrence' AND item_id = 'it-w1'")
       .get() as { value_json: string };
-    expect(JSON.parse(jsonProp.value_json)).toEqual([{ id: 'rule-1', freq: 'daily' }]);
+    expect(JSON.parse(jsonProp.value_json)).toEqual([{ id: 'rule-1', freq: 'daily', slots: [{ kind: 'specific', hhmm: '07:00' }] }]);
   });
 
   test('all rows in one call share one occurrence_id', async () => {
