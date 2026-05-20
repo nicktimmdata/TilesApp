@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### dao_tx_composability_symmetric_skipTx
+
+**Surfaced:** 2026-05-20 from M1-S6.14 Task 12 code-quality review.
+
+`labelsDao.applyAssignmentToggle` hit a nested-tx P0 inside CreateItem's outer `withTransactionAsync` — expo-sqlite's `withTransactionAsync` issues a literal BEGIN, so nested BEGIN throws "cannot start a transaction within a transaction." Pattern fix applied: `skipTx?: boolean` input flag + conditional wrap (`if (input.skipTx) await body(); else await db.withTransactionAsync(body)`). Today only `writePath.recordAction` + `labelsDao.applyAssignmentToggle` carry the flag. Audit task: grep every DAO that opens its own `withTransactionAsync` and apply the same flag uniformly so atomic-tx callers (CreateItem-style multi-DAO orchestration) don't have to know which DAOs are tx-safe to compose.
+
+Pointers: commit `c3855aa` (T12 fix applying the pattern); `src/db/labelsDao.ts:272-303` (applied shape); `src/db/writePath.ts` (recordAction `skipTx`); `src/screens/CreateItem.tsx:191-298` (caller using both flags); `[[audit_regen_coverage]]` (sibling audit also chasing chokepoint discipline).
+
+---
+
 ### audit_regen_coverage
 
 **Surfaced:** 2026-05-20 from M1-S6.14 Task 0 (R4) spec review.
