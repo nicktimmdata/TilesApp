@@ -141,6 +141,15 @@ Modules wire up across later sessions; the composition contract is fixed.
 - **`CreateItem` Routine entry** — replaces Xa stub radios with Display A multi-slot list + top-level recurrence chip row. Writes `pd-recurrence` value_json = RuleObj[] built via `recurrenceBuild` helper.
 - **`CreateItem` Event/Reminder/To-Do entries** — replace Xa stub `Alert.alert(...)` with `DateTimeRow` + DateTimePickerSheet. Reminder + To-Do also offer quick-pick chips resolving via `quickPickResolve` at tap time.
 
+### Xc capture surfaces (M1-S6.14, 2026-05-20)
+
+- **`LogFieldsBuilder`** (full-screen route or bottom sheet per `mode`) — full-screen `mode='edit'` route from EditItem advanced (per-log-fields items); bottom-sheet `mode='pre-create'` mounted inside CreateItem T/H entries per R3 (dec-0025). Lists existing custom fields w/ remove + reorder; "+ Add field" CTA opens AddFieldSheet.
+- **`AddFieldSheet`** (bottom-sheet) — type-picker grid. 5 types: scale, number, text, multi-tag, yes-no (date deferred; single-tag merged into multi-tag per dec-0025 Amendment 2026-05-19).
+- **`FieldDetailSheet`** (bottom-sheet) — per-type config: name + required + type-specific params (scale=min/max, number=unit, multi-tag=options csv).
+- **`PerLogFieldsSheet`** (bottom-sheet) — post-tap capture sheet for per-log-fields items w/ `tracked_properties` non-empty. Triggered by tapLog's `promptForFields` hook (dec-0024 key_lock #7); user fills typed inputs (number/scale/text/multi-tag/yes-no) then Submit. Returns merged `RecordActionFieldInput[]` into the single recordAction call (same occurrence_id). Cancel = `null` return → `LogTapResult.reason='cancelled'`, no rows written.
+- **`CreateItem` Tracker/Habit entries** — gain count_target NumRow + checklist TextAreaRow + tracker_cadences CommaListRow + "Build log template" CTA (opens LogFieldsBuilder as internal bottom sheet w/ pendingCustomFields prop). Save handler runs ONE atomic transaction: createItem → per-pd createScoped loop → recordAction (skipTx) → applyAssignmentToggle (skipTx) per R3.
+- **`EditItem` advanced section** — surfaces when item carries `per-log-fields` (intent 2-radio flip + tracker_cadences CommaListRow + "Build log template" CTA) OR `alertable` (threshold_hours NumRow). Writes pd-intent / pd-late_threshold_min / pd-tracker_cadences via recordAction.
+
 **Goal Editor** *(M1-S7)* — add / edit / archive a goal on an item. Probably opened from Item Detail rather than as a top-level destination, but full-screen so it counts as a node here.
 
 **Export Data** *(M1-S9)* — fullscreen surface (likely under Global Settings) that emits a JSON snapshot of the database. One-shot action; probably no further nav.
