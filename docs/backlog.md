@@ -22,6 +22,22 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### CustomRecurrenceScreen polish — NumRow tap-target + status-bar overlap
+
+**Surfaced:** 2026-05-19 from M1-S6.13 Phase 7.2 phone smoke (dev-client APK build `34790750`).
+
+CustomRecurrenceScreen has two UX gaps surfaced under finger:
+- NumRow `−` / `+` buttons (interval stepper for "Every N weeks") render too wide; `+` is barely tappable in the column where it sits.
+- Screen renders behind device notification bar — header is partially occluded by the status bar.
+
+Fix candidates: (a) tighten NumRow button width + bump tap target; (b) wrap screen in `SafeAreaView` (or add status-bar `paddingTop` per the existing `NavShell` convention used on Landing/ModulePlaceholder); (c) restructure the interval+period row so `NumRow` gets dedicated width.
+
+Sized: ~30 min. Pure UX polish. Schedule when next sprint touches CustomRecurrenceScreen or as a polish-pass bundle.
+
+Pointers: `src/screens/CustomRecurrenceScreen.tsx`; `src/components/forms/NumRow.tsx`; existing safe-area conventions in `src/screens/Landing.tsx` / `src/screens/ModulePlaceholder.tsx`.
+
+---
+
 ### Test pollution: `itemsDaoClone.test.ts:208` red in suite after mig 017
 
 **Surfaced:** 2026-05-19 from M1-S6.13 Phase 1 (mig 017 pd_datetime_collapse).

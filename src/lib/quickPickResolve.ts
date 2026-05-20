@@ -18,26 +18,23 @@ export function quickPickResolve(token: QuickPickToken, now: Date): string {
     case 'in1h':
       return new Date(t + 60 * 60_000).toISOString();
     case 'tonight':
-      return atTimeUTC(now, 20, 0, 0);
+      return atTimeLocal(now, 20, 0, 0);
     case 'tomorrow':
-      return atTimeUTC(addDays(now, 1), 9, 0, 0);
+      return atTimeLocal(addDays(now, 1), 9, 0, 0);
     case 'today':
-      return atTimeUTC(now, 23, 59, 0);
+      return atTimeLocal(now, 23, 59, 0);
     case 'this-week': {
-      const dow = now.getUTCDay();
+      const dow = now.getDay();
       const daysUntilSun = (7 - dow) % 7 || 7;
-      return atTimeUTC(addDays(now, daysUntilSun), 23, 59, 0);
+      return atTimeLocal(addDays(now, daysUntilSun), 23, 59, 0);
     }
   }
 }
 
-function atTimeUTC(d: Date, h: number, m: number, s: number): string {
-  return new Date(Date.UTC(
-    d.getUTCFullYear(),
-    d.getUTCMonth(),
-    d.getUTCDate(),
-    h, m, s, 0
-  )).toISOString();
+function atTimeLocal(d: Date, h: number, m: number, s: number): string {
+  const out = new Date(d);
+  out.setHours(h, m, s, 0);
+  return out.toISOString();
 }
 
 function addDays(d: Date, n: number): Date {

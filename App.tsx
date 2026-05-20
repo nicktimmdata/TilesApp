@@ -334,138 +334,133 @@ export default function App() {
   const drawerActiveModule: ModuleId | undefined =
     current.kind === 'module-placeholder' ? current.moduleId : undefined;
 
-  let screen: React.ReactNode;
-  switch (current.kind) {
-    case 'landing':
-      screen = (
-        <Landing
-          refreshKey={refreshKey}
-          onOpenDrawer={openDrawer}
-          onOpenPicker={openPicker}
-          onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
-          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
-          onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
-          onOpenModule={(id) =>
-            push({ kind: 'module-placeholder', moduleId: id })
-          }
-        />
-      );
-      break;
-    case 'module-placeholder':
-      screen = (
-        <ModulePlaceholder
-          moduleId={current.moduleId}
-          onMenu={openDrawer}
-          onBack={back}
-        />
-      );
-      break;
-    case 'create-item':
-      screen = (
-        <CreateItem
-          entryId={current.entryId}
-          initialName={current.initialName}
-          onCancel={back}
-          onCreated={() => {
-            setRefreshKey((k) => k + 1);
-            back();
-          }}
-          onCustomRecurrence={(slots, initial, onSave) =>
-            push({ kind: 'custom-recurrence', slots, initial, onSave })
-          }
-        />
-      );
-      break;
-    case 'edit-item':
-      screen = (
-        <EditItem
-          itemId={current.itemId}
-          onBack={back}
-          onSaved={() => {
-            setRefreshKey((k) => k + 1);
-            back();
-          }}
-        />
-      );
-      break;
-    case 'register-tag':
-      screen = (
-        <RegisterTag
-          prefilledUid={current.prefilledUid}
-          onCancel={back}
-          onRegistered={() => {
-            setRefreshKey((k) => k + 1);
-            back();
-          }}
-        />
-      );
-      break;
-    case 'global-settings':
-      screen = (
-        <GlobalSettings
-          onBack={back}
-          onOpenManageTags={() => push({ kind: 'manage-tags' })}
-          onOpenManageLabels={(typeName) =>
-            push({ kind: 'manage-labels', typeName })
-          }
-          onOpenWidgetStub={() => push({ kind: 'widget-stub' })}
-        />
-      );
-      break;
-    case 'manage-labels':
-      screen = (
-        <ManageLabels typeName={current.typeName} onBack={back} />
-      );
-      break;
-    case 'manage-tags':
-      screen = (
-        <ManageNFCTags
-          onBack={back}
-          onAddTag={() => push({ kind: 'register-tag' })}
-          onEditTag={(uid) => push({ kind: 'register-tag', prefilledUid: uid })}
-        />
-      );
-      break;
-    case 'list-detail':
-      screen = (
-        <ListDetail
-          listId={current.listId}
-          onBack={back}
-          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
-          onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
-          onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
-          onRefresh={() => setRefreshKey((k) => k + 1)}
-        />
-      );
-      break;
-    case 'item-detail':
-      screen = (
-        <ItemDetail
-          itemId={current.itemId}
-          onBack={back}
-          onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
-          onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
-        />
-      );
-      break;
-    case 'widget-stub':
-      screen = <WidgetStubScreen onBack={back} />;
-      break;
-    case 'custom-recurrence':
-      screen = (
-        <CustomRecurrenceScreen
-          initial={current.initial}
-          slots={current.slots}
-          onCancel={back}
-          onSave={(rules) => { current.onSave(rules); back(); }}
-        />
-      );
-      break;
+  function renderRoute(route: Route): React.ReactNode {
+    switch (route.kind) {
+      case 'landing':
+        return (
+          <Landing
+            refreshKey={refreshKey}
+            onOpenDrawer={openDrawer}
+            onOpenPicker={openPicker}
+            onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
+            onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+            onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
+            onOpenModule={(id) =>
+              push({ kind: 'module-placeholder', moduleId: id })
+            }
+          />
+        );
+      case 'module-placeholder':
+        return (
+          <ModulePlaceholder
+            moduleId={route.moduleId}
+            onMenu={openDrawer}
+            onBack={back}
+          />
+        );
+      case 'create-item':
+        return (
+          <CreateItem
+            entryId={route.entryId}
+            initialName={route.initialName}
+            onCancel={back}
+            onCreated={() => {
+              setRefreshKey((k) => k + 1);
+              back();
+            }}
+            onCustomRecurrence={(slots, initial, onSave) =>
+              push({ kind: 'custom-recurrence', slots, initial, onSave })
+            }
+          />
+        );
+      case 'edit-item':
+        return (
+          <EditItem
+            itemId={route.itemId}
+            onBack={back}
+            onSaved={() => {
+              setRefreshKey((k) => k + 1);
+              back();
+            }}
+          />
+        );
+      case 'register-tag':
+        return (
+          <RegisterTag
+            prefilledUid={route.prefilledUid}
+            onCancel={back}
+            onRegistered={() => {
+              setRefreshKey((k) => k + 1);
+              back();
+            }}
+          />
+        );
+      case 'global-settings':
+        return (
+          <GlobalSettings
+            onBack={back}
+            onOpenManageTags={() => push({ kind: 'manage-tags' })}
+            onOpenManageLabels={(typeName) =>
+              push({ kind: 'manage-labels', typeName })
+            }
+            onOpenWidgetStub={() => push({ kind: 'widget-stub' })}
+          />
+        );
+      case 'manage-labels':
+        return <ManageLabels typeName={route.typeName} onBack={back} />;
+      case 'manage-tags':
+        return (
+          <ManageNFCTags
+            onBack={back}
+            onAddTag={() => push({ kind: 'register-tag' })}
+            onEditTag={(uid) => push({ kind: 'register-tag', prefilledUid: uid })}
+          />
+        );
+      case 'list-detail':
+        return (
+          <ListDetail
+            listId={route.listId}
+            onBack={back}
+            onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+            onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
+            onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
+            onRefresh={() => setRefreshKey((k) => k + 1)}
+          />
+        );
+      case 'item-detail':
+        return (
+          <ItemDetail
+            itemId={route.itemId}
+            onBack={back}
+            onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
+            onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
+          />
+        );
+      case 'widget-stub':
+        return <WidgetStubScreen onBack={back} />;
+      case 'custom-recurrence':
+        return (
+          <CustomRecurrenceScreen
+            initial={route.initial}
+            slots={route.slots}
+            onCancel={back}
+            onSave={(rules) => { route.onSave(rules); back(); }}
+          />
+        );
+    }
   }
 
   return (
     <>
-      {screen}
+      {stack.map((route, i) => (
+        <View
+          key={i}
+          style={i === stack.length - 1 ? styles.screenVisible : styles.screenHidden}
+          pointerEvents={i === stack.length - 1 ? 'auto' : 'none'}
+        >
+          {renderRoute(route)}
+        </View>
+      ))}
       <PickerSheet
         visible={pickerVisible}
         onPick={handlePickerPick}
@@ -505,6 +500,13 @@ const styles = StyleSheet.create({
   errorBody: {
     marginTop: spacing[2],
     textAlign: 'center',
+  },
+  screenVisible: {
+    flex: 1,
+  },
+  screenHidden: {
+    ...StyleSheet.absoluteFillObject,
+    display: 'none',
   },
 });
 
