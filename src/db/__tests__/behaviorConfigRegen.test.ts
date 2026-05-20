@@ -79,6 +79,33 @@ describe('regenBehaviorConfig', () => {
     expect(config['count-bounded']).toBeDefined();
     expect(config['count-bounded'].count_target).toBe(12);
   });
+
+  test('pd-intent populates behavior_config["per-log-fields"].intent', async () => {
+    db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+             VALUES ('it-intent', 'u', 'Disney rides', '["per-log-fields"]', '{}', 0, '2026-05-20T00:00:00.000Z')`);
+    db.exec(`INSERT INTO item_properties (item_id, property_def_id, value_text, updated_at)
+             VALUES ('it-intent', 'pd-intent', 'habit', '2026-05-20T00:00:00.000Z')`);
+
+    await regenBehaviorConfig('it-intent');
+
+    const row = db.prepare(`SELECT behavior_config FROM items WHERE id = 'it-intent'`).get() as { behavior_config: string };
+    const config = JSON.parse(row.behavior_config);
+    expect(config['per-log-fields']).toBeDefined();
+    expect(config['per-log-fields'].intent).toBe('habit');
+  });
+
+  test('pd-tracker_cadences populates behavior_config["per-log-fields"].tracker_cadences as array', async () => {
+    db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+             VALUES ('it-cad', 'u', 'Multi-cad', '["per-log-fields"]', '{}', 0, '2026-05-20T00:00:00.000Z')`);
+    db.exec(`INSERT INTO item_properties (item_id, property_def_id, value_json, updated_at)
+             VALUES ('it-cad', 'pd-tracker_cadences', '["daily","weekly"]', '2026-05-20T00:00:00.000Z')`);
+
+    await regenBehaviorConfig('it-cad');
+
+    const row = db.prepare(`SELECT behavior_config FROM items WHERE id = 'it-cad'`).get() as { behavior_config: string };
+    const config = JSON.parse(row.behavior_config);
+    expect(config['per-log-fields'].tracker_cadences).toEqual(['daily', 'weekly']);
+  });
 });
 
 // R4 chokepoint — itemsDao.createItem + writePath.recordAction must regen

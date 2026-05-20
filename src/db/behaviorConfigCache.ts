@@ -37,6 +37,8 @@ const PD_TO_BEHAVIOR_KEY: Record<string, { behavior: string; key: string }> = {
   'pd-is_adhoc':            { behavior: 'per-log-fields', key: 'is_adhoc' },
   'pd-auto_extension_rule': { behavior: 'per-log-fields', key: 'auto_extension_rule' },
   'pd-tracker_color':       { behavior: 'per-log-fields', key: 'tracker_color' },
+  'pd-intent':              { behavior: 'per-log-fields', key: 'intent' },
+  'pd-tracker_cadences':    { behavior: 'per-log-fields', key: 'tracker_cadences' },
   // date-bounded — start_datetime / end_datetime may also surface as date-bounded
   // keys; resolved by which behavior is present on items.behaviors[]. See
   // resolution rule above.
