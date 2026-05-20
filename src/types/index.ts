@@ -70,8 +70,11 @@ export type ItemKind = 'regular' | 'occurrence';
 
 export type PropertyDefType = 'text' | 'number' | 'date' | 'json_array';
 
-// Global property registry. One row per named property. Behaviors reference
-// these by name via behavior_types.required_properties / optional_properties.
+// Global property registry. One row per (name, parent_item_id). Behaviors
+// reference these by name via behavior_types.required_properties /
+// optional_properties. Per dec-0025: parent_item_id = NULL for system /
+// shared pds, populated for user-created scoped pds. locked_to_parent gates
+// visibility to the shared pool.
 export interface PropertyDef {
   id: ID;
   name: string;
@@ -81,6 +84,8 @@ export interface PropertyDef {
   allowed_kinds: ItemKind[];
   defaulted_active_kinds: ItemKind[];
   is_system: boolean;
+  parent_item_id?: ID | null;
+  locked_to_parent: boolean;
   created_at: string;
 }
 

@@ -16,6 +16,8 @@ interface PropertyDefRow {
   allowed_kinds: string;
   defaulted_active_kinds: string;
   is_system: number;
+  parent_item_id: string | null;
+  locked_to_parent: number;
   created_at: string;
 }
 
@@ -29,6 +31,8 @@ function rowToPropertyDef(row: PropertyDefRow): PropertyDef {
     allowed_kinds: JSON.parse(row.allowed_kinds) as ItemKind[],
     defaulted_active_kinds: JSON.parse(row.defaulted_active_kinds) as ItemKind[],
     is_system: row.is_system === 1,
+    parent_item_id: row.parent_item_id,
+    locked_to_parent: row.locked_to_parent === 1,
     created_at: row.created_at,
   };
 }
@@ -42,6 +46,8 @@ export interface CreatePropertyDefInput {
   allowed_kinds?: ItemKind[];
   defaulted_active_kinds?: ItemKind[];
   is_system?: boolean;
+  parent_item_id?: ID | null;
+  locked_to_parent?: boolean;
   created_at?: string;
 }
 
@@ -51,11 +57,13 @@ export async function createPropertyDef(input: CreatePropertyDefInput): Promise<
   const allowed_kinds = input.allowed_kinds ?? [];
   const defaulted_active_kinds = input.defaulted_active_kinds ?? [];
   const is_system = input.is_system ?? false;
+  const parent_item_id = input.parent_item_id ?? null;
+  const locked_to_parent = input.locked_to_parent ?? false;
 
   await db.runAsync(
     `INSERT INTO property_defs
-       (id, name, type, validation, allowed_values, allowed_kinds, defaulted_active_kinds, is_system, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, name, type, validation, allowed_values, allowed_kinds, defaulted_active_kinds, is_system, parent_item_id, locked_to_parent, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.id,
     input.name,
     input.type,
@@ -64,6 +72,8 @@ export async function createPropertyDef(input: CreatePropertyDefInput): Promise<
     JSON.stringify(allowed_kinds),
     JSON.stringify(defaulted_active_kinds),
     is_system ? 1 : 0,
+    parent_item_id,
+    locked_to_parent ? 1 : 0,
     created_at
   );
 
@@ -76,6 +86,8 @@ export async function createPropertyDef(input: CreatePropertyDefInput): Promise<
     allowed_kinds,
     defaulted_active_kinds,
     is_system,
+    parent_item_id,
+    locked_to_parent,
     created_at,
   };
 }
