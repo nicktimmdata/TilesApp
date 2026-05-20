@@ -12,12 +12,14 @@ key_locks:
   - "Sharing path: user flips locked_to_parent → false on a custom pd; name-collision check runs against shared pool; if pass, pd surfaces as global candidate (subject to allowed_kinds). No migration of historical values needed."
   - "Resolves brainstorm-queue entry 'Per-item pd scoping vs global property_defs' (untouched → resolved). User's B′ proposal refines the earlier B (owner_item_id only) by adding the sharing-flag → simpler promotion mechanic, no separate table."
   - "Unblocks dec-0024 Xc deliverable #5: custom-field definition UI on Tracker creation. Add-field form uses Xa form-row primitives (RadioRow for type, NumRow for range, TextAreaRow for name); writes new property_defs row with parent_item_id + locked_to_parent=true."
+  - "Type picker shape (Xc lock per Amendment 2026-05-19): 5 types ship in Xc — scale / number / text / multi-tag / yes-no — matching `docs/design/project/Build-a-Tracker.html` v2 FIELD_TYPES catalog. Storage maps per dec-0014 typed value cols: scale→value_num (clamped), number→value_num, text→value_text, multi-tag→value_json (json_array), yes-no→value_num (0/1). Date type deferred (storage supports via value_date; UI ships post-Xc). Single-tag merged into multi-tag (UI may cap max=1 when needed)."
+  - "Flip-to-share UX surface (Xc lock per Amendment 2026-05-19): scope chooser MOVED from in-line builder rows → Settings 'Manage log fields' surface per `Build-a-Tracker.html` v2 locked direction. Settings surface ships POST-Xc (M1-S6.15+ design-swap slot for Settings, OR M2). Xc creates `locked_to_parent=true` custom fields only — NO flip UI in Xc. Custom fields stay scoped to parent for the entire Xc dogfood window; promotion to shared lands when Settings surface ships."
 open_specifics:
-  - "Parent-item lifecycle: when parent item is archived or deleted, does pd survive (historical ownership), cascade-delete, or auto-promote-to-shared? Locks at Xc start; default lean = survive, parent_item_id stays as historical ownership marker."
-  - "Type picker shape: which types user can pick at custom-field creation (text / number / date / scale 1-5 / yes-no / ...). Locks with design Bundle 3 per dec-0024 key_lock #5."
-  - "Flip-to-share UX: in-line toggle on field detail view vs separate 'promote field' action vs nudge prompt when same field is used on 2nd item. Locks at Xc start."
-  - "Naming conflict UX when flipping to share — silent rename suggestion vs blocking error vs duplicate allowed. Locks at Xc start."
-  - "Whether system can offer 'similar field exists' suggestion at custom-field creation to encourage reuse vs new pd."
+  - "Parent-item lifecycle: when parent item is archived or deleted, does pd survive (historical ownership), cascade-delete, or auto-promote-to-shared? DEFERRED to dogfood-week-1 per Amendment 2026-05-19 — default lean LOCKED: pd survives, parent_item_id stays as historical ownership marker. Archive of parent does not touch parent_item_id; delete of parent (rare) leaves pd orphaned with original parent_item_id intact (no cascade, no auto-promote)."
+  - "~~Type picker shape: which types user can pick at custom-field creation (text / number / date / scale 1-5 / yes-no / ...). Locks with design Bundle 3 per dec-0024 key_lock #5.~~ RESOLVED 2026-05-19 per Amendment: 5 types in Xc (scale / number / text / multi-tag / yes-no) per `Build-a-Tracker.html` v2 FIELD_TYPES. Date deferred to post-Xc. See key_lock #8."
+  - "~~Flip-to-share UX: in-line toggle on field detail view vs separate 'promote field' action vs nudge prompt when same field is used on 2nd item. Locks at Xc start.~~ RESOLVED 2026-05-19 per Amendment: Settings 'Manage log fields' surface ships post-Xc (M1-S6.15+ or M2). Xc creates locked_to_parent=true only — no flip in Xc. See key_lock #9."
+  - "Naming conflict UX when flipping to share — silent rename suggestion vs blocking error vs duplicate allowed. DEFERRED with flip-to-share to dogfood-week-1 / Settings-surface sprint per Amendment 2026-05-19. Default lean LOCKED: block at flip-time with explicit collision-error message (no silent rename, no duplicate). Resolves at Settings-surface sprint start."
+  - "Whether system can offer 'similar field exists' suggestion at custom-field creation to encourage reuse vs new pd. DEFERRED to dogfood-week-1 per Amendment 2026-05-19 — SKIP V1. Default = no suggestion engine; collision detection lives only at flip-to-share time. Revisit if dogfood shows duplicate-field proliferation across items."
 affected_files:
   - "docs/decisions/0014-item-property-storage-architecture.md — Amendment 2026-05-17 (custom-fields): property_defs gains parent_item_id + locked_to_parent cols; uniqueness rule (name, parent_item_id); shared-pool definition."
   - "docs/decisions/0024-capture-surfaces-sequencing.md — Amendment 2026-05-17: Xc adds deliverable #5 (custom-field definition UI on Tracker creation) per dec-0025."
@@ -80,6 +82,37 @@ NS-1 (reusable, modular) is the deciding factor: B′ preserves a single propert
 **Forecloses:** Option A's zero-schema path (we accept the schema cost). Forecloses pure per-item separation (no separate user_property_defs table). Forecloses naming-convention-only scoping.
 
 **Leaves open:** parent-item lifecycle behavior (archive/delete cascade); type picker shape; flip-to-share UI specifics; naming-conflict UX; "similar field exists" suggestion at creation. All listed in `open_specifics`; most lock at S6.13 (Xc) start with design Bundle 3.
+
+## Amendment — 2026-05-19 (Xc dispatch — type picker + flip-to-share UX locks; deferred specifics)
+
+Surfaced during M1-S6.14 `/pm-sprint-start` Step 2 triage 2026-05-19. Prep doc forward-plan note (2026-05-18) listed 4 open_specifics as "lock before Xc dispatch": parent-item lifecycle, type picker shape, flip-to-share UX, naming-conflict UX. Plus open_specific #5 (similar-field suggestion). Bundle 4 design read (`Build-a-Tracker.html` v2 + `builder-{core,flows,entry,simple}.jsx` per `docs/design/project/CLAUDE.md` §2 lock provenance) resolves two; the other three carry explicit defaults + defer to dogfood-week-1.
+
+**Resolved (new key_locks):**
+
+- **#8 Type picker shape.** Xc ships 5 types matching `Build-a-Tracker.html` v2 FIELD_TYPES catalog: scale / number / text / multi-tag / yes-no. Storage mappings (per dec-0014 typed value cols): scale → `value_num` (clamped to configured min/max), number → `value_num` (with optional unit string), text → `value_text` (single-line), multi-tag → `value_json` (json_array of strings drawn from a per-field options list), yes-no → `value_num` (0/1 toggle). Date type deferred: storage layer supports via `value_date`, but UI ships post-Xc when a real per-log-field date use case earns it (existing `pd-tap` timestamp already covers most "when did this happen" needs). Single-tag merged into multi-tag — UI may cap to one selection if a field's options list intent is single-choice, but no separate type row.
+- **#9 Flip-to-share UX surface = Settings, post-Xc.** Scope chooser MOVED out of in-line builder rows in v2 design (per locked v2 direction in `docs/design/project/CLAUDE.md` §2: "canonical v2 Quieter shell + Flow B in `builder-flows.jsx`"). New surface = Settings → "Manage log fields" (`ManageLogFields` mock in `Build-a-Tracker.html`). This surface ships POST-Xc — slot TBD (likely M1-S6.15+ during the Settings design swap, OR M2 if other surfaces sequence ahead). Xc creates `locked_to_parent=true` custom fields only; flip-to-share UI does not exist in Xc. Custom fields stay scoped to their parent item through the entire Xc dogfood window. Promotion + collision-check lands when the Settings surface ships.
+
+**Deferred specifics (explicit defaults, revisit_at: dogfood-week-1):**
+
+- **Parent-item lifecycle (open_specific #1)** — DEFAULT LEAN LOCKED: pd survives parent archive/delete. `parent_item_id` stays as historical ownership marker even after the parent is gone. Archive of parent: no touch. Delete of parent (rare in Phase 1 — items aren't hard-deleted by default per archive-first model): pd remains orphaned with the original `parent_item_id` intact; no FK cascade, no auto-promote. Revisit if dogfood shows orphaned pds creating UX noise (registry pollution, ⋯-menu surface duplicates, etc.).
+- **Naming-conflict UX (open_specific #4)** — DEFERS with flip-to-share. Locks at Settings-surface sprint start. DEFAULT LEAN: block at flip-time with explicit collision-error toast ("A shared field named X already exists — rename to share, or keep scoped"). No silent rename, no duplicate allowed in shared pool. Per-parent collisions already blocked by (name, parent_item_id) uniqueness — different concern.
+- **Similar-field suggestion (open_specific #5)** — SKIP V1. No suggestion engine at custom-field creation. Collision detection lives only at flip-to-share time. Revisit only if dogfood-week-1 shows users creating duplicate-by-naming fields across items (e.g. 5 trackers each with their own "temperature" field they didn't realize was shareable).
+
+**Reason.** NS-1 (reusable, modular) favors locking the type list at the design-locked 5 — date + single-tag are NS-2 over-reach without a real dogfood signal. NS-7 (don't ship gaps that drown out dogfood signal): flip-to-share UX is genuinely two-mental-models (in-line toggle vs separate Settings action), and the v2 design has already adjudicated this — defaulting to the Settings surface is honest scope. NS-6 (local-first, dogfood-first): the 3 deferred specifics are all post-creation lifecycle/UX concerns where dogfood pain teaches more than pre-locks; explicit defaults prevent indecision-paralysis without forcing a wrong lock.
+
+**Implication.**
+
+- Code plan: Xc custom-field add form has 5-type RadioRow (scale / number / text / multi-tag / yes-no). No flip-to-share toggle. No "similar field" suggestion at creation. No date picker.
+- Schema: no change. dec-0025 column shape stays as-is. UI gates `locked_to_parent` at `true` for all user creates in Xc.
+- Settings "Manage log fields" surface = new sprint slot post-Xc. Naming-conflict UX locks at that sprint start.
+- dogfood-week-1 sweep checks: orphaned pds visible in registry? Duplicate-by-naming custom fields across items? Type-picker missing any obvious type? Each is a revisit trigger.
+
+**Out of scope of this amendment** (still tracked):
+- Settings "Manage log fields" surface itself — separate sprint slot.
+- Date type ship — separate decision when use case earns it.
+- M2 module install flow (out of M1 per prior amendments).
+
+**Frontmatter updates this amendment:** 2 new key_locks (#8 type picker + #9 flip-to-share scope); 3 open_specifics gain explicit default-lean text + 2 strikethrough resolutions.
 
 ## Notes
 

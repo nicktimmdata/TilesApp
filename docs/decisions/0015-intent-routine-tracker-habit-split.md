@@ -24,7 +24,7 @@ open_specifics:
   - "Whether non-list items with members ('related items' pattern reusing `item_memberships`) need a list-vs-related differentiator on the membership row itself"
   - "Habit Goal Mode semantics still moving (side-quest flag) — not locked in this ADR"
   - "~~`recurring_habit` behavior literal rename deferred to M1-S6.5 sprint~~ RESOLVED 2026-05-15 per dec-0017: `loggable` (the rename target) dropped from catalog entirely; `recurring_habit` row in behavior_types simply DELETES in migration 006 reshape, no rename needed."
-  - "Creation-time UX for intent picker (sane default vs forced choice) — implementation TBD"
+  - "~~Creation-time UX for intent picker (sane default vs forced choice) — implementation TBD~~ RESOLVED 2026-05-19 per dec-0024 Amendment 2026-05-19 (Xc reframe): forced choice via Xa 8-picker entry (Routine / Tracker / Habit are 3 of the 8 entries; `pd-intent` value seeded from entry pick — NO 2-radio in CreateItem); editable post-creation via EditItem 2-radio. dec-0017 §'User-facing creation picker' table is the canonical preset spec."
   - "Companion 'Single-number tracker preset' (backlog Needs-triage) surfaced from this thread"
 sprint: M1-S6.5
 revisit_at: M2
@@ -117,6 +117,23 @@ Surfaced in parent conversation `type-behavior-from-stories` walk-end synthesis 
 - dec-0017 itself — source of truth for 8-entry picker + behavior catalog reshape.
 - CONTEXT.md / data-model.md / ui-map.md rewrites — separate canonical doc edits per dec-0017 `affected_files`.
 - dec-0014 amendment for `pd-tap` gesture-context gate — sibling amendment, separate file.
+
+## Amendment 2026-05-19 — pd-intent creation-time UX affirmation (Xc reframe)
+
+Surfaced during M1-S6.14 `/pm-sprint-start` Step 1 context-load 2026-05-19. dec-0024 Xc-reframe amendment (same date) needs dec-0015 to be unambiguous about what "user-picked at creation, editable" means in code.
+
+**Locked phrasing.** key_lock "user picks at creation, editable later" (line 8) resolves to:
+
+- **At create:** `pd-intent` value is seeded from the Xa 8-picker entry choice. User picking "Tracker" from the picker → CreateItem opens with `pd-intent=tracker` already set (via `src/lib/pickerPresets.ts`). User picking "Habit" → `pd-intent=habit`. User picking "Routine" → no `pd-intent` row (Routine doesn't carry intent per key_lock #3). NO 2-radio surface in CreateItem.
+- **Post-create:** EditItem advanced section renders a 2-radio (RadioRow, Xa primitive) labeled "Intent" with options `Tracker / Habit`. Flipping writes a `field_set` event on `pd-intent` via the standard writePath. Only meaningful on items already carrying `per-log-fields` behavior (Routine items don't show the radio; Tracker/Habit items do, and so does any custom-composed item with `per-log-fields` added).
+
+**Reason.** dec-0017 8-picker already discriminates Tracker vs Habit at the entry layer — a 2-radio in CreateItem would duplicate the entry choice without adding signal. NS-2 (earn complexity) blocks redundancy. NS-3 (mental model) preserved: user picked "Habit" from the picker → form opens as a Habit form; they don't see a second "are you SURE this is a Habit?" radio.
+
+**Implication.** No frontmatter `key_locks` rewrites (the 2026-05-15 Amendment already resolved preset architecture to 8 distinct presets). One open_specific moves from open → RESOLVED ("Creation-time UX for intent picker"). Body line 8 retains "user picks at creation, editable later" phrasing — this Amendment's affirmation block carries the modern interpretation.
+
+**Out of scope of this amendment:**
+- EditItem advanced-section layout (RadioRow placement relative to `threshold_hours` NumRow, alertable section, etc.) — implementation detail.
+- Whether `pd-intent` row is materialized eagerly at create or lazily on first flip — DAO concern, not UX lock.
 
 ## Notes
 

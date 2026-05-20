@@ -22,6 +22,18 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Standalone "⋯ → Add custom field" quick-path surface
+
+**Surfaced:** 2026-05-19 from M1-S6.14 `/pm-sprint-start` triage + dec-0024 Amendment 2026-05-19 (Xc reframe).
+
+**Pinned:** 2026-05-19
+
+One-shot field-add quick-path from Item Detail ⋯ menu — skip the full log-fields builder for trivial "add this one field" actions. Forward-planned post-Xc per user 2026-05-19; sooner-than-later priority. Xc ships the full builder (CreateItem for Routine/Tracker/Habit + Item Detail ⋯ menu reachable for any `per-log-fields` item), so the storage substrate (dec-0025 `parent_item_id` + `locked_to_parent`) exists; this surface is a faster sibling for the common "just add notes" / "just add severity" one-off case where opening the full builder is overkill.
+
+Pointers: `docs/decisions/0024-capture-surfaces-sequencing.md` Amendment 2026-05-19 (scope-out rationale + sooner-than-later flag); `docs/design/project/builder-entry.jsx` `ItemDetailMenu` mock (popover anchor under ⋯, locked v2 design); `docs/decisions/0025-custom-field-storage.md` (custom-field storage shape — reused by this quick-path).
+
+---
+
 ### CustomRecurrenceScreen polish — NumRow tap-target + status-bar overlap
 
 **Surfaced:** 2026-05-19 from M1-S6.13 Phase 7.2 phone smoke (dev-client APK build `34790750`).

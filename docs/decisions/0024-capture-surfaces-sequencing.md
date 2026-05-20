@@ -14,6 +14,8 @@ key_locks:
   - "Per-log-fields sheet implemented as additive 4th branch in tap dispatcher per dec-0014 (promptForField branch fires before log write). No refactor of existing 3-branch precedence."
   - "S6.14 (Xc) gains 5th deliverable: custom-field definition UI on Tracker creation. Writes parent-scoped property_defs row with parent_item_id + locked_to_parent flag per dec-0025; reuses Xa form-row primitives. (Amended 2026-05-17 — custom-fields. Slot shifted from S6.13 — Amendment 2026-05-18 design-foundation insert.)"
   - "S6.12 = Design Foundation: Drawer Direction C w/ identity slot + footer gear (`nav.jsx` + `drawer-variants.jsx` → RN) + Landing module-rail (`landing-modulerail.jsx` → RN). Inserted between Xa and Xb to lock drawer/landing contracts before capture-form sprints inherit them. BottomSheet stays ad-hoc in `src/components/picker/` per user 2026-05-18 — no primitive extraction. (Amendment 2026-05-18 design-foundation insert.)"
+  - "pd-intent UX (Xc reframe): pd-intent VALUE inferred from Xa entry choice at item create (Routine = scheduled-only / Tracker = per-log-fields + intent=tracker / Habit = per-log-fields + intent=habit). NO 2-radio surface in CreateItem. EditItem renders a 2-radio in advanced section as post-creation flip surface — implements dec-0015 lock 'user-picked at creation, editable' as entry-pick at create + EditItem flip. Drops the contradicting 'pd-intent 2-radio' phrasing from key_lock #4 — that wording was pre-dec-0015 design carryover. (Amendment 2026-05-19 — Xc reframe.)"
+  - "S6.14 (Xc) custom-field UI scope broadens: log-fields builder reachable from Routine + Tracker + Habit creation flows (any default per-log-fields carrier — Routine via opt-in composition), not Tracker-only. Backend property_defs.{parent_item_id, locked_to_parent} cols stay universal per dec-0025 — schema honors 'any item with per-log-fields behavior'; UI gates entry points to R/T/H for Xc dogfood scope. Standalone '⋯ → Add custom field' quick-path (one-shot field add from Item Detail menu) forward-planned post-Xc; sooner-than-later priority per user 2026-05-19. (Amendment 2026-05-19 — Xc reframe; was key_lock #8 'on Tracker creation' only.)"
 open_specifics:
   - "Minimum-depth sufficiency — revisit at dogfood-week-1 whether text-input forms are usable in practice or need designer pass before more entries."
 affected_files:
@@ -26,6 +28,9 @@ affected_files:
   - "docs/sessions/M1-S6.12-prep.md — REWRITE: was Xb scope, now Design Foundation scope (Drawer + Landing). Per Amendment 2026-05-18 design-foundation insert."
   - "docs/sessions/M1-S6.13-prep.md — RENAME-receive from former S6.12-prep, Xb scope retained verbatim. Per Amendment 2026-05-18 design-foundation insert."
   - "docs/sessions/M1-S6.14-prep.md — RENAME-receive from former S6.13-prep, Xc scope retained verbatim. Per Amendment 2026-05-18 design-foundation insert."
+  - "docs/decisions/0015-intent-routine-tracker-habit-split.md — Amendment 2026-05-19 (Xc reframe affirmation): 'user-picked at creation' resolves to Xa entry choice (NOT a 2-radio in CreateItem); editable flip lives on EditItem 2-radio only."
+  - "docs/backlog.md — pinned forward-plan entry: standalone '⋯ → Add custom field' quick-path post-Xc surface (sooner-than-later priority)."
+  - "docs/sessions/M1-S6.15-prep.md — sprint-plan note (lazy-create): standalone '⋯ → Add custom field' quick-path candidate; per user 2026-05-19 sooner-than-later."
 sprint: M1-S6.11
 revisit_at: dogfood-week-1
 north_stars: [1, 6, 7, 8]
@@ -173,3 +178,32 @@ S6.12 Design Foundation landed. `open_specifics` entry "Foundation Bundle sign-o
 Capture-form sprints (S6.13 Xb / S6.14 Xc) now inherit final shell first-touch — no two-mental-model risk, no post-design rewire on CreateItem-routed surfaces. Foundation lock holds; Goals (S7) slot stays 1 right per key_lock #6.
 
 Frontmatter `open_specifics` reduced from 2 to 1: only "Minimum-depth sufficiency" remains (dogfood-week-1).
+
+## Amendment — 2026-05-19 (Xc reframe — pd-intent UX + custom-field UI scope broadening)
+
+Surfaced during M1-S6.14 `/pm-sprint-start` Step 1 context-load 2026-05-19. Two discrepancies between this ADR's frontmatter and downstream decisions:
+
+1. **key_lock #4 says "pd-intent 2-radio"** but dec-0015 lock says "user-picked at creation, editable" and dec-0017 8-picker already routes Tracker vs Habit as separate entries. The 2-radio at create is redundant with the entry choice.
+2. **key_lock #8 says "custom-field definition UI on Tracker creation"** but the design surface (Build-a-Tracker.html + builder-{core,flows,entry,simple}.jsx, locked v2 per `docs/design/project/CLAUDE.md` §2) is really a universal "Build custom log fields" UI applicable to any item carrying `per-log-fields` behavior — Tracker is one of several default carriers.
+
+**Locked changes.**
+
+- **pd-intent UX (new key_lock #10):** value inferred from Xa entry pick (Routine / Tracker / Habit) at item create — NO 2-radio surface in CreateItem. EditItem renders a 2-radio in advanced section as post-creation flip surface (NS-3 mental model — user can change their mind without re-creating). Implements dec-0015 lock "user-picked at creation, editable" as: entry-pick at create + EditItem 2-radio for flips. Drops the contradicting "pd-intent 2-radio" phrasing from key_lock #4 — that text was pre-dec-0015 design carryover (and is still present verbatim in #4 to preserve amendment paper-trail; reader follows the chronologically-latest lock).
+- **Custom-field UI scope (new key_lock #11):** broadens key_lock #8 "Tracker creation" → "Routine + Tracker + Habit creation" (any default `per-log-fields` carrier). Routine doesn't carry `per-log-fields` by default but can opt-in via behavior composition — when it does, log-fields builder is reachable from its CreateItem flow. Backend property_defs.{parent_item_id, locked_to_parent} cols stay universal per dec-0025 — schema honors "any item with `per-log-fields` behavior" without UI-level discrimination. Xc gates entry points to R/T/H for dogfood scope (NS-7 — don't surface where there's no signal to learn from).
+- **Standalone "⋯ → Add custom field" forward-planned.** Not in Xc scope. Faster surface than the full log-fields builder (one-shot field add from Item Detail ⋯ menu, shown as a popover in the locked design's `ItemDetailMenu` mock). User flagged sooner-than-later priority. Forward-plan note files against `M1-S6.15-prep.md` (lazy-create) and a pinned entry against `docs/backlog.md`.
+
+**Reason.** dec-0015 lock + dec-0017 8-picker shape already discriminate Tracker vs Habit at entry. A 2-radio in CreateItem duplicates the entry choice without adding signal — violates NS-2 (earn complexity). Moving the radio to EditItem keeps the edit surface honest (NS-3) without redundancy at create. Backend universality for custom-fields (any per-log-fields carrier) preserves NS-1 (one registry, one storage shape) while UI gating reflects Xc's narrower dogfood scope (NS-7).
+
+**Implication.**
+
+- Code plan: CreateItem `pd-intent` is set as a side effect of Xa entry routing (preset table in `src/lib/pickerPresets.ts` seeds the intent value) — NOT exposed as a form-row at create. EditItem advanced section gains a `pd-intent` RadioRow above the `threshold_hours` NumRow.
+- Code plan: log-fields builder entry reachable from CreateItem for Routine/Tracker/Habit (via "Build log template" CTA on the Tracker/Habit forms; Routine surfaces only if user composes `per-log-fields` behavior in advanced disclosure); same builder surface reachable from Item Detail ⋯ menu for any item with `per-log-fields` composed.
+- Schema: no change. dec-0025 columns stay as-is.
+- dec-0015 gets a one-line Amendment 2026-05-19 affirmation note (separate edit; same `/pm-sprint-start` Step 2 walk).
+- `M1-S6.15-prep.md` (lazy-create) gains forward-plan note. `backlog.md` gains pinned entry.
+
+**Out of scope of this amendment** (still tracked):
+- Standalone "⋯ Add custom field" surface (forward-planned, post-Xc).
+- M2 module install flow (out of M1 per prior amendments).
+
+**Frontmatter updates this amendment:** 2 new key_locks (#10 pd-intent UX + #11 custom-field UI scope broadening); 3 new `affected_files` entries (dec-0015 affirmation amendment, backlog pinned entry, M1-S6.15-prep lazy-create).
