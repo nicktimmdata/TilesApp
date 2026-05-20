@@ -43,7 +43,7 @@ describe('migration round-trip', () => {
       db.close();
     });
 
-    test('property_defs table exists with expected columns', () => {
+    test('property_defs table exists with expected columns (post-018 ownership cols)', () => {
       const db = freshMigratedDb();
       const cols = db.prepare(`PRAGMA table_info(property_defs)`).all() as Array<{
         name: string;
@@ -60,7 +60,9 @@ describe('migration round-trip', () => {
           'defaulted_active_kinds',
           'id',
           'is_system',
+          'locked_to_parent',
           'name',
+          'parent_item_id',
           'type',
           'validation',
         ].sort()
@@ -73,13 +75,19 @@ describe('migration round-trip', () => {
       db.close();
     });
 
-    test('property_defs.name has a UNIQUE constraint', () => {
+    test('property_defs (name, parent_item_id) is UNIQUE (post-018: name alone no longer UNIQUE)', () => {
+      // mig 018 swapped UNIQUE(name) -> UNIQUE(name, parent_item_id). SQLite
+      // treats NULLs as distinct in a UNIQUE composite, so two system pds w/
+      // NULL parent + same name would NOT collide. Test the constraint by
+      // pinning parent_item_id to a real items row.
       const db = freshMigratedDb();
-      db.exec(`INSERT INTO property_defs (id, name, type, created_at)
-               VALUES ('pd-a', 'duplicated', 'text', '2026-05-16T00:00:00.000Z')`);
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-uq', 'u', 'parent', '[]', '{}', 0, '2026-05-20T00:00:00.000Z')`);
+      db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, parent_item_id, locked_to_parent, created_at)
+               VALUES ('pd-a', 'duplicated', 'text', '["regular"]', '[]', 'it-uq', 1, '2026-05-16T00:00:00.000Z')`);
       expect(() =>
-        db.exec(`INSERT INTO property_defs (id, name, type, created_at)
-                 VALUES ('pd-b', 'duplicated', 'text', '2026-05-16T00:00:00.000Z')`)
+        db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, parent_item_id, locked_to_parent, created_at)
+                 VALUES ('pd-b', 'duplicated', 'text', '["regular"]', '[]', 'it-uq', 1, '2026-05-16T00:00:00.000Z')`)
       ).toThrow(/UNIQUE/);
       db.close();
     });
@@ -367,9 +375,12 @@ describe('migration round-trip', () => {
       // migration_015 widened pd-tap + pd-actioned_at to include 'regular'.
       'pd-tap',
       'pd-actioned_at',
+      // migration_018 seeded Xc Quantity/Intent pds (regular kind).
+      'pd-intent',
+      'pd-tracker_cadences',
     ];
 
-    test('seeds 18 regular-kind system pds (incl. mig_015 widening, mig_017 datetime collapse)', () => {
+    test('seeds 20 regular-kind system pds (incl. mig_015 widening, mig_017 datetime collapse, mig_018 Xc seeds)', () => {
       const db = freshMigratedDb();
       const rows = db
         .prepare(

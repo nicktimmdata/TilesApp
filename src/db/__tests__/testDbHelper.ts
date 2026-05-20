@@ -30,6 +30,7 @@ export const MIGRATION_FILES: readonly string[] = [
   'migration_015_expand_pd_tap_actioned_at_kinds.sql',
   'migration_016_seed_practice_organizer.sql',
   'migration_017_pd_datetime_collapse.sql',
+  'migration_018_property_defs_ownership.sql',
 ];
 
 export function openTestDb(): DB {

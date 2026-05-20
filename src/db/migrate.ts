@@ -4,6 +4,11 @@ import { getDatabase } from './db';
 interface Migration {
   name: string;
   asset: number;
+  // When true (default), the runner wraps the SQL in withTransactionAsync.
+  // Set false for migrations that must toggle PRAGMA foreign_keys (which is a
+  // no-op inside a transaction) — those migrations manage their own atomicity
+  // via PRAGMA + BEGIN/COMMIT inside the .sql file itself.
+  wrapInTransaction?: boolean;
 }
 
 // Append-only. Never edit a migration after it has run on a device — add a new
@@ -27,6 +32,10 @@ const MIGRATIONS: Migration[] = [
   { name: '015_expand_pd_tap_actioned_at_kinds', asset: require('../../migrations/sqlite/migration_015_expand_pd_tap_actioned_at_kinds.sql') },
   { name: '016_seed_practice_organizer', asset: require('../../migrations/sqlite/migration_016_seed_practice_organizer.sql') },
   { name: '017_pd_datetime_collapse', asset: require('../../migrations/sqlite/migration_017_pd_datetime_collapse.sql') },
+  // 018 toggles PRAGMA foreign_keys around a copy-and-swap of property_defs;
+  // PRAGMA foreign_keys cannot toggle inside a transaction, so this migration
+  // runs raw and uses BEGIN/COMMIT inside the .sql file to stay atomic.
+  { name: '018_property_defs_ownership', asset: require('../../migrations/sqlite/migration_018_property_defs_ownership.sql'), wrapInTransaction: false },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {
@@ -54,13 +63,24 @@ export async function runMigrations(): Promise<void> {
   for (const migration of MIGRATIONS) {
     if (applied.has(migration.name)) continue;
     const sql = await loadSql(migration.asset);
-    await db.withTransactionAsync(async () => {
+    if (migration.wrapInTransaction === false) {
+      // Migration manages its own atomicity (PRAGMA toggles can't run inside a
+      // transaction). The .sql file is responsible for BEGIN/COMMIT.
       await db.execAsync(sql);
       await db.runAsync(
         'INSERT INTO _migrations (name, applied_at) VALUES (?, ?)',
         migration.name,
         new Date().toISOString()
       );
-    });
+    } else {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(sql);
+        await db.runAsync(
+          'INSERT INTO _migrations (name, applied_at) VALUES (?, ?)',
+          migration.name,
+          new Date().toISOString()
+        );
+      });
+    }
   }
 }
