@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { BehaviorChip } from '../components/BehaviorChip';
+import { BottomSheet } from '../components/BottomSheet';
 import { Chip } from '../components/forms/Chip';
 import { ChipRow } from '../components/forms/ChipRow';
 import { CommaListRow } from '../components/forms/CommaListRow';
@@ -31,19 +32,23 @@ import { TextRow } from '../components/forms/TextRow';
 import { WeeklySubPicker } from '../components/forms/WeeklySubPicker';
 import { LabelChip } from '../components/LabelChip';
 import { type EntryId, pickerEntry } from '../components/picker/PickerEntries';
+import { getDatabase } from '../db/db';
 import { createItem } from '../db/itemsDao';
 import {
   applyAssignmentToggle,
   listLabelTypes,
   listLabelsByType,
 } from '../db/labelsDao';
+import { createScoped } from '../db/propertyDefsDao';
 import { recordAction } from '../db/writePath';
+import { CUSTOM_FIELD_TYPE_TO_PD_TYPE } from '../lib/customFieldTypes';
 import { newId } from '../lib/id';
 import { presetFor } from '../lib/pickerPresets';
 import { type QuickPickToken, quickPickResolve } from '../lib/quickPickResolve';
 import { recurrenceBuild } from '../lib/recurrenceBuild';
 import { hhmmToBucket } from '../lib/timeBuckets';
 import { DEFAULT_USER_ID } from '../lib/user';
+import { LogFieldsBuilder, type PendingCustomField } from './LogFieldsBuilder';
 import { colors, fontFamily, spacing, type as typeStyles } from '../theme/tokens';
 import type { DatetimeValue, ID, JSONValue, Label, LabelType, RecordActionFieldInput, RuleObj, Slot } from '../types';
 
@@ -65,17 +70,6 @@ const SECTION_TITLES: Record<string, string> = {
   priority: 'PRIORITY',
   status: 'STATUS',
 };
-
-const HABIT_CADENCE_OPTIONS = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-] as const;
-
-const RESET_CADENCE_OPTIONS = [
-  { value: 'never', label: 'Never' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-] as const;
 
 const REPEAT_OPTIONS = [
   { value: 'never', label: 'Never' },
@@ -109,12 +103,17 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
   const [error, setError] = useState<string | null>(null);
 
   // Per-entry rich-row state — Xb wires scheduling; Xc wires counts / intent.
-  const [cadence, setCadence] = useState<string | null>(null);
-  const [resetCadence, setResetCadence] = useState<string | null>('never');
   const [repeat, setRepeat] = useState<string | null>('never');
-  const [target, setTarget] = useState<number | null>(null);
   const [checklist, setChecklist] = useState<string[]>([]);
   const [listItems, setListItems] = useState<string[]>([]);
+
+  // Xc Quantity/Intent state (M1-S6.14): tracker_cadences free-text list,
+  // pd-count_target numeric, pending custom-field defs captured by the
+  // LogFieldsBuilder sheet pre-create. All persist via the atomic Save tx.
+  const [trackerCadences, setTrackerCadences] = useState<string[]>([]);
+  const [countTarget, setCountTarget] = useState<number | null>(null);
+  const [pendingCustomFields, setPendingCustomFields] = useState<PendingCustomField[]>([]);
+  const [logFieldsSheetOpen, setLogFieldsSheetOpen] = useState(false);
 
   // Routine scheduling state (Xb)
   const [recurrenceKind, setRecurrenceKind] = useState<'daily' | 'weekly' | 'monthly' | 'custom' | null>(null);
@@ -181,53 +180,122 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
     setSaving(true);
     setError(null);
     try {
-      const created = await createItem({
-        user_id: DEFAULT_USER_ID,
-        name: trimmed,
-        notes: entryId === 'note' && notes.trim() ? notes : null,
-        behaviors: preset.behaviors,
-      });
-
-      const fields: RecordActionFieldInput[] = [];
-
-      if (entryId === 'routine') {
-        const rules: RuleObj[] = customRules ?? buildRoutineRules(recurrenceKind, byday, bymonthday, slots);
-        if (rules.length > 0) {
-          fields.push({ property_def_id: 'pd-recurrence', value_json: rules as unknown as JSONValue });
-        }
-      }
-
-      if (entryId === 'event') {
-        if (startDt) fields.push({ property_def_id: 'pd-start_datetime', value_json: startDt as unknown as JSONValue });
-        if (endDt)   fields.push({ property_def_id: 'pd-end_datetime',   value_json: endDt as unknown as JSONValue });
-      }
-
-      if (entryId === 'reminder') {
-        if (startDt) fields.push({ property_def_id: 'pd-start_datetime', value_json: startDt as unknown as JSONValue });
-      }
-
-      if (entryId === 'todo') {
-        if (dueDt) fields.push({ property_def_id: 'pd-due_datetime', value_json: dueDt as unknown as JSONValue });
-      }
-
-      if (fields.length > 0) {
-        await recordAction({
-          item_id: created.id,
+      const handle = await getDatabase();
+      // R3 (plan Resolutions 2026-05-20): all writes atomic. If ANY step
+      // throws, the entire transaction rolls back — no half-saved item is
+      // visible on Landing. createItem + per-pd createScoped + recordAction +
+      // label assigns all share this single connection (getDatabase() is a
+      // singleton; expo-sqlite serializes statements per connection). Nested
+      // withTransactionAsync calls inside the DAOs are a no-op once the
+      // outer BEGIN holds.
+      await handle.withTransactionAsync(async () => {
+        // 1. Create the item row.
+        const created = await createItem({
           user_id: DEFAULT_USER_ID,
-          source: 'manual',
-          fields,
+          name: trimmed,
+          notes: entryId === 'note' && notes.trim() ? notes : null,
+          behaviors: preset.behaviors,
         });
-      }
 
-      for (const [, set] of selected) {
-        if (set.size === 0) continue;
-        await applyAssignmentToggle({
-          entity_id: created.id,
-          entity_type: 'item',
-          toAdd: [...set],
-          toRemove: [],
-        });
-      }
+        // 2. Per-pending createScoped — capture the freshly-minted pdIds so
+        // we can write pd-tracked_properties via recordAction below.
+        const createdPdIds: string[] = [];
+        for (const cf of pendingCustomFields) {
+          const pdId = `pd-${newId()}`;
+          const validation: Record<string, JSONValue> = {
+            fieldType: cf.config.type,
+            required: cf.required,
+          };
+          if (cf.config.type === 'scale') {
+            validation.min = cf.config.min;
+            validation.max = cf.config.max;
+          }
+          if (cf.config.type === 'number' && cf.config.unit) {
+            validation.unit = cf.config.unit;
+          }
+          if (cf.config.type === 'multitag') {
+            validation.options = cf.config.options;
+          }
+          await createScoped({
+            id: pdId,
+            name: cf.name,
+            type: CUSTOM_FIELD_TYPE_TO_PD_TYPE[cf.config.type],
+            parent_item_id: created.id,
+            validation,
+          });
+          createdPdIds.push(pdId);
+        }
+
+        // 3. recordAction — Xb scheduling pds + Xc intent / count / cadences /
+        //    tracked_properties. Single occurrence_id spans all field writes.
+        const fields: RecordActionFieldInput[] = [];
+
+        if (entryId === 'routine') {
+          const rules: RuleObj[] = customRules ?? buildRoutineRules(recurrenceKind, byday, bymonthday, slots);
+          if (rules.length > 0) {
+            fields.push({ property_def_id: 'pd-recurrence', value_json: rules as unknown as JSONValue });
+          }
+        }
+
+        if (entryId === 'event') {
+          if (startDt) fields.push({ property_def_id: 'pd-start_datetime', value_json: startDt as unknown as JSONValue });
+          if (endDt)   fields.push({ property_def_id: 'pd-end_datetime',   value_json: endDt as unknown as JSONValue });
+        }
+
+        if (entryId === 'reminder') {
+          if (startDt) fields.push({ property_def_id: 'pd-start_datetime', value_json: startDt as unknown as JSONValue });
+        }
+
+        if (entryId === 'todo') {
+          if (dueDt) fields.push({ property_def_id: 'pd-due_datetime', value_json: dueDt as unknown as JSONValue });
+          if (checklist.length > 0) {
+            fields.push({ property_def_id: 'pd-checklist', value_json: checklist as unknown as JSONValue });
+          }
+        }
+
+        // pd-intent inferred from preset (Tracker / Habit). dec-0015.
+        if (preset.intent) {
+          fields.push({ property_def_id: 'pd-intent', value_text: preset.intent });
+        }
+
+        // Habit + Tracker — pd-count_target + pd-tracker_cadences. dec-0024.
+        if ((entryId === 'habit' || entryId === 'tracker') && countTarget != null) {
+          fields.push({ property_def_id: 'pd-count_target', value_num: countTarget });
+        }
+        if ((entryId === 'habit' || entryId === 'tracker') && trackerCadences.length > 0) {
+          fields.push({ property_def_id: 'pd-tracker_cadences', value_json: trackerCadences as unknown as JSONValue });
+        }
+
+        // pd-tracked_properties — the freshly-created scoped pdIds. Empty
+        // pendingCustomFields → skip; behavior_config projection handles
+        // absence correctly.
+        if (createdPdIds.length > 0) {
+          fields.push({ property_def_id: 'pd-tracked_properties', value_json: createdPdIds as unknown as JSONValue });
+        }
+
+        if (fields.length > 0) {
+          await recordAction({
+            item_id: created.id,
+            user_id: DEFAULT_USER_ID,
+            source: 'manual',
+            behavior: preset.behaviors[0] ?? null,
+            fields,
+            // skipTx: outer withTransactionAsync already holds BEGIN.
+            skipTx: true,
+          });
+        }
+
+        // 4. Label assignments — preserved from pre-Xc.
+        for (const [, set] of selected) {
+          if (set.size === 0) continue;
+          await applyAssignmentToggle({
+            entity_id: created.id,
+            entity_type: 'item',
+            toAdd: [...set],
+            toRemove: [],
+          });
+        }
+      });
       onCreated();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
@@ -283,10 +351,6 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
         scheme,
         notes,
         setNotes,
-        cadence,
-        setCadence,
-        target,
-        setTarget,
         listItems,
         setListItems,
         checklist,
@@ -313,6 +377,12 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
         setDueDt,
         pickerOpen,
         setPickerOpen,
+        trackerCadences,
+        setTrackerCadences,
+        countTarget,
+        setCountTarget,
+        pendingCustomFieldCount: pendingCustomFields.length,
+        onOpenLogFields: () => setLogFieldsSheetOpen(true),
       })}
 
       <MoreOptions
@@ -325,8 +395,6 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
         <>
           {renderEntryAdvanced({
             entryId,
-            resetCadence,
-            setResetCadence,
             repeat,
             setRepeat,
           })}
@@ -415,6 +483,21 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
         }}
         onCancel={() => setPickerOpen(null)}
       />
+      {/* R3 (plan Resolutions 2026-05-20): LogFieldsBuilder mounted as a
+          BottomSheet — NOT a route push, NOT pre-save. Pending fields live
+          in CreateItem state; the atomic Save tx persists them. */}
+      <BottomSheet
+        visible={logFieldsSheetOpen}
+        onClose={() => setLogFieldsSheetOpen(false)}
+      >
+        <LogFieldsBuilder
+          mode="pre-create"
+          itemName={trimmed || 'this item'}
+          pendingCustomFields={pendingCustomFields}
+          setPendingCustomFields={setPendingCustomFields}
+          onClose={() => setLogFieldsSheetOpen(false)}
+        />
+      </BottomSheet>
     </>
   );
 }
@@ -424,10 +507,6 @@ interface PrimaryProps {
   scheme: ReturnType<typeof useColorScheme>;
   notes: string;
   setNotes: (v: string) => void;
-  cadence: string | null;
-  setCadence: (v: string) => void;
-  target: number | null;
-  setTarget: (v: number) => void;
   listItems: string[];
   setListItems: (v: string[]) => void;
   checklist: string[];
@@ -456,6 +535,13 @@ interface PrimaryProps {
   setDueDt: (v: DatetimeValue) => void;
   pickerOpen: null | 'start' | 'end' | 'due';
   setPickerOpen: (v: null | 'start' | 'end' | 'due') => void;
+  // Xc Quantity/Intent (Tracker + Habit)
+  trackerCadences: string[];
+  setTrackerCadences: (v: string[]) => void;
+  countTarget: number | null;
+  setCountTarget: (v: number) => void;
+  pendingCustomFieldCount: number;
+  onOpenLogFields: () => void;
 }
 
 function renderEntryPrimary(p: PrimaryProps) {
@@ -623,20 +709,39 @@ function renderEntryPrimary(p: PrimaryProps) {
       );
     }
     case 'tracker':
-      return <LogFieldsTile entryId="tracker" />;
+      return (
+        <>
+          <FieldLabel optional>Cadence</FieldLabel>
+          <CommaListRow
+            value={p.trackerCadences}
+            onChange={p.setTrackerCadences}
+            placeholder="e.g. daily, weekly"
+          />
+          <FieldLabel optional>Target per log</FieldLabel>
+          <NumRow value={p.countTarget} onChange={p.setCountTarget} min={0} max={9999} />
+          <LogFieldsTile
+            entryId="tracker"
+            pendingCount={p.pendingCustomFieldCount}
+            onPress={p.onOpenLogFields}
+          />
+        </>
+      );
     case 'habit':
       return (
         <>
-          <FieldLabel>Cadence</FieldLabel>
-          <RadioRow
-            options={HABIT_CADENCE_OPTIONS}
-            selected={p.cadence}
-            onSelect={p.setCadence}
-            hue="teal"
+          <FieldLabel optional>Cadence</FieldLabel>
+          <CommaListRow
+            value={p.trackerCadences}
+            onChange={p.setTrackerCadences}
+            placeholder="e.g. daily, weekly"
           />
-          <FieldLabel optional>Target per day</FieldLabel>
-          <NumRow value={p.target} onChange={p.setTarget} min={0} max={99} />
-          <LogFieldsTile entryId="habit" />
+          <FieldLabel optional>Target per log</FieldLabel>
+          <NumRow value={p.countTarget} onChange={p.setCountTarget} min={0} max={9999} />
+          <LogFieldsTile
+            entryId="habit"
+            pendingCount={p.pendingCustomFieldCount}
+            onPress={p.onOpenLogFields}
+          />
         </>
       );
   }
@@ -644,8 +749,6 @@ function renderEntryPrimary(p: PrimaryProps) {
 
 interface AdvancedProps {
   entryId: EntryId;
-  resetCadence: string | null;
-  setResetCadence: (v: string) => void;
   repeat: string | null;
   setRepeat: (v: string) => void;
 }
@@ -670,16 +773,6 @@ function renderEntryAdvanced(p: AdvancedProps) {
         </>
       );
     case 'tracker':
-      return (
-        <>
-          <FieldLabel optional>Reset cadence</FieldLabel>
-          <RadioRow
-            options={RESET_CADENCE_OPTIONS}
-            selected={p.resetCadence}
-            onSelect={p.setResetCadence}
-          />
-        </>
-      );
     case 'routine':
     case 'habit':
     case 'list':
@@ -687,15 +780,24 @@ function renderEntryAdvanced(p: AdvancedProps) {
   }
 }
 
-function LogFieldsTile({ entryId }: { entryId: 'tracker' | 'habit' }) {
+interface LogFieldsTileProps {
+  entryId: 'tracker' | 'habit';
+  pendingCount?: number;
+  onPress?: () => void;
+}
+
+function LogFieldsTile({ entryId, pendingCount = 0, onPress }: LogFieldsTileProps) {
   const scheme = useColorScheme();
   const T = scheme === 'dark' ? colors.dark : colors.light;
   const title = entryId === 'tracker' ? 'Log fields' : 'Log template';
   const subtitle =
-    entryId === 'tracker'
-      ? 'What to capture each time you log'
-      : 'Optional — capture details on each tap';
-  return (
+    pendingCount > 0
+      ? `${pendingCount} field${pendingCount === 1 ? '' : 's'} pending — tap to edit`
+      : entryId === 'tracker'
+        ? 'What to capture each time you log'
+        : 'Optional — capture details on each tap';
+  const ctaLabel = pendingCount > 0 ? 'Edit' : 'Set up';
+  const tile = (
     <View
       style={[
         styles.logTile,
@@ -727,10 +829,17 @@ function LogFieldsTile({ entryId }: { entryId: 'tracker' | 'habit' }) {
         <Text
           style={[typeStyles.caption, { color: T.olive, fontWeight: '600' }]}
         >
-          Set up
+          {ctaLabel}
         </Text>
       </View>
     </View>
+  );
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole="button">
+      {tile}
+    </Pressable>
+  ) : (
+    tile
   );
 }
 
@@ -752,7 +861,7 @@ const MORE_COUNT: Record<EntryId, string | undefined> = {
   list: 'labels',
   reminder: 'repeat · labels',
   routine: 'labels',
-  tracker: 'reset cadence · labels',
+  tracker: 'labels',
   habit: 'labels',
 };
 
