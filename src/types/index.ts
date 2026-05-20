@@ -431,3 +431,34 @@ export interface DatetimeValue {
   at: string;
   token?: string;
 }
+
+// ── M1-S6.14 Xc Quantity/Intent types ───────────────────────────────────────
+
+// 5 custom-field types per dec-0025 Amendment 2026-05-19 (Build-a-Tracker.html
+// v2 FIELD_TYPES). Storage maps to typed value_* cols per dec-0014.
+export type CustomFieldType =
+  | 'scale'      // value_num clamped to {min..max}
+  | 'number'     // value_num; optional unit/precision
+  | 'text'       // value_text single-line (multiline reserved)
+  | 'multitag'   // value_json (json_array of option strings)
+  | 'yesno';     // value_num 0|1
+
+export type CustomFieldConfig =
+  | { type: 'scale'; min: number; max: number }
+  | { type: 'number'; unit?: string; precision?: number }
+  | { type: 'text'; multiline?: boolean }
+  | { type: 'multitag'; options: string[] }
+  | { type: 'yesno' };
+
+// Resolved log-field surface for a per-log-fields item. Built from
+// behavior_config['per-log-fields'].tracked_properties + per-pd config.
+// Source: 'system' for global pds (pd-notes etc.); 'scoped' for user-created
+// locked_to_parent=true pds; 'shared' for flipped pds (post-Xc).
+export interface LogFieldDef {
+  property_def_id: ID;
+  name: string;
+  fieldType: CustomFieldType;
+  config: CustomFieldConfig;
+  required: boolean;
+  source: 'system' | 'scoped' | 'shared';
+}
