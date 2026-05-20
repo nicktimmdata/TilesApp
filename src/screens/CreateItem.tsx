@@ -181,13 +181,9 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
     setError(null);
     try {
       const handle = await getDatabase();
-      // R3 (plan Resolutions 2026-05-20): all writes atomic. If ANY step
-      // throws, the entire transaction rolls back — no half-saved item is
-      // visible on Landing. createItem + per-pd createScoped + recordAction +
-      // label assigns all share this single connection (getDatabase() is a
-      // singleton; expo-sqlite serializes statements per connection). Nested
-      // withTransactionAsync calls inside the DAOs are a no-op once the
-      // outer BEGIN holds.
+      // R3 (plan Resolutions 2026-05-20): all writes atomic. Inner DAOs
+      // pass skipTx:true — expo-sqlite's withTransactionAsync issues a
+      // literal BEGIN, so nesting throws.
       await handle.withTransactionAsync(async () => {
         // 1. Create the item row.
         const created = await createItem({
@@ -293,9 +289,11 @@ export function CreateItem({ entryId, initialName, onCancel, onCreated, onCustom
             entity_type: 'item',
             toAdd: [...set],
             toRemove: [],
+            skipTx: true,
           });
         }
       });
+      setSaving(false);
       onCreated();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));

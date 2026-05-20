@@ -267,11 +267,12 @@ export interface ApplyToggleInput {
   entity_type: EntityType;
   toAdd: ID[];     // label_ids to add
   toRemove: ID[];  // label_ids to remove
+  skipTx?: boolean;
 }
 
 export async function applyAssignmentToggle(input: ApplyToggleInput): Promise<void> {
   const db = await getDatabase();
-  await db.withTransactionAsync(async () => {
+  const body = async () => {
     for (const labelId of input.toRemove) {
       await db.runAsync(
         'DELETE FROM label_assignments WHERE label_id = ? AND entity_id = ? AND entity_type = ?',
@@ -291,7 +292,12 @@ export async function applyAssignmentToggle(input: ApplyToggleInput): Promise<vo
         assigned_at
       );
     }
-  });
+  };
+  if (input.skipTx) {
+    await body();
+  } else {
+    await db.withTransactionAsync(body);
+  }
 }
 
 // Convenience for screens — toggle one chip on a single (entity, label_type)
