@@ -43,55 +43,6 @@ describe('migration round-trip', () => {
       db.close();
     });
 
-    test('property_defs table exists with expected columns (post-018 ownership cols)', () => {
-      const db = freshMigratedDb();
-      const cols = db.prepare(`PRAGMA table_info(property_defs)`).all() as Array<{
-        name: string;
-        type: string;
-        notnull: number;
-        dflt_value: string | null;
-      }>;
-      const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
-      expect(Object.keys(byName).sort()).toEqual(
-        [
-          'allowed_kinds',
-          'allowed_values',
-          'created_at',
-          'defaulted_active_kinds',
-          'id',
-          'is_system',
-          'locked_to_parent',
-          'name',
-          'parent_item_id',
-          'type',
-          'validation',
-        ].sort()
-      );
-      expect(byName.id.type).toBe('TEXT');
-      expect(byName.name.notnull).toBe(1);
-      expect(byName.allowed_kinds.notnull).toBe(1);
-      expect(byName.allowed_kinds.dflt_value).toBe("'[]'");
-      expect(byName.defaulted_active_kinds.dflt_value).toBe("'[]'");
-      db.close();
-    });
-
-    test('property_defs (name, parent_item_id) is UNIQUE (post-018: name alone no longer UNIQUE)', () => {
-      // mig 018 swapped UNIQUE(name) -> UNIQUE(name, parent_item_id). SQLite
-      // treats NULLs as distinct in a UNIQUE composite, so two system pds w/
-      // NULL parent + same name would NOT collide. Test the constraint by
-      // pinning parent_item_id to a real items row.
-      const db = freshMigratedDb();
-      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
-               VALUES ('it-uq', 'u', 'parent', '[]', '{}', 0, '2026-05-20T00:00:00.000Z')`);
-      db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, parent_item_id, locked_to_parent, created_at)
-               VALUES ('pd-a', 'duplicated', 'text', '["regular"]', '[]', 'it-uq', 1, '2026-05-16T00:00:00.000Z')`);
-      expect(() =>
-        db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, parent_item_id, locked_to_parent, created_at)
-                 VALUES ('pd-b', 'duplicated', 'text', '["regular"]', '[]', 'it-uq', 1, '2026-05-16T00:00:00.000Z')`)
-      ).toThrow(/UNIQUE/);
-      db.close();
-    });
-
     test('item_properties table exists with composite PK on (item_id, property_def_id)', () => {
       const db = freshMigratedDb();
       const cols = db.prepare(`PRAGMA table_info(item_properties)`).all() as Array<{
@@ -629,6 +580,57 @@ describe('migration round-trip', () => {
         .all('r-1', '2026-05-17T07:00:00.000Z') as Array<{ detail: string }>;
       const planText = plan.map((r) => r.detail).join(' | ');
       expect(planText).toMatch(/idx_action_logs_materialize_idem/);
+      db.close();
+    });
+  });
+
+  describe('migration 018 — property_defs ownership', () => {
+    test('property_defs table exists with expected columns (post-018 ownership cols)', () => {
+      const db = freshMigratedDb();
+      const cols = db.prepare(`PRAGMA table_info(property_defs)`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        dflt_value: string | null;
+      }>;
+      const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
+      expect(Object.keys(byName).sort()).toEqual(
+        [
+          'allowed_kinds',
+          'allowed_values',
+          'created_at',
+          'defaulted_active_kinds',
+          'id',
+          'is_system',
+          'locked_to_parent',
+          'name',
+          'parent_item_id',
+          'type',
+          'validation',
+        ].sort()
+      );
+      expect(byName.id.type).toBe('TEXT');
+      expect(byName.name.notnull).toBe(1);
+      expect(byName.allowed_kinds.notnull).toBe(1);
+      expect(byName.allowed_kinds.dflt_value).toBe("'[]'");
+      expect(byName.defaulted_active_kinds.dflt_value).toBe("'[]'");
+      db.close();
+    });
+
+    test('property_defs (name, parent_item_id) is UNIQUE (post-018: name alone no longer UNIQUE)', () => {
+      // mig 018 swapped UNIQUE(name) -> UNIQUE(name, parent_item_id). SQLite
+      // treats NULLs as distinct in a UNIQUE composite, so two system pds w/
+      // NULL parent + same name would NOT collide. Test the constraint by
+      // pinning parent_item_id to a real items row.
+      const db = freshMigratedDb();
+      db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+               VALUES ('it-uq', 'u', 'parent', '[]', '{}', 0, '2026-05-20T00:00:00.000Z')`);
+      db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, parent_item_id, locked_to_parent, created_at)
+               VALUES ('pd-a', 'duplicated', 'text', '["regular"]', '[]', 'it-uq', 1, '2026-05-16T00:00:00.000Z')`);
+      expect(() =>
+        db.exec(`INSERT INTO property_defs (id, name, type, allowed_kinds, defaulted_active_kinds, parent_item_id, locked_to_parent, created_at)
+                 VALUES ('pd-b', 'duplicated', 'text', '["regular"]', '[]', 'it-uq', 1, '2026-05-16T00:00:00.000Z')`)
+      ).toThrow(/UNIQUE/);
       db.close();
     });
   });

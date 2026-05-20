@@ -14,7 +14,13 @@
 --      from migration 016 seed)
 --   6. RENAME new -> property_defs
 --   7. Seed Xc system pds + extend bt-per-log-fields optional_properties
---   8. PRAGMA foreign_key_check (assert no orphans were introduced)
+--   8. Assert pragma_foreign_key_check is empty. SQLite's RAISE() is
+--      trigger-only, so the assertion uses a temp-table CHECK: insert
+--      COUNT(*) from pragma_foreign_key_check into a column with
+--      CHECK (violation_count = 0). If any orphans surfaced, the CHECK
+--      fails, the INSERT throws, the BEGIN/COMMIT rolls back the entire
+--      migration. Belt-and-suspenders against future column-reorder bugs
+--      while foreign_keys is OFF.
 --   9. COMMIT
 --  10. PRAGMA foreign_keys=ON
 --
@@ -66,6 +72,21 @@ INSERT INTO property_defs (id, name, type, validation, allowed_values, allowed_k
 UPDATE behavior_types
    SET optional_properties = '["pd-tracked_properties","pd-is_adhoc","pd-auto_extension_rule","pd-tracker_color","pd-intent","pd-tracker_cadences"]'
  WHERE name = 'per-log-fields';
+
+-- 6. Assert zero orphan references introduced by the swap.
+-- With foreign_keys=OFF during the swap, nothing else enforces FK integrity,
+-- so this is the canary against future column-reorder bugs in the INSERT
+-- SELECT above (e.g. dropping defaulted_active_kinds silently). SQLite's
+-- RAISE() builtin is trigger-only, so we use a temp-table CHECK constraint:
+-- if pragma_foreign_key_check returns ANY rows, COUNT(*) > 0, the CHECK
+-- fails on INSERT, and the failure aborts the enclosing BEGIN/COMMIT —
+-- rolling back the entire migration. Clean run on ~20-row property_defs: ~0ms.
+CREATE TEMP TABLE _mig018_fk_assert (
+  violation_count INTEGER NOT NULL CHECK (violation_count = 0)
+);
+INSERT INTO _mig018_fk_assert (violation_count)
+  SELECT COUNT(*) FROM pragma_foreign_key_check;
+DROP TABLE _mig018_fk_assert;
 
 COMMIT;
 

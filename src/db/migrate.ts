@@ -4,10 +4,33 @@ import { getDatabase } from './db';
 interface Migration {
   name: string;
   asset: number;
-  // When true (default), the runner wraps the SQL in withTransactionAsync.
-  // Set false for migrations that must toggle PRAGMA foreign_keys (which is a
-  // no-op inside a transaction) — those migrations manage their own atomicity
-  // via PRAGMA + BEGIN/COMMIT inside the .sql file itself.
+  /**
+   * When true (default), the runner wraps the SQL in withTransactionAsync.
+   * Set false for the SQLite copy-and-swap pattern (and any other migration
+   * that needs to toggle a connection-level PRAGMA). Contract:
+   *
+   *   - When to set `false`: the migration needs to toggle a connection-level
+   *     PRAGMA (e.g. `foreign_keys=OFF` for ALTER-via-rebuild), which SQLite
+   *     treats as a no-op inside a transaction.
+   *
+   *   - .sql file responsibility: when `wrapInTransaction: false`, the .sql
+   *     file MUST contain its own `BEGIN; ... COMMIT;` to maintain atomicity,
+   *     PLUS any required PRAGMA toggles wrapping the BEGIN/COMMIT pair
+   *     (PRAGMA before BEGIN, restore after COMMIT). For copy-and-swap also
+   *     assert `pragma_foreign_key_check` is empty inside the BEGIN/COMMIT
+   *     (SQLite's RAISE() is trigger-only, so the canonical pattern is a
+   *     temp table with `CHECK (violation_count = 0)` — see mig 018 step 8).
+   *     A non-empty result will fail the INSERT and roll back the migration.
+   *
+   *   - Replay safety: see the defensive comment near runner line ~70 (the
+   *     `wrapInTransaction === false` branch in runMigrations below). The
+   *     runner cannot atomically bind the SQL execution to the `_migrations`
+   *     INSERT in this mode, so a crash between the two can leave the
+   *     schema migrated but unrecorded. Migrations using
+   *     `wrapInTransaction: false` MUST be idempotent or replay-safe
+   *     (e.g. CREATE TABLE IF NOT EXISTS, or detect the post-migration
+   *     shape and exit early).
+   */
   wrapInTransaction?: boolean;
 }
 
@@ -66,6 +89,17 @@ export async function runMigrations(): Promise<void> {
     if (migration.wrapInTransaction === false) {
       // Migration manages its own atomicity (PRAGMA toggles can't run inside a
       // transaction). The .sql file is responsible for BEGIN/COMMIT.
+      //
+      // NOTE: when wrapInTransaction=false, the runner cannot atomically bind
+      // the SQL execution to the _migrations INSERT — they run in separate
+      // transactions (the mig's own BEGIN/COMMIT, then a separate runAsync).
+      // If the process dies between them, the schema migration applied but
+      // went unrecorded; on next launch the runner replays the same SQL file.
+      // Migrations using wrapInTransaction=false MUST be idempotent or
+      // replay-safe (e.g., guard with CREATE TABLE IF NOT EXISTS, or check
+      // for the post-migration shape before mutating). The wrap=true path
+      // doesn't have this gap because both writes commit together.
+      // See migration 018 for the canonical example.
       await db.execAsync(sql);
       await db.runAsync(
         'INSERT INTO _migrations (name, applied_at) VALUES (?, ?)',

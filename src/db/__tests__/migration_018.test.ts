@@ -102,4 +102,40 @@ describe('migration 018 — property_defs ownership + Xc pd seeds', () => {
     expect(n).toBe(0);
     db.close();
   });
+
+  test('foreign_key_check assertion pattern aborts a transaction when orphans exist', () => {
+    // Standalone validation of the mechanism used in mig 018 step 8 (the temp
+    // CHECK-table pattern, since SQLite RAISE() is trigger-only). Wires up
+    // FK-cascading tables, forges an orphan reference with foreign_keys=OFF,
+    // runs the same CHECK INSERT against pragma_foreign_key_check, and
+    // verifies that (a) the INSERT throws and (b) wrapping it in BEGIN/COMMIT
+    // causes the entire transaction to roll back.
+    const db = freshMigratedDb();
+    // Forge an orphan: create a child item_properties row whose property_def_id
+    // does not exist, with foreign_keys briefly disabled.
+    db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+             VALUES ('it-orphan', 'u', 'P', '[]', '{}', 0, '2026-05-20T00:00:00.000Z')`);
+    db.pragma('foreign_keys = OFF');
+    db.exec(`INSERT INTO item_properties (item_id, property_def_id, value_text, updated_at)
+             VALUES ('it-orphan', 'pd-does-not-exist', 'x', '2026-05-20T00:00:00.000Z')`);
+    db.pragma('foreign_keys = ON');
+
+    // pragma_foreign_key_check should now report exactly one violation.
+    const violations = db.prepare(`SELECT COUNT(*) AS n FROM pragma_foreign_key_check`).get() as { n: number };
+    expect(violations.n).toBeGreaterThan(0);
+
+    // The CHECK-table assertion should throw, and inside BEGIN/COMMIT it
+    // should roll back the wrapping transaction.
+    db.exec('BEGIN');
+    expect(() => {
+      db.exec(`CREATE TEMP TABLE _mig018_fk_assert_test (
+                 violation_count INTEGER NOT NULL CHECK (violation_count = 0)
+               );
+               INSERT INTO _mig018_fk_assert_test (violation_count)
+                 SELECT COUNT(*) FROM pragma_foreign_key_check;`);
+    }).toThrow(/CHECK/);
+    db.exec('ROLLBACK');
+
+    db.close();
+  });
 });
