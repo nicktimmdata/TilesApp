@@ -4,7 +4,7 @@ import type {
 } from '../types';
 import { newId } from '../lib/id';
 import { getDatabase } from './db';
-import { regenBehaviorConfig } from './behaviorConfigCache';
+import { isProjectingPd, regenBehaviorConfig } from './behaviorConfigCache';
 
 // ── Test seam ────────────────────────────────────────────────────────────────
 // Production: writePath uses the singleton expo-sqlite DB via getDatabase().
@@ -132,9 +132,11 @@ export async function recordAction(
     // R4 chokepoint (NS-5 "constraints in code"): rebuild behavior_config
     // from the freshly-projected item_properties rows. Reads the rows just
     // upserted above, so it MUST run inside this transaction body — last
-    // statement, after all field upserts. Only triggers when at least one
-    // field was written (lifecycle branch returned early above).
-    if (fields.length > 0) {
+    // statement, after all field upserts. Guard NARROWED to PD-mapped fields
+    // only — pd-tap / pd-actioned_at and other non-projecting writes must
+    // not fire regen, otherwise legacy direct behavior_config seeds get
+    // clobbered to '{}' (regenBehaviorConfig has no skip-if-unchanged).
+    if (fields.some(f => isProjectingPd(f.property_def_id))) {
       await regenBehaviorConfig(input.item_id);
     }
   };

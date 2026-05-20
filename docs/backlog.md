@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### audit_regen_coverage
+
+**Surfaced:** 2026-05-20 from M1-S6.14 Task 0 (R4) spec review.
+
+R4 baked `regenBehaviorConfig` into `itemsDao` mutating paths + `writePath.recordAction` as a chokepoint so UI writers no longer need to remember to call regen. Implementation narrowed regen on `updateItem`/`editAncestor` to fire only when `behaviors !== undefined` (preserves legacy direct-`behavior_config` writes carrying non-PD-mapped fields like `slots` / `rule_id` / `interval_ms` / `intent`). `createItem` + `clone` INSERTs also skip regen (would clobber `{}` over legacy seeds). Audit task: (a) sample week of dogfood data for stale `behavior_config` rows that diverge from `item_properties` projection; (b) grep for any new writer that mutates pds outside the chokepoint surfaces; (c) confirm Tasks 12/13/builders later in S6.14 didn't accidentally re-add explicit regen calls.
+
+Pointers: `docs/superpowers/plans/2026-05-20-m1-s6-14-xc-quantity-intent_fresh.md` R4 (L51-61); commit `dbd8ca1` (Task 0 impl); `src/db/itemsDao.ts:188-205` (updateItem narrowed gate); `src/db/itemsDao.ts:485-522` (editAncestor + cascade-regen); `src/db/writePath.ts:131-139` (recordAction chokepoint); `src/db/__tests__/cascadeEdit.test.ts:128-146` (legacy `behavior_config` cascade test that constrains narrowing).
+
+---
+
 ### Standalone "⋯ → Add custom field" quick-path surface
 
 **Surfaced:** 2026-05-19 from M1-S6.14 `/pm-sprint-start` triage + dec-0024 Amendment 2026-05-19 (Xc reframe).

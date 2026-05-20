@@ -185,5 +185,37 @@ describe('R4 chokepoint — implicit regen on write paths', () => {
 
     itemsDao.__clearTestDb();
   });
+
+  test('non-PD-mapped fields (pd-tap, pd-actioned_at) do NOT clobber legacy behavior_config seed', async () => {
+    // Regression: writePath.recordAction's chokepoint guard must only fire
+    // regen when at least one written field projects through PD_TO_BEHAVIOR_KEY.
+    // Otherwise a tap-log (pd-tap + pd-actioned_at, both non-PD-mapped) will
+    // overwrite an item's legacy direct behavior_config seed (e.g., the
+    // {scheduled: {slots, rule_id, interval_ms}} shapes used by tapDispatcher
+    // tests) with '{}' — because regenBehaviorConfig has no skip-if-unchanged
+    // and unconditionally rewrites behavior_config from item_properties.
+    const seed = { scheduled: { slots: [{ kind: 'specific', hhmm: '07:00' }], rule_id: 'rule-x', interval_ms: 86400000 } };
+    db.exec(
+      `INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
+       VALUES ('it-legacy', 'local-user', 'legacy-seed',
+               '["scheduled"]', '${JSON.stringify(seed).replace(/'/g, "''")}', 0, '2026-05-16T00:00:00.000Z')`
+    );
+
+    await writePath.recordAction({
+      item_id: 'it-legacy',
+      user_id: 'local-user',
+      source: 'manual',
+      fields: [
+        { property_def_id: 'pd-tap', value_text: '1' },
+        { property_def_id: 'pd-actioned_at', value_date: '2026-05-20T12:00:00.000Z' },
+      ],
+    });
+
+    const row = db
+      .prepare('SELECT behavior_config FROM items WHERE id = ?')
+      .get('it-legacy') as { behavior_config: string };
+    const config = JSON.parse(row.behavior_config);
+    expect(config).toEqual(seed);
+  });
 });
 

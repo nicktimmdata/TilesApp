@@ -80,10 +80,12 @@ export async function createItem(input: CreateItemInput): Promise<Item> {
 
   // R4 chokepoint (NS-5 "constraints in code") — CR4 carve-out: createItem
   // does NOT call regenBehaviorConfig. At INSERT time the new id has zero
-  // item_properties rows, so regen would either be a no-op (modern path,
-  // default behavior_config={}) or actively clobber a legacy direct
-  // behavior_config write. recordAction's chokepoint catches all pd-driven
-  // projections on the next write, which is the canonical path.
+  // item_properties rows, so regen would either harmlessly rewrite
+  // behavior_config to '{}' (same as the modern-path default) or clobber an
+  // explicit seed — legacy direct-behavior_config callers carry non-PD-mapped
+  // shapes (e.g. {scheduled: {slots, rule_id, interval_ms}}) that have no
+  // item_properties projection. recordAction's chokepoint catches all
+  // pd-driven projections on the next write, which is the canonical path.
   await db.runAsync(
     `INSERT INTO items (id, user_id, name, notes, behaviors, behavior_config, is_archived, created_at)
      VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,

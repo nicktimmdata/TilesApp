@@ -67,6 +67,10 @@ export interface UpsertItemPropertyInput {
 // (boot-time recovery, etc.); writePath inlines its own upsert SQL for
 // transaction tightness.
 export async function upsertItemProperty(input: UpsertItemPropertyInput): Promise<void> {
+  // R4 chokepoint: this function does NOT call regenBehaviorConfig.
+  // Currently unused (grep-clean). If wired up in the future (e.g.,
+  // boot-time recovery), the caller MUST call regenBehaviorConfig(item_id)
+  // after — or this function should be promoted to a chokepoint itself.
   const db = await getDatabase();
   const updated_at = input.updated_at ?? new Date().toISOString();
   const value_json =

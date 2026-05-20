@@ -10,6 +10,15 @@ import { getDatabase } from './db';
 // Mapping table is dev-controlled — adding a new behavior key requires
 // editing PD_TO_BEHAVIOR_KEY below. No catalog table in M1.
 
+// Predicate over PD_TO_BEHAVIOR_KEY. Exported so writePath.recordAction's R4
+// chokepoint can narrow its regen guard to writes that actually project into
+// behavior_config — non-PD-mapped fields (pd-tap, pd-actioned_at, etc.) must
+// NOT trigger regen because regenBehaviorConfig has no skip-if-unchanged and
+// would clobber any legacy direct behavior_config seed with '{}'.
+export function isProjectingPd(property_def_id: string): boolean {
+  return property_def_id in PD_TO_BEHAVIOR_KEY;
+}
+
 const PD_TO_BEHAVIOR_KEY: Record<string, { behavior: string; key: string }> = {
   // scheduled
   'pd-recurrence':     { behavior: 'scheduled', key: 'recurrence' },
