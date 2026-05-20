@@ -8,6 +8,8 @@ import type {
   ActionLog,
   ID,
   Item,
+  JSONObject,
+  RecordActionFieldInput,
   SourceName,
   TapDispatchResult,
   TapGesture,
@@ -22,6 +24,17 @@ export interface LogTapInput {
   source?: SourceName;
   // ISO 8601 timestamp; defaults to now(). Tests inject for determinism.
   tap_timestamp?: string;
+  // Pre-write prompt hook per dec-0024 key_lock #7. When the dispatched
+  // behavior is per-log-fields AND the target item's tracked_properties is
+  // non-empty, this callback is awaited BEFORE recordAction. Returning an
+  // array appends those fields to the single recordAction call (same
+  // occurrence_id). Returning null cancels the tap (no rows written).
+  // When omitted on a per-log-fields tap, falls through with no prompt —
+  // log lands with just pd-tap + pd-actioned_at, matching pre-Xc behavior.
+  promptForFields?: (
+    item: Item,
+    trackedPropertyIds: string[]
+  ) => Promise<RecordActionFieldInput[] | null>;
 }
 
 export type LogTapResult =
@@ -35,7 +48,7 @@ export type LogTapResult =
     }
   | {
       ok: false;
-      reason: NonNullable<TapDispatchResult['reject_reason']>;
+      reason: NonNullable<TapDispatchResult['reject_reason']> | 'cancelled';
       dispatch: TapDispatchResult;
     };
 
@@ -57,6 +70,26 @@ export async function logTap(input: LogTapInput): Promise<LogTapResult> {
     };
   }
 
+  // Pre-write prompt hook (dec-0024 key_lock #7). Per-log-fields-only; only
+  // when the item declares tracked_properties. Cancellation returns ok:false
+  // with reason='cancelled' and writes nothing.
+  let mergedFields: RecordActionFieldInput[] = dispatch.fields;
+  if (dispatch.behavior === 'per-log-fields' && input.promptForFields) {
+    const trackedRaw =
+      (input.item.behavior_config?.['per-log-fields'] as JSONObject | undefined)
+        ?.tracked_properties;
+    const tracked = Array.isArray(trackedRaw)
+      ? (trackedRaw as unknown[]).filter((s): s is string => typeof s === 'string')
+      : [];
+    if (tracked.length > 0) {
+      const promptResult = await input.promptForFields(input.item, tracked);
+      if (promptResult === null) {
+        return { ok: false, reason: 'cancelled', dispatch };
+      }
+      mergedFields = [...dispatch.fields, ...promptResult];
+    }
+  }
+
   const source: SourceName =
     input.source ??
     (input.gesture === 'nfc' ? 'nfc' : input.gesture === 'widget' ? 'widget' : 'manual');
@@ -67,7 +100,7 @@ export async function logTap(input: LogTapInput): Promise<LogTapResult> {
     source,
     behavior: dispatch.behavior ?? null,
     actioned_at: tap_timestamp,
-    fields: dispatch.fields,
+    fields: mergedFields,
     lifecycle_payload: dispatch.lifecycle_payload,
   });
 
