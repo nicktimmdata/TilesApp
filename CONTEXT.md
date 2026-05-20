@@ -288,6 +288,22 @@ CREATE INDEX idx_label_assignments_entity     ON label_assignments(entity_id, en
 
 **Seed data lives in numbered migrations.** `migration_002_seed_behavior_types.sql` (and similar) holds `INSERT INTO behavior_types ...` rows for the six canonical behaviors (`list`, `recurring_habit`, `checklist`, `alertable`, `scheduled`, `countable`). The migration runner applies seeds exactly once, version-controls them with the schema, and ports cleanly to Postgres. Don't seed at runtime on first launch — it bypasses migration tracking and creates drift between dev and prod.
 
+**DAOs that open their own `withTransactionAsync` must expose a `skipTx?: boolean` flag for tx-composability.** expo-sqlite's `withTransactionAsync` issues a literal `BEGIN`; nested `BEGIN` throws "cannot start a transaction within a transaction." Atomic multi-DAO orchestrators (e.g. CreateItem Save handler running `createItem → createScoped loop → recordAction → applyAssignmentToggle` in one outer `withTransactionAsync`) need DAOs that can run their body without opening their own tx. Pattern:
+
+```ts
+export async function fooDao(input: { ...; skipTx?: boolean }): Promise<void> {
+  const db = await getDatabase();
+  const body = async () => { /* SQL */ };
+  if (input.skipTx) {
+    await body();
+  } else {
+    await db.withTransactionAsync(body);
+  }
+}
+```
+
+Today `writePath.recordAction` + `labelsDao.applyAssignmentToggle` carry the flag. Audit task tracked in `docs/backlog.md` Needs-triage `dao_tx_composability_symmetric_skipTx` (2026-05-20 from S6.14 T12 fix; commit `c3855aa`).
+
 ---
 
 ## 8. Dev Plan — Sprints and Claude Code Sessions
