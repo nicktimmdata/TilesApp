@@ -23,6 +23,7 @@ import { ManageNFCTags } from './src/screens/ManageNFCTags';
 import { ListDetail } from './src/screens/ListDetail';
 import { ItemDetail } from './src/screens/ItemDetail';
 import { CustomRecurrenceScreen } from './src/screens/CustomRecurrenceScreen';
+import { LogFieldsBuilder } from './src/screens/LogFieldsBuilder';
 import { WidgetStubScreen } from './src/screens/WidgetStubScreen';
 import { DrawerSheet } from './src/components/drawer/DrawerSheet';
 import { IdentitySlot } from './src/components/drawer/IdentitySlot';
@@ -30,9 +31,13 @@ import { MyDashboardsSection } from './src/components/drawer/MyDashboardsSection
 import { ModulesSection } from './src/components/drawer/ModulesSection';
 import { FooterGearRow } from './src/components/drawer/FooterGearRow';
 import { applyDrawerOpen } from './src/components/drawer/coMountRule';
+import { PerLogFieldsSheet } from './src/components/forms/PerLogFieldsSheet';
 import { PickerSheet } from './src/components/picker/PickerSheet';
 import type { EntryId } from './src/components/picker/PickerEntries';
 import type { ModuleId } from './src/lib/moduleNav';
+import { resolveLogFields } from './src/lib/logFieldsResolve';
+import type { LogTapInput } from './src/lib/tapLog';
+import type { Item, LogFieldDef, RecordActionFieldInput } from './src/types';
 import { colors, spacing, type as typeStyles } from './src/theme/tokens';
 
 // Route stack lives last-on-top. Landing is the always-present root.
@@ -50,7 +55,8 @@ type Route =
   | { kind: 'list-detail'; listId: string }
   | { kind: 'item-detail'; itemId: string }
   | { kind: 'widget-stub' }
-  | { kind: 'custom-recurrence'; initial?: import('./src/types').RuleObj; slots: import('./src/types').Slot[]; onSave: (rules: import('./src/types').RuleObj[]) => void };
+  | { kind: 'custom-recurrence'; initial?: import('./src/types').RuleObj; slots: import('./src/types').Slot[]; onSave: (rules: import('./src/types').RuleObj[]) => void }
+  | { kind: 'log-fields-builder'; itemId: string; itemName: string };
 
 type AppState =
   | { kind: 'loading' }
@@ -68,6 +74,13 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
+  // dec-0024 key_lock #7: tap on per-log-fields item w/ non-empty tracked_properties
+  // → prompt sheet. tapLog awaits `resolve(rows | null)`; null = cancel tap.
+  const [logFieldsPrompt, setLogFieldsPrompt] = useState<{
+    itemName: string;
+    fields: LogFieldDef[];
+    resolve: (rows: RecordActionFieldInput[] | null) => void;
+  } | null>(null);
 
   // Mirror stack into a ref so single-mount listeners read current depth
   // synchronously without re-subscribing on every change.
@@ -165,6 +178,24 @@ export default function App() {
     push({ kind: 'global-settings' });
   }, [closeDrawer]);
 
+  // Pre-write prompt for per-log-fields taps. Resolves with the rows the user
+  // entered (appended to recordAction by tapLog) or null (cancel the tap).
+  // Empty fields → resolve([]) defensively; tapLog gates on tracked.length>0
+  // upstream, but a race (deleted pds) could land us here with zero.
+  const promptForFields = useCallback<NonNullable<LogTapInput['promptForFields']>>(
+    (item: Item, _trackedPds: string[]) => {
+      return new Promise<RecordActionFieldInput[] | null>(async (resolve) => {
+        const fields = await resolveLogFields(item.id);
+        if (fields.length === 0) {
+          resolve([]);
+          return;
+        }
+        setLogFieldsPrompt({ itemName: item.name, fields, resolve });
+      });
+    },
+    []
+  );
+
   const runScan = useCallback(async (uid: string) => {
     const now = Date.now();
     const lastScan = lastScanRef.current.get(uid);
@@ -189,7 +220,7 @@ export default function App() {
     }
 
     try {
-      const result = await handleScan(uid);
+      const result = await handleScan(uid, { promptForFields });
       switch (result.kind) {
         case 'logged':
           setRefreshKey((k) => k + 1);
@@ -243,7 +274,7 @@ export default function App() {
       const msg = err instanceof Error ? err.message : String(err);
       Alert.alert('Scan failed', msg);
     }
-  }, []);
+  }, [promptForFields]);
 
   // Single dispatcher for any tag-detected source (live NFC, cold-start).
   // Routes UID based on active screen: register-tag prefill update, else scan.
@@ -348,6 +379,7 @@ export default function App() {
             onOpenModule={(id) =>
               push({ kind: 'module-placeholder', moduleId: id })
             }
+            promptForFields={promptForFields}
           />
         );
       case 'module-placeholder':
@@ -382,6 +414,9 @@ export default function App() {
               setRefreshKey((k) => k + 1);
               back();
             }}
+            onOpenLogFields={(itemId, itemName) =>
+              push({ kind: 'log-fields-builder', itemId, itemName })
+            }
           />
         );
       case 'register-tag':
@@ -425,6 +460,7 @@ export default function App() {
             onOpenItem={(id) => push({ kind: 'item-detail', itemId: id })}
             onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
             onRefresh={() => setRefreshKey((k) => k + 1)}
+            promptForFields={promptForFields}
           />
         );
       case 'item-detail':
@@ -445,6 +481,19 @@ export default function App() {
             slots={route.slots}
             onCancel={back}
             onSave={(rules) => { route.onSave(rules); back(); }}
+          />
+        );
+      case 'log-fields-builder':
+        return (
+          <LogFieldsBuilder
+            mode="edit"
+            itemId={route.itemId}
+            itemName={route.itemName}
+            onBack={back}
+            onSaved={() => {
+              setRefreshKey((k) => k + 1);
+              back();
+            }}
           />
         );
     }
@@ -481,6 +530,19 @@ export default function App() {
         </ScrollView>
         <FooterGearRow onSettings={handleDrawerOpenSettings} />
       </DrawerSheet>
+      <PerLogFieldsSheet
+        visible={logFieldsPrompt !== null}
+        itemName={logFieldsPrompt?.itemName ?? ''}
+        fields={logFieldsPrompt?.fields ?? []}
+        onCancel={() => {
+          logFieldsPrompt?.resolve(null);
+          setLogFieldsPrompt(null);
+        }}
+        onSubmit={(rows) => {
+          logFieldsPrompt?.resolve(rows);
+          setLogFieldsPrompt(null);
+        }}
+      />
       <StatusBar style="auto" />
     </>
   );

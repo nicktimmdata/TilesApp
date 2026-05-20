@@ -33,7 +33,7 @@ import {
 import { primaryBehavior } from '../lib/behavior';
 import { LANDING_TILES } from '../lib/landingTiles';
 import { MODULES, type ModuleId } from '../lib/moduleNav';
-import { logTap } from '../lib/tapLog';
+import { logTap, type LogTapInput } from '../lib/tapLog';
 import { DEFAULT_USER_ID } from '../lib/user';
 import {
   colors,
@@ -51,6 +51,7 @@ interface Props {
   onOpenList: (id: ID) => void;
   onEdit: (id: ID) => void;
   onOpenModule: (id: ModuleId) => void;
+  promptForFields?: LogTapInput['promptForFields'];
 }
 
 const ARMED_TIMEOUT_MS = 3000;
@@ -67,6 +68,7 @@ export function Landing({
   onOpenList,
   onEdit,
   onOpenModule,
+  promptForFields,
 }: Props) {
   const T = colors.light;
   const [items, setItems] = useState<Item[] | null>(null);
@@ -145,8 +147,9 @@ export function Landing({
       if (!behavior) return;
       disarm();
       try {
-        const result = await logTap({ item, gesture: 'right_half_tap' });
+        const result = await logTap({ item, gesture: 'right_half_tap', promptForFields });
         if (!result.ok) {
+          if (result.reason === 'cancelled') return;
           Alert.alert('Tap not logged', `Reason: ${result.reason}`);
           return;
         }
@@ -164,7 +167,7 @@ export function Landing({
         );
       }
     },
-    [disarm]
+    [disarm, promptForFields]
   );
 
   const handleDetail = useCallback(

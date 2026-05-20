@@ -33,7 +33,7 @@ import {
 } from '../db/membershipsDao';
 import { DEFAULT_USER_ID } from '../lib/user';
 import { primaryBehavior } from '../lib/behavior';
-import { logTap } from '../lib/tapLog';
+import { logTap, type LogTapInput } from '../lib/tapLog';
 import {
   behaviorHue,
   colors,
@@ -50,6 +50,7 @@ interface Props {
   onOpenItem: (itemId: ID) => void;
   onEdit: (itemId: ID) => void;
   onRefresh: () => void;
+  promptForFields?: LogTapInput['promptForFields'];
 }
 
 interface ChildEntry {
@@ -72,6 +73,7 @@ export function ListDetail({
   onOpenItem,
   onEdit,
   onRefresh,
+  promptForFields,
 }: Props) {
   const [list, setList] = useState<Item | null>(null);
   const [labels, setLabels] = useState<AssignedLabel[]>([]);
@@ -163,8 +165,9 @@ export function ListDetail({
       if (!behavior) return;
       disarm();
       try {
-        const result = await logTap({ item: entry.item, gesture: 'right_half_tap' });
+        const result = await logTap({ item: entry.item, gesture: 'right_half_tap', promptForFields });
         if (!result.ok) {
+          if (result.reason === 'cancelled') return;
           Alert.alert('Tap not logged', `Reason: ${result.reason}`);
           return;
         }
@@ -179,7 +182,7 @@ export function ListDetail({
         Alert.alert('Log failed', err instanceof Error ? err.message : String(err));
       }
     },
-    [disarm]
+    [disarm, promptForFields]
   );
 
   const handleDetail = useCallback(

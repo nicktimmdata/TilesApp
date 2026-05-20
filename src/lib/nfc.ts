@@ -1,7 +1,7 @@
 import { getItemById } from '../db/itemsDao';
 import { getTagByUid } from '../db/nfcTagsDao';
 import { primaryBehavior } from './behavior';
-import { logTap } from './tapLog';
+import { logTap, type LogTapInput } from './tapLog';
 import type { ActionLog, Item, NFCTag, TapDispatchResult } from '../types';
 
 // CONTEXT.md §2: every future trigger source — Alexa, IFTTT, HomeAssistant,
@@ -21,7 +21,10 @@ export type ScanResult =
       reason: NonNullable<TapDispatchResult['reject_reason']>;
     };
 
-export async function handleScan(tag_uid: string): Promise<ScanResult> {
+export async function handleScan(
+  tag_uid: string,
+  opts?: { promptForFields?: LogTapInput['promptForFields'] }
+): Promise<ScanResult> {
   const tag = await getTagByUid(tag_uid);
   if (!tag) return { kind: 'unbound', tag_uid };
   if (!tag.item_id) return { kind: 'orphan', tag };
@@ -33,7 +36,12 @@ export async function handleScan(tag_uid: string): Promise<ScanResult> {
   const behavior = primaryBehavior(item);
   if (!behavior) return { kind: 'no-behavior', tag, item };
 
-  const result = await logTap({ item, gesture: 'nfc', source: 'nfc' });
+  const result = await logTap({
+    item,
+    gesture: 'nfc',
+    source: 'nfc',
+    promptForFields: opts?.promptForFields,
+  });
   if (!result.ok) {
     return { kind: 'rejected', tag, item, reason: result.reason };
   }
