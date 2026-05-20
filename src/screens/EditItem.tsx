@@ -14,12 +14,16 @@ import {
   View,
 } from 'react-native';
 import { LabelChip } from '../components/LabelChip';
+import { CommaListRow } from '../components/forms/CommaListRow';
+import { NumRow } from '../components/forms/NumRow';
+import { RadioRow } from '../components/forms/RadioRow';
 import {
   applyAssignmentToggle,
   getAssignedLabels,
   listLabelTypes,
   listLabelsByType,
 } from '../db/labelsDao';
+import { listItemProperties } from '../db/itemPropertiesDao';
 import { getItemById, listItems, updateItem } from '../db/itemsDao';
 import {
   MembershipError,
@@ -27,6 +31,7 @@ import {
   listParents,
   removeMembershipByPair,
 } from '../db/membershipsDao';
+import { recordAction } from '../db/writePath';
 import { primaryBehavior } from '../lib/behavior';
 import { DEFAULT_USER_ID } from '../lib/user';
 import {
@@ -36,12 +41,13 @@ import {
   spacing,
   type as typeStyles,
 } from '../theme/tokens';
-import type { ID, Item, Label, LabelType } from '../types';
+import type { ID, Item, JSONValue, Label, LabelType, RecordActionFieldInput } from '../types';
 
 interface Props {
   itemId: ID;
   onBack: () => void;
   onSaved: () => void;
+  onOpenLogFields?: (itemId: ID, itemName: string) => void;
 }
 
 const T = colors.light;
@@ -64,7 +70,7 @@ interface LoadedTypeData {
 // Priority, Status, and lists membership in one place. The dirty-flag pattern
 // mirrors a form: edits stage in local state, Save commits sequentially,
 // Cancel discards.
-export function EditItem({ itemId, onBack, onSaved }: Props) {
+export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
   const [item, setItem] = useState<Item | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -84,6 +90,14 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
     new Map()
   );
 
+  // Xc advanced section — per-log-fields + alertable.
+  const [intent, setIntent] = useState<'tracker' | 'habit' | null>(null);
+  const [origIntent, setOrigIntent] = useState<'tracker' | 'habit' | null>(null);
+  const [thresholdHours, setThresholdHours] = useState<number | null>(null);
+  const [origThresholdHours, setOrigThresholdHours] = useState<number | null>(null);
+  const [trackerCadences, setTrackerCadences] = useState<string[]>([]);
+  const [origTrackerCadences, setOrigTrackerCadences] = useState<string[]>([]);
+
   useEffect(() => {
     let cancelled = false;
     setLoadError(null);
@@ -101,6 +115,17 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
         );
         const assigned = await getAssignedLabels(itemId, 'item');
         const parents = await listParents(itemId);
+
+        // Xc — seed advanced section state from item_properties.
+        const props = await listItemProperties(itemId);
+        const propsById = new Map(props.map((p) => [p.property_def_id, p]));
+        const initialIntent =
+          (propsById.get('pd-intent')?.value_text as 'tracker' | 'habit' | undefined) ?? null;
+        const initialThresholdMin = propsById.get('pd-late_threshold_min')?.value_num ?? null;
+        const initialThresholdHours =
+          initialThresholdMin != null ? initialThresholdMin / 60 : null;
+        const initialCadences =
+          (propsById.get('pd-tracker_cadences')?.value_json as string[] | undefined) ?? [];
 
         // Build initial selected map from assigned + types — every type gets
         // an entry so the rendering loop doesn't need null checks.
@@ -126,6 +151,12 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
         setParentIds(parentSet);
         setOrigParentIds(new Set(parentSet));
         setAllParentLookup(parentMap);
+        setIntent(initialIntent);
+        setOrigIntent(initialIntent);
+        setThresholdHours(initialThresholdHours);
+        setOrigThresholdHours(initialThresholdHours);
+        setTrackerCadences(initialCadences);
+        setOrigTrackerCadences(initialCadences);
       } catch (err: unknown) {
         if (!cancelled) {
           setLoadError(err instanceof Error ? err.message : String(err));
@@ -156,8 +187,27 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
     }
     if (parentIds.size !== origParentIds.size) return true;
     for (const id of parentIds) if (!origParentIds.has(id)) return true;
+    if (intent !== origIntent) return true;
+    if (thresholdHours !== origThresholdHours) return true;
+    if (trackerCadences.length !== origTrackerCadences.length) return true;
+    for (let i = 0; i < trackerCadences.length; i++) {
+      if (trackerCadences[i] !== origTrackerCadences[i]) return true;
+    }
     return false;
-  }, [name, origName, selected, original, parentIds, origParentIds]);
+  }, [
+    name,
+    origName,
+    selected,
+    original,
+    parentIds,
+    origParentIds,
+    intent,
+    origIntent,
+    thresholdHours,
+    origThresholdHours,
+    trackerCadences,
+    origTrackerCadences,
+  ]);
 
   function toggleLabel(typeId: ID, labelId: ID, allowsMultiple: boolean) {
     setSelected((prev) => {
@@ -249,6 +299,36 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
         }
       }
 
+      // 4. Xc property writes — diff against original to skip no-ops.
+      const xcFields: RecordActionFieldInput[] = [];
+      if (intent !== origIntent && intent != null) {
+        xcFields.push({ property_def_id: 'pd-intent', value_text: intent });
+      }
+      if (thresholdHours !== origThresholdHours) {
+        const minutes = thresholdHours != null ? thresholdHours * 60 : null;
+        if (minutes != null) {
+          xcFields.push({ property_def_id: 'pd-late_threshold_min', value_num: minutes });
+        }
+      }
+      const cadencesChanged =
+        trackerCadences.length !== origTrackerCadences.length ||
+        trackerCadences.some((c, i) => c !== origTrackerCadences[i]);
+      if (cadencesChanged) {
+        xcFields.push({
+          property_def_id: 'pd-tracker_cadences',
+          value_json: trackerCadences as unknown as JSONValue,
+        });
+      }
+      if (xcFields.length > 0) {
+        await recordAction({
+          item_id: item.id,
+          user_id: DEFAULT_USER_ID,
+          source: 'manual',
+          behavior: item.behaviors.includes('per-log-fields') ? 'per-log-fields' : 'alertable',
+          fields: xcFields,
+        });
+      }
+
       onSaved();
     } catch (err: unknown) {
       Alert.alert('Save failed', err instanceof Error ? err.message : String(err));
@@ -264,6 +344,12 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
     origParentIds,
     saving,
     onSaved,
+    intent,
+    origIntent,
+    thresholdHours,
+    origThresholdHours,
+    trackerCadences,
+    origTrackerCadences,
   ]);
 
   return (
@@ -353,6 +439,72 @@ export function EditItem({ itemId, onBack, onSaved }: Props) {
               </View>
             );
           })}
+
+          {item.behaviors.includes('per-log-fields') && (
+            <>
+              <Text
+                style={[
+                  typeStyles.micro,
+                  styles.sectionLabel,
+                  { color: T.fgSubtle, marginTop: spacing[5] },
+                ]}
+              >
+                INTENT
+              </Text>
+              <RadioRow
+                options={[
+                  { value: 'tracker', label: 'Tracker' },
+                  { value: 'habit', label: 'Habit' },
+                ]}
+                selected={intent}
+                onSelect={(v) => setIntent(v as 'tracker' | 'habit')}
+              />
+
+              <Text
+                style={[
+                  typeStyles.micro,
+                  styles.sectionLabel,
+                  { color: T.fgSubtle, marginTop: spacing[5] },
+                ]}
+              >
+                CADENCE
+              </Text>
+              <CommaListRow
+                value={trackerCadences}
+                onChange={setTrackerCadences}
+                placeholder="e.g. daily, weekly"
+              />
+
+              <Pressable
+                onPress={() => onOpenLogFields?.(itemId, item.name)}
+                style={styles.addToListBtn}
+              >
+                <Text style={[typeStyles.body, { color: T.teal, fontWeight: '600' }]}>
+                  Build log template
+                </Text>
+              </Pressable>
+            </>
+          )}
+
+          {item.behaviors.includes('alertable') && (
+            <>
+              <Text
+                style={[
+                  typeStyles.micro,
+                  styles.sectionLabel,
+                  { color: T.fgSubtle, marginTop: spacing[5] },
+                ]}
+              >
+                THRESHOLD (HOURS)
+              </Text>
+              <NumRow
+                value={thresholdHours}
+                onChange={setThresholdHours}
+                min={0}
+                max={168}
+              />
+            </>
+          )}
 
           <Text
             style={[
