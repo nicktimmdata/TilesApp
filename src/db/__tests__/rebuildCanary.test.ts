@@ -25,6 +25,7 @@ import { listFieldSetRows } from '../actionLogsDao';
 import * as itemsDao from '../itemsDao';
 import * as templatesDao from '../templatesDao';
 import * as handler from '../materializationHandler';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 import { catalog } from '../../derivations';
 import { lastLogged } from '../../derivations/lastLogged';
 import { effectiveConfig } from '../../derivations/effectiveConfig';
@@ -49,6 +50,8 @@ describe('rebuild canary phase 1 — field_set handler', () => {
     const adapter = betterSqliteAsExpoApiAdapter(db);
     writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
     actionLogsDao.__setTestDb(adapter as unknown as Parameters<typeof actionLogsDao.__setTestDb>[0]);
+    // R4 chokepoint — recordAction now runs regen inside its tx.
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
     db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
              VALUES ('it-c1', 'local-user', 'p', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
   });
@@ -56,6 +59,7 @@ describe('rebuild canary phase 1 — field_set handler', () => {
   afterAll(() => {
     writePath.__clearTestDb();
     actionLogsDao.__clearTestDb();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 
@@ -137,6 +141,7 @@ describe('rebuild canary phase 2 — lifecycle:cloned modes', () => {
     itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
     writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
     handler.__setTestDb(adapter as unknown as Parameters<typeof handler.__setTestDb>[0]);
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 
     const parent = await itemsDao.createItem({
       user_id: 'u-1',
@@ -222,6 +227,7 @@ describe('rebuild canary phase 2 — lifecycle:cloned modes', () => {
     writePath.__clearTestDb();
     handler.__clearTestDb();
     handler.__resetQueue();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 
@@ -231,6 +237,7 @@ describe('rebuild canary phase 2 — lifecycle:cloned modes', () => {
     itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
     writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
     templatesDao.__setTestDb(adapter as unknown as Parameters<typeof templatesDao.__setTestDb>[0]);
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 
     const source = await itemsDao.createItem({ user_id: 'u-1', name: 'Recipe' });
     await templatesDao.promoteToTemplate(source.id);
@@ -283,6 +290,7 @@ describe('rebuild canary phase 2 — lifecycle:cloned modes', () => {
     itemsDao.__clearTestDb();
     writePath.__clearTestDb();
     templatesDao.__clearTestDb();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 });
@@ -293,6 +301,7 @@ describe('rebuild canary phase 2 — lifecycle:archived', () => {
     const adapter = betterSqliteAsExpoApiAdapter(db);
     itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
     writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 
     const item = await itemsDao.createItem({ user_id: 'u-1', name: 'Doomed' });
     // Emit a lifecycle:archived event.
@@ -330,6 +339,7 @@ describe('rebuild canary phase 2 — lifecycle:archived', () => {
 
     itemsDao.__clearTestDb();
     writePath.__clearTestDb();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 });
@@ -340,6 +350,7 @@ describe('rebuild canary phase 2 — lifecycle:label_assigned', () => {
     const adapter = betterSqliteAsExpoApiAdapter(db);
     itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
     writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 
     const item = await itemsDao.createItem({ user_id: 'u-1', name: 'Tagged' });
     // Seed a label under the migration-seeded 'lt-tag' label_type (already exists in schema).
@@ -400,6 +411,7 @@ describe('rebuild canary phase 2 — lifecycle:label_assigned', () => {
 
     itemsDao.__clearTestDb();
     writePath.__clearTestDb();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 });
@@ -414,6 +426,7 @@ describe('rebuild canary phase 3 — derivation re-resolution', () => {
     actionLogsDao.__setTestDb(adapter as unknown as Parameters<typeof actionLogsDao.__setTestDb>[0]);
     itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
     handler.__setTestDb(adapter as unknown as Parameters<typeof handler.__setTestDb>[0]);
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 
     const parent = await itemsDao.createItem({
       user_id: 'u-1',
@@ -507,6 +520,7 @@ describe('rebuild canary phase 3 — derivation re-resolution', () => {
     itemsDao.__clearTestDb();
     handler.__clearTestDb();
     handler.__resetQueue();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 });

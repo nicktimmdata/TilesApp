@@ -4,6 +4,7 @@ import type {
 } from '../types';
 import { newId } from '../lib/id';
 import { getDatabase } from './db';
+import { regenBehaviorConfig } from './behaviorConfigCache';
 
 // ── Test seam ────────────────────────────────────────────────────────────────
 // Production: writePath uses the singleton expo-sqlite DB via getDatabase().
@@ -126,6 +127,15 @@ export async function recordAction(
         value_json,
         actioned_at
       );
+    }
+
+    // R4 chokepoint (NS-5 "constraints in code"): rebuild behavior_config
+    // from the freshly-projected item_properties rows. Reads the rows just
+    // upserted above, so it MUST run inside this transaction body — last
+    // statement, after all field upserts. Only triggers when at least one
+    // field was written (lifecycle branch returned early above).
+    if (fields.length > 0) {
+      await regenBehaviorConfig(input.item_id);
     }
   };
 

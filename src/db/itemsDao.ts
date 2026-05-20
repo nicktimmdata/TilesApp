@@ -11,6 +11,7 @@ import type {
   LifecycleClonedPayload,
 } from '../types';
 import { newId } from '../lib/id';
+import { regenBehaviorConfig } from './behaviorConfigCache';
 import { getDatabase } from './db';
 import * as templatesDao from './templatesDao';
 import * as writePath from './writePath';
@@ -77,6 +78,12 @@ export async function createItem(input: CreateItemInput): Promise<Item> {
   const behaviors = input.behaviors ?? [];
   const behavior_config = input.behavior_config ?? {};
 
+  // R4 chokepoint (NS-5 "constraints in code") — CR4 carve-out: createItem
+  // does NOT call regenBehaviorConfig. At INSERT time the new id has zero
+  // item_properties rows, so regen would either be a no-op (modern path,
+  // default behavior_config={}) or actively clobber a legacy direct
+  // behavior_config write. recordAction's chokepoint catches all pd-driven
+  // projections on the next write, which is the canonical path.
   await db.runAsync(
     `INSERT INTO items (id, user_id, name, notes, behaviors, behavior_config, is_archived, created_at)
      VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
@@ -186,6 +193,15 @@ export async function updateItem(input: UpdateItemInput): Promise<void> {
   params.push(input.id);
   const db = await dbHandle();
   await db.runAsync(`UPDATE items SET ${sets.join(', ')} WHERE id = ?`, params);
+
+  // R4 chokepoint (NS-5): when behaviors[] changes, existing item_properties
+  // re-project to a different behavior_config shape — regen rebuilds the
+  // cache. SKIP when only name/notes change (no behavior_config impact).
+  // SKIP when only behavior_config is set (legacy explicit override; regen
+  // would clobber the intentional write).
+  if (input.behaviors !== undefined) {
+    await regenBehaviorConfig(input.id);
+  }
 }
 
 // Archive cascade (F1 lock 2026-05-17 — dec-0016 Amendment).
@@ -208,11 +224,13 @@ export async function archiveItem(
         ...also
       );
     }
+    // R4 chokepoint: no regen — is_archived flip has no behavior_config impact.
   });
 }
 
 export async function unarchiveItem(id: ID): Promise<void> {
   const db = await dbHandle();
+  // R4 chokepoint: no regen — is_archived flip has no behavior_config impact.
   await db.runAsync('UPDATE items SET is_archived = 0 WHERE id = ?', id);
 }
 
@@ -241,6 +259,8 @@ export async function deleteItem(
   const now = options.now ?? new Date().toISOString();
 
   await handle.withTransactionAsync(async () => {
+    // R4 chokepoint: cascade-delete archival paths below SKIP regen — every
+    // UPDATE in this tx flips only is_archived, no behavior_config impact.
     // 1. Archive the parent.
     await handle.runAsync('UPDATE items SET is_archived = 1 WHERE id = ?', id);
 
@@ -367,6 +387,10 @@ export async function clone(
   // All three writes are atomic: INSERT items + lifecycle log + clone_count bump.
   // recordAction gets skipTx:true so it runs inside this outer transaction
   // rather than opening a nested one (SQLite disallows nested transactions).
+  //
+  // R4 chokepoint: no regen on the child INSERT below — the child inherits a
+  // SNAPSHOT of source.behavior_config (intentional clone semantics) and has
+  // zero item_properties yet. Same CR4 carve-out as createItem.
   await handle.withTransactionAsync(async () => {
     await handle.runAsync(
       `INSERT INTO items
@@ -458,6 +482,15 @@ export async function editAncestor(
       [...params, id]
     );
 
+    // R4 chokepoint (NS-5): regen if behaviors[] changed — re-projects
+    // existing item_properties through the new behavior set. SKIP otherwise
+    // (name/notes/behavior_config-only edits don't shift the projection;
+    // behavior_config-only is a legacy explicit-override path).
+    const needRegen = change.behaviors !== undefined;
+    if (needRegen) {
+      await regenBehaviorConfig(id);
+    }
+
     if (options.cascade === 'none') return;
 
     // 2. Descendants — narrow by cascade mode.
@@ -476,5 +509,16 @@ export async function editAncestor(
       `UPDATE items SET ${sets.join(', ')} WHERE ${descendantWhere}`,
       [...params, ...descendantParams]
     );
+
+    // Cascade-regen each descendant whose behaviors[] was just rewritten.
+    if (needRegen) {
+      const descendantRows = await handle.getAllAsync<{ id: string }>(
+        `SELECT id FROM items WHERE ${descendantWhere}`,
+        descendantParams
+      );
+      for (const row of descendantRows) {
+        await regenBehaviorConfig(row.id);
+      }
+    }
   });
 }

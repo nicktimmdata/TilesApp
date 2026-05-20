@@ -21,6 +21,7 @@ import * as handler from '../materializationHandler';
 import * as itemsDao from '../itemsDao';
 import * as templatesDao from '../templatesDao';
 import * as writePath from '../writePath';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 
 function setDbForAll(adapter: ReturnType<typeof betterSqliteAsExpoApiAdapter>): void {
@@ -28,6 +29,8 @@ function setDbForAll(adapter: ReturnType<typeof betterSqliteAsExpoApiAdapter>): 
   templatesDao.__setTestDb(adapter as unknown as Parameters<typeof templatesDao.__setTestDb>[0]);
   writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
   handler.__setTestDb(adapter as unknown as Parameters<typeof handler.__setTestDb>[0]);
+  // R4 chokepoint — createItem / recordAction run regen inside their tx.
+  behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 }
 function clearAll(): void {
   itemsDao.__clearTestDb();
@@ -35,6 +38,7 @@ function clearAll(): void {
   writePath.__clearTestDb();
   handler.__clearTestDb();
   handler.__resetQueue();
+  behaviorConfigCache.__clearTestDb();
 }
 
 describe('materializationHandler.materializeIfNeeded', () => {

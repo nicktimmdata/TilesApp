@@ -16,6 +16,7 @@ import type { Database as DB } from 'better-sqlite3';
 import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 import * as itemsDao from '../itemsDao';
 import * as writePath from '../writePath';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 import { PICKER_PRESETS } from '../../lib/pickerPresets';
 import type { EntryId } from '../../components/picker/PickerEntries';
 import type { BehaviorName, Item } from '../../types';
@@ -27,11 +28,14 @@ beforeAll(() => {
   const adapter = betterSqliteAsExpoApiAdapter(db);
   itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
   writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+  // R4 chokepoint — createItem / recordAction now invoke regen inside their tx.
+  behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 });
 
 afterAll(() => {
   itemsDao.__clearTestDb();
   writePath.__clearTestDb();
+  behaviorConfigCache.__clearTestDb();
   db.close();
 });
 

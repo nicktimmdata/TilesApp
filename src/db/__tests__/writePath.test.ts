@@ -21,12 +21,17 @@ jest.mock('../db', () => ({
 }));
 
 import * as writePath from '../writePath';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 
 let db: DB;
 
 beforeAll(() => {
   db = freshMigratedDb();
-  writePath.__setTestDb(betterSqliteAsExpoApiAdapter(db) as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+  const adapter = betterSqliteAsExpoApiAdapter(db);
+  writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+  // R4 chokepoint — recordAction now calls regenBehaviorConfig inside its tx,
+  // so the regen test seam must be wired too.
+  behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
   // Seed one item for the tests below.
   db.exec(`INSERT INTO items (id, user_id, name, behaviors, behavior_config, is_archived, created_at)
            VALUES ('it-w1', 'local-user', 'parent', '[]', '{}', 0, '2026-05-16T00:00:00.000Z')`);
@@ -34,6 +39,7 @@ beforeAll(() => {
 
 afterAll(() => {
   writePath.__clearTestDb();
+  behaviorConfigCache.__clearTestDb();
   db.close();
 });
 

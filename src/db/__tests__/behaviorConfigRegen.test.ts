@@ -81,3 +81,109 @@ describe('regenBehaviorConfig', () => {
   });
 });
 
+// R4 chokepoint — itemsDao.createItem + writePath.recordAction must regen
+// behavior_config automatically so UI writers don't have to remember. NS-5
+// "constraints in code". This test exercises BOTH chokepoints end-to-end
+// WITHOUT calling regenBehaviorConfig explicitly.
+describe('R4 chokepoint — implicit regen on write paths', () => {
+  test('createItem + recordAction(pd-recurrence) populates behavior_config without explicit regen', async () => {
+    // Seed via itemsDao.createItem (createItem itself does NOT regen — fresh
+    // item has zero item_properties, regen would clobber any explicit
+    // behavior_config legacy seed). The real chokepoint effect lands on the
+    // recordAction below, where the pd-recurrence write projects through
+    // PD_TO_BEHAVIOR_KEY and triggers regen as the last tx statement.
+    const itemsDao = await import('../itemsDao');
+    itemsDao.__setTestDb(
+      betterSqliteAsExpoApiAdapter(db) as unknown as Parameters<typeof itemsDao.__setTestDb>[0]
+    );
+
+    const item = await itemsDao.createItem({
+      user_id: 'local-user',
+      name: 'chokepoint-recurrence',
+      behaviors: ['scheduled'],
+    });
+
+    const rule = [{ id: 'rule-cp1', freq: 'daily' }];
+    await writePath.recordAction({
+      item_id: item.id,
+      user_id: 'local-user',
+      source: 'manual',
+      fields: [{ property_def_id: 'pd-recurrence', value_json: rule }],
+    });
+
+    // NO explicit regenBehaviorConfig call. The chokepoint must enforce it.
+    const row = db
+      .prepare('SELECT behavior_config FROM items WHERE id = ?')
+      .get(item.id) as { behavior_config: string };
+    const config = JSON.parse(row.behavior_config);
+    expect(config.scheduled).toBeDefined();
+    expect(config.scheduled.recurrence).toEqual(rule);
+
+    itemsDao.__clearTestDb();
+  });
+
+  test('recordAction(pd-count_target) reflects in behavior_config without explicit regen', async () => {
+    const itemsDao = await import('../itemsDao');
+    itemsDao.__setTestDb(
+      betterSqliteAsExpoApiAdapter(db) as unknown as Parameters<typeof itemsDao.__setTestDb>[0]
+    );
+
+    const item = await itemsDao.createItem({
+      user_id: 'local-user',
+      name: 'chokepoint-count',
+      behaviors: ['scheduled', 'count-bounded'],
+    });
+
+    await writePath.recordAction({
+      item_id: item.id,
+      user_id: 'local-user',
+      source: 'manual',
+      fields: [{ property_def_id: 'pd-count_target', value_num: 7 }],
+    });
+
+    const row = db
+      .prepare('SELECT behavior_config FROM items WHERE id = ?')
+      .get(item.id) as { behavior_config: string };
+    const config = JSON.parse(row.behavior_config);
+    expect(config['count-bounded']).toBeDefined();
+    expect(config['count-bounded'].count_target).toBe(7);
+
+    itemsDao.__clearTestDb();
+  });
+
+  test('lifecycle-only recordAction (no fields) is a no-op for behavior_config', async () => {
+    // Lifecycle branch writes one action_logs row but does NOT touch
+    // item_properties — so a regen call here is harmless (idempotent) and
+    // produces the same behavior_config as before. We just confirm it doesn't
+    // throw or corrupt state.
+    const itemsDao = await import('../itemsDao');
+    itemsDao.__setTestDb(
+      betterSqliteAsExpoApiAdapter(db) as unknown as Parameters<typeof itemsDao.__setTestDb>[0]
+    );
+
+    const item = await itemsDao.createItem({
+      user_id: 'local-user',
+      name: 'chokepoint-lifecycle',
+      behaviors: [],
+    });
+    const before = db
+      .prepare('SELECT behavior_config FROM items WHERE id = ?')
+      .get(item.id) as { behavior_config: string };
+
+    await writePath.recordAction({
+      item_id: item.id,
+      user_id: 'local-user',
+      source: 'manual',
+      behavior: null,
+      lifecycle_payload: { reason: 'test_lifecycle' },
+    });
+
+    const after = db
+      .prepare('SELECT behavior_config FROM items WHERE id = ?')
+      .get(item.id) as { behavior_config: string };
+    expect(after.behavior_config).toBe(before.behavior_config);
+
+    itemsDao.__clearTestDb();
+  });
+});
+

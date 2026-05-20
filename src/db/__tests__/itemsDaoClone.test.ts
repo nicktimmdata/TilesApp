@@ -19,17 +19,21 @@ jest.mock('../db', () => ({
 import * as itemsDao from '../itemsDao';
 import * as templatesDao from '../templatesDao';
 import * as writePath from '../writePath';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 
 function setDbForAll(adapter: ReturnType<typeof betterSqliteAsExpoApiAdapter>): void {
   itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
   templatesDao.__setTestDb(adapter as unknown as Parameters<typeof templatesDao.__setTestDb>[0]);
   writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+  // R4 chokepoint — createItem / recordAction now invoke regen inside their tx.
+  behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 }
 function clearAll(): void {
   itemsDao.__clearTestDb();
   templatesDao.__clearTestDb();
   writePath.__clearTestDb();
+  behaviorConfigCache.__clearTestDb();
 }
 
 describe('itemsDao.clone', () => {

@@ -18,6 +18,7 @@ import * as dispatcher from '../tapDispatcher';
 import * as itemsDao from '../itemsDao';
 import * as writePath from '../writePath';
 import * as handler from '../materializationHandler';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 
 function setDbForAll(adapter: ReturnType<typeof betterSqliteAsExpoApiAdapter>): void {
@@ -25,6 +26,8 @@ function setDbForAll(adapter: ReturnType<typeof betterSqliteAsExpoApiAdapter>): 
   writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
   handler.__setTestDb(adapter as unknown as Parameters<typeof handler.__setTestDb>[0]);
   dispatcher.__setTestDb(adapter as unknown as Parameters<typeof dispatcher.__setTestDb>[0]);
+  // R4 chokepoint — createItem / recordAction run regen inside their tx.
+  behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 }
 function clearAll(): void {
   itemsDao.__clearTestDb();
@@ -32,6 +35,7 @@ function clearAll(): void {
   handler.__clearTestDb();
   handler.__resetQueue();
   dispatcher.__clearTestDb();
+  behaviorConfigCache.__clearTestDb();
 }
 
 describe('tapDispatcher — completable branch', () => {

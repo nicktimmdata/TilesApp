@@ -17,12 +17,15 @@ jest.mock('../db', () => ({
 
 import type { Database as DB } from 'better-sqlite3';
 import * as itemsDao from '../itemsDao';
+import * as behaviorConfigCache from '../behaviorConfigCache';
 import { freshMigratedDb, betterSqliteAsExpoApiAdapter } from './testDbHelper';
 
 type Adapter = ReturnType<typeof betterSqliteAsExpoApiAdapter>;
 
 function setDb(adapter: Adapter): void {
   itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
+  // R4 chokepoint — createItem runs regen inside its tx.
+  behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
 }
 
 function getArchived(db: DB, id: string): number | undefined {
@@ -42,6 +45,7 @@ describe('archiveItem', () => {
 
   afterEach(() => {
     itemsDao.__clearTestDb();
+    behaviorConfigCache.__clearTestDb();
     db.close();
   });
 
