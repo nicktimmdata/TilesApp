@@ -97,20 +97,23 @@ export async function getLatestActionByItemIds(
 
 export interface RecentLogRow extends ActionLog {
   item_name: string | null;
+  pd_name: string | null;
 }
 
-// Recent logs joined with item name for the debug Activity Log surface
-// (GlobalSettings → Activity log). DESC by created_at so newest is first.
+// Recent logs joined with item name + property_def name for the debug
+// Activity Log surface (GlobalSettings → Activity log). DESC by created_at
+// so newest is first.
 export async function listRecentLogs(limit = 50): Promise<RecentLogRow[]> {
   const handle = await db();
-  const rows = await handle.getAllAsync<ActionLogRow & { item_name: string | null }>(
-    `SELECT a.*, i.name AS item_name FROM action_logs a
+  const rows = await handle.getAllAsync<ActionLogRow & { item_name: string | null; pd_name: string | null }>(
+    `SELECT a.*, i.name AS item_name, p.name AS pd_name FROM action_logs a
      LEFT JOIN items i ON i.id = a.item_id
+     LEFT JOIN property_defs p ON p.id = a.property_def_id
      ORDER BY a.created_at DESC
      LIMIT ?`,
     limit
   );
-  return rows.map((r) => ({ ...rowToActionLog(r), item_name: r.item_name }));
+  return rows.map((r) => ({ ...rowToActionLog(r), item_name: r.item_name, pd_name: r.pd_name }));
 }
 
 // All field_set rows in actioned_at ASC order — used by the rebuild canary

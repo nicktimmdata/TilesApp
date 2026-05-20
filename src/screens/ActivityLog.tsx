@@ -121,7 +121,7 @@ function Row({ log }: { log: RecentLogRow }) {
       </Text>
       {(log.property_def_id || valueStr) && (
         <Text style={[typeStyles.caption, { color: T.fgSubtle }]} numberOfLines={2}>
-          {log.property_def_id ?? ''}{log.property_def_id && valueStr ? ' = ' : ''}{valueStr}
+          {log.pd_name ?? log.property_def_id ?? ''}{log.property_def_id && valueStr ? ' = ' : ''}{valueStr}
         </Text>
       )}
       {log.behavior && (
