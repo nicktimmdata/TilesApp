@@ -7,6 +7,15 @@
 import type { ID, ItemKind, JSONObject, JSONValue, PropertyDef, PropertyDefType } from '../types';
 import { getDatabase } from './db';
 
+// ── Test seam ───────────────────────────────────────────────────────────────
+type DbHandle = Awaited<ReturnType<typeof getDatabase>>;
+let testDb: DbHandle | null = null;
+export function __setTestDb(db: DbHandle): void { testDb = db; }
+export function __clearTestDb(): void { testDb = null; }
+async function dbHandle(): Promise<DbHandle> {
+  return testDb ?? (await getDatabase());
+}
+
 interface PropertyDefRow {
   id: string;
   name: string;
@@ -52,7 +61,7 @@ export interface CreatePropertyDefInput {
 }
 
 export async function createPropertyDef(input: CreatePropertyDefInput): Promise<PropertyDef> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   const created_at = input.created_at ?? new Date().toISOString();
   const allowed_kinds = input.allowed_kinds ?? [];
   const defaulted_active_kinds = input.defaulted_active_kinds ?? [];
@@ -93,7 +102,7 @@ export async function createPropertyDef(input: CreatePropertyDefInput): Promise<
 }
 
 export async function getPropertyDefById(id: ID): Promise<PropertyDef | null> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   const row = await db.getFirstAsync<PropertyDefRow>(
     'SELECT * FROM property_defs WHERE id = ?',
     id
@@ -102,7 +111,7 @@ export async function getPropertyDefById(id: ID): Promise<PropertyDef | null> {
 }
 
 export async function getPropertyDefByName(name: string): Promise<PropertyDef | null> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   const row = await db.getFirstAsync<PropertyDefRow>(
     'SELECT * FROM property_defs WHERE name = ?',
     name
@@ -117,7 +126,7 @@ export interface ListPropertyDefsOptions {
 export async function listPropertyDefs(
   opts: ListPropertyDefsOptions = {}
 ): Promise<PropertyDef[]> {
-  const db = await getDatabase();
+  const db = await dbHandle();
   if (opts.is_system === undefined) {
     const rows = await db.getAllAsync<PropertyDefRow>(
       'SELECT * FROM property_defs ORDER BY name ASC'
@@ -127,6 +136,60 @@ export async function listPropertyDefs(
   const rows = await db.getAllAsync<PropertyDefRow>(
     'SELECT * FROM property_defs WHERE is_system = ? ORDER BY name ASC',
     opts.is_system ? 1 : 0
+  );
+  return rows.map(rowToPropertyDef);
+}
+
+// User-created scoped property def. Defaults to locked_to_parent=true per
+// dec-0025 — UI promotes to shared via Settings flip surface (post-Xc).
+// Throws UNIQUE constraint violation if (name, parent_item_id) collides;
+// caller surfaces a user-facing rename prompt.
+export interface CreateScopedPropertyDefInput {
+  id: ID;
+  name: string;
+  type: PropertyDefType;
+  parent_item_id: ID;
+  validation?: JSONObject | null;
+  allowed_values?: JSONValue[] | null;
+  allowed_kinds?: ItemKind[];
+}
+
+export async function createScoped(input: CreateScopedPropertyDefInput): Promise<PropertyDef> {
+  return createPropertyDef({
+    id: input.id,
+    name: input.name,
+    type: input.type,
+    validation: input.validation,
+    allowed_values: input.allowed_values,
+    allowed_kinds: input.allowed_kinds ?? ['regular'],
+    defaulted_active_kinds: [],
+    is_system: false,
+    parent_item_id: input.parent_item_id,
+    locked_to_parent: true,
+  });
+}
+
+// Returns all pds visible to the given itemId:
+//   - shared-pool pds (parent_item_id IS NULL OR locked_to_parent = 0)
+//   - pds scoped to this specific item
+// Pass null for shared-pool-only (system pds + any flipped-to-share user pds).
+export async function listForItem(itemId: ID | null): Promise<PropertyDef[]> {
+  const db = await dbHandle();
+  if (itemId === null) {
+    const rows = await db.getAllAsync<PropertyDefRow>(
+      `SELECT * FROM property_defs
+        WHERE parent_item_id IS NULL OR locked_to_parent = 0
+        ORDER BY name ASC`
+    );
+    return rows.map(rowToPropertyDef);
+  }
+  const rows = await db.getAllAsync<PropertyDefRow>(
+    `SELECT * FROM property_defs
+      WHERE parent_item_id IS NULL
+         OR locked_to_parent = 0
+         OR parent_item_id = ?
+      ORDER BY name ASC`,
+    itemId
   );
   return rows.map(rowToPropertyDef);
 }
