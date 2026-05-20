@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### adr_stale_status_open_sweep
+
+**Surfaced:** 2026-05-20 from M1-S6.14 conversation-xc-sprint-start Parked L49 (perm-wrap walk).
+
+User flagged that `docs/decisions/0010-route-stack-strategy.md` and `docs/decisions/0013-derivations-registry.md` carry frontmatter `status: open` but the thread believes both are effectively closed (dec-0013 Pinned 2026-05-06 says "Part 2 walk at S7 entry"; dec-0010 trigger never fired but route stack still hand-rolled and working). Triage task: walk each ADR, decide whether to flip `status: accepted` (or `partial-accepted` w/ open piece scoped), `superseded`, or genuinely keep open. One-time hygiene sweep — could batch w/ other status:open ADRs (`0007`, `0008`, `0011`, `0018`) to flush stale frontmatter in one pass.
+
+Pointers: `docs/decisions/0010-route-stack-strategy.md` · `docs/decisions/0013-derivations-registry.md`; commit `1aa78be` body for context.
+
+---
+
 ### dao_tx_composability_symmetric_skipTx
 
 **Surfaced:** 2026-05-20 from M1-S6.14 Task 12 code-quality review.
@@ -218,6 +228,18 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 ---
 
 ## Build-when items
+
+### Settings "Manage log fields" surface (flip-to-share + naming-conflict UX)
+
+**Trigger:** M1-S6.15+ design swap slot picked for Settings, OR M2 if Settings slot deferred. Also fires if dogfood-week-1 surfaces flip-to-share friction.
+
+**Today:** Xc shipped scoped pds (`locked_to_parent=1`) with NO flip UI. User-created custom fields are owner-only per dec-0025 Amendment 2026-05-19 (Xc scope tightening). `propertyDefsDao.createScoped` defaults `locked_to_parent=true`; the `(name, parent_item_id)` UNIQUE constraint allows owner-only fields w/ same name on different items but blocks shared-pool collisions when flip ships.
+
+**Migration path:** New Settings → Log fields surface (likely lives under "Data" group in `GlobalSettings.tsx`). Lists all user-created pds (`parent_item_id IS NOT NULL`) grouped by parent item; per-row toggle for "share to pool" (flips `locked_to_parent` 1 → 0). Naming-conflict UX at flip time: block if a shared pd with same `name` exists (UNIQUE constraint would throw anyway; pre-check + user-facing alert). Carries dec-0025 deferred specifics (parent-item lifecycle on archive/delete; "similar field exists" suggestion).
+
+Pointers: dec-0025 Amendment 2026-05-19 deferred specifics; conversation-xc-sprint-start running.md L45 (Parked); `src/db/propertyDefsDao.ts` `createScoped` + `listForItem`.
+
+---
 
 ### Flow B add-field bottom-sheet — scroll behavior for overflowing chips
 

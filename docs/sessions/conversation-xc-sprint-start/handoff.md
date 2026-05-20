@@ -1,6 +1,6 @@
 # Conversation handoff: xc-sprint-start
 
-Wrapped: 2026-05-20 (temp — second wrap after sprint execution)
+Wrapped: 2026-05-20 (permanent)
 Running doc: `docs/sessions/conversation-xc-sprint-start/running.md`
 
 ---
@@ -66,10 +66,17 @@ Totals: 0 verified targets. No misses (no manifest to miss against).
 
 ## Drift flags surfaced
 
-- `docs/decisions/0010-route-stack-strategy.md` — frontmatter `status: open` but per Parked L49 thread believes closed. User judgment needed.
-- `docs/decisions/0013-derivations-registry.md` — same shape; frontmatter `status: open` but Pinned 2026-05-06 says "Part 2 (materialization strategy) walk at S7 entry". User judgment needed.
+- `docs/decisions/0010-route-stack-strategy.md` — frontmatter `status: open` but per Parked L49 thread believes closed. **Routed**: filed as backlog Needs-triage `adr_stale_status_open_sweep` (batch hygiene pass).
+- `docs/decisions/0013-derivations-registry.md` — same shape; frontmatter `status: open` but Pinned 2026-05-06 says "Part 2 (materialization strategy) walk at S7 entry". **Routed**: same backlog entry above.
 
-(Both flagged in commit `1aa78be` body. Both deferred to next-session user decision; not blocking temp wrap.)
+## Parked walk (perm-wrap triage)
+
+- L44 quick-path → DROP (routed to `M1-S6.15-prep.md` forward-plan + backlog pinned)
+- L45 Settings "Manage log fields" surface → MIGRATED to `backlog.md` Build-when
+- L46 Multi-cadence dashboard → DROP (routed to `M1-S6.15-prep.md` forward-plan)
+- L47 dec-0014 amendment → RESOLVED in sprint-wrap commit `1aa78be`
+- L48 Routine opt-in revisit → DROP (routed `M1-S6.15-prep.md` + dec-0024/0025 revisit_at: dogfood-week-1)
+- L49 dec-0010 + dec-0013 stale-status → MIGRATED to `backlog.md` Needs-triage `adr_stale_status_open_sweep`
 
 ## Suggested startup prompt for new chat
 
