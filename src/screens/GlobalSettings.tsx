@@ -21,6 +21,7 @@ interface Props {
   // typeName matches label_types.name ('tag' | 'priority' | 'status').
   onOpenManageLabels: (typeName: string) => void;
   onOpenWidgetStub: () => void;
+  onOpenActivityLog: () => void;
 }
 
 const T = colors.light;
@@ -48,6 +49,7 @@ export function GlobalSettings({
   onOpenManageTags,
   onOpenManageLabels,
   onOpenWidgetStub,
+  onOpenActivityLog,
 }: Props) {
   const groups: Group[] = [
     {
@@ -104,6 +106,13 @@ export function GlobalSettings({
           hint: 'Tap-stub for the upcoming home-screen widget',
           glyph: '▤',
           onPress: onOpenWidgetStub,
+        },
+        {
+          id: 'activity-log',
+          name: 'Activity log',
+          hint: 'Recent action_logs rows (debug)',
+          glyph: '≣',
+          onPress: onOpenActivityLog,
         },
       ],
     },
