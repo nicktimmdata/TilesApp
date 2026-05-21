@@ -1,3 +1,4 @@
+import type { Goal } from '../types';
 import type { Derivation } from './types';
 import { windowBounds, previousPeriodStart } from './lib/periodWindow';
 import { getActiveGoal } from '../db/goalsDao';
@@ -5,8 +6,12 @@ import { goalMet } from './goalMet';
 
 const MAX_WALK = 365;
 
-// currentStreak(item) — consecutive periods (most-recent first) meeting the
-// goal at the time.
+// currentStreak(item, goal?) — consecutive periods (most-recent first) meeting
+// the goal at the time.
+//
+// Goal resolution mirrors goalMet: optional `goal` arg used when provided
+// (multi-goal callers); undefined → falls back to getActiveGoal(item.id, asof).
+// Passing `null` explicitly = no goal → returns 0.
 //
 // Semantic (locked per dec-0013 §Q4 + s7_phone_smoke_findings #3):
 // The walk STARTS at the CURRENT period (windowBounds(asof, period).start) and
@@ -19,32 +24,32 @@ const MAX_WALK = 365;
 // Skip-semantic branches:
 //   skip_reason='excused' AND goal.excused_mode_enabled=true → non-event; CONTINUE.
 //   skip_reason='wont_do' → explicit fail; BREAK.
-//   else use goalMet(item, period_start): false → BREAK; true → streak++.
+//   else use goalMet(item, period_start, goal): false → BREAK; true → streak++.
 // Caps walk at MAX_WALK periods to bound the read on items w/ no skip-reason
 // data going back forever.
-export const currentStreak: Derivation<number> = {
+export const currentStreak: Derivation<number, [goal?: Goal | null]> = {
   name: 'currentStreak',
   appliesTo: ['completable', 'countable', 'per-log-fields'],
   dependsOn: ['action_logs', 'items', 'item_properties'],
-  compute: async (item, ctx) => {
+  compute: async (item, ctx, goal) => {
     const asof = ctx.asof ?? new Date().toISOString();
-    const goal = await getActiveGoal(item.id, asof);
-    if (!goal) return 0;
+    const resolved = goal === undefined ? await getActiveGoal(item.id, asof) : goal;
+    if (!resolved) return 0;
 
     let streak = 0;
-    let cursor = windowBounds(asof, goal.period).start;
+    let cursor = windowBounds(asof, resolved.period).start;
     for (let i = 0; i < MAX_WALK; i++) {
       const skipReason = await readSkipReasonAt(ctx, item.id, cursor);
-      if (skipReason === 'excused' && goal.excused_mode_enabled) {
+      if (skipReason === 'excused' && resolved.excused_mode_enabled) {
         // non-event: continue walking, do not increment.
       } else if (skipReason === 'wont_do') {
         break;
       } else {
-        const met = await goalMet.compute(item, ctx, cursor);
+        const met = await goalMet.compute(item, ctx, cursor, resolved);
         if (!met) break;
         streak++;
       }
-      cursor = previousPeriodStart(cursor, goal.period);
+      cursor = previousPeriodStart(cursor, resolved.period);
     }
     return streak;
   },

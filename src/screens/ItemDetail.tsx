@@ -151,12 +151,12 @@ export function ItemDetail({
       );
       if (cancelled) return;
       setCount(row?.n ?? 0);
-      setStreak(await currentStreak.compute(item, ctx));
+      setStreak(await currentStreak.compute(item, ctx, activeGoal));
       if (cancelled) return;
       const now = new Date();
       const start30 = new Date(now.getTime() - 30 * 86400_000).toISOString();
       setAttendance30d(
-        await attendancePct(item, ctx, { start: start30, end: now.toISOString() })
+        await attendancePct(item, ctx, { start: start30, end: now.toISOString() }, activeGoal)
       );
       if (cancelled) return;
       setLastMetLabel(await computeLastMetLabel(item, ctx, activeGoal));
@@ -314,7 +314,7 @@ async function computeLastMetLabel(
 ): Promise<string> {
   let cursor = windowBounds(ctx.asof ?? new Date().toISOString(), goal.period).start;
   for (let i = 0; i < 30; i++) {
-    if (await goalMet.compute(item, ctx, cursor)) {
+    if (await goalMet.compute(item, ctx, cursor, goal)) {
       if (i === 0) return 'today';
       if (i === 1) return 'yesterday';
       return `${i} ${goal.period}s ago`;

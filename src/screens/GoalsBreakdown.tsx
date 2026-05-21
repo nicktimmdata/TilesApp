@@ -35,6 +35,8 @@ import {
 import type { DerivContext } from '../derivations/types';
 import type { Goal, ID, Item } from '../types';
 
+interface TableRow { period_start: string; count: number; met: boolean; }
+
 export interface GoalsBreakdownProps {
   itemId: ID;
   goalId?: ID;
@@ -55,6 +57,8 @@ export function GoalsBreakdown({
   const [streak, setStreak] = useState<number>(0);
   const [attendance30d, setAttendance30d] = useState<number>(0);
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>([]);
+  const [view, setView] = useState<'calendar' | 'table'>('calendar');
+  const [tableRows, setTableRows] = useState<TableRow[]>([]);
 
   useEffect(() => {
     void (async () => {
@@ -77,10 +81,10 @@ export function GoalsBreakdown({
         db: dbHandle as unknown as DerivContext['db'],
         asof: new Date().toISOString(),
       };
-      // currentStreak resolves the active goal internally; for non-active
-      // goals the breakdown shows the streak based on the active goal at
-      // asof. v0 OK; future polish could re-resolve against `selected`.
-      setStreak(await currentStreak.compute(item, ctx));
+      // Multi-goal correctness: pass `selected` so streak + attendance compute
+      // against the goal being rendered, not whichever getActiveGoal resolves.
+      // Resolves s7_phone_smoke #8.
+      setStreak(await currentStreak.compute(item, ctx, selected));
 
       const now = new Date();
       const start30 = new Date(
@@ -90,7 +94,7 @@ export function GoalsBreakdown({
         await attendancePct(item, ctx, {
           start: start30,
           end: now.toISOString(),
-        })
+        }, selected)
       );
 
       // Build calendar for current month.
@@ -115,12 +119,44 @@ export function GoalsBreakdown({
           continue;
         }
         // v0: skip_reason per day not looked up; met/missed only.
-        const met = await goalMet.compute(item, ctx, ds);
+        const met = await goalMet.compute(item, ctx, ds, selected);
         days.push({ date: ds.slice(0, 10), state: met ? 'met' : 'missed' });
       }
       setCalendarDays(days);
+
+      // Verification table: rows per goal period from earliestIso → now.
+      // Most-recent first. Tap counts read directly so the user can cross-
+      // check goalMet's threshold against raw log volume per period.
+      const earliestIso = selected.starts_at ?? item.created_at;
+      const periodStarts = periodStartsBetween(
+        earliestIso,
+        now.toISOString(),
+        selected.period
+      );
+      const rows: TableRow[] = [];
+      for (const ps of periodStarts) {
+        const pb = windowBounds(ps, selected.period);
+        const cRow = await ctx.db.getFirstAsync<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM action_logs
+            WHERE item_id = ? AND event_type = 'field_set'
+              AND property_def_id = 'pd-tap'
+              AND actioned_at >= ? AND actioned_at <= ?`,
+          item.id, pb.start, pb.end
+        );
+        const met = await goalMet.compute(item, ctx, ps, selected);
+        rows.push({ period_start: ps, count: cRow?.n ?? 0, met });
+      }
+      rows.reverse();
+      setTableRows(rows);
     })();
   }, [item, selected]);
+
+  const formatPeriodLabel = (iso: string, period: Goal['period']): string => {
+    const d = iso.slice(0, 10);
+    if (period === 'week') return `Week of ${d}`;
+    if (period === 'month') return d.slice(0, 7);
+    return d;
+  };
 
   if (!item) {
     return (
@@ -195,11 +231,72 @@ export function GoalsBreakdown({
           </View>
         </View>
 
-        {/* Calendar */}
-        <GoalsCalendar
-          monthAnchor={new Date().toISOString()}
-          days={calendarDays}
-        />
+        {/* View toggle */}
+        <View style={styles.viewToggleRow}>
+          {(['calendar', 'table'] as const).map((v) => {
+            const active = view === v;
+            return (
+              <Pressable
+                key={v}
+                onPress={() => setView(v)}
+                style={[
+                  styles.viewToggle,
+                  { backgroundColor: active ? T.fg : T.slateSoft },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.viewToggleTxt,
+                    { color: active ? T.surface : T.fgSubtle },
+                  ]}
+                >
+                  {v === 'calendar' ? 'Calendar' : 'Table'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {view === 'calendar' ? (
+          <GoalsCalendar
+            monthAnchor={new Date().toISOString()}
+            days={calendarDays}
+          />
+        ) : (
+          <View style={styles.table}>
+            <View style={[styles.tableHeader, { borderBottomColor: T.divider }]}>
+              <Text style={[styles.thDate, { color: T.fgSubtle }]}>
+                {selected?.period === 'week' ? 'Week' : selected?.period === 'month' ? 'Month' : 'Date'}
+              </Text>
+              <Text style={[styles.thCount, { color: T.fgSubtle }]}>Logs</Text>
+              <Text style={[styles.thMet, { color: T.fgSubtle }]}>Met</Text>
+            </View>
+            {tableRows.length === 0 && (
+              <Text style={[styles.tableEmpty, { color: T.fgSubtle }]}>
+                No periods in scope yet.
+              </Text>
+            )}
+            {tableRows.map((r) => (
+              <View
+                key={r.period_start}
+                style={[styles.tableRow, { borderBottomColor: T.divider }]}
+              >
+                <Text style={[styles.tdDate, { color: T.fg }]}>
+                  {formatPeriodLabel(r.period_start, selected?.period ?? 'day')}
+                </Text>
+                <Text style={[styles.tdCount, { color: T.fg }]}>{r.count}</Text>
+                <Text
+                  style={[
+                    styles.tdMet,
+                    { color: r.met ? T.teal : T.fgSubtle },
+                  ]}
+                >
+                  {r.met ? 'Yes' : 'No'}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </NavShell>
   );
@@ -242,4 +339,41 @@ const styles = StyleSheet.create({
   },
   statNum: { fontSize: 22, fontWeight: '500' },
   statLabel: { fontSize: 11, marginTop: 2 },
+  viewToggleRow: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing[4],
+    gap: spacing[2],
+    marginBottom: spacing[2],
+  },
+  viewToggle: {
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1],
+    borderRadius: radius.pill,
+  },
+  viewToggleTxt: { fontSize: 12, fontWeight: '500' },
+  table: {
+    paddingHorizontal: spacing[4],
+    paddingBottom: spacing[6],
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    paddingVertical: spacing[2],
+    borderBottomWidth: 1,
+  },
+  thDate: { flex: 2, fontSize: 11, fontWeight: '600' },
+  thCount: { flex: 1, fontSize: 11, fontWeight: '600', textAlign: 'right' },
+  thMet: { flex: 1, fontSize: 11, fontWeight: '600', textAlign: 'right' },
+  tableEmpty: {
+    fontSize: 12,
+    paddingVertical: spacing[3],
+    textAlign: 'center',
+  },
+  tableRow: {
+    flexDirection: 'row',
+    paddingVertical: spacing[2],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tdDate: { flex: 2, fontSize: 13 },
+  tdCount: { flex: 1, fontSize: 13, textAlign: 'right' },
+  tdMet: { flex: 1, fontSize: 13, textAlign: 'right', fontWeight: '500' },
 });
