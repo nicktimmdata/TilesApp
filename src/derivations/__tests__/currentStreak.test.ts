@@ -59,6 +59,13 @@ describe('currentStreak', () => {
     expect(await currentStreak.compute(makeItem(), ctx)).toBe(3);
   });
 
+  test('current period met → streak=1 (semantic lock per s7_phone_smoke_findings #3)', async () => {
+    await goalsDao.createGoal({ item_id: 'it-s', user_id: 'u-1', period: 'day', target: 1, direction: 'higher', is_default: true });
+    await tap('it-s', '2026-05-21T10:00:00.000Z');
+    const ctx = { db: betterSqliteAsExpoApiAdapter(db), asof: '2026-05-21T15:00:00.000Z' };
+    expect(await currentStreak.compute(makeItem(), ctx)).toBe(1);
+  });
+
   test('miss yesterday → streak=0 (current period not met yet doesn\'t start the count)', async () => {
     await goalsDao.createGoal({ item_id: 'it-s', user_id: 'u-1', period: 'day', target: 1, direction: 'higher', is_default: true });
     // No taps anywhere

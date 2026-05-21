@@ -6,7 +6,17 @@ import { goalMet } from './goalMet';
 const MAX_WALK = 365;
 
 // currentStreak(item) — consecutive periods (most-recent first) meeting the
-// goal at the time. Skip-semantic branches:
+// goal at the time.
+//
+// Semantic (locked per dec-0013 §Q4 + s7_phone_smoke_findings #3):
+// The walk STARTS at the CURRENT period (windowBounds(asof, period).start) and
+// walks backwards. The current in-progress period counts when goalMet returns
+// true at that cursor — i.e. day-0 with 1 tap against a target=1/day goal
+// yields streak=1, NOT 0. Total = consecutive met periods from now backwards
+// (inclusive of current when met). Matches user mental model (NS-3):
+// "I'm on a 1-day streak after today's first met."
+//
+// Skip-semantic branches:
 //   skip_reason='excused' AND goal.excused_mode_enabled=true → non-event; CONTINUE.
 //   skip_reason='wont_do' → explicit fail; BREAK.
 //   else use goalMet(item, period_start): false → BREAK; true → streak++.

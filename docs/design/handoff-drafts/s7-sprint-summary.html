@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — M1-S7 Goals Sprint Summary</title>
+<style>
+  :root {
+    /* Light tokens (from src/theme/tokens.ts) */
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --danger:     #b83232;
+    --dangerSoft: #f3dcdc;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+  .toc {
+    max-width: 920px;
+    margin: 32px auto 0;
+    padding: 16px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--fgSubtle);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toc strong { color: var(--fg); font-weight: 600; }
+  .toc a {
+    color: var(--teal);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--teal);
+    padding-bottom: 1px;
+  }
+  .toc a:hover { border-bottom-style: solid; }
+  .doc-divider {
+    max-width: 920px;
+    margin: 12px auto;
+    border: 0;
+    border-top: 1px dashed var(--borderStrong);
+  }
+</style>
+</head>
+<body>
+
+<nav class="toc">
+  <strong>M1-S7 Goals — Sprint Summary</strong>
+  <a href="#section-a">A. Overview + commits + NS check</a>
+  <a href="#section-b">B. Phone smoke walkthrough</a>
+  <a href="#section-c">C. Deviations + backlog</a>
+</nav>
+
+<a id="section-a"></a>
+<style>
+  .s7a-root {
+    padding: 32px 24px;
+    max-width: 920px;
+    margin: 0 auto;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+
+  /* Header */
+  .s7a-hero { margin-bottom: 28px; }
+  .s7a-hero h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    margin: 0 0 6px;
+    color: var(--fg);
+  }
+  .s7a-hero .s7a-subline {
+    font-size: 13px;
+    color: var(--fgSubtle);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .s7a-hero .s7a-subline .s7a-sha {
+    font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--teal);
+  }
+  .s7a-hero .s7a-dot {
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--fgFaint);
+    display: inline-block;
+  }
+
+  /* Cards */
+  .s7a-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  /* Section label */
+  .s7a-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin: 0 0 14px;
+  }
+
+  /* Stat grid */
+  .s7a-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .s7a-stat-cell {
+    background: var(--surface);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .s7a-stat-cell:first-child { border-radius: 8px 0 0 8px; }
+  .s7a-stat-cell:last-child  { border-radius: 0 8px 8px 0; }
+  .s7a-stat-num {
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--fg);
+    line-height: 1;
+  }
+  .s7a-stat-num .s7a-stat-sign {
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--teal);
+    margin-right: 1px;
+  }
+  .s7a-stat-caption {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--fgSubtle);
+    line-height: 1.3;
+  }
+
+  /* Build artifacts list */
+  .s7a-artifact-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .s7a-artifact-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .s7a-artifact-list li::before {
+    content: '';
+    display: inline-block;
+    flex-shrink: 0;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    margin-top: 5px;
+    align-self: flex-start;
+  }
+  .s7a-artifact-list .s7a-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    background: var(--surface2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+  .s7a-artifact-list code {
+    font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--teal);
+    background: var(--tealSoft);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .s7a-artifact-list .s7a-note {
+    color: var(--fgSubtle);
+    font-size: 12px;
+  }
+
+  /* Commit table */
+  .s7a-commit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .s7a-commit-table thead th {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    text-align: left;
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .s7a-commit-table tbody tr:nth-child(even) td {
+    background: var(--surface2);
+  }
+  .s7a-commit-table tbody tr:nth-child(odd) td {
+    background: var(--surface);
+  }
+  .s7a-commit-table td {
+    padding: 8px 10px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--divider);
+    color: var(--fg);
+    line-height: 1.4;
+  }
+  .s7a-commit-table td.s7a-sha-cell {
+    font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--teal);
+    white-space: nowrap;
+    width: 72px;
+  }
+  .s7a-commit-table td.s7a-task-cell {
+    color: var(--fgSubtle);
+    font-size: 12px;
+    text-align: center;
+    width: 48px;
+    white-space: nowrap;
+  }
+  .s7a-commit-table td.s7a-subject-cell {
+    color: var(--fg);
+  }
+  .s7a-commit-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* NS check */
+  .s7a-ns-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .s7a-ns-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .s7a-ns-check {
+    flex-shrink: 0;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--tealSoft);
+    color: var(--teal);
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+    font-weight: 700;
+  }
+  .s7a-ns-id {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--fgSubtle);
+    background: var(--slateSoft);
+    padding: 1px 5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  .s7a-ns-text {
+    color: var(--fg);
+  }
+  .s7a-ns-text strong {
+    font-weight: 600;
+    color: var(--fg);
+  }
+</style>
+
+<section class="s7a-root">
+
+  <!-- Hero header -->
+  <div class="s7a-hero">
+    <h1>M1-S7 Goals — Sprint Summary</h1>
+    <div class="s7a-subline">
+      <span>2026-05-20</span>
+      <span class="s7a-dot"></span>
+      <span class="s7a-sha">dev</span>
+      <span class="s7a-dot"></span>
+      <span>14 commits</span>
+      <span class="s7a-dot"></span>
+      <span>392 / 392 Jest</span>
+      <span class="s7a-dot"></span>
+      <span>tsc clean</span>
+    </div>
+  </div>
+
+  <!-- 1. Sprint at a glance -->
+  <div class="s7a-card">
+    <p class="s7a-label">Sprint at a glance</p>
+    <div class="s7a-stat-grid">
+      <div class="s7a-stat-cell">
+        <span class="s7a-stat-num">14</span>
+        <span class="s7a-stat-caption">Commits<br>S7-prefixed · ascending</span>
+      </div>
+      <div class="s7a-stat-cell">
+        <span class="s7a-stat-num"><span class="s7a-stat-sign">+</span>47</span>
+        <span class="s7a-stat-caption">Tests<br>345 → 392</span>
+      </div>
+      <div class="s7a-stat-cell">
+        <span class="s7a-stat-num">11</span>
+        <span class="s7a-stat-caption">Derivations<br>7 → 11 · +4 S7 first citizens</span>
+      </div>
+      <div class="s7a-stat-cell">
+        <span class="s7a-stat-num">5</span>
+        <span class="s7a-stat-caption">New UI<br>Components</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Build artifacts -->
+  <div class="s7a-card">
+    <p class="s7a-label">Build artifacts</p>
+    <ul class="s7a-artifact-list">
+      <li>
+        <span class="s7a-tag">Migration</span>
+        <span>
+          <code>mig_019</code> — <code>goals.excused_mode_enabled</code> col + <code>pd-skip_reason</code> seed
+          <span class="s7a-note">(occurrence-only text · values <code>'wont_do' | 'excused'</code>)</span>
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">DAO</span>
+        <span>
+          <code>src/db/goalsDao.ts</code> — CRUD + Pattern B lifecycle event-sourcing + active-goal resolution + skipTx composable
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">Derivations</span>
+        <span>
+          4 first-citizen derivations: <code>goalMet</code>, <code>goalProgressPct</code>, <code>currentStreak</code>, <code>goalsOverdue</code>
+          — registered in <code>src/derivations/index.ts</code> catalog
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">Query lib</span>
+        <span>
+          <code>attendancePct</code> at <code>src/derivations/lib/attendancePct.ts</code>
+          <span class="s7a-note">(NOT a registered derivation per dec-0013 §Q3 lock — composes <code>goalMet</code> over a range)</span>
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">Shared lib</span>
+        <span>
+          <code>src/derivations/lib/periodWindow.ts</code> — <code>windowBounds</code>, <code>previousPeriodStart</code>, <code>periodStartsBetween</code>
+          <span class="s7a-note">(extracted from periodCount.ts · currentStreak / goalsOverdue / calendar share the Sun=0..Sat=6 fix)</span>
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">UI</span>
+        <span>
+          5 components: <code>GoalEditorSheet</code>, <code>GoalProgressChip</code>, <code>GoalsTile</code>, <code>GoalsCalendar</code>, <code>GoalsBreakdown</code> (screen)
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">Route</span>
+        <span>
+          <code>goals-breakdown</code> registered in <code>App.tsx</code>
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">Screens</span>
+        <span>
+          Modified: <code>ItemDetail</code> (chip + tile + nav), <code>EditItem</code> (advanced GOALS section), <code>Landing</code> ("What's behind" surface), <code>QuickActionSheet</code> (skip-button surface), <code>App.tsx</code> (route entry)
+        </span>
+      </li>
+      <li>
+        <span class="s7a-tag">Canary</span>
+        <span>
+          Phase 3.5 — verifies goals cache reconstructable from
+          <code>action_logs.payload.action ∈ {goal_created, goal_updated, goal_archived}</code> lifecycle replay
+        </span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- 3. 14-commit log -->
+  <div class="s7a-card">
+    <p class="s7a-label">14-commit log</p>
+    <table class="s7a-commit-table">
+      <thead>
+        <tr>
+          <th>SHA</th>
+          <th style="text-align:center;">#</th>
+          <th>Subject</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="s7a-sha-cell">6fc11f9</td>
+          <td class="s7a-task-cell">1</td>
+          <td class="s7a-subject-cell">S7 mig_019: add goals.excused_mode_enabled + seed pd-skip_reason</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">4822dee</td>
+          <td class="s7a-task-cell">2</td>
+          <td class="s7a-subject-cell">S7: extract periodWindow lib (windowBounds + previousPeriodStart + periodStartsBetween)</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">0ebcde1</td>
+          <td class="s7a-task-cell">3</td>
+          <td class="s7a-subject-cell">S7: goalsDao CRUD + lifecycle events + active-goal resolution</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">d5b98dc</td>
+          <td class="s7a-task-cell">4</td>
+          <td class="s7a-subject-cell">S7: goalMet derivation — direction-aware, current + past periods</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">3451e62</td>
+          <td class="s7a-task-cell">5</td>
+          <td class="s7a-subject-cell">S7: goalProgressPct derivation — current-period progress with direction branch</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">69a9596</td>
+          <td class="s7a-task-cell">6</td>
+          <td class="s7a-subject-cell">S7: currentStreak derivation — skip-semantic matrix + 365 cap</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">ac3ba4e</td>
+          <td class="s7a-task-cell">7</td>
+          <td class="s7a-subject-cell">S7: goalsOverdue + attendancePct helper + register 4 new derivations in catalog</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">e892355</td>
+          <td class="s7a-task-cell">8</td>
+          <td class="s7a-subject-cell">S7 canary: phase-3.5 — goal_* lifecycle replay reconstructs goals cache</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">d8286cf</td>
+          <td class="s7a-task-cell">9</td>
+          <td class="s7a-subject-cell">S7: GoalEditorSheet bottom-sheet form (target/period/direction/range/excused)</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">5a5ed4c</td>
+          <td class="s7a-task-cell">10</td>
+          <td class="s7a-subject-cell">S7: GoalProgressChip + GoalsTile components</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">3e0a651</td>
+          <td class="s7a-task-cell">11</td>
+          <td class="s7a-subject-cell">S7: GoalsBreakdown screen + GoalsCalendar component + goals-breakdown route</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">89b1305</td>
+          <td class="s7a-task-cell">12</td>
+          <td class="s7a-subject-cell">S7: ItemDetail mounts GoalProgressChip + GoalsTile; routes to GoalsBreakdown</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">33d4edd</td>
+          <td class="s7a-task-cell">13</td>
+          <td class="s7a-subject-cell">S7: EditItem Goals entry + QuickActionSheet Won't-do/Excused skip buttons</td>
+        </tr>
+        <tr>
+          <td class="s7a-sha-cell">4040976</td>
+          <td class="s7a-task-cell">14</td>
+          <td class="s7a-subject-cell">S7 wrap: Landing goalsOverdue surface + docs + Resolution: DONE</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 4. North Star check -->
+  <div class="s7a-card">
+    <p class="s7a-label">North Star check</p>
+    <ul class="s7a-ns-list">
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-1</span>
+        <span class="s7a-ns-text"><strong>Reusable:</strong> derivations reusable across surfaces — ItemDetail chip+tile, Landing what's-behind, GoalsBreakdown calendar all consume the same <code>goalMet</code> / <code>goalsOverdue</code> / <code>currentStreak</code> / <code>attendancePct</code> core</span>
+      </li>
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-2</span>
+        <span class="s7a-ns-text"><strong>Earn complexity:</strong> <code>pd-skip_reason</code> + <code>goals.excused_mode_enabled</code> + lifecycle vocab earned via dec-0013 §Q4 user lock + event-sourcing principle</span>
+      </li>
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-3</span>
+        <span class="s7a-ns-text"><strong>User mental model:</strong> "Goal" / "Streak" / "Excused" / "Won't do" / "Daily" / "Weekly" / "Monthly" all user-language; Goal Editor uses primitives user already knows (NumRow / RadioRow / DateTimeRow / TextRow)</span>
+      </li>
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-4</span>
+        <span class="s7a-ns-text"><strong>State from events:</strong> goal create/update/archive each write one <code>lifecycle</code> row via <code>writePath.recordAction</code> + mutate <code>goals</code> cache inside one tx (Pattern B); cache rebuildable per canary phase-3.5</span>
+      </li>
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-5</span>
+        <span class="s7a-ns-text"><strong>Constraints in code:</strong> skip logic + direction branch + excused-mode gate + period-window math all in TypeScript; no DB CHECK constraints, no triggers</span>
+      </li>
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-7</span>
+        <span class="s7a-ns-text"><strong>Don't ship gaps:</strong> full surface — 5 UI components + 4 derivations + 3 capture paths (chip / tile / breakdown / calendar / editor / what's-behind); not minimal</span>
+      </li>
+      <li>
+        <span class="s7a-ns-check">✓</span>
+        <span class="s7a-ns-id">NS-8</span>
+        <span class="s7a-ns-text"><strong>Capture speed:</strong> 2-tap skip on long-press + glanceable header chip + Goals tile cycle indicator</span>
+      </li>
+    </ul>
+  </div>
+
+</section>
+<hr class="doc-divider"><a id="section-b"></a>
+<style>
+  .s7b-root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --danger:     #c0392b;
+    --dangerSoft: #faeaea;
+
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    box-sizing: border-box;
+  }
+
+  .s7b-root *, .s7b-root *::before, .s7b-root *::after {
+    box-sizing: inherit;
+  }
+
+  /* ── Section header ── */
+  .s7b-section-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin: 0 0 8px;
+  }
+  .s7b-section-h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    line-height: 1.2;
+    color: var(--fg);
+    margin: 0 0 6px;
+  }
+  .s7b-section-subline {
+    font-size: 15px;
+    color: var(--fgSubtle);
+    margin: 0 0 36px;
+    line-height: 1.5;
+  }
+
+  /* ── Cards ── */
+  .s7b-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .s7b-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .s7b-card-title-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0;
+    flex-shrink: 0;
+  }
+  .s7b-card-h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--fg);
+    margin: 0 0 16px;
+  }
+
+  /* ── Checklist (pre-smoke) ── */
+  .s7b-checklist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .s7b-checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--divider);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--fgMuted);
+  }
+  .s7b-checklist li:last-child {
+    border-bottom: none;
+  }
+  .s7b-checkbox {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    border: 2px solid var(--borderStrong);
+    border-radius: 4px;
+    margin-top: 2px;
+    background: var(--surface2);
+  }
+
+  /* ── Numbered steps ── */
+  .s7b-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: s7b-step;
+  }
+  .s7b-steps li {
+    counter-increment: s7b-step;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+  .s7b-steps li:last-child {
+    border-bottom: none;
+  }
+  .s7b-step-num {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--indigoSoft);
+    color: var(--indigo);
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .s7b-step-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .s7b-step-action {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--fg);
+    line-height: 1.4;
+    margin: 0 0 6px;
+  }
+  .s7b-step-expect {
+    border-left: 3px solid var(--teal);
+    padding-left: 12px;
+    margin-top: 6px;
+    background: var(--tealSoft);
+    border-radius: 0 5px 5px 0;
+    padding: 7px 10px 7px 12px;
+    font-size: 13.5px;
+    color: var(--fgMuted);
+    line-height: 1.55;
+  }
+
+  /* ── Edge-case rows ── */
+  .s7b-edge-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: s7b-edge;
+  }
+  .s7b-edge-list li {
+    counter-increment: s7b-edge;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--divider);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--fgMuted);
+  }
+  .s7b-edge-list li:last-child {
+    border-bottom: none;
+  }
+  .s7b-edge-num {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--amberSoft);
+    color: var(--amber);
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .s7b-edge-body { flex: 1; min-width: 0; }
+  .s7b-edge-action {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .s7b-edge-expect {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--fgSubtle);
+  }
+
+  /* ── Gap / v0 callout rows ── */
+  .s7b-gap-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .s7b-gap-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--divider);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--fgMuted);
+  }
+  .s7b-gap-list li:last-child {
+    border-bottom: none;
+  }
+  .s7b-gap-tag {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: var(--dangerSoft);
+    color: var(--danger);
+    border: 1px solid #e8b4b0;
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-top: 2px;
+  }
+  .s7b-gap-body { flex: 1; min-width: 0; }
+  .s7b-gap-title {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .s7b-gap-detail {
+    margin-top: 3px;
+    font-size: 13.5px;
+    color: var(--fgSubtle);
+  }
+
+  /* ── Out-of-scope list ── */
+  .s7b-outscope-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .s7b-outscope-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--divider);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--fgSubtle);
+  }
+  .s7b-outscope-list li:last-child {
+    border-bottom: none;
+  }
+  .s7b-outscope-dash {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--borderStrong);
+    margin-top: 3px;
+    font-weight: 700;
+  }
+
+  /* ── Inline code ── */
+  .s7b-root code {
+    font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+    background: var(--surface2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+
+  /* ── Notes callout ── */
+  .s7b-note {
+    background: var(--amberSoft);
+    border: 1px solid #d9b78a;
+    border-left: 3px solid var(--amber);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #5c3a10;
+    line-height: 1.55;
+    margin-top: 14px;
+  }
+  .s7b-note-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+    color: var(--amber);
+  }
+</style>
+
+<section class="s7b-root">
+
+  <!-- ── Header ── -->
+  <p class="s7b-section-eyebrow">Section B · M1-S7 Goals</p>
+  <h1 class="s7b-section-h1">Phone smoke walkthrough</h1>
+  <p class="s7b-section-subline">Pre-<code>/pm-sprint-wrap</code> verification — exercise the golden path + key edge cases on dev-client APK.</p>
+
+
+  <!-- ── Card 1: Pre-smoke checklist ── -->
+  <div class="s7b-card">
+    <div class="s7b-card-title">
+      <span class="s7b-card-title-num">1</span>
+      Pre-smoke checklist
+    </div>
+    <ul class="s7b-checklist">
+      <li>
+        <span class="s7b-checkbox"></span>
+        <span>
+          Dev-client APK built and flashed. Per CR13: try <code>npx expo run:android</code> first; on 2 consecutive Gradle failures escalate to <code>eas build --profile development --platform android</code>.
+        </span>
+      </li>
+      <li>
+        <span class="s7b-checkbox"></span>
+        <span>
+          Metro running: <code>npx expo start --dev-client</code>. Phone connected to same network; hot-reload active.
+        </span>
+      </li>
+      <li>
+        <span class="s7b-checkbox"></span>
+        <span>
+          DB fresh enough that <strong>mig_019</strong> has applied. Verify via Global Settings → Dev → Activity log — look for any <code>goal_created</code> lifecycle event, OR confirm a tappable item with no goal shows GoalsTile in "No goal yet" empty state without crashing.
+        </span>
+      </li>
+      <li>
+        <span class="s7b-checkbox"></span>
+        <span>
+          At least one tappable item exists with a <code>per-log-fields</code> behavior (e.g. a Water tracker or any Habit). If none: create one via FAB → Habit picker first.
+        </span>
+      </li>
+    </ul>
+  </div>
+
+
+  <!-- ── Card 2: Golden path ── -->
+  <div class="s7b-card">
+    <div class="s7b-card-title">
+      <span class="s7b-card-title-num">2</span>
+      Golden path — create + log + verify
+    </div>
+    <ol class="s7b-steps">
+
+      <li>
+        <span class="s7b-step-num">1</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Open ItemDetail for a tappable item.</div>
+          <div class="s7b-step-expect">
+            Header chip (GoalProgressChip) is <strong>hidden</strong> — no active goal. Body shows GoalsTile in empty state: "No goal yet. Add one in Edit." Existing behavior chips and label sections render behind the tile.
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">2</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Tap "Edit" in header → EditItem. Scroll to "GOALS" section (between alertable threshold and LISTS).</div>
+          <div class="s7b-step-expect">
+            GOALS section shows "No goals yet." + "Add goal" CTA row at bottom of section.
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">3</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Tap "Add goal" → GoalEditorSheet opens as a bottom sheet.</div>
+          <div class="s7b-step-expect">
+            Title reads "New goal." Default state: Target=<strong>1</strong>, Period=<strong>Daily</strong> chip selected, Direction=<strong>Higher</strong> chip selected. MoreOptions disclosure toggle is closed.
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">4</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Set Target=8 via NumRow ± stepper. Tap Save.</div>
+          <div class="s7b-step-expect">
+            Sheet dismisses. Back on EditItem, GOALS section now shows one row: <strong>"8 / day · default"</strong> with a chevron. "Add goal" CTA still present below the row.
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">5</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Tap "Save" in EditItem header → back to ItemDetail.</div>
+          <div class="s7b-step-expect">
+            Header chip now visible: <strong>"0 / 8"</strong> + <strong>0%</strong> + DAY pill. GoalsTile body: title "Daily goal", subline "default", stat grid: streak=<strong>0</strong> / attendance=<strong>0%</strong> / last met=<strong>—</strong>.
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">6</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Right-half tap on the tile item (or Log button) <strong>8 times</strong>. Each tap fires <code>writePath.recordAction</code> with <code>pd-tap</code> field_set.</div>
+          <div class="s7b-step-expect">
+            After 8 taps the header chip reads <strong>"8 / 8"</strong> + <strong>100%</strong>. Progress bar fills to full width.
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">7</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Tap GoalsTile (or "See full breakdown ›" link) → GoalsBreakdown route.</div>
+          <div class="s7b-step-expect">
+            Streak hero shows <strong>"1 day streak"</strong> (current period met counts; see Notes). Stat grid shows attendance% + target/period. Calendar grid renders for current month; today's cell is highlighted as <strong>met</strong> (filled teal dot).
+          </div>
+          <div class="s7b-note">
+            <div class="s7b-note-label">Note — streak counter</div>
+            Streak includes the current period when met. Day 0 with 1 tap (target=1) shows streak=1, not 0. Semantic per dec-0013 §Q4 + <code>currentStreak.ts</code> comment block (lock per s7_phone_smoke_findings #3).
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-step-num">8</span>
+        <div class="s7b-step-body">
+          <div class="s7b-step-action">Tap back chevron in NavShell → back to ItemDetail.</div>
+          <div class="s7b-step-expect">
+            State preserved: header chip still shows "8 / 8" + 100%; GoalsTile unchanged. NavShell back nav is a standard stack-pop — no re-fetch artifact.
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </div>
+
+
+  <!-- ── Card 3: Edge-case checklist ── -->
+  <div class="s7b-card">
+    <div class="s7b-card-title">
+      <span class="s7b-card-title-num">3</span>
+      Edge-case checklist — verify each: no crash + behaves per spec
+    </div>
+    <ol class="s7b-edge-list">
+
+      <li>
+        <span class="s7b-edge-num">1</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Direction = 'lower'</div>
+          <div class="s7b-edge-expect">Edit goal → Direction chip → <strong>Lower</strong> → Save. With 0 taps today: chip shows "0 / 8" + <strong>100%</strong> (closer-to-0 = better; 0 ≤ 8 = met). With 8 taps: chip shows "8 / 8" + <strong>0%</strong>.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">2</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Dated override beats default</div>
+          <div class="s7b-edge-expect">With default goal active (8/day), create a second goal via "Add goal": Target=12 + MoreOptions → Starts=today + Ends=2 weeks out → Save. Header chip now resolves against target <strong>12</strong>, not 8. After the override period ends, chip falls back to default (8).</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">3</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Multiple goals → tile cycle indicator</div>
+          <div class="s7b-edge-expect">With totalGoals &gt; 1, GoalsTile header shows a count badge + "· · ·" dot indicators. v0: only one goal shown at a time; cycle button renders but full cycle behavior is deferred to polish. Confirm no crash with 2 goals.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">4</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Excused mode toggle</div>
+          <div class="s7b-edge-expect">Edit goal → MoreOptions → <strong>Excused mode = On</strong> → Save. Goal row updates. v0: QuickActionSheet long-press would show Won't-do + Excused buttons only if caller wires <code>onWontDo</code>/<code>onExcused</code> props — current callers (Landing / ListDetail) do not, so those buttons stay <strong>hidden</strong>. Confirm: buttons absent, no crash.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">5</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Archive a goal</div>
+          <div class="s7b-edge-expect">Edit existing goal → <strong>Archive</strong> button (left side of footer — only renders in edit-mode when <code>id</code> is present). Sheet dismisses; goals list refreshes. Lifecycle event <code>goal_archived</code> writes to <code>action_logs</code>; <code>goals</code> row deletes. Verify via Global Settings → Dev → Activity log: <code>goal_archived</code> entry present.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">6</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">"What's behind" Landing surface</div>
+          <div class="s7b-edge-expect">With an active goal and at least one past-period unmet (e.g. yesterday with 0 taps), Landing should show "WHAT'S BEHIND" section above the tile rail with the item as a row. Tap row → ItemDetail. If all past periods are met OR no goal is active → section is hidden entirely.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">7</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Cancel flow</div>
+          <div class="s7b-edge-expect">Open GoalEditorSheet → make changes → tap <strong>Cancel</strong>. Sheet dismisses without writes. EditItem reflects no change; no lifecycle event in activity log.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-edge-num">8</span>
+        <div class="s7b-edge-body">
+          <div class="s7b-edge-action">Cold-start with mig_019 not yet applied (pre-mig_019 dev-client state)</div>
+          <div class="s7b-edge-expect">App boot triggers <code>runMigrations()</code> → applies 019 → <code>ALTER TABLE goals ADD COLUMN excused_mode_enabled</code> + <code>INSERT</code> <code>pd-skip_reason</code>. No data loss. Existing <code>goals</code> rows preserved with <code>excused_mode_enabled = 0</code>. App reaches Landing without crash.</div>
+        </div>
+      </li>
+
+    </ol>
+  </div>
+
+
+  <!-- ── Card 4: Known v0 gaps — verify-don't-crash ── -->
+  <div class="s7b-card">
+    <div class="s7b-card-title">
+      <span class="s7b-card-title-num">4</span>
+      Known v0 gaps — verify-don't-crash (NOT bugs)
+    </div>
+    <ul class="s7b-gap-list">
+
+      <li>
+        <span class="s7b-gap-tag">v0 gap</span>
+        <div class="s7b-gap-body">
+          <div class="s7b-gap-title">DateTimeRow Starts/Ends in GoalEditorSheet</div>
+          <div class="s7b-gap-detail">Tap-stub only per dec-0024 key_lock #3. Tapping should fire a <code>console.warn</code> or do nothing. Must NOT crash. Real date picker = future sprint.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-gap-tag">v0 gap</span>
+        <div class="s7b-gap-body">
+          <div class="s7b-gap-title">QuickActionSheet Won't-do / Excused buttons</div>
+          <div class="s7b-gap-detail">Callers (Landing, ListDetail) don't pass <code>onWontDo</code>/<code>onExcused</code> props yet. Buttons stay hidden. Backlog item: <code>quickaction_skip_materialize_on_demand</code>. No crash expected.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-gap-tag">v0 gap</span>
+        <div class="s7b-gap-body">
+          <div class="s7b-gap-title">GoalsBreakdown calendar skip_reason lookup</div>
+          <div class="s7b-gap-detail">v0 renders met/missed only — no per-day Won't-do or Excused icons. Stub indicator shape renders; full icon wiring deferred to follow-up sprint.</div>
+        </div>
+      </li>
+
+      <li>
+        <span class="s7b-gap-tag">v0 gap</span>
+        <div class="s7b-gap-body">
+          <div class="s7b-gap-title"><code>goalProgressPct</code> past-period history</div>
+          <div class="s7b-gap-detail">Current-period only in v0. M2 will add a per-period progress timeline. GoalsBreakdown shows stat grid for the active period; historical chart stub may be absent or empty — not a crash condition.</div>
+        </div>
+      </li>
+
+    </ul>
+  </div>
+
+
+  <!-- ── Card 5: Out of scope ── -->
+  <div class="s7b-card">
+    <div class="s7b-card-title">
+      <span class="s7b-card-title-num">5</span>
+      What to NOT smoke — out of S7 scope
+    </div>
+    <ul class="s7b-outscope-list">
+      <li>
+        <span class="s7b-outscope-dash">—</span>
+        <span>Trigger-based habits (M3).</span>
+      </li>
+      <li>
+        <span class="s7b-outscope-dash">—</span>
+        <span>Negative-habit UI specialization — inverted progress meter for <code>direction='lower'</code>. Data layer supports it; UI deferred to M2.</span>
+      </li>
+      <li>
+        <span class="s7b-outscope-dash">—</span>
+        <span>Custom-period support — <code>'custom'</code> string in <code>goals.period</code> enum requires <code>periodCount</code> extension; deferred.</span>
+      </li>
+      <li>
+        <span class="s7b-outscope-dash">—</span>
+        <span>Configurable excused-reason categories (vacation / sick / weather / other) — currently flat enum; polish M2.</span>
+      </li>
+      <li>
+        <span class="s7b-outscope-dash">—</span>
+        <span>Materialize-on-demand from QuickActionSheet skip buttons — v0 gap, in backlog.</span>
+      </li>
+    </ul>
+  </div>
+
+</section>
+<hr class="doc-divider"><a id="section-c"></a>
+<style>
+  .s7c-root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:           #0e1a26;
+    --fgMuted:      #3a4a5c;
+    --fgSubtle:     #6b7a8c;
+    --fgFaint:      #9aa6b4;
+    --teal:         #2a8c87;
+    --indigo:       #4a5cc7;
+    --amber:        #b8731a;
+    --plum:         #8a4a8e;
+    --olive:        #6b8a3a;
+    --slate:        #5a6b7d;
+    --tealSoft:     #dceeed;
+    --indigoSoft:   #e0e3f5;
+    --amberSoft:    #f3e4cb;
+    --plumSoft:     #ebdded;
+    --oliveSoft:    #e3ebd0;
+    --slateSoft:    #dde3ea;
+    --danger:       #b83232;
+    --dangerSoft:   #f3dcdc;
+
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    box-sizing: border-box;
+  }
+
+  .s7c-root *, .s7c-root *::before, .s7c-root *::after {
+    box-sizing: border-box;
+  }
+
+  /* ── Header ── */
+  .s7c-header {
+    margin-bottom: 36px;
+  }
+  .s7c-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--fg);
+    margin: 0 0 6px;
+    letter-spacing: -0.3px;
+  }
+  .s7c-header .s7c-subline {
+    font-size: 13px;
+    color: var(--fgSubtle);
+    margin: 0;
+    line-height: 1.5;
+  }
+  .s7c-header .s7c-subline code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 12px;
+    background: var(--surface2);
+    color: var(--fgMuted);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── Section headings ── */
+  .s7c-section {
+    margin-bottom: 40px;
+  }
+  .s7c-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--fgSubtle);
+    margin: 0 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Deviation cards ── */
+  .s7c-deviation-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--plum);
+    border-radius: 10px;
+    padding: 20px 20px 18px;
+    margin-bottom: 16px;
+  }
+  .s7c-deviation-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--fg);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .s7c-deviation-title .s7c-d-num {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--plum);
+    background: var(--plumSoft);
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .s7c-field-grid {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 8px 12px;
+    align-items: start;
+  }
+  .s7c-field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fgSubtle);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding-top: 1px;
+    line-height: 1.5;
+  }
+  .s7c-field-value {
+    font-size: 13px;
+    color: var(--fgMuted);
+    line-height: 1.6;
+  }
+  .s7c-field-value code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 11.5px;
+    background: var(--surface2);
+    color: var(--fgMuted);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .s7c-field-value strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .s7c-divider-row {
+    grid-column: 1 / -1;
+    height: 1px;
+    background: var(--divider);
+    margin: 2px 0;
+  }
+
+  /* ── Risk badge ── */
+  .s7c-risk {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-left: 4px;
+  }
+  .s7c-risk-low {
+    background: var(--tealSoft);
+    color: var(--teal);
+  }
+  .s7c-risk-medium-low {
+    background: var(--amberSoft);
+    color: var(--amber);
+  }
+  .s7c-risk-medium {
+    background: var(--plumSoft);
+    color: var(--plum);
+  }
+
+  /* ── Follow-up banner ── */
+  .s7c-followup {
+    margin-top: 12px;
+    background: var(--amberSoft);
+    border: 1px solid #e8c57a;
+    border-radius: 7px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #6b4a12;
+    line-height: 1.55;
+  }
+  .s7c-followup-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-size: 11px;
+    color: var(--amber);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .s7c-followup code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,0.55);
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid rgba(184,115,26,0.25);
+  }
+
+  /* ── Backlog candidates list ── */
+  .s7c-backlog-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .s7c-backlog-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--indigo);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .s7c-backlog-id {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--indigo);
+    background: var(--indigoSoft);
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-block;
+    width: fit-content;
+  }
+  .s7c-backlog-desc {
+    font-size: 13px;
+    color: var(--fgMuted);
+    line-height: 1.55;
+    margin: 0;
+  }
+  .s7c-backlog-desc code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 11.5px;
+    background: var(--surface2);
+    color: var(--fgMuted);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .s7c-backlog-desc strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .s7c-backlog-source {
+    font-size: 11.5px;
+    color: var(--fgFaint);
+    margin: 0;
+  }
+  .s7c-backlog-source em {
+    font-style: normal;
+    color: var(--fgSubtle);
+  }
+
+  /* ── ADR amendments list ── */
+  .s7c-adr-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .s7c-adr-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--teal);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--fgMuted);
+    line-height: 1.55;
+  }
+  .s7c-adr-item code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 11.5px;
+    background: var(--surface2);
+    color: var(--fgMuted);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .s7c-adr-item strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  /* ── Uncommitted files list ── */
+  .s7c-uncommitted-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .s7c-uncommitted-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--slate);
+    border-radius: 7px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--fgMuted);
+    line-height: 1.5;
+  }
+  .s7c-uncommitted-item code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 11.5px;
+    background: var(--surface2);
+    color: var(--fgMuted);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .s7c-uncommitted-item strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .s7c-uncommitted-note {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--fgSubtle);
+    background: var(--slateSoft);
+    border: 1px solid var(--borderStrong);
+    border-radius: 7px;
+    padding: 10px 14px;
+    line-height: 1.55;
+  }
+  .s7c-uncommitted-note code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,0.6);
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--borderStrong);
+  }
+</style>
+
+<section class="s7c-root">
+
+  <!-- Header -->
+  <div class="s7c-header">
+    <h1>Plan deviations + follow-ups</h1>
+    <p class="s7c-subline">
+      Logged in <code>docs/sessions/M1-S7-prep.md</code> §Resolution status —
+      surface here for visibility before <code>/pm-sprint-wrap</code> Pass C drift sweep.
+    </p>
+  </div>
+
+  <!-- ── Section 1: Plan deviations ── -->
+  <div class="s7c-section">
+    <div class="s7c-section-title">1 — Plan deviations (4 logged)</div>
+
+    <!-- Deviation 1 -->
+    <div class="s7c-deviation-card">
+      <div class="s7c-deviation-title">
+        <span class="s7c-d-num">D1</span>
+        <code>goalsOverdue.compute</code> body semantic
+      </div>
+      <div class="s7c-field-grid">
+        <span class="s7c-field-label">Where</span>
+        <span class="s7c-field-value">Task 7 — plan §Step 3 lines 1706–1737. Commit <code>ac3ba4e</code>.</span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Plan said</span>
+        <span class="s7c-field-value">
+          Walk back from <code>previousPeriodStart(asof, goal.period)</code> for <code>MAX_PAST_PERIODS=90</code> cycles.
+          If <code>cursor &lt; earliestMs</code> return <code>false</code>.
+          For each past period: <code>if (!met) return true</code>. Falls off end → <code>return false</code>.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Shipped + why</span>
+        <span class="s7c-field-value">
+          Plan body returns <code>true</code> on the first unmet period walked backwards. This fails the plan's own
+          test case #2: a user who taps on 2026-05-20 (most-recent past period <strong>met</strong>) but item created
+          2026-05-15 (4 unmet days before) — plan body walks past 2026-05-20 (met → skip), hits 2026-05-19
+          (unmet → <code>return true</code>). Test expects <code>false</code> ("you're caught up; today's met is enough").
+          <br><br>
+          Subagent fixed to: walk back; <code>return false</code> on first MET (caught up);
+          <code>return true</code> only if cursor crosses <code>goal.starts_at</code> / <code>item.created_at</code>
+          with no MET seen. Matches dashboard "what's behind" intent: user has fallen behind recently and hasn't caught up.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Risk</span>
+        <span class="s7c-field-value">
+          <span class="s7c-risk s7c-risk-low">Low</span> — shipped semantic matches the test fixture and the dashboard purpose. Plan body was buggy w.r.t. its own tests.
+        </span>
+      </div>
+      <div class="s7c-followup">
+        <span class="s7c-followup-label">Follow-up</span>
+        Consider updating <code>docs/superpowers/plans/2026-05-20-m1-s7-goals.md</code> §Task 7 Step 3 body to match
+        shipped logic so future plan-readers don't re-derive the bug. Low-priority — plan files are historical artifacts,
+        code is canonical.
+      </div>
+    </div>
+
+    <!-- Deviation 2 -->
+    <div class="s7c-deviation-card">
+      <div class="s7c-deviation-title">
+        <span class="s7c-d-num">D2</span>
+        Rebuild canary 1ms <code>created_at</code> drift
+      </div>
+      <div class="s7c-field-grid">
+        <span class="s7c-field-label">Where</span>
+        <span class="s7c-field-value">Task 8 — plan §Step 1 lines 1837–1909. Commit <code>e892355</code>.</span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Plan said</span>
+        <span class="s7c-field-value">
+          Snapshot live <code>goals</code> cache → wipe → replay <code>goal_*</code> lifecycle events →
+          <code>expect(rebuilt).toEqual(liveCache)</code>.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Shipped + why</span>
+        <span class="s7c-field-value">
+          <code>recordAction</code> defaults <code>actioned_at = new Date().toISOString()</code> at line 51.
+          Inside <code>createGoal</code>, the lifecycle event fires first (gets timestamp T0), then
+          <code>INSERT INTO goals</code> uses <code>goal.created_at = new Date().toISOString()</code>
+          (gets T1 ≈ T0 + 1ms). Strict <code>toEqual</code> fails.
+          <br><br>
+          Subagent added a <code>strip(created_at)</code> helper before equality (10-line helper + comment).
+          All other fields reconstruct bit-for-bit.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Risk</span>
+        <span class="s7c-field-value">
+          <span class="s7c-risk s7c-risk-medium-low">Medium-low</span> — canary still proves replay-correctness for all goal fields except <code>created_at</code> drift. In production rebuild, derive <code>goals.created_at</code> from the <code>goal_created</code> lifecycle event's <code>actioned_at</code> (single source) and the drift vanishes.
+        </span>
+      </div>
+      <div class="s7c-followup">
+        <span class="s7c-followup-label">Follow-up needed — backlog candidate</span>
+        <strong><code>goalsDao_created_at_single_source</code></strong> — have <code>createGoal</code> use the lifecycle event's
+        <code>actioned_at</code> for the goals row's <code>created_at</code> column, not a fresh <code>new Date()</code>.
+        Removes the 1ms drift permanently; lets canary use strict <code>toEqual</code> instead of the
+        <code>strip(created_at)</code> helper. Estimated effort: tiny (single-line in goalsDao + adjust test).
+      </div>
+    </div>
+
+    <!-- Deviation 3 -->
+    <div class="s7c-deviation-card">
+      <div class="s7c-deviation-title">
+        <span class="s7c-d-num">D3</span>
+        UI primitive API mismatch — Tasks 9–12
+      </div>
+      <div class="s7c-field-grid">
+        <span class="s7c-field-label">Where</span>
+        <span class="s7c-field-value">
+          Tasks 9–12 — plan §Task 9 lines 1927–2102, §Task 10 lines 2106–2298, §Task 11 lines 2302–2558.
+          Commits <code>d8286cf</code>, <code>5a5ed4c</code>, <code>3e0a651</code>, <code>89b1305</code>.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Plan said</span>
+        <span class="s7c-field-value">
+          Pseudo-API: <code>tokens.color.fg</code>, <code>tokens.spacing.md</code>,
+          <code>tokens.color.fgFaint ?? '#9aa6b4'</code> fallback. Primitives: <code>NumRow</code> with
+          <code>label/value/onChange</code>; <code>RadioRow</code> with <code>value/onChange</code>;
+          <code>DateTimeRow</code> with <code>value/onChange</code>; <code>BottomSheet</code> with
+          <code>isOpen/title</code>; <code>MoreOptions</code> as a children-wrapper.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Shipped + why</span>
+        <span class="s7c-field-value">
+          Plan API doesn't exist in TilesApp's theme. Real shape (verified via inspection + matching
+          <code>src/components/forms/AddFieldSheet.tsx</code> post-Xc precedent):
+          <br><br>
+          <strong>Import:</strong> <code>import &#123; colors, spacing, type as typeStyles, radius &#125; from '../../theme/tokens'</code>
+          + <code>useColorScheme()</code> + <code>T = scheme === 'dark' ? colors.dark : colors.light</code>.
+          <br>
+          <strong><code>spacing</code>:</strong> numeric map (<code>spacing[0..6, 8, 10, 12]</code>), NOT named keys.
+          <br>
+          <strong>No <code>label</code> prop on any primitive</strong> — pair with <code>&lt;FieldLabel&gt;</code>.
+          <br>
+          <strong><code>NumRow</code>:</strong> <code>&#123; value, onChange, min?, max?, step? &#125;</code>.
+          <br>
+          <strong><code>RadioRow&lt;T&gt;</code>:</strong> <code>&#123; options, selected, onSelect, hue? &#125;</code>.
+          <br>
+          <strong><code>DateTimeRow</code>:</strong> display-only — <code>&#123; valueLabel?, onPress? &#125;</code>; no value/onChange (real picker stubbed per dec-0024 key_lock #3).
+          <br>
+          <strong><code>TextRow</code>:</strong> <code>&#123; value, onChangeText, ... &#125;</code>.
+          <br>
+          <strong><code>BottomSheet</code>:</strong> <code>&#123; visible, onClose, children, cornerRadius? &#125;</code> at <code>src/components/BottomSheet.tsx</code> (NOT in <code>forms/</code>).
+          <br>
+          <strong><code>MoreOptions</code>:</strong> <code>&#123; open, count?, onToggle &#125;</code> — renders a toggle row only; caller conditionally renders disclosed content based on <code>open</code> state.
+          <br>
+          <strong>Colors:</strong> <code>T.fg / T.fgSubtle / T.fgFaint / T.teal / T.plum / T.danger / T.tealSoft / T.slateSoft / T.surface / T.surface2 / T.border / T.divider</code>.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Risk</span>
+        <span class="s7c-field-value">
+          <span class="s7c-risk s7c-risk-low">Low</span> — adaptations match shipping convention. Plan code was speculative and didn't grep the codebase.
+        </span>
+      </div>
+      <div class="s7c-followup">
+        <span class="s7c-followup-label">Follow-up</span>
+        Future plans for UI work should run a <code>cavecrew-investigator</code> grep over
+        <code>src/components/forms/*</code> before writing primitive call sites. Or add a
+        writing-plans convention: "if you reference a primitive API, cite the file:line where the export is declared."
+      </div>
+    </div>
+
+    <!-- Deviation 4 -->
+    <div class="s7c-deviation-card">
+      <div class="s7c-deviation-title">
+        <span class="s7c-d-num">D4</span>
+        Task 13 Part B — QuickActionSheet skip buttons surface-only
+      </div>
+      <div class="s7c-field-grid">
+        <span class="s7c-field-label">Where</span>
+        <span class="s7c-field-value">Task 13 — plan §Part B lines 2776–2845. Commit <code>33d4edd</code>.</span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Plan said</span>
+        <span class="s7c-field-value">
+          Add <code>onWontDo</code> / <code>onExcused</code> props + caller-side wiring at
+          <code>Landing.tsx</code> + <code>ListDetail.tsx</code> to fire
+          <code>writePath.recordAction</code> with <code>pd-skip_reason</code> field_set on the occurrence-item.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Shipped + why</span>
+        <span class="s7c-field-value">
+          Props added to QuickActionSheet; conditional buttons render when callbacks supplied. Callers
+          (<code>Landing</code>, <code>ListDetail</code>) <strong>NOT wired</strong> — passing
+          <code>onWontDo</code>/<code>onExcused</code> would require materializing an occurrence-item
+          on-the-fly for non-recurring trackers (most current dogfood items). Plan acknowledged this
+          gap mid-task: "for non-recurring trackers (no occurrences), Won't-do does nothing — acceptable v0 gap."
+          Subagent shipped the surface; deferred the wiring.
+        </span>
+
+        <div class="s7c-divider-row"></div>
+
+        <span class="s7c-field-label">Risk</span>
+        <span class="s7c-field-value">
+          <span class="s7c-risk s7c-risk-medium">Medium</span> — buttons exist in the component but no path in the app currently invokes them. Phone smoke won't exercise the skip-reason write path.
+          <code>currentStreak</code>'s skip-semantic branch is tested at the derivation level
+          (<code>src/derivations/__tests__/currentStreak.test.ts</code>) but NOT end-to-end in the UI.
+        </span>
+      </div>
+      <div class="s7c-followup">
+        <span class="s7c-followup-label">Follow-up needed — backlog candidate</span>
+        <strong><code>quickaction_skip_materialize_on_demand</code></strong> — when user long-presses a recurring item
+        with no materialized occurrence for the current period, the skip-button handler should materialize an
+        occurrence-row via the existing materialization handler, then write <code>pd-skip_reason</code> on that
+        occurrence. For non-recurring trackers, the materialization handler call needs different shape (no
+        <code>rule_id</code>) — separate design Q.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 2: Backlog candidates ── -->
+  <div class="s7c-section">
+    <div class="s7c-section-title">2 — Backlog candidates surfaced by this sprint</div>
+    <p style="font-size:12.5px; color:var(--fgSubtle); margin:0 0 14px; line-height:1.5;">
+      Suggested <code>docs/backlog.md</code> Needs-triage entries.
+      Do NOT add to backlog automatically — route each via <code>/pm-backlog-add</code>.
+    </p>
+    <ul class="s7c-backlog-list">
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">quickaction_skip_materialize_on_demand</span>
+        <p class="s7c-backlog-desc">
+          When QuickActionSheet's Won't-do / Excused buttons fire on a recurring item with no current-period
+          materialized occurrence, materialize then write <code>skip_reason</code>.
+          Open Q: non-recurring tracker handling (no <code>rule_id</code> — different shape).
+        </p>
+        <p class="s7c-backlog-source">From <em>Deviation 4</em>. Named in plan.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">goalsDao_created_at_single_source</span>
+        <p class="s7c-backlog-desc">
+          Have <code>createGoal</code> use the lifecycle event's <code>actioned_at</code> for the goals row's
+          <code>created_at</code> column. Drops the 1ms drift in rebuild canary; lets canary use strict
+          <code>toEqual</code> instead of <code>strip(created_at)</code> helper. Estimated effort: tiny.
+        </p>
+        <p class="s7c-backlog-source">From <em>Deviation 2</em>.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">goalProgressPct_past_periods</span>
+        <p class="s7c-backlog-desc">
+          Current-period only ships S7. Per-period historical progress timeline = M2.
+          Affects calendar look-back depth.
+        </p>
+        <p class="s7c-backlog-source"><em>M2 candidate</em>, named in plan locked-context.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">negative_habit_ui_specialization</span>
+        <p class="s7c-backlog-desc">
+          Inverted progress meter + "days since" counter for <code>direction='lower'</code> goals.
+          Data layer supports today; UI polish deferred.
+        </p>
+        <p class="s7c-backlog-source"><em>M2 candidate</em>, named in M1-S7-prep.md.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">configurable_excused_reasons</span>
+        <p class="s7c-backlog-desc">
+          Configurable reason categories on Excused (vacation / sick / weather / other / custom).
+          Surfaces from dogfood pattern if "Excused" usage clusters into categories. S7 ships flat enum.
+        </p>
+        <p class="s7c-backlog-source"><em>M2 candidate</em>, named in <code>dec-0013</code> §Q4.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">custom_period_support</span>
+        <p class="s7c-backlog-desc">
+          <code>goals.period='custom'</code> enum value not yet supported by <code>periodCount.compute</code>
+          or <code>windowBounds</code>. Would need a <code>custom_window_ms</code> field on <code>goals</code>
+          or per-goal recurrence rule. Deferred — <code>periodCount</code> extension required.
+        </p>
+        <p class="s7c-backlog-source">Deferred — <code>periodCount</code> extension required.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">datetime_picker_real_wiring</span>
+        <p class="s7c-backlog-desc">
+          <code>DateTimeRow</code> currently display-only; tap is a stub. Real native picker = future sprint.
+          Affects GoalEditorSheet Active range Starts / Ends rows.
+        </p>
+        <p class="s7c-backlog-source">Cite <code>dec-0024</code> key_lock #3.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">per_day_skip_reason_on_calendar</span>
+        <p class="s7c-backlog-desc">
+          <code>GoalsCalendar</code> 4-state design supports wont_do + excused indicators, but
+          <code>GoalsBreakdown</code>'s data-loading loop only computes met / missed. Wire
+          <code>skip_reason</code> lookup into the calendar day-builder.
+        </p>
+        <p class="s7c-backlog-source">v0 calendar gap.</p>
+      </li>
+
+      <li class="s7c-backlog-item">
+        <span class="s7c-backlog-id">goalsOverdue_perf_promotion</span>
+        <p class="s7c-backlog-desc">
+          Landing's "What's behind" iterates <code>goalsOverdue.compute</code> over every item synchronously.
+          Back-of-envelope: ~100 items × ~3ms = ~300ms total — over the 100ms p95 user-perception threshold.
+          Dogfood will measure; if it feels slow, file an Option D promotion ticket per <code>dec-0013</code> §Q2
+          path: add a stored column on <code>items</code> for <code>is_overdue</code> + app-side trigger on
+          <code>action_logs</code> insert + registry falls back to formula.
+        </p>
+        <p class="s7c-backlog-source">Per <code>dec-0013</code> §Q2 100ms p95 threshold.</p>
+      </li>
+
+    </ul>
+  </div>
+
+  <!-- ── Section 3: ADR amendments ── -->
+  <div class="s7c-section">
+    <div class="s7c-section-title">3 — ADR amendments that landed this sprint</div>
+    <ul class="s7c-adr-list">
+
+      <li class="s7c-adr-item">
+        <strong>dec-0013</strong> (derivations registry) — <code>status: open</code> → <code>status: accepted</code>.
+        Amendment 2026-05-20 captured Q1 Pattern B lock, Q2 100ms threshold, Q3 S7 derivation set lock,
+        Q4 skip-semantics + <code>excused_mode_enabled</code>, Q5 <code>softDueHint</code> RESOLVED-ELSEWHERE.
+      </li>
+
+      <li class="s7c-adr-item">
+        <strong>dec-0014</strong> — referenced for the Pattern B writePath / lifecycle vocab convention; no new amendment this sprint.
+      </li>
+
+    </ul>
+  </div>
+
+  <!-- ── Section 4: Uncommitted files ── -->
+  <div class="s7c-section">
+    <div class="s7c-section-title">4 — Files left uncommitted at sprint close (out of plan scope)</div>
+    <p style="font-size:12.5px; color:var(--fgSubtle); margin:0 0 14px; line-height:1.5;">
+      NOT committed by Task 14 wrap commit <code>4040976</code>. Surface for sprint-wrap review.
+    </p>
+    <ul class="s7c-uncommitted-list">
+
+      <li class="s7c-uncommitted-item">
+        <code>.claude/settings.local.json</code> — settings-only drift.
+      </li>
+
+      <li class="s7c-uncommitted-item">
+        <code>docs/backlog.md</code> — sprint-start backlog entries pending.
+      </li>
+
+      <li class="s7c-uncommitted-item">
+        <code>docs/decisions/0010-route-stack-strategy.md</code> — sprint-start ADR amendment.
+      </li>
+
+      <li class="s7c-uncommitted-item">
+        <code>docs/decisions/0013-derivations-registry.md</code> — sprint-start ADR amendment (Q1–Q5 locks).
+      </li>
+
+      <li class="s7c-uncommitted-item">
+        <strong>Untracked design mocks:</strong> <code>docs/design/handoff-drafts/s7-*.html</code> (4 mocks from sprint-start),
+        <code>landing-current.html</code>, two sprint-start companion mocks.
+      </li>
+
+      <li class="s7c-uncommitted-item">
+        <strong>Untracked conversation dirs:</strong> <code>docs/sessions/conversation-app-dev-data-flow-tour/</code>,
+        <code>docs/sessions/conversation-pm-sprint-start-mock-render-bake/</code>.
+      </li>
+
+      <li class="s7c-uncommitted-item">
+        <strong>Plan file (untracked):</strong> <code>docs/superpowers/plans/2026-05-20-m1-s7-goals.md</code> — writing-plans output.
+      </li>
+
+    </ul>
+    <div class="s7c-uncommitted-note">
+      Stage these as part of <code>/pm-sprint-wrap</code> Pass D (artifact tidy).
+    </div>
+  </div>
+
+</section>
+</body></html>

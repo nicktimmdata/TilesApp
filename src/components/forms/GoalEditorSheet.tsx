@@ -2,9 +2,9 @@
 // Composes BottomSheet + form-row primitives (NumRow / RadioRow / DateTimeRow /
 // TextRow / MoreOptions / FieldLabel) per the s7-goal-editor-sheet.html mock.
 //
-// DateTimeRow is display-only in v0 — picker UI deferred per
-// dec-0024 key_lock #3. Caller-supplied `initial.starts_at` / `ends_at` still
-// render correctly; press currently no-ops.
+// DateTimeRow Starts/Ends tiles open DateTimePickerSheet (mode='date') —
+// dogfood fix D, resolves s7_phone_smoke_findings #4 (formerly stub per
+// dec-0024 key_lock #3).
 
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
@@ -12,6 +12,7 @@ import { BottomSheet } from '../BottomSheet';
 import { NumRow } from './NumRow';
 import { RadioRow } from './RadioRow';
 import { DateTimeRow } from './DateTimeRow';
+import { DateTimePickerSheet } from './DateTimePickerSheet';
 import { TextRow } from './TextRow';
 import { FieldLabel } from './FieldLabel';
 import { MoreOptions } from './MoreOptions';
@@ -54,6 +55,9 @@ export function GoalEditorSheet({
   const [name, setName] = useState<string>(initial?.name ?? '');
   const [moreOpen, setMoreOpen] = useState<boolean>(
     !!(initial?.starts_at || initial?.ends_at),
+  );
+  const [pickerTarget, setPickerTarget] = useState<'starts' | 'ends' | null>(
+    null,
   );
 
   useEffect(() => {
@@ -125,9 +129,7 @@ export function GoalEditorSheet({
               label="Start"
               valueLabel={startsAt ? startsAt.slice(0, 10) : null}
               placeholder="Pick a date"
-              onPress={() => {
-                /* TODO picker — v0 stub per dec-0024 key_lock #3 */
-              }}
+              onPress={() => setPickerTarget('starts')}
             />
 
             <FieldLabel optional>Ends</FieldLabel>
@@ -135,9 +137,7 @@ export function GoalEditorSheet({
               label="End"
               valueLabel={endsAt ? endsAt.slice(0, 10) : null}
               placeholder="Pick a date"
-              onPress={() => {
-                /* TODO picker — v0 stub per dec-0024 key_lock #3 */
-              }}
+              onPress={() => setPickerTarget('ends')}
             />
 
             <FieldLabel>Excused mode</FieldLabel>
@@ -197,6 +197,23 @@ export function GoalEditorSheet({
           </Pressable>
         </View>
       </View>
+      <DateTimePickerSheet
+        visible={pickerTarget !== null}
+        initial={
+          pickerTarget === 'starts' && startsAt
+            ? new Date(startsAt)
+            : pickerTarget === 'ends' && endsAt
+              ? new Date(endsAt)
+              : undefined
+        }
+        mode="date"
+        onConfirm={iso => {
+          if (pickerTarget === 'starts') setStartsAt(iso);
+          if (pickerTarget === 'ends') setEndsAt(iso);
+          setPickerTarget(null);
+        }}
+        onCancel={() => setPickerTarget(null)}
+      />
     </BottomSheet>
   );
 }
