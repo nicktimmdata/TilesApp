@@ -15,8 +15,11 @@ import {
 } from 'react-native';
 import { LabelChip } from '../components/LabelChip';
 import { CommaListRow } from '../components/forms/CommaListRow';
+import { GoalEditorSheet } from '../components/forms/GoalEditorSheet';
 import { NumRow } from '../components/forms/NumRow';
 import { RadioRow } from '../components/forms/RadioRow';
+import * as goalsDao from '../db/goalsDao';
+import type { CreateGoalInput } from '../db/goalsDao';
 import {
   applyAssignmentToggle,
   getAssignedLabels,
@@ -41,7 +44,15 @@ import {
   spacing,
   type as typeStyles,
 } from '../theme/tokens';
-import type { ID, Item, JSONValue, Label, LabelType, RecordActionFieldInput } from '../types';
+import type {
+  Goal,
+  ID,
+  Item,
+  JSONValue,
+  Label,
+  LabelType,
+  RecordActionFieldInput,
+} from '../types';
 
 interface Props {
   itemId: ID;
@@ -64,6 +75,18 @@ const SECTION_TITLES: Record<string, string> = {
 interface LoadedTypeData {
   type: LabelType;
   options: Label[];
+}
+
+// Goals list summary line. Format: "name · target / period · until YYYY-MM-DD"
+// or "· default" when no window. Name omitted when blank.
+function goalLabel(g: Goal): string {
+  const tail = g.is_default
+    ? ' · default'
+    : g.starts_at && g.ends_at
+      ? ` · until ${g.ends_at.slice(0, 10)}`
+      : '';
+  const name = g.name ? `${g.name} · ` : '';
+  return `${name}${g.target} / ${g.period}${tail}`;
 }
 
 // Layer-2 unified edit (decision 0006). Lets the user rename, set Tags,
@@ -97,6 +120,11 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
   const [origThresholdHours, setOrigThresholdHours] = useState<number | null>(null);
   const [trackerCadences, setTrackerCadences] = useState<string[]>([]);
   const [origTrackerCadences, setOrigTrackerCadences] = useState<string[]>([]);
+
+  // Goals — list + editor sheet state.
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalEditorOpen, setGoalEditorOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +185,10 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
         setOrigThresholdHours(initialThresholdHours);
         setTrackerCadences(initialCadences);
         setOrigTrackerCadences(initialCadences);
+
+        const gs = await goalsDao.listGoalsForItem(it.id);
+        if (cancelled) return;
+        setGoals(gs);
       } catch (err: unknown) {
         if (!cancelled) {
           setLoadError(err instanceof Error ? err.message : String(err));
@@ -247,6 +279,41 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
     });
     setPickerOpen(false);
   }
+
+  const handleGoalSave = useCallback(
+    async (fields: Omit<CreateGoalInput, 'item_id' | 'user_id' | 'skipTx'>) => {
+      if (!item) return;
+      if (editingGoal) {
+        await goalsDao.updateGoal({
+          goal_id: editingGoal.id,
+          user_id: item.user_id,
+          changes: fields as never,
+        });
+      } else {
+        await goalsDao.createGoal({
+          ...fields,
+          item_id: item.id,
+          user_id: item.user_id,
+        });
+      }
+      setEditingGoal(null);
+      const refreshed = await goalsDao.listGoalsForItem(item.id);
+      setGoals(refreshed);
+    },
+    [item, editingGoal],
+  );
+
+  const handleGoalArchive = useCallback(async () => {
+    if (!editingGoal || !item) return;
+    await goalsDao.archiveGoal({
+      goal_id: editingGoal.id,
+      user_id: item.user_id,
+    });
+    setEditingGoal(null);
+    setGoalEditorOpen(false);
+    const refreshed = await goalsDao.listGoalsForItem(item.id);
+    setGoals(refreshed);
+  }, [editingGoal, item]);
 
   const handleSave = useCallback(async () => {
     if (!item) return;
@@ -513,6 +580,58 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
               { color: T.fgSubtle, marginTop: spacing[5] },
             ]}
           >
+            GOALS
+          </Text>
+          {goals.length === 0 ? (
+            <Text
+              style={[
+                typeStyles.caption,
+                { color: T.fgFaint, marginBottom: spacing[2] },
+              ]}
+            >
+              No goals yet.
+            </Text>
+          ) : (
+            <View>
+              {goals.map((g) => (
+                <Pressable
+                  key={g.id}
+                  onPress={() => {
+                    setEditingGoal(g);
+                    setGoalEditorOpen(true);
+                  }}
+                  style={({ pressed }) => [
+                    styles.parentRow,
+                    pressed && { backgroundColor: T.surface2 },
+                  ]}
+                >
+                  <Text style={[typeStyles.body, { color: T.fg, flex: 1 }]}>
+                    {goalLabel(g)}
+                  </Text>
+                  <Text style={[typeStyles.body, { color: T.fgFaint }]}>›</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <Pressable
+            onPress={() => {
+              setEditingGoal(null);
+              setGoalEditorOpen(true);
+            }}
+            style={styles.addToListBtn}
+          >
+            <Text style={[typeStyles.body, { color: T.teal, fontWeight: '600' }]}>
+              Add goal
+            </Text>
+          </Pressable>
+
+          <Text
+            style={[
+              typeStyles.micro,
+              styles.sectionLabel,
+              { color: T.fgSubtle, marginTop: spacing[5] },
+            ]}
+          >
             LISTS
           </Text>
           {parentIds.size === 0 ? (
@@ -565,6 +684,17 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
         }
         onCancel={() => setPickerOpen(false)}
         onPick={addParent}
+      />
+
+      <GoalEditorSheet
+        visible={goalEditorOpen}
+        initial={editingGoal ?? undefined}
+        onSave={handleGoalSave}
+        onClose={() => {
+          setGoalEditorOpen(false);
+          setEditingGoal(null);
+        }}
+        onArchive={editingGoal ? handleGoalArchive : undefined}
       />
     </View>
   );

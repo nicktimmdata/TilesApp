@@ -32,6 +32,11 @@ interface Props {
   onLog: () => void;
   onArchive: () => void;
   onEdit: () => void;
+  // S7 skip extension. Buttons render only when callbacks are supplied.
+  // Excused additionally gated on excusedAvailable (driven by goal.excused_mode_enabled).
+  onWontDo?: () => void;
+  onExcused?: () => void;
+  excusedAvailable?: boolean;
 }
 
 const T = colors.light;
@@ -52,6 +57,9 @@ export function QuickActionSheet({
   onLog,
   onArchive,
   onEdit,
+  onWontDo,
+  onExcused,
+  excusedAvailable = false,
 }: Props) {
   const [totalCount, setTotalCount] = useState<number | null>(null);
 
@@ -145,6 +153,28 @@ export function QuickActionSheet({
                     onEdit();
                   }}
                 />
+                {onWontDo && (
+                  <ActionButton
+                    glyph="×"
+                    label="Won't do"
+                    tone="muted"
+                    onPress={() => {
+                      onClose();
+                      onWontDo();
+                    }}
+                  />
+                )}
+                {onExcused && excusedAvailable && (
+                  <ActionButton
+                    glyph="–"
+                    label="Excused"
+                    tone="muted"
+                    onPress={() => {
+                      onClose();
+                      onExcused();
+                    }}
+                  />
+                )}
                 <ActionButton
                   glyph="◌"
                   label="Archive"
