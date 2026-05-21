@@ -30,9 +30,10 @@ describe('attendancePct', () => {
 
   afterEach(() => { goalsDao.__clearTestDb(); writePath.__clearTestDb(); db.close(); });
 
-  test('30-day range: 3/7 days met → 3/7', async () => {
+  test('30-day range: 3/6 days met → 3/6 (range clamped to item.created_at=2026-05-15)', async () => {
     await goalsDao.createGoal({ item_id: 'it-a', user_id: 'u-1', period: 'day', target: 1, direction: 'higher', is_default: true });
-    // Days 15, 17, 19 met. Days 14, 16, 18, 20 not met. Range 14-20 = 7 days, 3 met.
+    // Days 15, 17, 19 met. Days 16, 18, 20 not met. Default goal has no starts_at,
+    // so clamp falls back to item.created_at=2026-05-15 → 6 days (15-20), 3 met.
     for (const day of ['2026-05-15', '2026-05-17', '2026-05-19']) {
       await writePath.recordAction({
         item_id: 'it-a', user_id: 'u-1', source: 'manual', actioned_at: `${day}T10:00:00.000Z`,
@@ -44,7 +45,7 @@ describe('attendancePct', () => {
       start: '2026-05-14T00:00:00.000Z',
       end:   '2026-05-20T23:59:59.999Z',
     });
-    expect(pct).toBeCloseTo(3 / 7);
+    expect(pct).toBeCloseTo(3 / 6);
   });
 
   test('empty range → 0', async () => {
@@ -63,5 +64,31 @@ describe('attendancePct', () => {
       end:   '2026-05-20T23:59:59.999Z',
     });
     expect(pct).toBe(0);
+  });
+
+  test('range clamped to goal.starts_at — new goal does not dilute w/ pre-existing zeros', async () => {
+    // Goal starts 2026-05-19 (2 days before asof). Item created 2026-05-15.
+    // 30-day attendance window: 2026-04-22 to 2026-05-21.
+    // Without clamp: 30 period-starts, only 2 hits possible → small %.
+    // With clamp: 3 period-starts (2026-05-19, 20, 21), 2 met = 2/3 = 0.667.
+    await goalsDao.createGoal({
+      item_id: 'it-a', user_id: 'u-1', period: 'day', target: 1, direction: 'higher',
+      starts_at: '2026-05-19T00:00:00.000Z', is_default: false,
+    });
+    await writePath.recordAction({
+      item_id: 'it-a', user_id: 'u-1', source: 'manual', actioned_at: '2026-05-19T10:00:00.000Z',
+      fields: [{ property_def_id: 'pd-tap', value_num: 1 }],
+    });
+    await writePath.recordAction({
+      item_id: 'it-a', user_id: 'u-1', source: 'manual', actioned_at: '2026-05-20T10:00:00.000Z',
+      fields: [{ property_def_id: 'pd-tap', value_num: 1 }],
+    });
+    const ctx = { db: betterSqliteAsExpoApiAdapter(db), asof: '2026-05-21T20:00:00.000Z' };
+    const pct = await attendancePct(makeItem(), ctx, {
+      start: '2026-04-22T00:00:00.000Z',
+      end:   '2026-05-21T23:59:59.999Z',
+    });
+    // Clamped to 2026-05-19 → 2026-05-21 = 3 days; 2 met = 2/3.
+    expect(pct).toBeCloseTo(2 / 3, 4);
   });
 });

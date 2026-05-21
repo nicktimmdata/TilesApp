@@ -318,6 +318,12 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
   const handleSave = useCallback(async () => {
     if (!item) return;
     if (saving) return;
+    // Bail early if nothing changed — goals write through goalsDao separately,
+    // so the user can hit Save to exit even when batched diff is empty.
+    if (!dirty) {
+      onSaved();
+      return;
+    }
     const trimmed = name.trim();
     if (!trimmed) {
       Alert.alert('Name required', 'Give the item a name first.');
@@ -417,6 +423,7 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
     origThresholdHours,
     trackerCadences,
     origTrackerCadences,
+    dirty,
   ]);
 
   return (
@@ -428,14 +435,14 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
         <Text style={[typeStyles.h2, { color: T.fg }]}>Edit item</Text>
         <Pressable
           onPress={handleSave}
-          disabled={!dirty || saving}
+          disabled={saving}
           accessibilityRole="button"
           hitSlop={8}
         >
           <Text
             style={[
               typeStyles.body,
-              { color: dirty && !saving ? T.teal : T.fgFaint, fontWeight: '600' },
+              { color: !saving ? T.teal : T.fgFaint, fontWeight: '600' },
             ]}
           >
             Save
