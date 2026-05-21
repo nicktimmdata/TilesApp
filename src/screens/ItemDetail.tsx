@@ -22,7 +22,8 @@ import { goalMet } from '../derivations/goalMet';
 import { attendancePct } from '../derivations/lib/attendancePct';
 import { windowBounds, previousPeriodStart } from '../derivations/lib/periodWindow';
 import type { DerivContext } from '../derivations/types';
-import { colors, spacing, type as typeStyles } from '../theme/tokens';
+import { logTap } from '../lib/tapLog';
+import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { Goal, ID, Item } from '../types';
 
 interface Props {
@@ -31,6 +32,10 @@ interface Props {
   onOpenList: (listId: ID) => void;
   onEdit: (itemId: ID) => void;
   onOpenGoalsBreakdown: (itemId: ID, goalId?: ID) => void;
+  // Parent bumps this when returning from a route that may have mutated
+  // goals (edit-item save, goals-breakdown back). Adds to useEffect deps so
+  // chip + tile re-fetch without remounting ItemDetail. Fix #1 (s7 smoke).
+  refreshKey?: number;
 }
 
 const T = colors.light;
@@ -54,17 +59,26 @@ export function ItemDetail({
   onOpenList,
   onEdit,
   onOpenGoalsBreakdown,
+  refreshKey,
 }: Props) {
   const [item, setItem] = useState<Item | null>(null);
   const [parents, setParents] = useState<Item[] | null>(null);
   const [labels, setLabels] = useState<AssignedLabel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
-  const [totalGoals, setTotalGoals] = useState<number>(0);
+  // Fix #5: track ALL goals + cycle index so the dots affordance steps through
+  // every goal user has (not just the date-window-active one). activeGoal is
+  // derived from allGoals[activeGoalIndex].
+  const [allGoals, setAllGoals] = useState<Goal[]>([]);
+  const [activeGoalIndex, setActiveGoalIndex] = useState<number>(0);
   const [count, setCount] = useState<number>(0);
   const [streak, setStreak] = useState<number>(0);
   const [attendance30d, setAttendance30d] = useState<number>(0);
   const [lastMetLabel, setLastMetLabel] = useState<string>('—');
+  // Local bump for post-Log refresh of chip count without remounting.
+  const [logBump, setLogBump] = useState<number>(0);
+
+  const activeGoal: Goal | null = allGoals[activeGoalIndex] ?? null;
+  const totalGoals = allGoals.length;
 
   useEffect(() => {
     let cancelled = false;
@@ -89,25 +103,45 @@ export function ItemDetail({
     return () => {
       cancelled = true;
     };
-  }, [itemId]);
+  }, [itemId, refreshKey]);
 
+  // Load all goals + position the cycle index at the currently-active goal.
   useEffect(() => {
     if (!item) return;
     let cancelled = false;
     (async () => {
       const gs = await goalsDao.listGoalsForItem(item.id);
       if (cancelled) return;
-      setTotalGoals(gs.length);
       const active = await goalsDao.getActiveGoal(item.id);
       if (cancelled) return;
-      setActiveGoal(active);
-      if (!active) return;
+      const idx = active ? Math.max(0, gs.findIndex((g) => g.id === active.id)) : 0;
+      setAllGoals(gs);
+      setActiveGoalIndex(idx);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [item, refreshKey]);
+
+  // Re-derive count / streak / attendance / last-met from whichever goal the
+  // cycle index points at. Re-runs on cycle (activeGoal change) and on Log
+  // (logBump) so chip count refreshes after tapping the in-screen Log button.
+  useEffect(() => {
+    if (!item || !activeGoal) {
+      setCount(0);
+      setStreak(0);
+      setAttendance30d(0);
+      setLastMetLabel('—');
+      return;
+    }
+    let cancelled = false;
+    (async () => {
       const dbHandle = await getDatabase();
       const ctx: DerivContext = {
         db: dbHandle as unknown as DerivContext['db'],
         asof: new Date().toISOString(),
       };
-      const bounds = windowBounds(ctx.asof!, active.period);
+      const bounds = windowBounds(ctx.asof!, activeGoal.period);
       const row = await ctx.db.getFirstAsync<{ n: number }>(
         `SELECT COUNT(*) AS n FROM action_logs
           WHERE item_id = ? AND event_type = 'field_set'
@@ -125,12 +159,24 @@ export function ItemDetail({
         await attendancePct(item, ctx, { start: start30, end: now.toISOString() })
       );
       if (cancelled) return;
-      setLastMetLabel(await computeLastMetLabel(item, ctx, active));
+      setLastMetLabel(await computeLastMetLabel(item, ctx, activeGoal));
     })();
     return () => {
       cancelled = true;
     };
-  }, [item]);
+  }, [item, activeGoal, logBump]);
+
+  // Fix #6: explicit in-body Log button. v0 skips promptForFields — per-log-
+  // fields items log w/o the prompt sheet from this surface (commit body).
+  const handleLog = async () => {
+    if (!item) return;
+    try {
+      await logTap({ item, gesture: 'right_half_tap' });
+      setLogBump((k) => k + 1);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const labelsByType = useMemo(() => {
     const out = new Map<string, AssignedLabel[]>();
@@ -181,6 +227,17 @@ export function ItemDetail({
         <>
           <GoalProgressChip goal={activeGoal} count={count} />
           <ScrollView contentContainerStyle={styles.body}>
+            <Pressable
+              onPress={handleLog}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.logBtn,
+                { backgroundColor: T.teal, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Text style={styles.logBtnTxt}>+ Log</Text>
+            </Pressable>
+
             <Text style={[typeStyles.title, { color: T.fg }]}>{item.name}</Text>
 
             {item.behaviors.length > 0 && (
@@ -198,6 +255,11 @@ export function ItemDetail({
               lastMetLabel={lastMetLabel}
               totalGoals={totalGoals}
               onPress={() => onOpenGoalsBreakdown(item.id, activeGoal?.id)}
+              onCycle={
+                totalGoals > 1
+                  ? () => setActiveGoalIndex((i) => (i + 1) % totalGoals)
+                  : undefined
+              }
             />
 
             {sectionOrder.map((typeName) => {
@@ -278,6 +340,18 @@ function SectionLabel({ children }: { children: string }) {
 const styles = StyleSheet.create({
   body: {
     padding: spacing[5],
+  },
+  logBtn: {
+    paddingVertical: spacing[3],
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing[4],
+  },
+  logBtnTxt: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 15,
   },
   center: {
     flex: 1,

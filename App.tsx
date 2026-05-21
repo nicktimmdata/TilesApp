@@ -478,6 +478,7 @@ export default function App() {
             onOpenGoalsBreakdown={(itemId, goalId) =>
               push({ kind: 'goals-breakdown', itemId, goalId })
             }
+            refreshKey={refreshKey}
           />
         );
       case 'widget-stub':
@@ -511,7 +512,12 @@ export default function App() {
           <GoalsBreakdown
             itemId={route.itemId}
             goalId={route.goalId}
-            onBack={back}
+            onBack={() => {
+              // Goals breakdown may have mutated goals directly via goalsDao.
+              // Bump refreshKey so ItemDetail re-fetches on return (Fix #1).
+              setRefreshKey((k) => k + 1);
+              back();
+            }}
           />
         );
     }
