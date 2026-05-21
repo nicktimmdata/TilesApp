@@ -59,6 +59,7 @@ const MIGRATIONS: Migration[] = [
   // PRAGMA foreign_keys cannot toggle inside a transaction, so this migration
   // runs raw and uses BEGIN/COMMIT inside the .sql file to stay atomic.
   { name: '018_property_defs_ownership', asset: require('../../migrations/sqlite/migration_018_property_defs_ownership.sql'), wrapInTransaction: false },
+  { name: '019_goals_skip_reason', asset: require('../../migrations/sqlite/migration_019_goals_skip_reason.sql') },
 ];
 
 async function loadSql(assetModule: number): Promise<string> {
