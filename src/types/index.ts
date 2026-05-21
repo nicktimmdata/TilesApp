@@ -115,19 +115,56 @@ export interface ItemMembership {
 }
 
 // Goals: one row per goal, many per item allowed.
+// excused_mode_enabled added by migration_019 (M1-S7).
+// archived_at is NOT a column — encoded via goal_archived lifecycle event
+// replay; included here for consumers that derive it from the log.
 export interface Goal {
   id: ID;
   item_id: ID;
   user_id: ID;
-  name?: string | null;
+  name: string | null;
   period: Period;
   target: number;
   direction: GoalDirection;
-  starts_at?: string | null;
-  ends_at?: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
   is_default: boolean;
+  excused_mode_enabled: boolean;
   created_at: string;
+  archived_at?: string | null;
 }
+
+// Lifecycle event payload union for goal_* actions. Stored in action_logs.payload (TEXT/JSON).
+export type GoalLifecyclePayload =
+  | {
+      action: 'goal_created';
+      goal_id: ID;
+      period: Period;
+      target: number;
+      direction: GoalDirection;
+      starts_at: string | null;
+      ends_at: string | null;
+      is_default: boolean;
+      name: string | null;
+      excused_mode_enabled: boolean;
+      source_details?: Record<string, unknown>;
+    }
+  | {
+      action: 'goal_updated';
+      goal_id: ID;
+      changes: Partial<Pick<Goal,
+        'name' | 'period' | 'target' | 'direction' | 'starts_at' | 'ends_at' |
+        'is_default' | 'excused_mode_enabled'>>;
+      source_details?: Record<string, unknown>;
+    }
+  | {
+      action: 'goal_archived';
+      goal_id: ID;
+      source_details?: Record<string, unknown>;
+    };
+
+// Skip reasons for per-occurrence skip_reason (pd-skip_reason, mig_019).
+export type SkipReason = 'wont_do' | 'excused' | null;
 
 // Event type discriminator post-migration 007.
 // `field_set` rows carry a property_def_id + exactly one value_* column.
