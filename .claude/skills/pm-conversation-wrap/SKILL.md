@@ -82,6 +82,36 @@ Temp wrap does NOT block on missed targets — drift map still surfaces (informa
 
 ADRs without `affected_files` frontmatter: flag as "manifest missing — Pillar 1 violation" but don't block. Older ADRs predating the manifest convention show up here; treat as backlog cleanup, not a wrap gate.
 
+### 2d. Visuals triage (permanent wrap only)
+
+Temp wrap leaves staging visuals in place — they're useful at resume. Permanent wrap purges by default; user picks keepers.
+
+For permanent wrap:
+
+1. **List staging files matching the active convo slug:**
+   - Local: `docs/design/handoff-drafts/*{convo_slug}*.html` (also `*-v2.html`, `*-v3.html` iteration variants).
+   - GDrive mirror: `Claude/TilesApp/handoff-drafts/` (same filenames).
+
+2. **Per file, 5-state prompt:**
+
+   | State | Target | Default for |
+   |---|---|---|
+   | Promote to UI | `docs/design/project/{slug}.html` | Sprint UI mocks that drove shipped code |
+   | Promote to ADR | `docs/visuals/decisions/{adr-num}-{slug}.html` | Visuals backing a locked ADR |
+   | Promote to story | `docs/visuals/user-stories/{story-id}-{slug}.html` | Visuals supporting a story |
+   | Save as convo keeper | `docs/sessions/conversation-{slug}/visuals/` | Useful for convo audit trail, no other home |
+   | Delete | (gone) | Scratch renders, superseded versions, exploration dead-ends |
+
+   Default = **delete** unless user marks one of the keep/promote states.
+
+3. **Apply moves.** For each promote: `Move-Item` (or copy + delete original) to target. For each "save as convo keeper": move to `docs/sessions/conversation-{slug}/visuals/` (lazy-create folder).
+
+4. **GDrive cleanup.** For each file deleted locally, also delete from GDrive folder (via `mcp__claude_ai_Google_Drive__*` if MCP is available; else surface a manual cleanup list). Promoted files don't need GDrive cleanup — the mirror is "currently in-flight" only.
+
+5. **Record in handoff doc.** Add a `## Visuals` section listing each file's disposition (promoted-where / kept-where / deleted).
+
+See `docs/visuals-lifecycle.md` for the canonical lifecycle + folder map.
+
 ### 3. Write the handoff doc
 
 **Path resolution:**
@@ -136,6 +166,14 @@ Totals: `{N} landed / {M} missed / {K} partial`. For temp wrap, missed = resume 
 ## Drift flags surfaced
 
 {From step 2b — each as: `doc/path — reason`. Distinct from affected-files verification: drift flags = canonical-doc concerns NOT declared in any ADR manifest (catches new shape uncovered during convo). Manifest entries that fail verification belong in the section above.}
+
+## Visuals
+
+{From step 2d — disposition of each staging file matching the convo slug. Format:
+
+- `{filename}` → promoted to UI / promoted to ADR dec-NNNN / promoted to story {id} / kept as convo keeper / deleted
+
+Totals: `{N} promoted / {K} kept / {D} deleted`. Section omitted on temp wrap (visuals stay in staging for resume).}
 
 ## Suggested startup prompt for new chat
 

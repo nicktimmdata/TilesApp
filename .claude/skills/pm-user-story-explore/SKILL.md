@@ -47,6 +47,11 @@ Read `docs/user-stories/NNN-{slug}.md`. If user gives title only, grep README in
 - **Append `## Suggested architecture` section** — when an ADR walk resolved the story's gaps. Cite the ADR + lock date.
 - **Add child-stories bullets** for cross-link.
 - **Pin / unpin** — add or remove `**Pinned:** YYYY-MM-DD` line directly under H1. Pin surfaces story in `/pm-in-flight` Pinned section.
+- **Render or attach backing visual** — when the story describes a UI
+  surface, screen layout, or flow that benefits from visual anchor,
+  invoke `/pm-render-companion` to render a mock. Render lands in
+  `docs/design/handoff-drafts/` (staging). Promote to story-backing at
+  status flip (see Step 4).
 
 ### 3. Workshop in chat
 
@@ -57,6 +62,27 @@ Per `/pm-user-story-add` voice rules: general-user voice, factual narrative, fix
 Edit the story file in place. Maintain horizontal-rule separators between paths.
 
 **On status flip:** update frontmatter, then update the matching row in `docs/user-stories/README.md` `## Index` table (status column + sprint column + notes column).
+
+**Backing-visual capture (on status flip to `shaped`, `planned`, or `resolved`):**
+
+Prompt:
+
+> "Any `docs/design/handoff-drafts/*` file to promote as story-backing
+> visual for US-NNN? (Render via `/pm-render-companion` earlier in this
+> session, or any prior staging file.)"
+
+If user names a file (or one was auto-rendered in Step 2):
+
+1. Move it to `docs/visuals/user-stories/{story-id}-{slug}.html` (lazy-create folder).
+2. Add a `## Backing visuals` section to the story md:
+   ```markdown
+   ## Backing visuals
+   - `docs/visuals/user-stories/{story-id}-{slug}.html` — {one-line caption}
+   ```
+
+If user declines or no staging file exists: skip. Visual is optional.
+
+See `docs/visuals-lifecycle.md`.
 
 ### 5. Announce
 

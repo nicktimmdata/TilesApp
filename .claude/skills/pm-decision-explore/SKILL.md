@@ -45,6 +45,17 @@ At least two. For each:
 - **North star fit** — alignment or tension with the in-play principles.
 - **Tradeoff** — one line on what you give up.
 
+**Visual decision aid (when options are visual or complex):**
+If the options are between visual states (layout A vs B, data flow X vs
+Y, UI mock comparisons, side-by-side diagrams), OR the tradeoff matrix
+is too dense to absorb in text, invoke `/pm-render-companion` to render
+a decision aid. Render BEFORE Step 3 so the user picks against the
+visual. The render skill handles its own consent gate, scale-based
+dispatch, and naming. Resulting file lands in
+`docs/design/handoff-drafts/` and (if Drive Desktop synced) at
+`G:\My Drive\Claude\TilesApp\handoff-drafts\` for phone viewing. See
+`docs/visuals-lifecycle.md`.
+
 ## Step 3 — Recommend
 
 Pick one. State it in one line with the main reason. Be willing to defend
@@ -95,6 +106,32 @@ If unsure: announce the weight call before writing ("calling this light
 because X — note will land in prep doc"). User can override either way.
 
 If no current sprint context exists (rare), treat as heavy.
+
+### Backing-visual capture (heavy only, on status flip to `accepted`)
+
+When a heavy ADR's status transitions to `accepted` (whether at initial
+write or later amendment), prompt:
+
+> "Any `docs/design/handoff-drafts/*` file to promote as backing visual
+> for ADR-{NNNN}? (Render via `/pm-render-companion` earlier in this
+> session, or any prior staging file.)"
+
+If user names a file (or one was auto-rendered in Step 2):
+
+1. Move it to `docs/visuals/decisions/{NNNN}-{slug}.html` (lazy-create
+   `docs/visuals/decisions/` if it doesn't exist).
+2. Add a `## Backing visuals` section to the ADR md:
+   ```markdown
+   ## Backing visuals
+   - `docs/visuals/decisions/{NNNN}-{slug}.html` — {one-line caption}
+   ```
+3. Add the visuals path to `affected_files: []` frontmatter so
+   `/pm-conversation-wrap` verification gate tracks its presence.
+
+If user declines or no staging file exists: skip. Backing visual is
+optional; ADR stands on its own text.
+
+See `docs/visuals-lifecycle.md` for promotion lifecycle.
 
 ### Status values (heavy only)
 

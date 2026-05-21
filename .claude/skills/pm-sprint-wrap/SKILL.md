@@ -199,16 +199,32 @@ p. **Cross-check decision wording**: when a change is informed by an accepted de
 
 q. Query `docs/decisions/` for files where `revisit_at` matches the just-completed sprint (`M{X}-S{Y}`, `post-M{X}-S{Y}`, or a trigger that fired). For each: surface ID + title + status + `revisit_at`. Per match, user chooses **Keep** (optionally update `revisit_at`) / **Update** (rare in-place edit) / **Supersede** (use `/pm-decision-explore` for replacement; mark this one `status: superseded`) / **Mark accepted** (for `status: open` items the sprint resolved).
 
+**Pass E — UI mock graduation (handoff-drafts):**
+
+r. List `docs/design/handoff-drafts/*.html` files in scope (any file used during this sprint's planning or impl — match by datetime > sprint-start date OR by convo_slug for any active convo this sprint).
+
+Per file, prompt one of:
+- **Promote to `docs/design/project/{slug}.html`** — mock drove shipped UI; becomes canonical for future reference. Default for sprint-end-state mocks.
+- **Promote to ADR** — mock backs a decision; move to `docs/visuals/decisions/{adr-num}-{slug}.html` (and update ADR's `affected_files`).
+- **Promote to user story** — mock illustrates a shipped story; move to `docs/visuals/user-stories/{story-id}-{slug}.html`.
+- **Save as convo keeper** — mock useful for audit trail of an active convo; move to `docs/sessions/conversation-{slug}/visuals/`.
+- **Delete** — exploration dead-end, superseded version, scratch render. Default for anything not explicitly kept.
+
+Also delete corresponding files in GDrive mirror at `Claude/TilesApp/handoff-drafts/` (or queue for `/pm-conversation-wrap` if convo still active).
+
+See `docs/visuals-lifecycle.md` for canonical lifecycle.
+
 **Workflow.md stamp:** update `Last verified: YYYY-MM-DD` line in `docs/workflow.md` to today's date.
 
 **Output framing:** the user is busy and reads on phone. A long numbered list is a wall. Lead with a count and a "how to approach" header, then offer batch-or-walk. Format:
 
 ```
-Doc & workflow review for S{N}: {N} items across passes A-D.
+Doc & workflow review for S{N}: {N} items across passes A-E.
 - Pass A (decisions surfaced): X items
 - Pass B (workflow cross-refs): Y items
 - Pass C (structural drift): Z items
 - Pass D (revisit-marked decisions): W items
+- Pass E (UI mock graduation): V items
 - Plus: stamp workflow.md Last verified.
 
 Walk one by one, or batch-show the full list?

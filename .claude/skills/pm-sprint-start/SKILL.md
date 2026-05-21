@@ -169,6 +169,14 @@ work isn't built blind to mocks the user already iterated on. Skip with
 one sentence if the sprint has zero UI surface area (pure logic, migration,
 infra) — but still scan the design README's inventory section once.
 
+**Note on `/pm-render-companion` availability:** Step 3.5 is the
+primary scheduled trigger for rendering missing design artifacts, but
+the render skill is callable at **any** step of this skill (or any
+other PM skill) when a visual would aid comprehension. Examples:
+mid-decision in Step 2, mid-sketch in Step 3, mid-resolution of a
+plan-spawned fork in Step 4. The consent gate fires once per
+conversation; after acceptance, fire freely per the per-Q decision test.
+
 1. Pull file inventory from `docs/design/README.md` (already read in
    Step 1). Note any chat transcripts referenced (`docs/design/chats/*.md`)
    and the primary project file flagged in the README's "READ THIS FIRST"
@@ -193,24 +201,42 @@ infra) — but still scan the design README's inventory section once.
    shapes:
    - "Plan touches X — which design file covers it?" (when ambiguous)
    - "Design shows behavior Y — in scope this sprint, or deferred?"
-   - "No design for Z — wireframe inline, or escalate to Claude Design
-     before implementing?"
+   - "No design for Z — render mock via `/pm-render-companion`, escalate
+     to Claude Design, or wireframe inline before implementing?"
    - "Design conflicts with locked decision/invariant N — which wins?"
    - "Design assumes data shape D — does the schema currently expose it?"
 
    Pause for user answers. Unresolved design Qs that change plan structure
    become plan-spawned decisions — route them through Step 4.
 
-5. Record the final map + resolved Qs in `docs/sessions/M{X}-S{Y}-prep.md`
-   under a `## Design mapping` block so implementation can reference it
-   without re-deriving. Announce the prep-doc edit per workflow.md.
+5. **For any UI surface flagged "NO DESIGN" in substep 2** (or any
+   substep-4 answer that picks "render mock via `/pm-render-companion`"),
+   invoke `/pm-render-companion` BEFORE the plan locks. The render skill
+   handles its own consent gate, scale-based dispatch (inline / 1
+   subagent / N-parallel), and per-mock confirm gate. Each rendered mock
+   lands in `docs/design/handoff-drafts/{datetime}_{convo_slug}_{doc_slug}.html`
+   and (if Drive Desktop is synced) at
+   `G:\My Drive\Claude\TilesApp\handoff-drafts\` for phone viewing.
+
+   Rendering before plan-lock gives the user visual scaffolding to
+   support the decisions made later in Step 4 + the go gate in Step 5.
+   See `docs/visuals-lifecycle.md` for lifecycle + promotion targets at
+   wrap.
+
+6. Record the final map + resolved Qs + paths to any rendered mocks in
+   `docs/sessions/M{X}-S{Y}-prep.md` under a `## Design mapping` block so
+   implementation can reference it without re-deriving. Announce the
+   prep-doc edit per workflow.md.
 
 ### Step 4 — Resolve plan-spawned decisions
 
 The "Unknowns" section makes plan-spawned choices explicit. For each:
 
 1. If it's a fork (north star tension, multiple defensible answers), invoke
-   `/pm-decision-explore` (heavy or light per its weight detection).
+   `/pm-decision-explore` (heavy or light per its weight detection). If
+   the fork is between visual options (layout A vs B, data flow X vs Y),
+   `/pm-decision-explore` may in turn invoke `/pm-render-companion` to
+   render a side-by-side decision aid before the user picks.
 2. If it's an "agent should know this" item, just read/grep existing code
    and announce what was found.
 
