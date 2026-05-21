@@ -50,7 +50,7 @@ Per-story narrative files. General-user voice ("a user…"). One H1 per file, pa
 | [US-026](026-capturing-details-when-i-log.md) | Capturing details when I log | shaped | — | per-log structured fields foundation |
 | [US-027](027-follow-up-data-on-a-logged-event.md) | Follow-up data on a logged event | shaped | — | dec-0018 |
 | [US-028](028-child-stats-tracking.md) | Child stats tracking | shaped | — | single-number tracker preset (backlog) |
-| [US-029](029-setting-and-tracking-goals.md) | Setting and tracking goals | planned | M1-S7 | — |
+| [US-029](029-setting-and-tracking-goals.md) | Setting and tracking goals | resolved | M1-S7 | shipped 2026-05-21 |
 | [US-030](030-getting-notified.md) | Getting notified | planned | M1-S8 | — |
 | [US-031](031-exporting-data.md) | Exporting data | planned | M1-S9 | — |
 | [US-032](032-filtering-and-views.md) | Filtering and views | planned | M1-S10 | — |

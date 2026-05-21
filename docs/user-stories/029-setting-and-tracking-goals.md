@@ -3,7 +3,9 @@ id: US-029
 title: Setting and tracking goals
 date: 2026-05-14
 sprint: M1-S7
-status: planned
+status: resolved
+resolution: shipped
+resolved_at: 2026-05-21
 ---
 
 # Setting and tracking goals
