@@ -26,6 +26,7 @@ import { CustomRecurrenceScreen } from './src/screens/CustomRecurrenceScreen';
 import { LogFieldsBuilder } from './src/screens/LogFieldsBuilder';
 import { WidgetStubScreen } from './src/screens/WidgetStubScreen';
 import { ActivityLog } from './src/screens/ActivityLog';
+import { GoalsBreakdown } from './src/screens/GoalsBreakdown';
 import { DrawerSheet } from './src/components/drawer/DrawerSheet';
 import { IdentitySlot } from './src/components/drawer/IdentitySlot';
 import { MyDashboardsSection } from './src/components/drawer/MyDashboardsSection';
@@ -58,7 +59,8 @@ type Route =
   | { kind: 'widget-stub' }
   | { kind: 'custom-recurrence'; initial?: import('./src/types').RuleObj; slots: import('./src/types').Slot[]; onSave: (rules: import('./src/types').RuleObj[]) => void }
   | { kind: 'log-fields-builder'; itemId: string; itemName: string }
-  | { kind: 'activity-log' };
+  | { kind: 'activity-log' }
+  | { kind: 'goals-breakdown'; itemId: string; goalId?: string };
 
 type AppState =
   | { kind: 'loading' }
@@ -499,6 +501,14 @@ export default function App() {
               setRefreshKey((k) => k + 1);
               back();
             }}
+          />
+        );
+      case 'goals-breakdown':
+        return (
+          <GoalsBreakdown
+            itemId={route.itemId}
+            goalId={route.goalId}
+            onBack={back}
           />
         );
     }
