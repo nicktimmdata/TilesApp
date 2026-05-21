@@ -417,7 +417,7 @@ describe('rebuild canary phase 2 — lifecycle:label_assigned', () => {
 });
 
 describe('rebuild canary phase 3 — derivation re-resolution', () => {
-  test('all 7 first-citizen derivations recompute identically after log replay', async () => {
+  test('all first-citizen derivations recompute identically after log replay', async () => {
     // Set up — same shape as phase 1: a single regular item + a few field_set
     // events through writePath, plus a recurrence + materialized occurrence.
     const db = freshMigratedDb();
@@ -466,7 +466,7 @@ describe('rebuild canary phase 3 — derivation re-resolution', () => {
       periodCount_week: await periodCount.compute(liveItem!, ctx, 'week'),
       catalogSize: Object.keys(catalog).length,
     };
-    expect(liveSnap.catalogSize).toBe(7);
+    expect(liveSnap.catalogSize).toBe(11);
 
     // Wipe item_properties cache (phase 1 invariant — rebuildable from logs).
     // behavior_config column also caches values; we leave it alone since
