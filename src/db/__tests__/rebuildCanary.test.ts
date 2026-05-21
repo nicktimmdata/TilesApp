@@ -26,6 +26,7 @@ import * as itemsDao from '../itemsDao';
 import * as templatesDao from '../templatesDao';
 import * as handler from '../materializationHandler';
 import * as behaviorConfigCache from '../behaviorConfigCache';
+import * as goalsDao from '../goalsDao';
 import { catalog } from '../../derivations';
 import { lastLogged } from '../../derivations/lastLogged';
 import { effectiveConfig } from '../../derivations/effectiveConfig';
@@ -520,6 +521,92 @@ describe('rebuild canary phase 3 — derivation re-resolution', () => {
     itemsDao.__clearTestDb();
     handler.__clearTestDb();
     handler.__resetQueue();
+    behaviorConfigCache.__clearTestDb();
+    db.close();
+  });
+});
+
+describe('rebuild canary phase 3.5 — goal_* lifecycle replay reconstructs goals cache', () => {
+  test('replay goal_created + goal_updated + goal_archived reproduces goals cache', async () => {
+    const db = freshMigratedDb();
+    const adapter = betterSqliteAsExpoApiAdapter(db);
+    writePath.__setTestDb(adapter as unknown as Parameters<typeof writePath.__setTestDb>[0]);
+    itemsDao.__setTestDb(adapter as unknown as Parameters<typeof itemsDao.__setTestDb>[0]);
+    goalsDao.__setTestDb(adapter as unknown as Parameters<typeof goalsDao.__setTestDb>[0]);
+    behaviorConfigCache.__setTestDb(adapter as unknown as Parameters<typeof behaviorConfigCache.__setTestDb>[0]);
+
+    const item = await itemsDao.createItem({ user_id: 'u-1', name: 'Water', behaviors: ['per-log-fields'] });
+    const g1 = await goalsDao.createGoal({ item_id: item.id, user_id: 'u-1', period: 'day', target: 8, direction: 'higher', is_default: true });
+    const g2 = await goalsDao.createGoal({
+      item_id: item.id, user_id: 'u-1', name: 'Disney', period: 'day', target: 12, direction: 'higher',
+      starts_at: '2026-05-20T00:00:00.000Z', ends_at: '2026-06-02T23:59:59.999Z',
+    });
+    await goalsDao.updateGoal({ goal_id: g1.id, user_id: 'u-1', changes: { target: 10, excused_mode_enabled: true } });
+    await goalsDao.archiveGoal({ goal_id: g2.id, user_id: 'u-1' });
+
+    // Snapshot live cache.
+    const liveCache = db.prepare(`SELECT * FROM goals WHERE item_id = ? ORDER BY id ASC`).all(item.id);
+    expect(liveCache).toHaveLength(1);   // g2 archived; g1 remains
+    expect((liveCache[0] as { target: number }).target).toBe(10);
+
+    // Capture goal_* lifecycle rows BEFORE wipe — action_logs cascade-deletes
+    // w/ items so capture here.
+    const events = await adapter.getAllAsync<{ item_id: string; payload: string; actioned_at: string }>(
+      `SELECT item_id, payload, actioned_at FROM action_logs
+        WHERE event_type = 'lifecycle'
+          AND json_extract(payload, '$.action') IN ('goal_created','goal_updated','goal_archived')
+        ORDER BY actioned_at ASC`
+    );
+    expect(events).toHaveLength(4);   // 2 created + 1 updated + 1 archived
+
+    // Wipe goals cache.
+    db.exec(`DELETE FROM goals WHERE item_id = '${item.id}'`);
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM goals WHERE item_id = ?`).get(item.id)).toEqual({ n: 0 });
+
+    // Replay: apply each goal_* event in actioned_at order.
+    for (const ev of events) {
+      const p = JSON.parse(ev.payload);
+      if (p.action === 'goal_created') {
+        await adapter.runAsync(
+          `INSERT INTO goals (id, item_id, user_id, name, period, target, direction, starts_at, ends_at, is_default, excused_mode_enabled, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          p.goal_id, ev.item_id, 'u-1', p.name, p.period,
+          p.target, p.direction, p.starts_at, p.ends_at,
+          p.is_default ? 1 : 0, p.excused_mode_enabled ? 1 : 0, ev.actioned_at
+        );
+      } else if (p.action === 'goal_updated') {
+        const setParts: string[] = [];
+        const setArgs: unknown[] = [];
+        for (const [k, v] of Object.entries(p.changes)) {
+          const sqlVal = typeof v === 'boolean' ? (v ? 1 : 0) : v;
+          setParts.push(`${k} = ?`);
+          setArgs.push(sqlVal);
+        }
+        if (setParts.length > 0) {
+          await adapter.runAsync(`UPDATE goals SET ${setParts.join(', ')} WHERE id = ?`, ...setArgs, p.goal_id);
+        }
+      } else if (p.action === 'goal_archived') {
+        await adapter.runAsync(`DELETE FROM goals WHERE id = ?`, p.goal_id);
+      }
+    }
+
+    // Compare modulo created_at — the lifecycle row's actioned_at is set by
+    // recordAction (uses its own default) while the goals row's created_at is
+    // set by createGoal a moment later. Sub-ms drift is irrelevant; the
+    // rebuild invariant is that every cache field reconstructs, and
+    // created_at would be sourced from the goal_created event's actioned_at
+    // in a real rebuilder.
+    const rebuilt = db.prepare(`SELECT * FROM goals WHERE item_id = ? ORDER BY id ASC`).all(item.id);
+    const strip = (rows: unknown[]) =>
+      rows.map((r) => {
+        const { created_at: _ca, ...rest } = r as Record<string, unknown>;
+        return rest;
+      });
+    expect(strip(rebuilt)).toEqual(strip(liveCache));
+
+    writePath.__clearTestDb();
+    itemsDao.__clearTestDb();
+    goalsDao.__clearTestDb();
     behaviorConfigCache.__clearTestDb();
     db.close();
   });
