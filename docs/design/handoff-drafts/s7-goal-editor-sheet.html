@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — Goal Editor sheet (S7 v0)</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:      #2a8c87;
+    --indigo:    #4a5cc7;
+    --amber:     #b8731a;
+    --plum:      #8a4a8e;
+    --olive:     #6b8a3a;
+    --slate:     #5a6b7d;
+    --tealSoft:  #dceeed;
+    --indigoSoft:#e0e3f5;
+    --amberSoft: #f3e4cb;
+    --plumSoft:  #ebdded;
+    --oliveSoft: #e3ebd0;
+    --slateSoft: #dde3ea;
+    --ok:        #2a8c87;
+    --danger:    #b84a3e;
+    --overlay:   rgba(14,26,38,0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #c9d2dc;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    gap: 0;
+  }
+
+  .caption {
+    width: 380px;
+    text-align: center;
+    color: #16202c;
+    font-size: 13px;
+    margin: 14px 0 0;
+    line-height: 1.5;
+  }
+  .caption b { color: var(--fg); }
+
+  /* Phone frame */
+  .phone {
+    width: 380px;
+    height: 780px;
+    border-radius: 36px;
+    background: #0e1a26;
+    padding: 10px;
+    box-shadow: 0 16px 48px rgba(14,26,38,0.30), 0 4px 16px rgba(14,26,38,0.20);
+    flex-shrink: 0;
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 28px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ── Dimmed Item Detail backdrop ─────────────────────────── */
+  .item-detail-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    filter: brightness(0.72) saturate(0.5);
+    z-index: 0;
+  }
+  .idb-statusbar {
+    height: 24px;
+    background: var(--surface);
+  }
+  .idb-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .idb-back {
+    font-size: 20px;
+    color: var(--teal);
+    margin-right: 2px;
+  }
+  .idb-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .idb-spacer { flex: 1; }
+  .idb-edit {
+    font-size: 14px;
+    color: var(--teal);
+    font-weight: 500;
+  }
+  .idb-body {
+    padding: 12px;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .idb-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .idb-item-name {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .idb-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .idb-chip {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .idb-chip.count  { background: var(--oliveSoft); color: var(--olive); }
+  .idb-chip.fields { background: var(--slateSoft); color: var(--slate); }
+  .idb-goal-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .idb-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .idb-section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fgSubtle);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .idb-section-action {
+    font-size: 13px;
+    color: var(--teal);
+    font-weight: 500;
+  }
+  .idb-goal-row {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .idb-goal-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .idb-goal-meta {
+    font-size: 13px;
+    color: var(--fgSubtle);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  .idb-progress-bar-bg {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    margin-top: 6px;
+  }
+  .idb-progress-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--teal);
+    width: 58%;
+  }
+
+  /* ── Scrim overlay ───────────────────────────────────────── */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay);
+    z-index: 10;
+    border-radius: 28px;
+  }
+
+  /* ── Bottom sheet ────────────────────────────────────────── */
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 548px; /* ~70% of 780 */
+    background: var(--surface);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -4px 24px rgba(14,26,38,0.18), 0 -1px 4px rgba(14,26,38,0.10);
+  }
+
+  /* drag handle */
+  .drag-handle {
+    display: flex;
+    justify-content: center;
+    padding-top: 10px;
+    padding-bottom: 4px;
+    flex-shrink: 0;
+  }
+  .drag-handle-bar {
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--borderStrong);
+  }
+
+  /* sheet header */
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    padding: 4px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sheet-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--fg);
+    flex: 1;
+  }
+  .sheet-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--fgSubtle);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* sheet scroll body */
+  .sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── Form row shell ──────────────────────────────────────── */
+  .form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fgSubtle);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .form-caption {
+    font-size: 12px;
+    color: var(--fgFaint);
+    line-height: 1.5;
+    margin-top: 2px;
+  }
+
+  /* ── NumRow ──────────────────────────────────────────────── */
+  .num-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .num-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .num-btn.dec {
+    background: var(--surface2);
+    color: var(--fgSubtle);
+  }
+  .num-btn.inc {
+    background: var(--tealSoft);
+    color: var(--teal);
+  }
+  .num-value {
+    flex: 1;
+    text-align: center;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  /* ── RadioRow / chip strip ───────────────────────────────── */
+  .chip-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fgMuted);
+    background: var(--surface);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.on {
+    background: var(--tealSoft);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+  /* Direction toggle — 2 options, full-width */
+  .direction-strip {
+    display: flex;
+    gap: 6px;
+  }
+  .direction-strip .chip {
+    flex: 1;
+    text-align: center;
+  }
+
+  /* ── DateTimeRow ─────────────────────────────────────────── */
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .date-row-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .date-row-label {
+    font-size: 12px;
+    color: var(--fgSubtle);
+    line-height: 1.3;
+  }
+  .date-row-value {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .date-row-chevron {
+    font-size: 16px;
+    color: var(--fgSubtle);
+    flex-shrink: 0;
+  }
+
+  /* date-pair stacked in same section */
+  .date-pair {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* ── Save / cancel bar ───────────────────────────────────── */
+  .sheet-footer {
+    padding: 8px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+    border-top: 1px solid var(--divider);
+  }
+  .save-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--teal);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    border: none;
+    letter-spacing: -0.1px;
+  }
+  .cancel-link {
+    text-align: center;
+    padding: 8px;
+    font-size: 14px;
+    color: var(--fgSubtle);
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone">
+    <div class="screen">
+
+      <!-- ── Dimmed Item Detail backdrop ─────────────────────── -->
+      <div class="item-detail-backdrop">
+        <div class="idb-statusbar"></div>
+        <div class="idb-topbar">
+          <div class="idb-back">‹</div>
+          <div class="idb-title">Water glass</div>
+          <div class="idb-spacer"></div>
+          <div class="idb-edit">Edit</div>
+        </div>
+        <div class="idb-body">
+          <div class="idb-hero">
+            <div class="idb-item-name">Water glass</div>
+            <div class="idb-chips">
+              <div class="idb-chip count">Count</div>
+              <div class="idb-chip fields">Fields</div>
+            </div>
+          </div>
+          <div class="idb-goal-section">
+            <div class="idb-section-header">
+              <div class="idb-section-label">Goals</div>
+              <div class="idb-section-action">+ Add goal</div>
+            </div>
+            <div class="idb-goal-row">
+              <div class="idb-goal-name">12x daily · Disney trip</div>
+              <div class="idb-goal-meta">May 20 – Jun 2 · Excused ON</div>
+              <div class="idb-progress-bar-bg">
+                <div class="idb-progress-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Scrim overlay ──────────────────────────────────── -->
+      <div class="scrim"></div>
+
+      <!-- ── Bottom sheet ───────────────────────────────────── -->
+      <div class="sheet">
+
+        <!-- drag handle -->
+        <div class="drag-handle">
+          <div class="drag-handle-bar"></div>
+        </div>
+
+        <!-- sheet header -->
+        <div class="sheet-header">
+          <div class="sheet-title">Edit goal</div>
+          <div class="sheet-close">✕</div>
+        </div>
+
+        <!-- scrollable form body -->
+        <div class="sheet-body">
+
+          <!-- a. Target (NumRow) -->
+          <div class="form-section">
+            <div class="form-label">Target</div>
+            <div class="num-row">
+              <div class="num-btn dec">−</div>
+              <div class="num-value">12</div>
+              <div class="num-btn inc">+</div>
+            </div>
+            <div class="form-caption">How many per period.</div>
+          </div>
+
+          <!-- b. Period (RadioRow / segmented) -->
+          <div class="form-section">
+            <div class="form-label">Period</div>
+            <div class="chip-strip">
+              <div class="chip on">Daily</div>
+              <div class="chip">Weekly</div>
+              <div class="chip">Monthly</div>
+              <div class="chip">Custom</div>
+            </div>
+          </div>
+
+          <!-- c. Direction (2-option toggle) -->
+          <div class="form-section">
+            <div class="form-label">Direction</div>
+            <div class="direction-strip">
+              <div class="chip on">Higher is better</div>
+              <div class="chip">Lower is better</div>
+            </div>
+            <div class="form-caption">Higher = hit target. Lower = stay under.</div>
+          </div>
+
+          <!-- d. Active range (expanded — DateTimeRow pair) -->
+          <div class="form-section">
+            <div class="form-label">Active range</div>
+            <div class="date-pair">
+              <div class="date-row">
+                <div class="date-row-col">
+                  <div class="date-row-label">Starts</div>
+                  <div class="date-row-value">Wed May 20</div>
+                </div>
+                <div class="date-row-chevron">›</div>
+              </div>
+              <div class="date-row">
+                <div class="date-row-col">
+                  <div class="date-row-label">Ends</div>
+                  <div class="date-row-value">Mon Jun 2</div>
+                </div>
+                <div class="date-row-chevron">›</div>
+              </div>
+            </div>
+            <div class="form-caption">Leave blank for always-on goal.</div>
+          </div>
+
+          <!-- e. Excused mode (boolean toggle) -->
+          <div class="form-section">
+            <div class="form-label">Allow &ldquo;Excused&rdquo; skips</div>
+            <div class="chip-strip">
+              <div class="chip">Off</div>
+              <div class="chip on">On</div>
+            </div>
+            <div class="form-caption">When ON, sick days / travel don&rsquo;t break your streak. &ldquo;Won&rsquo;t do&rdquo; still breaks it.</div>
+          </div>
+
+        </div><!-- /sheet-body -->
+
+        <!-- save / cancel bar -->
+        <div class="sheet-footer">
+          <button class="save-btn">Save goal</button>
+          <div class="cancel-link">Cancel</div>
+        </div>
+
+      </div><!-- /sheet -->
+
+    </div><!-- /screen -->
+  </div><!-- /phone -->
+
+  <div class="caption">
+    <b>TilesApp &mdash; Goal Editor sheet (S7 v0 mock, 2026-05-20).</b><br>
+    Bottom-sheet form w/ Target/Period/Direction/Active range/Excused-mode rows. Editing Disney 12/day override.
+  </div>
+</div>
+
+</body>
+</html>

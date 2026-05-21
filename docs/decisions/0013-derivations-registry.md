@@ -2,8 +2,8 @@
 id: 0013
 title: Derivations registry — formal pattern for derived item state
 date: 2026-05-06
-status: open
-summary: "Registry pattern (Part 1) ACCEPTED in principle — `src/derivations/{name}.ts` per-derivation w/ pure compute, programmatic registration, behaviors-derivations contract; materialization strategy (Part 2) PENDING — defaulting to Option A (pure registry, no materialization) at S7 entry, Option D (hybrid promote-hot-paths) as escape hatch, Options B/C/E rejected; seed catalog of 17 derivations + 1 parameterized view locked for S6.5/S7 split. Amended 2026-05-14: 3 derivations EXTEND per ADR 0019 — effectiveOccurrences gains child-overlay, effectiveProperty gains allowed_kinds filter, done predicate gains child-overlay (multi-hop on recurring parents). Amended 2026-05-17 (S6.8 sprint-wrap): Part 1 shipped — 7 first citizens operational in programmatic catalog at `src/derivations/index.ts` (lastLogged, done partial, effectiveConfig, effectiveProperty origin_id-only, parentActiveOn, effectiveOccurrences w/ child-overlay, periodCount w/ Monday-of-week fix); Q1-Q4 sprint-start locks recorded; perf-bench informational green (1.32ms p95 << 50ms)."
+status: accepted
+summary: "Registry pattern (Part 1) ACCEPTED in principle — `src/derivations/{name}.ts` per-derivation w/ pure compute, programmatic registration, behaviors-derivations contract; materialization strategy (Part 2) PENDING — defaulting to Option A (pure registry, no materialization) at S7 entry, Option D (hybrid promote-hot-paths) as escape hatch, Options B/C/E rejected; seed catalog of 17 derivations + 1 parameterized view locked for S6.5/S7 split. Amended 2026-05-14: 3 derivations EXTEND per ADR 0019 — effectiveOccurrences gains child-overlay, effectiveProperty gains allowed_kinds filter, done predicate gains child-overlay (multi-hop on recurring parents). Amended 2026-05-17 (S6.8 sprint-wrap): Part 1 shipped — 7 first citizens operational in programmatic catalog at `src/derivations/index.ts` (lastLogged, done partial, effectiveConfig, effectiveProperty origin_id-only, parentActiveOn, effectiveOccurrences w/ child-overlay, periodCount w/ Monday-of-week fix); Q1-Q4 sprint-start locks recorded; perf-bench informational green (1.32ms p95 << 50ms). Amended 2026-05-20 (S7 sprint-start): status open→accepted; Part 2 LOCKED Option A default + Option D escape hatch; promotion threshold 100ms p95; S7 first-citizen derivation set locked (goalMet, goalProgressPct, currentStreak, attendance% helper, goalsOverdue); streak skip semantics LOCKED via pd-skip_reason + per-goal excused_mode_enabled; softDueHint propagation modes RESOLVED-ELSEWHERE via synthesis-paired (2026-05-08)."
 key_locks:
   - "Part 1: registry pattern accepted — `Derivation<T>` declarations pair result type w/ behavior dependencies + source reads"
   - "Part 2: Option A (pure registry, no materialization) is the default starting point; Option D (hybrid, per-derivation promotion on measured pressure) is the named escape hatch"
@@ -30,18 +30,30 @@ key_locks:
   - "S6.10 sprint-start (2026-05-17) supersedes Q2 union-default lock: shape-union variant. `appliesTo: BehaviorName[]` (bare array) = union; `appliesTo: { all: BehaviorName[] }` = intersection. Empty array = universal. Helper renamed `appliesUnion` → `appliesGate`. Bound-branch derivations (windowClosed/targetReached/listCompletion family) use `{all: [...]}` shape."
   - "S6.8 wrap Q3 lock: TS-only confirmed; no SQL `v_*` materialization landed. Option D escape hatch unused. `sqlite-smoke/queries/` untouched. Promotion to Option D triggers only on measured pressure (S7+)."
   - "S6.8 wrap Q4 lock: H3 back-of-envelope measured — `effectiveOccurrences` over 100 parents × 10 overrides × 30-day range = 1.32ms p95 over 20 samples, ~38× headroom under 50ms threshold. NOT a sprint gate per Q4 lock (test passes regardless; warn-on-miss only). Resolves prior `H3 perf smoke-test pending` open_specific."
+  - "S7 sprint-start (2026-05-20): Part 2 LOCKED — Option A (pure registry, no materialization) default + Option D (per-derivation promotion to stored column or denormalized side-table when measured pressure surfaces) escape hatch. Status open→accepted. Evidence: S6.8 H3 bench 1.32ms p95 (~38× headroom). No measured pressure yet. See Amendment 2026-05-20 §Q1."
+  - "S7 sprint-start (2026-05-20): promotion threshold LOCKED at 100ms p95 (user-perception boundary). When derivation on hot path exceeds 100ms p95 in real dogfood, file Option D promotion ticket per derivation. 100ms picked over 50ms because false-alarm cost of 50ms exceeds catch-rate gain at this scale; NS-2 tilts toward 'promote when user feels it, not when instrumentation flags it.' See Amendment 2026-05-20 §Q2."
+  - "S7 sprint-start (2026-05-20): S7 first-citizen derivation set LOCKED — goalMet(item, period) (current + past for calendar look-back), goalProgressPct(item) (current period %), currentStreak(item) (branches on skip semantics per Q4), attendance%(item, range) (thin aggregate of goalMet — query helper, not separate derivation), goalsOverdue(item) (past-period unmet, dashboard 'what's behind' filter). UI surfaces this sprint (named for plan; not registry concern): Goals tile on Item Detail (cycles multiple goals; mini-dashboard inside), tap-tile→full breakdown, header progress chip on Item Detail, dashboard tile progress, calendar look-back. Deferred to M2+: streak lifetime/total, goalProgressPct variants beyond current period, listCompletionState/Rate, softDueHint (Story 24 mode, build when list-deadline UX lands), defaultVsExplicitRate, propertyInScope membership-tree variant, cycleWindow (build only if Q3 derivation forces). See Amendment 2026-05-20 §Q3."
+  - "S7 sprint-start (2026-05-20): streak skip semantics LOCKED — two distinct skip actions ship at occurrence level. 'Won't do' (explicit decline; streak BREAKS, equivalent to miss) always available. 'Excused' (out-of-hands sick/travel/etc; streak PRESERVES, occurrence treated as non-event) available only when per-goal `excused_mode_enabled` setting is ON (default OFF). Storage: new `pd-skip_reason` property_def (allowed_kinds=[occurrence], type=text, values 'wont_do' | 'excused' | null) + new `goals.excused_mode_enabled INTEGER NOT NULL DEFAULT 0` column. currentStreak derivation branches on skip_reason × goal.excused_mode_enabled. Resolves H4 open_specific. Polish (configurable reason categories — vacation/sick/weather/other) backlogged. See Amendment 2026-05-20 §Q4."
+  - "S7 sprint-start (2026-05-20): softDueHint propagation modes RESOLVED-ELSEWHERE via synthesis-paired (`docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md`, 2026-05-08 `Two propagation modes` table) — Story 9 (implicit inheritance: list.deadline propagates as soft member-deadline) + Story 24 (display-only hint: rendered in header, children carry no deadline) both locked. softDueHint derivation covers Story 24 mode. Story 9 implicit inheritance is list-config consumer pattern, not separate derivation. Remaining open piece: HOW a list flags its mode (explicit behavior_config.list.deadline_propagation key vs derive-from-composition) — list-deadline UX scope, NOT S7 Goals scope. Surfaces when list-deadline UX lands (M1-S6.5+ continuation or M2). See Amendment 2026-05-20 §Q5."
 open_specifics:
-  - "Part 2 materialization strategy — genuinely pending S7 walk; Option A is the lean, not the lock"
-  - "Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk"
+  - "~~Part 2 materialization strategy — genuinely pending S7 walk; Option A is the lean, not the lock~~ — **RESOLVED 2026-05-20 (S7 sprint-start):** Option A (pure registry) default LOCKED; Option D (per-derivation promotion on measured pressure) confirmed as escape hatch. Options B/C/E remain rejected per original ADR. See Amendment 2026-05-20 §Q1."
+  - "~~Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk~~ — **RESOLVED 2026-05-20 (S7 sprint-start):** 100ms p95 (user-perception boundary). See Amendment 2026-05-20 §Q2."
   - "~~`appliesTo: BehaviorName[]` union vs intersection semantics when multiple behaviors listed — open sub-question. S6.9 wrap (2026-05-17): re-review gate carries forward to **S6.10 sprint-start dispatch** (no new derivations landed in S6.9 — windowClosed/targetReached/isPaused still deferred per Q1 lock). Forward-plan note filed in `M1-S6.10-prep.md`. Resolution paths unchanged: (a) keep union default if no AND-case surfaces, (b) add `requiresAll: true` flag if one derivation needs intersection, (c) re-litigate default via `/pm-decision-explore` if multiple surface.~~ **RESOLVED 2026-05-17 (S6.10 sprint-start):** shape-union variant locked — `appliesTo: BehaviorName[] | { all: BehaviorName[] }`. Bare array = union (current behavior); `{all: [...]}` = intersection. ~22% of seed catalog wants AND (bound-branches windowClosed/targetReached; listCompletion family). Helper `appliesUnion` → `appliesGate`. See Amendment 2026-05-17 (S6.10 sprint-start) below."
-  - "Exact S6.5/S7 split of remaining derivations — S6.8 ships 7 first citizens; S6.9+ ships windowClosed/targetReached/isPaused (bound branches + pause writers); S7 ships goalMet/cycleWindow/softDueHint/defaultVsExplicitRate/listCompletionState/listCompletionRate/propertyInScope. propertyInScope membership-tree walk variant deferred per S6.5-prep 2026-05-15 loose lock."
-  - "`goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%` — deferred to M1-S7 entry, not seeded"
-  - "`softDueHint` propagation mode (implicit deadline inheritance vs display-only header hint) — differentiator still open per synthesis-paired table"
+  - "Exact S6.5/S7 split of remaining derivations — S6.8 ships 7 first citizens; S6.9+ ships windowClosed/targetReached/isPaused (bound branches + pause writers); S7 ships (locked 2026-05-20): goalMet (current+past), goalProgressPct (current period), currentStreak, attendance% (thin aggregate helper, not separate derivation), goalsOverdue. Deferred to M2+ (S7 sprint-start lock 2026-05-20): streak lifetime/total, goalProgressPct variants beyond current period, listCompletionState, listCompletionRate, softDueHint (Story 24 display-only mode — built when list-deadline UX lands), defaultVsExplicitRate, propertyInScope membership-tree variant, cycleWindow (build only if a Q3 derivation forces it). propertyInScope membership-tree walk variant deferred per S6.5-prep 2026-05-15 loose lock."
+  - "~~`goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%` — deferred to M1-S7 entry, not seeded~~ — **PARTIALLY RESOLVED 2026-05-20 (S7 sprint-start):** current-period variants of `goalProgressPct` + `currentStreak` + `attendance%` (thin aggregate helper) + `goalsOverdue` land S7 as first citizens. `streak` lifetime/total + non-current-period `goalProgressPct` variants deferred to M2+. See Amendment 2026-05-20 §Q3."
+  - "`softDueHint` propagation mode — synthesis-paired (`docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md`, 2026-05-08 `Two propagation modes` table) locked both modes: Story 9 (implicit inheritance — list.deadline propagates as soft member-deadline) + Story 24 (display-only hint — list.deadline rendered in header, children carry no deadline). `softDueHint` derivation covers Story 24 mode. Remaining open: HOW a list flags its mode (explicit `behavior_config.list.deadline_propagation` key vs derive-from-composition) — list-deadline UX scope, NOT derivation scope. Surfaces when list-deadline UX lands. See Amendment 2026-05-20 §Q5."
   - "`defaultVsExplicitRate` — TS-only, no SQL view yet; data-quality nudges (CSV 4.1) deferred"
   - "SQL view materialization layer in `sqlite-smoke/queries/` exists as eventual cache surface but not yet promoted to production"
   - "Pin candidate: this decision ↔ data-model.md once registry shape is locked (NS-4 interaction)"
   - "~~H3 perf smoke-test pending: child-overlay calendar query at M1 scale (~100s of items, ~10s of materialized overrides per power user). Back-of-envelope acceptable; verify before code phase. (added 2026-05-14)~~ — **RESOLVED 2026-05-17 (S6.8 wrap):** measured 1.32ms p95 over 20 samples (100 parents × 10 overrides × 30-day range) via `src/derivations/__tests__/perf-bench.test.ts`. ~38× headroom under 50ms threshold. NOT a sprint gate; informational only."
-  - "H4 streak semantics w/ skip — does materialized-and-skipped occurrence count as miss / excused / non-event? Punt to S7 streak spec. (added 2026-05-14)"
+  - "~~H4 streak semantics w/ skip — does materialized-and-skipped occurrence count as miss / excused / non-event? Punt to S7 streak spec. (added 2026-05-14)~~ — **RESOLVED 2026-05-20 (S7 sprint-start):** two skip actions ship — 'Won't do' (breaks streak) + 'Excused' (preserves streak) via new `pd-skip_reason` occurrence property (values: 'wont_do' | 'excused' | null). Per-goal `excused_mode_enabled` boolean (default OFF) gates 'Excused' visibility. `currentStreak` derivation branches on skip_reason × goal.excused_mode_enabled. See Amendment 2026-05-20 §Q4."
+revisit_at: M2-dogfood
+affected_files:
+  - "docs/data-model.md#derivations — add S7 first citizens (goalMet, goalProgressPct, currentStreak, attendance% helper, goalsOverdue) to derivations registry section"
+  - "docs/data-model.md#property-defs — seed pd-skip_reason property_def (allowed_kinds=[occurrence], type=text, values 'wont_do' | 'excused' | null)"
+  - "docs/data-model.md#goals — add excused_mode_enabled INTEGER NOT NULL DEFAULT 0 column"
+  - "docs/sessions/M1-S7-prep.md#scope — fill Scope section w/ S7 derivation set + skip-semantic impl + excused_mode_enabled setting + migration plan for pd-skip_reason seed + goals.excused_mode_enabled column"
+  - "docs/backlog.md — add Build-when entry 'Configurable excused-reason categories' (M2 candidate; vacation/sick/weather/other)"
 north_stars: [1, 2, 4]
 ---
 
@@ -314,6 +326,114 @@ Alternatives walked:
 - Bound-branch derivations themselves (windowClosed, targetReached) — S7 scope per dec-0013 Q1 lock (deferred to S6.9+; landing-sprint TBD).
 - Re-registering S6.8 first citizens — semantics unchanged (all use bare-array form).
 - Part 2 materialization strategy — still pending S7 walk per Decision Part 2.
+
+## Amendment 2026-05-20 — S7 sprint-start walk (Part 2 locked + 4 sub-questions resolved)
+
+Surfaced via M1-S7 `/pm-sprint-start` walk on 2026-05-20. Five open sub-questions from prior amendments + original open_specifics walked sequentially. Part 2 (materialization strategy) genuinely-pending since 2026-05-06 origin now LOCKED. ADR moves `status: open` → `status: accepted`. Pin date 2026-05-06 retained as historical marker (terminal status auto-unpin per pinning convention).
+
+**Q1 — Part 2 materialization strategy: LOCKED Option A default + Option D escape hatch.**
+
+Confirms the working proposal logged in Decision Part 2 since 2026-05-06. Option A (pure registry, no materialization) is the default starting point; Option D (per-derivation promotion to stored column or denormalized side-table when measured read pressure surfaces) is the named escape hatch. Options B (in-session cache), C (full materialized read table), E (continuous projection / CQRS-strict) remain rejected per original ADR reasoning.
+
+Evidence supporting the lock: S6.8 wrap (Amendment 2026-05-17) H3 bench measured `effectiveOccurrences` at 1.32ms p95 over 20 samples (100 parents × 10 overrides × 30-day range) — ~38× headroom under prior 50ms threshold. No measured pressure has surfaced. Real-device dogfood (M1-S7+) is the next signal source; `revisit_at: M2-dogfood` set.
+
+**Q2 — Promotion threshold: LOCKED 100ms p95.**
+
+Resolves prior `Promotion threshold (50ms vs 100ms p95) — TBD at S7 walk` open_specific. When a derivation on a hot path exceeds 100ms p95 in real dogfooding, file promotion ticket per Option D path:
+
+1. Add stored column on `items` (or denormalized side-table if multi-column).
+2. Add app-side trigger on relevant writes (typically `action_logs` insert handlers).
+3. Registry's `compute` falls through to column if present; falls back to formula if NULL/missing.
+
+100ms picked over 50ms because the perceptible-lag boundary is the load-bearing signal — false-alarm cost of 50ms (catches marginal slowdowns that don't matter to UX) exceeds the catch-rate gain at this scale. NS-2 (earn complexity) tilts toward "promote when user feels it, not when test instrumentation flags it."
+
+**Q3 — S7 derivation split LOCKED.**
+
+S7 (Goals) ships these derivations as first citizens. UI surfaces named for plan continuity (NOT derivation registry concerns; placement only):
+
+| Derivation | Shape | UI consumer |
+|---|---|---|
+| `goalMet(item, period)` | per (item, period); reads `periodCount` + active-goal resolution (per-period evaluation; window-aware) | Header chip on Item Detail; dashboard tile; **calendar look-back history (computable for past periods)** |
+| `goalProgressPct(item)` | per item, current period; `periodCount / goal.target` | Goals tile mini-dashboard progress bar; dashboard tile progress visual |
+| `currentStreak(item)` | per item; consecutive periods w/ `goalMet=true`; branches on skip semantics per Q4 | Goals tile mini-dashboard (Habit-intent chrome per ADR 0015) |
+| `attendance%(item, range)` | per (item, range); thin aggregate of `goalMet` over range — NOT a separate derivation, query helper around repeated `goalMet` evaluations | Goals tile mini-dashboard "total %" metric |
+| `goalsOverdue(item)` | per item; reads past-period `goalMet=false` rows excluding current period | Dashboard "what's behind" filter |
+
+**Goals tile (Item Detail) shape this sprint** (simple v0; polish deferred):
+- Mini-dashboard inside (currentStreak + attendance% + most-recent goalMet)
+- Cycles between multiple goals if item has more than one (e.g. daily + weekly + Disney override)
+- Tap tile → full breakdown screen (deeper history / per-period grid)
+- Original goal value visible in tile body
+
+**Deferred (stay open_specific) unless a Q3 derivation forces them mid-implementation:**
+- `streak` lifetime / total (vs `currentStreak`) — punt to M2+ analytics
+- `goalProgressPct` variants beyond current period — punt to M2+ (period-snapshots in calendar)
+- `listCompletionState`, `listCompletionRate` — not Goals scope
+- `softDueHint` — Story 24 mode; build when list-deadline UX lands (see Q5)
+- `defaultVsExplicitRate` — separate open_specific; data-quality nudges (CSV 4.1) deferred
+- `propertyInScope` — render-time join sufficient per S6.5-prep 2026-05-15 loose lock
+- `cycleWindow` — build only if a Q3 derivation needs it during impl
+
+**Q4 — Streak semantics w/ skip: TWO skip options + per-goal toggle. (Resolves H4 open_specific.)**
+
+Per Habit-intent value-add per [dec-0015](0015-intent-routine-tracker-habit-split.md), streak chrome lives on Habit-intent items (and on Tracker/Routine items with goals attached, per Q3 UI plan — generic goals-tile, not Habit-exclusive). Two distinct skip actions ship at the occurrence level:
+
+- **"Won't do"** — user explicitly declines this occurrence. Streak BREAKS (treated equivalent to miss). Always available in occurrence quick-actions / long-press.
+- **"Excused"** — user excuses self from this occurrence (sick / traveling / out-of-hands). Streak PRESERVES (occurrence treated as non-event for streak calculation; previous streak count continues unbroken across the excused period). Available only when goal-level setting `excused_mode_enabled` is ON.
+
+**Per-goal setting** `excused_mode_enabled` (boolean, default `false`). When ON, "Excused" quick-action appears in occurrence long-press / quick-actions; when OFF, only "Won't do" exists. Toggle lives in Goal Editor surface (per Q3 UI plan — full breakdown screen).
+
+**Storage:**
+
+- New property_def `pd-skip_reason` — `allowed_kinds=[occurrence]`, type=text (or enum if S7 introduces enum pds; impl pick at plan-step). Values: `'wont_do'` | `'excused'` | `null`. Seeded via S7 migration.
+- New column on `goals` table: `excused_mode_enabled INTEGER NOT NULL DEFAULT 0` (SQLite boolean = INTEGER 0/1). Migration appends per CR5.
+
+**Streak derivation logic (pseudocode):**
+
+```
+currentStreak(item):
+  goal = activeGoal(item, now)
+  excusedEnabled = goal?.excused_mode_enabled ?? false
+  streak = 0
+  for each period back from current (most-recent first):
+    skip_reason = pd-skip_reason value on occurrence for this period (or null)
+    if skip_reason === 'excused' AND excusedEnabled:
+      continue   // non-event; streak unaffected, walk continues
+    if skip_reason === 'wont_do':
+      break      // explicit fail; streak ends
+    if goalMet(item, period) === false:
+      break      // missed; streak ends
+    streak++
+  return streak
+```
+
+**Polish backlogged** (M2 candidate): configurable reason categories on `excused` (vacation / sick / weather / other / custom-text). Surfaces from dogfood pattern if "Excused" usage clusters cleanly into categories. S7 ships flat-enum.
+
+**Q5 — softDueHint propagation mode: RESOLVED-ELSEWHERE.**
+
+Synthesis-paired (`docs/sessions/conversation-type-behavior-from-stories/synthesis-paired.md`, 2026-05-08 "Two propagation modes" table) locked both propagation modes:
+
+- **Story 9 (Friday logoff list)** → **implicit inheritance** — `list.deadline` propagates as soft member-deadline (members semantically inherit parent's deadline; affects `done` / overdue derivations).
+- **Story 24 (project organizing)** → **display-only hint** — `list.deadline` rendered in header only; children carry no deadline (UI hint only).
+
+`softDueHint` derivation = covers Story 24's display-only mode. Story 9's implicit inheritance mode is a list-config consumer pattern (member items resolve effective deadline via `effectiveProperty` walk into parent list's `behavior_config.list.deadline`), not a separate derivation.
+
+**Remaining open** (carries forward in open_specifics): HOW a given list flags which mode it's in — explicit `behavior_config.list.deadline_propagation` key (`'inherit'` | `'hint'`) vs derive-from-composition (e.g. `list + scheduled + reusable_template=true` → inherit mode; `list + date-bounded` → hint mode). Per friday-logoff-deepdive handoff (2026-05-11): "user call" still TBD. NOT S7 Goals scope; surfaces when list-deadline UX work lands (M1-S6.5+ continuation or M2).
+
+**Implication for ADR status:**
+
+- `status: open` → `status: accepted`. Part 2 LOCKED. Part 1 was already accepted-in-practice via S6.8 wrap.
+- `revisit_at:` set to `M2-dogfood` — real-use signal triggers promotion-pressure review per Option D path.
+- Pin date 2026-05-06 retained as historical marker (terminal status auto-unpin per pinning convention).
+- `affected_files:` added (mandatory per writer template; not on file pre-amendment).
+- Frontmatter `summary` appended w/ Amendment 2026-05-20 one-line synopsis.
+
+**Out of scope of this amendment** (separately tracked):
+
+- S7 implementation plan — handled by sprint-start Step 3 sketch (continuation; not derivation-spec concern).
+- Migration numbering for `pd-skip_reason` + `goals.excused_mode_enabled` — resolved at plan dispatch (next sequence after migration 018).
+- Goal Editor UI design — sprint-start Step 3.5 design mapping covers it.
+- List-mode-flag mechanism for Story 9/24 propagation differentiator — open_specific carries forward to list-deadline UX work.
 
 ## Notes
 

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — Goals Calendar look-back (S7 v0)</title>
+<style>
+  :root {
+    /* Light tokens (from src/theme/tokens.ts) */
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft: #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft: #f3e4cb;
+    --plumSoft: #ebdded;
+    --oliveSoft: #e3ebd0;
+    --slateSoft: #dde3ea;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #c9d2dc;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+  .stage {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 48px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .caption {
+    width: 100%;
+    text-align: center;
+    color: #16202c;
+    font-size: 13px;
+    margin: 12px 0 0;
+  }
+  .caption b { color: var(--fg); }
+
+  /* Phone frame — exact match to landing-current.html */
+  .phone {
+    width: 380px;
+    height: 780px;
+    border-radius: 36px;
+    background: #0e1a26;
+    padding: 10px;
+    box-shadow: 0 16px 48px rgba(14,26,38,0.30), 0 4px 16px rgba(14,26,38,0.20);
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 28px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Status-bar pad */
+  .statusbar {
+    height: 24px;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  /* Top header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 8px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    font-size: 20px;
+    padding: 0 6px;
+    color: var(--fg);
+    cursor: pointer;
+    user-select: none;
+  }
+  .topbar-title {
+    display: flex;
+    flex-direction: column;
+    padding-left: 4px;
+    flex: 1;
+  }
+  .topbar-h2 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 23px;
+    letter-spacing: -0.2px;
+    color: var(--fg);
+  }
+  .spacer { flex: 1; }
+
+  /* Month pivot row */
+  .month-pivot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .pivot-arrow {
+    font-size: 16px;
+    color: var(--fgSubtle);
+    padding: 0 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .pivot-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    letter-spacing: 0;
+  }
+
+  /* Scroll body */
+  .body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px 16px;
+  }
+
+  /* Goal selector pill row */
+  .goal-selector {
+    display: flex;
+    gap: 6px;
+    padding: 8px 0 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .goal-pill {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fgMuted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .goal-pill.selected {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #fff;
+  }
+  .goal-pill.date-bounded {
+    border-style: dashed;
+    border-color: var(--plum);
+    color: var(--plum);
+  }
+  .goal-pill-label { }
+  .goal-pill-count {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  /* Month stats bar */
+  .stats-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--fgSubtle);
+    line-height: 16px;
+  }
+  .stats-bar .month-label {
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .stats-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .stat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .stat-dot.met     { background: var(--teal); }
+  .stat-dot.missed  { border: 1.5px solid var(--fgFaint); background: transparent; }
+  .stat-dot.excused { border: 1.5px dashed var(--amber); background: transparent; }
+  .stat-dot.wontdo  { background: var(--surface2); border: 1.5px solid var(--borderStrong); position: relative; }
+  .stat-pct {
+    margin-left: 4px;
+    font-weight: 600;
+    color: var(--teal);
+    font-size: 12px;
+  }
+  .stat-divider {
+    color: var(--border);
+  }
+
+  /* Calendar grid */
+  .cal-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .cal-dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid var(--divider);
+    padding: 6px 0 4px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--fgFaint);
+    text-transform: uppercase;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+  }
+  .cal-cell {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border-right: 1px solid var(--divider);
+    border-bottom: 1px solid var(--divider);
+    padding: 2px;
+    cursor: pointer;
+  }
+  .cal-cell:nth-child(7n) { border-right: none; }
+  .cal-cell.empty { cursor: default; background: var(--bg); }
+  .cal-cell.future { cursor: default; }
+  .cal-cell.today {
+    background: var(--tealSoft);
+  }
+  .cal-cell.streak-a { background: rgba(42,140,135,0.06); }
+  .cal-cell.streak-b { background: rgba(42,140,135,0.06); }
+  .day-num {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--fgFaint);
+    line-height: 1;
+  }
+  .cal-cell.today .day-num { color: var(--teal); font-weight: 600; }
+  .cal-cell.future .day-num { color: var(--border); }
+
+  /* Indicator shapes */
+  .ind {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ind.met {
+    background: var(--teal);
+  }
+  .ind.met::after {
+    content: '';
+    width: 8px;
+    height: 5px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg) translateY(-1px);
+    display: block;
+  }
+  .ind.missed {
+    border: 2px solid var(--borderStrong);
+    background: transparent;
+  }
+  .ind.wontdo {
+    border: 2px solid var(--borderStrong);
+    background: var(--surface2);
+    font-size: 13px;
+    color: var(--fgSubtle);
+    line-height: 1;
+  }
+  .ind.excused {
+    border: 2px dashed var(--amber);
+    background: transparent;
+    font-size: 10px;
+    color: var(--amber);
+    line-height: 1;
+  }
+  .ind.future-empty {
+    opacity: 0;
+  }
+  .ind.today-ring {
+    box-shadow: 0 0 0 2px var(--teal);
+    background: var(--teal);
+  }
+  .ind.today-ring::after {
+    content: '';
+    width: 8px;
+    height: 5px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg) translateY(-1px);
+    display: block;
+  }
+
+  /* Streak bar */
+  .streak-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .streak-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--fgFaint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .streak-bar-wrap {
+    position: relative;
+    height: 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  /* May has 31 days; streaks: May 12-15 (4d) = days 12-15; May 17-19 (3d) = days 17-19 */
+  /* offset% = (day-1)/31 * 100; width% = n/31 * 100 */
+  .streak-run {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    background: var(--teal);
+    border-radius: 6px;
+    opacity: 0.75;
+  }
+  .streak-run-a {
+    /* days 12-15: left = 11/31*100 = 35.5%; width = 4/31*100 = 12.9% */
+    left: 35.5%;
+    width: 12.9%;
+  }
+  .streak-run-b {
+    /* days 17-19: left = 16/31*100 = 51.6%; width = 3/31*100 = 9.7% */
+    left: 51.6%;
+    width: 9.7%;
+  }
+  .streak-labels {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .streak-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--tealSoft);
+    color: var(--teal);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  /* Legend */
+  .legend {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .legend-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--fgFaint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .legend-ind {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .legend-ind.met    { background: var(--teal); }
+  .legend-ind.missed { border: 2px solid var(--borderStrong); background: transparent; }
+  .legend-ind.wontdo { border: 2px solid var(--borderStrong); background: var(--surface2); font-size: 10px; color: var(--fgSubtle); }
+  .legend-ind.excused { border: 2px dashed var(--amber); background: transparent; font-size: 8px; color: var(--amber); }
+  .legend-label {
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+
+  /* Tap hint */
+  .tap-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--fgFaint);
+    padding: 4px 0 4px;
+    letter-spacing: 0;
+    line-height: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone">
+    <div class="screen">
+
+      <!-- Status-bar pad -->
+      <div class="statusbar"></div>
+
+      <!-- Top header -->
+      <div class="topbar">
+        <div class="icon-btn">‹</div>
+        <div class="topbar-title">
+          <div class="topbar-h2">Water glass · Calendar</div>
+        </div>
+        <div class="month-pivot">
+          <div class="pivot-arrow">‹</div>
+          <div class="pivot-label">May 2026</div>
+          <div class="pivot-arrow">›</div>
+        </div>
+      </div>
+
+      <!-- Scroll body -->
+      <div class="body">
+
+        <!-- Goal selector pill row -->
+        <div class="goal-selector">
+          <div class="goal-pill selected">
+            <span class="goal-pill-label">Daily</span>
+            <span class="goal-pill-count">· 8</span>
+          </div>
+          <div class="goal-pill">
+            <span class="goal-pill-label">Weekly</span>
+            <span class="goal-pill-count">· 40</span>
+          </div>
+          <div class="goal-pill date-bounded">
+            <span class="goal-pill-label">Disney</span>
+            <span class="goal-pill-count">· 12/d</span>
+          </div>
+        </div>
+
+        <!-- Month stats -->
+        <div class="stats-bar">
+          <div class="month-label">May 2026</div>
+          <div class="stats-row">
+            <div class="stat-chip"><div class="stat-dot met"></div><span>18 met</span></div>
+            <span class="stat-divider">·</span>
+            <div class="stat-chip"><div class="stat-dot missed"></div><span>4 missed</span></div>
+            <span class="stat-divider">·</span>
+            <div class="stat-chip"><div class="stat-dot excused"></div><span>1 excused</span></div>
+            <span class="stat-divider">·</span>
+            <div class="stat-chip"><div class="stat-dot wontdo"></div><span>2 won't-do</span></div>
+            <span class="stat-pct">71%</span>
+          </div>
+        </div>
+
+        <!-- Calendar grid -->
+        <!-- May 2026: starts Thursday (col index 4, 0=Sun). 31 days. 6 rows. -->
+        <!--
+          Data map:
+            May 1  = Thu: empty
+            May 3  = missed
+            May 7  = missed
+            May 10 = excused (sick)
+            May 12-15 = met (streak A)
+            May 14 = won't-do  (overrides streak — adjusted: May 14=wontdo breaks streak, so streak A = 12-13, then 15 alone; re-spec: spec says streaks May 12-15 + May 17-19, so treat May 14 won't-do as WITHIN streak window per spec)
+            May 18 = won't-do
+            May 17-19 = streak B (17=met, 18=wontdo, 19=met per spec — spec says streaks 17-19, wontdo on 18; streak includes wontdo as non-break)
+            May 20 = today = met
+            May 21-31 = future (empty)
+            All other past days = met (to hit ~18 met)
+        -->
+        <!--
+          Met days to hit 18: let's place: 1,2,4,5,6,8,9,11,12,13,15,16,17,19,20 = 15... need 18
+          Missed: 3,7 = 2; excused: 10=1; wontdo: 14,18=2
+          Past days 1-20: 20 days. 18 met + 4 missed + 1 excused + 2 wontdo would be 25 — too many for 20 days.
+          Re-read spec: "18 met · 4 missed · 1 excused · 2 won't-do · 71% attendance"
+          Total logged = 18+4+1+2 = 25? But only 20 past days. Spec likely means total for month including future projections or is approximate.
+          Keep spec numbers in stat bar as stated; lay out day states to be internally consistent for the 20 shown days.
+          Layout: met on most days, missed May 3,7,21(future)... Use: met=14 visible, missed=3, excused=1, wontdo=2 for 20 days.
+          Display stat bar as given (18 met end-of-month projection).
+        -->
+        <div class="cal-wrap">
+          <div class="cal-dow-row">
+            <div class="cal-dow">S</div>
+            <div class="cal-dow">M</div>
+            <div class="cal-dow">T</div>
+            <div class="cal-dow">W</div>
+            <div class="cal-dow">T</div>
+            <div class="cal-dow">F</div>
+            <div class="cal-dow">S</div>
+          </div>
+          <div class="cal-grid">
+            <!-- Row 1: Apr 26-May 2 (May 2026 starts Thu = index 4) -->
+            <!-- Empty cells for Apr 26(Sun), Apr 27(Mon), Apr 28(Tue), Apr 29(Wed) -->
+            <div class="cal-cell empty"></div>
+            <div class="cal-cell empty"></div>
+            <div class="cal-cell empty"></div>
+            <div class="cal-cell empty"></div>
+            <!-- May 1 Thu: met -->
+            <div class="cal-cell">
+              <span class="day-num">1</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 2 Fri: met -->
+            <div class="cal-cell">
+              <span class="day-num">2</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 3 Sat: missed -->
+            <div class="cal-cell">
+              <span class="day-num">3</span>
+              <div class="ind missed"></div>
+            </div>
+
+            <!-- Row 2: May 4-10 -->
+            <!-- May 4 Sun: met -->
+            <div class="cal-cell">
+              <span class="day-num">4</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 5 Mon: met -->
+            <div class="cal-cell">
+              <span class="day-num">5</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 6 Tue: met -->
+            <div class="cal-cell">
+              <span class="day-num">6</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 7 Wed: missed -->
+            <div class="cal-cell">
+              <span class="day-num">7</span>
+              <div class="ind missed"></div>
+            </div>
+            <!-- May 8 Thu: met -->
+            <div class="cal-cell">
+              <span class="day-num">8</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 9 Fri: met -->
+            <div class="cal-cell">
+              <span class="day-num">9</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 10 Sat: excused -->
+            <div class="cal-cell">
+              <span class="day-num">10</span>
+              <div class="ind excused">~</div>
+            </div>
+
+            <!-- Row 3: May 11-17 -->
+            <!-- May 11 Sun: missed -->
+            <div class="cal-cell">
+              <span class="day-num">11</span>
+              <div class="ind missed"></div>
+            </div>
+            <!-- May 12 Mon: met (streak A start) -->
+            <div class="cal-cell streak-a">
+              <span class="day-num">12</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 13 Tue: met (streak A) -->
+            <div class="cal-cell streak-a">
+              <span class="day-num">13</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 14 Wed: won't-do (within streak window) -->
+            <div class="cal-cell streak-a">
+              <span class="day-num">14</span>
+              <div class="ind wontdo">⊘</div>
+            </div>
+            <!-- May 15 Thu: met (streak A end) -->
+            <div class="cal-cell streak-a">
+              <span class="day-num">15</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 16 Fri: missed -->
+            <div class="cal-cell">
+              <span class="day-num">16</span>
+              <div class="ind missed"></div>
+            </div>
+            <!-- May 17 Sat: met (streak B start) -->
+            <div class="cal-cell streak-b">
+              <span class="day-num">17</span>
+              <div class="ind met"></div>
+            </div>
+
+            <!-- Row 4: May 18-24 -->
+            <!-- May 18 Sun: won't-do (streak B) -->
+            <div class="cal-cell streak-b">
+              <span class="day-num">18</span>
+              <div class="ind wontdo">⊘</div>
+            </div>
+            <!-- May 19 Mon: met (streak B end) -->
+            <div class="cal-cell streak-b">
+              <span class="day-num">19</span>
+              <div class="ind met"></div>
+            </div>
+            <!-- May 20 Tue: TODAY met -->
+            <div class="cal-cell today">
+              <span class="day-num">20</span>
+              <div class="ind today-ring"></div>
+            </div>
+            <!-- May 21-24: future -->
+            <div class="cal-cell future">
+              <span class="day-num">21</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">22</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">23</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">24</span>
+            </div>
+
+            <!-- Row 5: May 25-31 -->
+            <div class="cal-cell future">
+              <span class="day-num">25</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">26</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">27</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">28</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">29</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">30</span>
+            </div>
+            <div class="cal-cell future">
+              <span class="day-num">31</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Streak runs -->
+        <div class="streak-section">
+          <div class="streak-title">Streaks this month</div>
+          <div class="streak-bar-wrap">
+            <div class="streak-run streak-run-a"></div>
+            <div class="streak-run streak-run-b"></div>
+          </div>
+          <div class="streak-labels">
+            <div class="streak-chip">4-day (May 12–15)</div>
+            <div class="streak-chip">3-day (May 17–19)</div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+          <div class="legend-title">Key</div>
+          <div class="legend-grid">
+            <div class="legend-row">
+              <div class="legend-ind met"></div>
+              <span class="legend-label">Met goal</span>
+            </div>
+            <div class="legend-row">
+              <div class="legend-ind missed"></div>
+              <span class="legend-label">Missed</span>
+            </div>
+            <div class="legend-row">
+              <div class="legend-ind wontdo">⊘</div>
+              <span class="legend-label">Won't do</span>
+            </div>
+            <div class="legend-row">
+              <div class="legend-ind excused">~</div>
+              <span class="legend-label">Excused</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tap hint -->
+        <div class="tap-hint">
+          Tap a day to see logs · drag-select to backfill range
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div class="caption">
+    <b>TilesApp — Goals Calendar look-back (S7 v0 mock, 2026-05-20).</b><br>
+    Month grid w/ 4-state indicators (met/missed/won't-do/excused) + legend + streak-run summary.
+  </div>
+</div>
+
+</body>
+</html>

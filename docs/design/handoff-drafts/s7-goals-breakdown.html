@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — Goals Breakdown (S7 v0)</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #c9d2dc;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+  .stage {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 48px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .caption {
+    width: 100%;
+    text-align: center;
+    color: #16202c;
+    font-size: 13px;
+    margin: 12px 0 0;
+  }
+  .caption b { color: var(--fg); }
+
+  /* Phone frame */
+  .phone {
+    width: 380px;
+    height: 780px;
+    border-radius: 36px;
+    background: #0e1a26;
+    padding: 10px;
+    box-shadow: 0 16px 48px rgba(14,26,38,0.30), 0 4px 16px rgba(14,26,38,0.20);
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 28px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Status-bar pad */
+  .statusbar {
+    height: 24px;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  /* Top header bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .back-btn {
+    font-size: 22px;
+    color: var(--teal);
+    cursor: pointer;
+    user-select: none;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .topbar-title {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 23px;
+    letter-spacing: -0.2px;
+    color: var(--fg);
+  }
+  .add-btn {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--teal);
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 0 4px 8px;
+  }
+
+  /* Scroll body */
+  .body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Segmented goal selector */
+  .seg-control {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .seg-tab {
+    flex: 1;
+    text-align: center;
+    padding: 6px 4px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fgSubtle);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    position: relative;
+  }
+  .seg-tab.active {
+    background: var(--surface);
+    color: var(--teal);
+    box-shadow: 0 1px 3px rgba(14,26,38,0.10);
+  }
+  .seg-tab.active::after {
+    content: '';
+    display: block;
+    height: 2px;
+    background: var(--teal);
+    border-radius: 1px;
+    margin-top: 4px;
+    width: 60%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .seg-tab.plum-active {
+    background: var(--surface);
+    color: var(--plum);
+    box-shadow: 0 1px 3px rgba(14,26,38,0.10);
+  }
+  .seg-tab .date-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--plum);
+    margin-left: 3px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+  }
+
+  /* Card container */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--divider);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--fgFaint);
+  }
+
+  /* Big metric block */
+  .metric-hero {
+    padding: 20px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .hero-number {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 64px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--fg);
+  }
+  .hero-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fgSubtle);
+    margin-top: 4px;
+  }
+  .hero-sublabel {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    color: var(--fgFaint);
+    margin-top: 2px;
+  }
+
+  /* Stats 2x2 grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--divider);
+  }
+  .stat-cell {
+    background: var(--surface);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-number {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--fg);
+  }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    color: var(--fgFaint);
+    line-height: 14px;
+  }
+
+  /* Period grid (14-day calendar) */
+  .period-section {
+    padding: 0;
+  }
+  .cal-header-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 8px 10px 4px;
+  }
+  .cal-day-label {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--fgFaint);
+    text-transform: uppercase;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    padding: 2px 10px 10px;
+  }
+  .cal-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 6px;
+  }
+  .cal-cell.today {
+    background: var(--tealSoft);
+    border: 1px solid var(--teal);
+    border-radius: 6px;
+  }
+  .cal-cell.future {
+    opacity: 0.35;
+  }
+  .cal-num {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fgMuted);
+    line-height: 1;
+  }
+  .cal-cell.today .cal-num {
+    color: var(--teal);
+  }
+  /* Dot indicators */
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .dot.met {
+    background: var(--teal);
+  }
+  .dot.missed {
+    background: transparent;
+    border: 1.5px solid var(--borderStrong);
+  }
+  .dot.wontdo {
+    /* diagonal slash rendered via rotation of a rect */
+    background: transparent;
+    border: 1.5px solid var(--amber);
+    position: relative;
+  }
+  .dot.wontdo::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 1.5px;
+    background: var(--amber);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+  .dot.excused {
+    background: transparent;
+    border: 1.5px dashed var(--olive);
+  }
+  .dot.future-dot {
+    background: var(--border);
+  }
+
+  /* Recent activity */
+  .activity-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .activity-row:last-child { border-bottom: none; }
+  .activity-dot-wrap {
+    flex-shrink: 0;
+    width: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .activity-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+    flex-shrink: 0;
+  }
+  .activity-indicator.warn {
+    background: transparent;
+    border: 1.5px solid var(--amber);
+    position: relative;
+  }
+  .activity-indicator.warn::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 1.5px;
+    background: var(--amber);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+  .activity-indicator.neutral {
+    background: transparent;
+    border: 1.5px solid var(--borderStrong);
+  }
+  .activity-text {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fgMuted);
+    line-height: 17px;
+  }
+  .activity-text .time {
+    color: var(--fgFaint);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+  }
+  .activity-check {
+    font-size: 12px;
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+
+  /* Edit goal button */
+  .edit-goal-btn {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .edit-goal-label {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--fgMuted);
+  }
+  .edit-goal-icon {
+    font-size: 14px;
+    color: var(--fgFaint);
+  }
+
+  .spacer { flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone">
+    <div class="screen">
+
+      <!-- Status-bar pad -->
+      <div class="statusbar"></div>
+
+      <!-- Top header bar -->
+      <div class="topbar">
+        <div class="back-btn">‹</div>
+        <div class="topbar-title">Water glass · Goals</div>
+        <div class="add-btn">+ Add goal</div>
+      </div>
+
+      <!-- Scroll body -->
+      <div class="body">
+
+        <!-- Goal selector tabs -->
+        <div class="seg-control">
+          <div class="seg-tab active">Daily · 8</div>
+          <div class="seg-tab">Weekly · 40</div>
+          <div class="seg-tab">Disney · 12/d<span class="date-dot"></span></div>
+        </div>
+
+        <!-- Big metric block -->
+        <div class="card">
+          <div class="metric-hero">
+            <div class="hero-number">3</div>
+            <div class="hero-label">day streak</div>
+            <div class="hero-sublabel">since Sun May 17</div>
+          </div>
+        </div>
+
+        <!-- Stats 2×2 grid -->
+        <div class="card">
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="stat-number">71%</div>
+              <div class="stat-label">attendance (30 days)</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-number">5</div>
+              <div class="stat-label">best streak</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-number">142</div>
+              <div class="stat-label">total days hit</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-number">18 / 25</div>
+              <div class="stat-label">this period (week)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Period grid — last 14 days -->
+        <div class="card">
+          <div class="card-header">Last 14 days</div>
+          <div class="period-section">
+            <div class="cal-header-row">
+              <div class="cal-day-label">Sun</div>
+              <div class="cal-day-label">Mon</div>
+              <div class="cal-day-label">Tue</div>
+              <div class="cal-day-label">Wed</div>
+              <div class="cal-day-label">Thu</div>
+              <div class="cal-day-label">Fri</div>
+              <div class="cal-day-label">Sat</div>
+            </div>
+            <!-- Week 1: May 4–10 (14 days back from May 20) -->
+            <!-- Row 1 starts Sun May 4 -->
+            <div class="cal-grid">
+              <!-- Sun May 4 -->
+              <div class="cal-cell">
+                <div class="cal-num">4</div>
+                <div class="dot missed"></div>
+              </div>
+              <!-- Mon May 5 -->
+              <div class="cal-cell">
+                <div class="cal-num">5</div>
+                <div class="dot missed"></div>
+              </div>
+              <!-- Tue May 6 -->
+              <div class="cal-cell">
+                <div class="cal-num">6</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Wed May 7 -->
+              <div class="cal-cell">
+                <div class="cal-num">7</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Thu May 8 -->
+              <div class="cal-cell">
+                <div class="cal-num">8</div>
+                <div class="dot wontdo"></div>
+              </div>
+              <!-- Fri May 9 -->
+              <div class="cal-cell">
+                <div class="cal-num">9</div>
+                <div class="dot excused"></div>
+              </div>
+              <!-- Sat May 10 -->
+              <div class="cal-cell">
+                <div class="cal-num">10</div>
+                <div class="dot met"></div>
+              </div>
+
+              <!-- Week 2: May 11–17 -->
+              <!-- Sun May 11 -->
+              <div class="cal-cell">
+                <div class="cal-num">11</div>
+                <div class="dot missed"></div>
+              </div>
+              <!-- Mon May 12 -->
+              <div class="cal-cell">
+                <div class="cal-num">12</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Tue May 13 -->
+              <div class="cal-cell">
+                <div class="cal-num">13</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Wed May 14 -->
+              <div class="cal-cell">
+                <div class="cal-num">14</div>
+                <div class="dot missed"></div>
+              </div>
+              <!-- Thu May 15 -->
+              <div class="cal-cell">
+                <div class="cal-num">15</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Fri May 16 -->
+              <div class="cal-cell">
+                <div class="cal-num">16</div>
+                <div class="dot missed"></div>
+              </div>
+              <!-- Sat May 17 (streak start) -->
+              <div class="cal-cell">
+                <div class="cal-num">17</div>
+                <div class="dot met"></div>
+              </div>
+
+              <!-- Week 3 partial: May 18–20 (today) + future -->
+              <!-- Sun May 18 -->
+              <div class="cal-cell">
+                <div class="cal-num">18</div>
+                <div class="dot wontdo"></div>
+              </div>
+              <!-- Mon May 19 -->
+              <div class="cal-cell">
+                <div class="cal-num">19</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Tue May 20 — today -->
+              <div class="cal-cell today">
+                <div class="cal-num">20</div>
+                <div class="dot met"></div>
+              </div>
+              <!-- Wed May 21 — future -->
+              <div class="cal-cell future">
+                <div class="cal-num">21</div>
+                <div class="dot future-dot"></div>
+              </div>
+              <!-- Thu May 22 — future -->
+              <div class="cal-cell future">
+                <div class="cal-num">22</div>
+                <div class="dot future-dot"></div>
+              </div>
+              <!-- Fri May 23 — future -->
+              <div class="cal-cell future">
+                <div class="cal-num">23</div>
+                <div class="dot future-dot"></div>
+              </div>
+              <!-- Sat May 24 — future -->
+              <div class="cal-cell future">
+                <div class="cal-num">24</div>
+                <div class="dot future-dot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent activity -->
+        <div class="card">
+          <div class="card-header">Recent activity</div>
+          <div class="activity-row">
+            <div class="activity-dot-wrap"><div class="activity-indicator"></div></div>
+            <div class="activity-text">
+              Sun May 19 · <span class="time">9:42 PM</span> · goal met
+            </div>
+            <div class="activity-check">✓</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-dot-wrap"><div class="activity-indicator neutral"></div></div>
+            <div class="activity-text">
+              Sun May 19 · <span class="time">8:15 PM</span> · +1 (3 of 8)
+            </div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-dot-wrap"><div class="activity-indicator warn"></div></div>
+            <div class="activity-text">
+              Sat May 18 · won't do · streak broken
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit goal button -->
+        <div class="edit-goal-btn">
+          <div class="edit-goal-icon">✎</div>
+          <div class="edit-goal-label">Edit goal</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">
+    <b>TilesApp — Goals Breakdown (S7 v0 mock, 2026-05-20).</b><br>
+    Per-goal deep-dive: streak hero + stats grid + 14-day period grid + recent activity.
+  </div>
+</div>
+
+</body>
+</html>
