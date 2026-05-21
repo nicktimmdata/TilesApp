@@ -21,7 +21,7 @@ export type BehaviorName =
 export type SourceName = 'manual' | 'nfc' | 'widget' | 'webhook' | 'email' | 'api';
 export type EntityType = 'item' | 'goal' | 'view';
 export type GoalDirection = 'higher' | 'lower';
-export type GoalPeriod = 'day' | 'week' | 'month' | 'custom';
+export type Period = 'day' | 'week' | 'month';
 
 // Generic JSON object — TEXT columns in SQLite, parsed at the DAO boundary.
 export type JSONValue = string | number | boolean | null | JSONObject | JSONArray;
@@ -120,7 +120,7 @@ export interface Goal {
   item_id: ID;
   user_id: ID;
   name?: string | null;
-  period: GoalPeriod;
+  period: Period;
   target: number;
   direction: GoalDirection;
   starts_at?: string | null;
