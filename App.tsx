@@ -475,6 +475,9 @@ export default function App() {
             onBack={back}
             onOpenList={(id) => push({ kind: 'list-detail', listId: id })}
             onEdit={(id) => push({ kind: 'edit-item', itemId: id })}
+            onOpenGoalsBreakdown={(itemId, goalId) =>
+              push({ kind: 'goals-breakdown', itemId, goalId })
+            }
           />
         );
       case 'widget-stub':
