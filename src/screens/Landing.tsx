@@ -25,11 +25,14 @@ import { ItemRow } from '../components/ItemRow';
 import { QuickActionSheet } from '../components/QuickActionSheet';
 import { WidgetTile } from '../components/landing/WidgetTile';
 import { getLatestActionByItemIds } from '../db/actionLogsDao';
+import { getDatabase } from '../db/db';
 import { archiveItem, listItems } from '../db/itemsDao';
 import {
   getAssignedLabelsByEntities,
   type AssignedLabel,
 } from '../db/labelsDao';
+import { goalsOverdue } from '../derivations/goalsOverdue';
+import type { DerivContext } from '../derivations/types';
 import { primaryBehavior } from '../lib/behavior';
 import { LANDING_TILES } from '../lib/landingTiles';
 import { MODULES, type ModuleId } from '../lib/moduleNav';
@@ -81,6 +84,7 @@ export function Landing({
   const [armedId, setArmedId] = useState<ID | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheetItem, setSheetItem] = useState<Item | null>(null);
+  const [overdueItems, setOverdueItems] = useState<Item[]>([]);
   const armedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -102,6 +106,18 @@ export function Landing({
         setItems(rows);
         setLatestActions(latest);
         setLabelsByItem(labels);
+
+        const dbHandle = await getDatabase();
+        const ctx: DerivContext = {
+          db: dbHandle as unknown as DerivContext['db'],
+          asof: new Date().toISOString(),
+        };
+        const flagged: Item[] = [];
+        for (const it of rows) {
+          if (await goalsOverdue.compute(it, ctx)) flagged.push(it);
+        }
+        if (cancelled) return;
+        setOverdueItems(flagged);
       } catch (err: unknown) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));
@@ -319,6 +335,35 @@ export function Landing({
       )}
 
       <ScrollView contentContainerStyle={styles.scrollBody}>
+        {overdueItems.length > 0 && (
+          <View style={styles.behindSection}>
+            <Text style={[typeStyles.micro, styles.behindHeader, { color: T.danger }]}>
+              WHAT'S BEHIND
+            </Text>
+            {overdueItems.map((it) => (
+              <ItemRow
+                key={it.id}
+                item={it}
+                lastActionAt={latestActions.get(it.id)?.actioned_at ?? null}
+                priorityLabel={
+                  (labelsByItem.get(it.id) ?? []).find(
+                    (l) => l.type_name === 'priority'
+                  ) ?? null
+                }
+                statusLabel={
+                  (labelsByItem.get(it.id) ?? []).find(
+                    (l) => l.type_name === 'status'
+                  ) ?? null
+                }
+                armed={armedId === it.id}
+                onArm={() => armRow(it.id)}
+                onLog={() => handleLog(it)}
+                onDetail={() => handleDetail(it)}
+                onLongPress={() => handleLongPress(it)}
+              />
+            ))}
+          </View>
+        )}
         {LANDING_TILES.map((t) => {
           const m = MODULES.find((x) => x.id === t.id)!;
           const isToday = t.id === 'today';
@@ -414,6 +459,16 @@ const styles = StyleSheet.create({
   errorBox: {
     paddingHorizontal: spacing[5],
     paddingVertical: spacing[3],
+  },
+  behindSection: {
+    marginBottom: spacing[3],
+    paddingHorizontal: 4,
+  },
+  behindHeader: {
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 6,
+    letterSpacing: 0.6,
   },
   placeholder: {
     paddingHorizontal: 14,

@@ -141,6 +141,17 @@ Modules wire up across later sessions; the composition contract is fixed.
 - **`CreateItem` Routine entry** — replaces Xa stub radios with Display A multi-slot list + top-level recurrence chip row. Writes `pd-recurrence` value_json = RuleObj[] built via `recurrenceBuild` helper.
 - **`CreateItem` Event/Reminder/To-Do entries** — replace Xa stub `Alert.alert(...)` with `DateTimeRow` + DateTimePickerSheet. Reminder + To-Do also offer quick-pick chips resolving via `quickPickResolve` at tap time.
 
+### S7 Goals (M1-S7, 2026-05-20)
+
+- **`GoalEditorSheet`** (`src/components/forms/GoalEditorSheet.tsx`, bottom-sheet) — create/edit/archive a goal. Rows: Target NumRow / Period RadioRow (Daily/Weekly/Monthly) / Direction RadioRow (Higher/Lower) / MoreOptions disclosure → Starts+Ends DateTimeRow (stub picker per dec-0024 key_lock #3) / Excused-mode RadioRow / Name TextRow. Save fires `goalsDao.createGoal` or `goalsDao.updateGoal`; Archive (edit mode w/ id present) fires `goalsDao.archiveGoal`. All three DAO calls write one lifecycle event via `writePath.recordAction` + mutate `goals` cache inside one tx (Pattern B per dec-0013 §Q1 lock 2026-05-20).
+- **`GoalProgressChip`** (`src/components/item/GoalProgressChip.tsx`) — Item Detail header band, between NavShell chrome + ScrollView body. Pure-render: "X / Y" big number + percent + progress bar + period badge. Hidden when item has no active goal.
+- **`GoalsTile`** (`src/components/item/GoalsTile.tsx`) — Item Detail body tile, mounted after behavior chips. Pure-render: tile header (count badge + "See full breakdown ›") + title + range subline + 3-stat grid (streak / attendance 30d / last met). Tap → `GoalsBreakdown` route w/ `(item_id, goal_id?)`. Empty state when item has no goal: "No goal yet. Add one in Edit."
+- **`GoalsBreakdown`** (`src/screens/GoalsBreakdown.tsx`, full-screen route) — opened from GoalsTile tap. Route registered in `App.tsx` as `{ kind: 'goals-breakdown', itemId, goalId? }`. Renders per-goal segmented control (if >1 goal) + streak hero block + 2-stat grid (attendance% + target/period) + GoalsCalendar for current month.
+- **`GoalsCalendar`** (`src/components/item/GoalsCalendar.tsx`) — Mon-Sun grid w/ leading/trailing nulls. Per-day 4-state indicator: met (filled teal) / missed (filled slate-soft) / wont_do (× danger) / excused (– faint) / future / pre-goal (day number, faint).
+- **`EditItem` Goals section** — always-visible "GOALS" section above LISTS in advanced. Lists existing goals (Pressable per row → open editor in edit mode); "Add goal" CTA → opens editor in create mode. Edit mode passes `onArchive` → archiveGoal.
+- **`QuickActionSheet` skip extension** — props gain `onWontDo?` + `onExcused?` + `excusedAvailable?`. When callbacks provided, conditional Won't-do (×) + Excused (–) ActionButtons render between Edit + Archive. v0: callers don't wire yet — occurrence-id materialize-on-demand for skip writes pending follow-up (backlog: `quickaction_skip_materialize_on_demand`).
+- **Landing "What's behind"** — new section above tile rail, conditional on `overdueItems.length > 0`. Renders `ItemRow`s for items where `goalsOverdue.compute(item)=true`. Same tap/long-press wiring as Today tile rows.
+
 ### Xc capture surfaces (M1-S6.14, 2026-05-20)
 
 - **`LogFieldsBuilder`** (full-screen route or bottom sheet per `mode`) — full-screen `mode='edit'` route from EditItem advanced (per-log-fields items); bottom-sheet `mode='pre-create'` mounted inside CreateItem T/H entries per R3 (dec-0025). Lists existing custom fields w/ remove + reorder; "+ Add field" CTA opens AddFieldSheet.
@@ -151,7 +162,7 @@ Modules wire up across later sessions; the composition contract is fixed.
 - **`EditItem` advanced section** — surfaces when item carries `per-log-fields` (intent 2-radio flip + tracker_cadences CommaListRow + "Build log template" CTA) OR `alertable` (threshold_hours NumRow). Writes pd-intent / pd-late_threshold_min / pd-tracker_cadences via recordAction.
 - **`ActivityLog`** (full-screen route, debug) — read-only FlatList of recent 100 `action_logs` rows JOINed with items.name + property_defs.name. Reached via GlobalSettings → Dev → "Activity log". Verifies event-sourced writes (CR4) landed. Smoke-found gap from S6.14 phone smoke (per-log-fields capture had no UI surface to confirm writes).
 
-**Goal Editor** *(M1-S7)* — add / edit / archive a goal on an item. Probably opened from Item Detail rather than as a top-level destination, but full-screen so it counts as a node here.
+**Goal Editor** *(M1-S7 SHIPPED 2026-05-20)* — add / edit / archive a goal on an item. Bottom-sheet (`GoalEditorSheet`), NOT a full-screen route — entered from EditItem advanced "GOALS" section "Add goal" CTA or by tapping an existing goal row. Goals tile on Item Detail leads to `GoalsBreakdown` full-screen route for per-goal history. See S7 Goals section above for the full component set.
 
 **Export Data** *(M1-S9)* — fullscreen surface (likely under Global Settings) that emits a JSON snapshot of the database. One-shot action; probably no further nav.
 
