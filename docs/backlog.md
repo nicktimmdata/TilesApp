@@ -22,13 +22,78 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
-### adr_stale_status_open_sweep
+### JSX picker to walk smoke tests in sprint execution
 
-**Surfaced:** 2026-05-20 from M1-S6.14 conversation-xc-sprint-start Parked L49 (perm-wrap walk).
+**Surfaced:** 2026-05-21 from M1-S7 phone-smoke session (parallel to multi-goal derivation fix).
 
-User flagged that `docs/decisions/0010-route-stack-strategy.md` and `docs/decisions/0013-derivations-registry.md` carry frontmatter `status: open` but the thread believes both are effectively closed (dec-0013 Pinned 2026-05-06 says "Part 2 walk at S7 entry"; dec-0010 trigger never fired but route stack still hand-rolled and working). Triage task: walk each ADR, decide whether to flip `status: accepted` (or `partial-accepted` w/ open piece scoped), `superseded`, or genuinely keep open. One-time hygiene sweep — could batch w/ other status:open ADRs (`0007`, `0008`, `0011`, `0018`) to flush stale frontmatter in one pass.
+**Pinned:** 2026-05-21
 
-Pointers: `docs/decisions/0010-route-stack-strategy.md` · `docs/decisions/0013-derivations-registry.md`; commit `1aa78be` body for context.
+Dev tool: render the current sprint's smoke-test checklist as a steppable UI in-app (debug-only surface, maybe under GlobalSettings). User picks a scenario, sees the steps, taps "done" / "fail" per row, and the result aggregates into a session log. Replaces today's flow of bouncing between sprint-summary.html in browser + the actual app on phone.
+
+**Open Qs:**
+- Source: read from `docs/design/handoff-drafts/s*-sprint-summary.html` §B, OR a structured JSON sibling (`s7-smoke.json`)? HTML scraping fragile; JSON adds an authoring step.
+- Surface shape: full-screen route under GlobalSettings debug menu, or floating overlay activatable mid-flow?
+- Session log: persist results across runs (per-sprint dir) or ephemeral? Auto-link to backlog finding on "fail"?
+- "JSX picker" framing implies handoff-drafts/*.html-style render — same authoring pipeline as visuals-lifecycle. Could be a `pm-smoke-companion` design-aid bundled w/ sprint plan.
+
+Pointers: `docs/design/handoff-drafts/s7-sprint-summary.html` §B (today's smoke checklist source); `docs/visuals-lifecycle.md` (handoff-drafts pipeline); `src/screens/GlobalSettings.tsx` (existing debug-surface home); `[[item_history_audit_trail_tab]]` (similar "render event-log feed in-app" pattern).
+
+---
+
+### Item history / audit trail tab on ItemDetail
+
+**Surfaced:** 2026-05-21 from M1-S7 phone-smoke (post multi-goal derivation fix).
+
+**Pinned:** 2026-05-21
+
+User wants visibility into "what changed on this item and when." Read-only chronological feed of every `action_logs` row scoped to `item_id`, surfaced on ItemDetail. Creation time as first entry; goal CRUD + property edits + tap logs + lifecycle events all in one stream. Mirror of the existing `ActivityLog` debug surface under GlobalSettings but item-scoped.
+
+**Open Qs:**
+- Surface shape: new tab on ItemDetail (requires tabbed-nav shape — currently single-scroll), ⋯ menu → modal, or full-screen route?
+- Scope: own item only, or include cascade-affected descendants (occurrence rows) + ancestor (origin_id chain)?
+- Render: collapsed payload preview (event_type + 1-line summary + timestamp) vs full JSON expand-on-tap? Filter chips by event_type?
+- Pagination for high-activity items (>500 events)?
+- Lifecycle event display: hide internals like `behavior_config_regen` or surface for debug?
+
+Pointers: `src/screens/GlobalSettings.tsx` ActivityLog (existing global-scope reference impl); `CLAUDE.md` CR4 (event-sourced); `src/db/writePath.ts` (event vocab); `src/screens/ItemDetail.tsx` (host surface).
+
+---
+
+### Goal + item start-date policy (defaults + UX surfaces)
+
+**Surfaced:** 2026-05-21 from M1-S7 phone-smoke. Daily goal on older item shows 4-day denominator vs 1-day on newer item — both expected behavior of current `goal.starts_at ?? item.created_at` clamp, but raises the policy Q: should new goals default to today, item creation, or force-pick?
+
+**Pinned:** 2026-05-21
+
+**Decisions cluster (probably splits into ≥2 ADRs):**
+- **Goal.starts_at default at create.** Today? `item.created_at` (current fallback)? Picker w/ no default? Today: NULL → fallback to item.created_at in `attendancePct.ts:25` + `goalsOverdue.ts:23` clamps. Dilutes new-goal attendance w/ pre-existing item history.
+- **Item-level "start tracking from."** When creating an item: today vs `created_at` vs picker. Independent of goals (item has no `tracking_start` col today). May reduce to "default starts_at on the goal."
+- **Week-start day.** `periodWindow.ts` `windowBounds('week')` hardcoded to Monday (locked per dec-0013 Amendment 2026-05-20). Configurable per-user / per-item / per-goal? Sunday-start is US-default.
+- **Month-start anchor.** Calendar-month vs rolling-30 vs anchored-to-day-N? Today: calendar-month.
+- **Goal Editor UX.** Where do `starts_at` / period-start config live in `GoalEditorSheet`? Default-visible row, advanced section, or buried in ⋯ menu?
+
+Surfaces touched if changes ship: `GoalEditorSheet` (create UI), `attendancePct.ts:25` (clamp), `currentStreak.ts:35` (walk start), `goalsOverdue.ts:23` (earliestMs), `periodWindow.ts` (week-start lock).
+
+Pointers: `docs/decisions/0013-derivations-registry.md` Amendment 2026-05-20 (Monday-of-week + 3-value Period locks); `src/derivations/lib/periodWindow.ts`; `src/components/forms/GoalEditorSheet.tsx`. Refine via `/pm-backlog-explore` → likely promotes to dec-NNNN.
+
+---
+
+### s7_phone_smoke_findings
+
+**Surfaced:** 2026-05-20 from M1-S7 phone-smoke dogfood (post-Task-14, pre-`/pm-sprint-wrap`).
+
+Cluster of 7 findings from dev-client APK exercise of Goals sprint. Each worth its own backlog entry once triaged; capturing as a cluster keeps them together while the smoke session is fresh.
+
+- **ItemDetail stale-state on return from GoalsBreakdown/EditItem** — chip + tile don't re-fetch on stack-pop. Must exit + reopen to refresh. Root: `useEffect` deps `[item]` only; goalsDao writes don't notify. Fix shapes: (a) refreshKey routed from App.tsx on goal CRUD (matches Landing/EditItem pattern), (b) focus-event hook, (c) explicit `onGoalsChanged` callback. Lean (a).
+- **`attendancePct` calc range bound** — currently last-30-days unconditionally. New goals show "3% attendance" (29 days of zeros). Should clamp to `max(range.start, goal.starts_at ?? item.created_at)`. Fix in `src/derivations/lib/attendancePct.ts` + ItemDetail/GoalsBreakdown callers.
+- **`currentStreak` returning 1 not 0 on day-0** — smoke doc predicted "streak counts closed periods only, current in-progress doesn't increment." Shipped code includes current period. Decide canonical semantic: (a) doc wrong / code right (streak = met-periods including current), OR (b) doc right / code walk starts at `previousPeriodStart(asof)`. Lean (a) — matches user-intuition "I'm on a 1-day streak after today's first met."
+- **DateTimeRow Starts/Ends stub** — dec-0024 key_lock #3 picker-deferral hits user immediately in GoalEditorSheet. Promote priority. `DateTimePickerSheet` already exists from Xb (`src/components/forms/DateTimePickerSheet.tsx`); replace stub `onPress` with sheet-launch + value capture.
+- **Goals tile cycle indicator non-functional** — multi-goal cycle dots render but tap doesn't cycle. Need: tap dots → next goal becomes active visual. Adjacent: drag-and-drop reorder to set "primary" cycle position.
+- **Log button missing on ItemDetail** — primary action for tappable items. Today only Edit + back chevron in header. Want explicit Log button — placement TBD (FAB? header action button? body bar?).
+- **EditItem Save flow after Goals CRUD** — user opens GoalEditorSheet from EditItem, saves a goal, then sees EditItem's `dirty` flag unchanged (goals write through goalsDao independently, NOT via EditItem's batched Save). "Cancel" feels wrong because goal already committed. Fix: (a) Save always exits even if `!dirty` (no-op if nothing else dirty), OR (b) Cancel exits cleanly w/o discard-prompt when only goals were edited.
+- **(2026-05-21) Multi-goal derivations resolved single goal internally — both cycle positions showed same number.** ✅ FIXED 2026-05-21 (uncommitted). `attendancePct` + `currentStreak` + `goalMet` + `goalProgressPct` + `goalsOverdue` all called `getActiveGoal(item.id)` internally regardless of which goal the UI was rendering. Fix: required `goal: Goal | null` param on `attendancePct`; optional `goal?: Goal | null` w/ `getActiveGoal` fallback on the other 4. ItemDetail + GoalsBreakdown callers pass cycled `activeGoal` / `selected`. Repro test in `attendancePct.test.ts` (multi-goal: 1.0 against weekly w/ newer daily present). 394/395 jest (1 pre-existing pollution failure unrelated).
+
+Pointers: `docs/design/handoff-drafts/s7-sprint-summary.html` §C (deviations + backlog candidates surfaced pre-smoke); `docs/sessions/M1-S7-prep.md` §Resolution status; commits `89b1305` (ItemDetail integration), `33d4edd` (EditItem Goals row + QuickActionSheet skip), `4040976` (Landing what's-behind + wrap); `src/derivations/lib/attendancePct.ts`, `src/derivations/currentStreak.ts`, `src/components/forms/GoalEditorSheet.tsx`, `src/components/item/GoalsTile.tsx`, `src/screens/ItemDetail.tsx`, `src/screens/EditItem.tsx`.
 
 ---
 
@@ -129,7 +194,9 @@ Pointers: `docs/user-stories/010-migraine-tracking.md`, `docs/user-stories/026-c
 
 ### Multi-day backfill week-grid UI
 
-**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-016 source).
+**Surfaced:** 2026-05-15 from `conversation-type-behavior-from-stories` walk-end synthesis (US-016 source). Re-raised 2026-05-21 from M1-S7 phone-smoke (priority bump — user needs historic entries for dogfood / catch-up).
+
+**Pinned:** 2026-05-21
 
 UX-only convenience surface — week-grid lets user backfill multiple past days at once (vs current "one log at a time"). No model impact: schema foundation already locks at S6.5 (`action_logs.actioned_at` + `is_backfilled` flag per dec-0014 + running.md lock 8e cycle-relative backfill rule). Obvious need; just hasn't been built. NOT YET READY — needs US-016 triage on grid affordances (tap-each-cell vs drag-fill vs paste), week-vs-month default, conflict UX when backfilled log collides w/ existing one.
 
@@ -228,6 +295,18 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 ---
 
 ## Build-when items
+
+### Stack rework — flexible navigation
+
+**Trigger:** any of these land in a sprint plan — deep linking, real slide transitions, shared headers across stacked screens, modal-as-stack semantics. Until then, current `Route[]` stack in `App.tsx` is sufficient for the 5-route graph.
+
+**Today:** hand-rolled `Route[]` stack with `push` / `back` / `resetToRoot` + Android `BackHandler` in `App.tsx`. Mount-preservation pattern locked via CONTEXT.md §7 (2026-05-19, all routes mounted w/ `display: 'none'` for non-top — state-preservation requirement uncovered by S6.13 Phase 7.2 phone smoke). Works fine for today's 5-route graph (Dashboard, ItemDetail, ListDetail, EditItem, ManageNFCTags, RegisterTag).
+
+**Migration path:** pick tech path at trigger-fire time. Candidates — extend custom stack by hand, adopt `@react-navigation/native`, adopt `expo-router`, or hybrid. [dec-0010](decisions/0010-route-stack-strategy.md) carries the tech-pick decision side (status:open until trigger fires); this entry carries the deliverable side. Flexibility need is CONFIRMED per user clarification 2026-05-20 (M1-S7 sprint-start stale-status sweep); specific tech is NOT pre-chosen.
+
+Pointers: `docs/decisions/0010-route-stack-strategy.md` (companion ADR, status:open); `CONTEXT.md` §7 "App.tsx renders the entire route stack" convention; `App.tsx` (current implementation).
+
+---
 
 ### Settings "Manage log fields" surface (flip-to-share + naming-conflict UX)
 
@@ -510,6 +589,18 @@ Pointers: [dec-0022](decisions/0022-people-primitive.md) (full ADR); `docs/sessi
 **Migration path:** New convention — Interruption Event is a Calendar Event item (`behaviors: ['scheduled']` w/ single occurrence or date range) carrying additional config: `pd-pause_scope` (per_item, json — `{item_ids[] | tag_id | global}` to define what it pauses), optional `is_system` flag (system-seeded interruptions like holidays — distinguished from user-created vacations). Two creation paths: (a) top-down "I'm on vacation Jan 1-10" picker creates the interruption + auto-scopes affected items; (b) ad-hoc bottom-up "skip this occurrence" promotes a single occurrence to an interruption event row when scope > a single date. One storage shape across pause + EXDATE + excused-miss. Compatible w/ dec-0018 (notification triggers) — alerts gate on `alertable` AND no overlapping interruption-event scope.
 
 Pointers: `docs/sessions/conversation-type-behavior-from-stories/review-windowA.md` story 15; `docs/decisions/0012-pause-resume-primitive-shape.md`; `docs/decisions/0018-notification-trigger-architecture.md`; `docs/sessions/conversation-type-behavior-from-stories/synthesis-prep.md` resolution log §D8.
+
+---
+
+### Configurable excused-reason categories (vacation / sick / weather / other)
+
+**Trigger:** When dogfood usage of "Excused" skip shows reason-clustering pattern (≥3 distinct user-named excuses recur in notes/conversation) OR M2 ramp.
+
+**Today:** S7 shipped `pd-skip_reason` as flat enum w/ two values `'wont_do' | 'excused'`. `'excused'` carries no sub-category. `currentStreak` branches on `skip_reason × goal.excused_mode_enabled`; sub-category would be display-only (calendar tooltip, breakdown stats), no streak-semantic effect. Seeded via mig_019.
+
+**Migration path:** Either extend `pd-skip_reason` `allowed_values` array (string set: `'wont_do' | 'excused_vacation' | 'excused_sick' | 'excused_weather' | 'excused_other'`) OR introduce paired `pd-skip_category` (text, optional, only meaningful when `skip_reason='excused'`). Picker UX in QuickActionSheet "Excused" path: 4-button row OR text fill-in. `GoalsCalendar` tooltip + breakdown stats surface the category. Streak math untouched — category is pure metadata under `excused`.
+
+Pointers: `docs/decisions/0013-derivations-registry.md` Amendment 2026-05-20 §Q4 ("Polish backlogged — configurable reason categories"); `docs/sessions/M1-S7-prep.md` §Won't do; `docs/design/handoff-drafts/s7-sprint-summary.html` §C deviations; `migrations/sqlite/migration_019_goals_skip_reason.sql` (current `pd-skip_reason` shape).
 
 ---
 
