@@ -32,6 +32,7 @@ import {
   periodStartsBetween,
   windowBounds,
 } from '../derivations/lib/periodWindow';
+import { localDayKey } from '../lib/dates';
 import type { DerivContext } from '../derivations/types';
 import type { Goal, ID, Item } from '../types';
 
@@ -111,16 +112,16 @@ export function GoalsBreakdown({
           ? new Date(ds).getTime() < new Date(selected.starts_at).getTime()
           : false;
         if (futureOfNow) {
-          days.push({ date: ds.slice(0, 10), state: 'future' });
+          days.push({ date: localDayKey(ds), state: 'future' });
           continue;
         }
         if (beforeGoal) {
-          days.push({ date: ds.slice(0, 10), state: 'pre-goal' });
+          days.push({ date: localDayKey(ds), state: 'pre-goal' });
           continue;
         }
         // v0: skip_reason per day not looked up; met/missed only.
         const met = await goalMet.compute(item, ctx, ds, selected);
-        days.push({ date: ds.slice(0, 10), state: met ? 'met' : 'missed' });
+        days.push({ date: localDayKey(ds), state: met ? 'met' : 'missed' });
       }
       setCalendarDays(days);
 
@@ -152,7 +153,7 @@ export function GoalsBreakdown({
   }, [item, selected]);
 
   const formatPeriodLabel = (iso: string, period: Goal['period']): string => {
-    const d = iso.slice(0, 10);
+    const d = localDayKey(iso);
     if (period === 'week') return `Week of ${d}`;
     if (period === 'month') return d.slice(0, 7);
     return d;

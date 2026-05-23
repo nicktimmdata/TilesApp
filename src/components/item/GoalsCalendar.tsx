@@ -106,13 +106,14 @@ function buildGrid(
   days: CalendarDay[]
 ): Array<Array<CalendarDay | null>> {
   // Lay out the month as a Mon-Sun grid (Mon=col0..Sun=col6), 6 weeks max,
-  // with leading/trailing nulls for padding.
+  // with leading/trailing nulls for padding. Local TZ — month and day-of-week
+  // come from the user's calendar, not UTC.
   const anchor = new Date(monthAnchor);
-  const y = anchor.getUTCFullYear();
-  const m = anchor.getUTCMonth();
-  const first = new Date(Date.UTC(y, m, 1));
-  const firstDow = (first.getUTCDay() + 6) % 7; // Mon=0..Sun=6
-  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const y = anchor.getFullYear();
+  const m = anchor.getMonth();
+  const first = new Date(y, m, 1);
+  const firstDow = (first.getDay() + 6) % 7; // Mon=0..Sun=6
+  const lastDay = new Date(y, m + 1, 0).getDate();
   const byDate = new Map(days.map((d) => [d.date, d]));
   const grid: Array<Array<CalendarDay | null>> = [];
   let week: Array<CalendarDay | null> = [];

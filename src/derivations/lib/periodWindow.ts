@@ -1,32 +1,45 @@
 import type { Period } from '../../types';
+import { localDayKey, localDayStartIso, localDayEndIso } from '../../lib/dates';
 
 export interface WindowBounds {
   start: string;
   end: string;
 }
 
+// windowBounds(asof, period) — bounds of the LOCAL calendar day/week/month
+// containing `asof`, expressed as UTC ISO instants. Anchor on the user's
+// local TZ so "today" = local midnight to local midnight (not UTC). Logs
+// stored as UTC ISO compare correctly because we return real UTC instants
+// that bracket the local window.
+//
+// See `src/lib/dates.ts` for the calendar-day vs moment-in-time separation.
 export function windowBounds(asof: string, period: Period): WindowBounds {
-  const d = new Date(asof);
-
   if (period === 'day') {
-    const day = ymd(d);
-    return { start: `${day}T00:00:00.000Z`, end: `${day}T23:59:59.999Z` };
+    const key = localDayKey(asof);
+    return { start: localDayStartIso(key), end: localDayEndIso(key) };
   }
 
   if (period === 'month') {
-    const y = d.getUTCFullYear();
-    const m = d.getUTCMonth();
-    const start = new Date(Date.UTC(y, m, 1));
-    const end = new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999));
-    return { start: start.toISOString(), end: end.toISOString() };
+    const d = new Date(asof);
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    const firstKey = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+    // Last day: day 0 of next month = last day of this month.
+    const lastDayNum = new Date(y, m + 1, 0).getDate();
+    const lastKey = `${y}-${String(m + 1).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
+    return { start: localDayStartIso(firstKey), end: localDayEndIso(lastKey) };
   }
 
-  // week — Monday-of-week math (strftime %w semantics: Sun=0..Sat=6).
-  const dow = d.getUTCDay();
-  const offsetDays = (dow + 6) % 7;
-  const mondayMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - offsetDays * 86400_000;
-  const sundayMs = mondayMs + 6 * 86400_000 + (86400_000 - 1);
-  return { start: new Date(mondayMs).toISOString(), end: new Date(sundayMs).toISOString() };
+  // week — Monday-of-local-week through Sunday.
+  const d = new Date(asof);
+  const dow = d.getDay(); // local: Sun=0..Sat=6
+  const offsetDays = (dow + 6) % 7; // Mon=0
+  const localMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+  const mondayMs = localMidnight.getTime() - offsetDays * 86400_000;
+  const sundayMs = mondayMs + 6 * 86400_000;
+  const mondayKey = localDayKey(new Date(mondayMs).toISOString());
+  const sundayKey = localDayKey(new Date(sundayMs).toISOString());
+  return { start: localDayStartIso(mondayKey), end: localDayEndIso(sundayKey) };
 }
 
 export function previousPeriodStart(asof: string, period: Period): string {
@@ -48,8 +61,4 @@ export function periodStartsBetween(start: string, end: string, period: Period):
     cursor = windowBounds(new Date(stepMs).toISOString(), period).start;
   }
   return out;
-}
-
-function ymd(d: Date): string {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
