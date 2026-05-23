@@ -1,6 +1,6 @@
 # Conversation handoff: ts-normalization-fix
 
-Wrapped: 2026-05-23 (temp)
+Wrapped: 2026-05-23 (permanent)
 Running doc: `docs/sessions/conversation-ts-normalization-fix/running.md`
 
 ---
@@ -18,13 +18,13 @@ Running doc: `docs/sessions/conversation-ts-normalization-fix/running.md`
 
 ## What's next
 
-- **Phone-smoke (CR8 gate)** — user validates on-device:
+- **Phone-smoke (CR8 gate)** carries forward as user-side validation outside this thread:
   1. Calendar grid day numbers match local month (May 1 upper-left, not Apr 30).
   2. Tap log late local-evening (>9pm) → goal shows met today, not missed.
   3. GoalEditor Starts row default = today's local date.
   4. Calendar ↔ Table view show identical day labels.
-- If smoke passes: commit + run `/pm-conversation-wrap` permanent.
-- If smoke surfaces issues: file as new entries in running doc `## Parked` / fix in this thread.
+- If smoke surfaces regressions: open fresh `/pm-conversation-start ts-normalization-fix-followup` (don't reopen this one — permanent-wrapped).
+- Drift flags below remain user-discretionary (CONTEXT.md §7 subsection + invariants.md candidate).
 
 ## Files touched
 
@@ -59,6 +59,10 @@ Running doc: `docs/sessions/conversation-ts-normalization-fix/running.md`
 - `pd-skip_reason` occurrence lookup (`currentStreak.readSkipReasonAt`) uses SQLite `datetime(?, '+1 day')` on `original_slot`. Works correctly when both sides are UTC instants of local-day boundaries. If `original_slot` is ever stored as a "fake-UTC local-midnight" value, this drifts. Not exercised in current code paths; flag for future occurrence-materialization work (M1-S8.1 T3 carry).
 - TZ-specific unit test (non-UTC TZ) — not added; phone-smoke covers real-TZ validation. If a CI matrix wants to exercise local-aware bounds, spawn a separate jest run w/ `TZ=America/New_York`.
 - `docs/dogfooding-log.md` could log the user smoke evidence ("10:30pm EDT log → tomorrow") as the historical incident that triggered this audit — defer to user.
+
+## Visuals
+
+None — no HTML mocks rendered in this thread (pure code/test work).
 
 ## Drift flags surfaced
 
