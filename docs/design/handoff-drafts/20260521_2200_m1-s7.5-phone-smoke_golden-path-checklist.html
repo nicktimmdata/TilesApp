@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>M1-S7.5 phone-smoke — golden path</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #dfe5ec;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:           #1f2a37;
+    --fgSubtle:     #6b7a8c;
+    --fgFaint:      #9aa6b4;
+    --teal:         #2a8c87;
+    --tealSoft:     #dceeed;
+    --amber:        #b8731a;
+    --plum:         #8a4a8e;
+    --slate:        #5a6b7d;
+    --danger:       #b84a3e;
+    --dangerSoft:   #f5dcd8;
+    --okSoft:       #d6ecdf;
+    --ok:           #2e7d52;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:           #0f1722;
+      --surface:      #16202c;
+      --surface2:     #1c2836;
+      --border:       #2a3a4d;
+      --borderStrong: #3a4d63;
+      --divider:      #1f2c3a;
+      --fg:           #e2e8f0;
+      --fgSubtle:     #8593a3;
+      --fgFaint:      #5a6878;
+      --teal:         #4cc4bc;
+      --tealSoft:     #1c3c3e;
+      --amber:        #e0a85a;
+      --plum:         #c08ac4;
+      --slate:        #8ea0b3;
+      --danger:       #e07a6e;
+      --dangerSoft:   #3e2024;
+      --okSoft:       #1e3a2c;
+      --ok:           #65c08a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body, #root { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  textarea, button { font-family: inherit; font-size: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useMemo, useRef } = React;
+
+const STEPS = [
+  {
+    n: 1,
+    title: 'ItemDetail ⋯ menu — Path B',
+    substeps: [
+      'Open any item from Landing → ItemDetail.',
+      'Tap ⋯ in header → menu pops w/ 2 entries: ✏️ Edit, 🕰️ View history.',
+      'Tap Edit → EditItem screen opens. Back returns to ItemDetail.',
+      'Tap ⋯ → 🕰️ View history → ItemHistory screen opens.',
+    ],
+    placeholder: 'e.g. menu showed only Edit, History entry missing',
+  },
+  {
+    n: 2,
+    title: 'ItemHistory — feed, chips, modal, internals, Load older',
+    substeps: [
+      'Feed renders most-recent rows first. Each row: bullet + Log/Edit/Lifecycle label + timestamp + summary.',
+      { bullets: true, text: 'Bullets color-coded:' },
+      'Filter chips: All / Logs / Edits / Lifecycle. Counts update per chip. Tapping a chip filters list.',
+      'Tap any row → modal opens w/ JSON detail (id, actioned_at, payload, etc). Tap Close or outside → dismisses.',
+      '"Internals" toggle (top-right). OFF by default; flip ON → lifecycle rows like behavior_config_regen / set_template appear w/ slate bullets.',
+      '"Load older" button only shows if ≥200 events present. If item has <200, instead shows "End of history · N events".',
+    ],
+    placeholder: 'e.g. chips not filtering, modal won\'t close, bullets wrong color',
+  },
+  {
+    n: 3,
+    title: 'Backfillable goals — Starts at top + today default + past-date backfill',
+    substeps: [
+      'Item w/ goals → tap goal → GoalEditor opens (or "+ Add goal" from GoalsBreakdown).',
+      { todayDate: true, text: 'Starts row at top-level (between Direction and "More options"), NOT inside MoreOptions block.' },
+      { todayDate: true, text: 'Starts default value = today\'s date in YYYY-MM-DD format.' },
+      'Tap Starts → DateTimePickerSheet opens. Pick a past date (e.g. 5 days ago). Confirm.',
+      'Save goal. Open GoalsBreakdown Calendar view → period rows now start from the backfill date (not creation date).',
+      'Attendance% denominator reflects backfilled window (more periods counted).',
+    ],
+    placeholder: 'e.g. Starts row still inside MoreOptions, default was null, picker didn\'t open',
+  },
+  {
+    n: 4,
+    title: 'Edge cases — empty item, no-goal item, no-crash',
+    substeps: [
+      'Create a brand-new item w/ no logs. Open ItemDetail → ⋯ → View history → "No history yet." message renders cleanly.',
+      'Open ItemDetail on an item with NO goals → ⋯ menu still opens cleanly (no goal-related crash).',
+      'Goal w/o starts_at on a pre-S7.5 item (if any) → edit goal → Starts row shows existing null OR pre-filled — no NaN/crash.',
+      'Filter chips on empty feed → "No events match this filter." (not blank).',
+    ],
+    placeholder: 'e.g. crash on no-goal item, empty-state message missing',
+  },
+];
+
+const BULLETS = [
+  { color: 'var(--teal)',  label: 'teal = tap log' },
+  { color: 'var(--amber)', label: 'amber = field edit' },
+  { color: 'var(--plum)',  label: 'plum = lifecycle' },
+  { color: 'var(--slate)', label: 'slate = internal' },
+];
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function Pill({ kind, count, label }) {
+  const bgVar = kind === 'pass' ? 'var(--okSoft)' : kind === 'fail' ? 'var(--dangerSoft)' : 'var(--surface2)';
+  const fgVar = kind === 'pass' ? 'var(--ok)'     : kind === 'fail' ? 'var(--danger)'     : 'var(--fgSubtle)';
+  return (
+    <span style={{
+      padding: '3px 10px', borderRadius: 999,
+      fontSize: 12, fontWeight: 600,
+      background: bgVar, color: fgVar,
+    }}>
+      {count} {label}
+    </span>
+  );
+}
+
+function Bullets() {
+  return (
+    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}>
+      {BULLETS.map((b) => (
+        <span key={b.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: b.color, display: 'inline-block' }} />
+          <span style={{ fontSize: 12, color: 'var(--fgSubtle)' }}>{b.label}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Substep({ item }) {
+  let content;
+  if (typeof item === 'string') {
+    content = item;
+  } else if (item.bullets) {
+    content = <>{item.text} <Bullets /></>;
+  } else if (item.todayDate) {
+    content = <>{item.text.replace('today\'s date in YYYY-MM-DD format.', '')}{item.text.endsWith('format.') ? <> today's date in YYYY-MM-DD format (e.g. <span className="mono">{todayISO()}</span>).</> : null}</>;
+  } else {
+    content = item.text;
+  }
+  return (
+    <li style={{
+      display: 'list-item',
+      padding: '4px 0',
+      marginLeft: 8,
+      color: 'var(--fgSubtle)',
+      fontSize: 13,
+    }}>
+      {content}
+    </li>
+  );
+}
+
+function Step({ step, state, notes, onSetState, onSetNotes }) {
+  const borderColor =
+    state === 'pass' ? 'var(--ok)' :
+    state === 'fail' ? 'var(--danger)' :
+    'var(--border)';
+  const bg =
+    state === 'pass' ? 'var(--okSoft)' :
+    state === 'fail' ? 'var(--dangerSoft)' :
+    'var(--surface)';
+  const numBg =
+    state === 'pass' ? 'var(--ok)' :
+    state === 'fail' ? 'var(--danger)' :
+    'var(--fg)';
+
+  return (
+    <section style={{
+      background: bg,
+      border: `1px solid ${borderColor}`,
+      borderRadius: 12,
+      padding: '14px 14px 10px',
+      marginBottom: 12,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{
+          width: 22, height: 22, flex: '0 0 22px',
+          borderRadius: '50%', background: numBg, color: 'var(--surface)',
+          fontSize: 12, fontWeight: 700,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          marginTop: 1,
+        }}>{step.n}</div>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, flex: 1 }}>{step.title}</h2>
+      </div>
+      <ul style={{ listStyle: 'disc', margin: '8px 0 0 20px', padding: 0 }}>
+        {step.substeps.map((s, i) => <Substep key={i} item={s} />)}
+      </ul>
+      <div style={{ display: 'flex', gap: 8, padding: '12px 0 4px' }}>
+        <ActionBtn
+          tone="pass"
+          active={state === 'pass'}
+          onClick={() => onSetState(state === 'pass' ? 'todo' : 'pass')}
+        >Pass</ActionBtn>
+        <ActionBtn
+          tone="fail"
+          active={state === 'fail'}
+          onClick={() => onSetState(state === 'fail' ? 'todo' : 'fail')}
+        >Fail</ActionBtn>
+        <ActionBtn
+          tone="reset"
+          onClick={() => onSetState('todo')}
+        >↺</ActionBtn>
+      </div>
+      {state === 'fail' && (
+        <div style={{ marginTop: 8 }}>
+          <label style={{
+            display: 'block', fontSize: 11, color: 'var(--danger)',
+            textTransform: 'uppercase', letterSpacing: 0.6,
+            marginBottom: 4, fontWeight: 600,
+          }}>What broke?</label>
+          <textarea
+            value={notes}
+            onChange={(e) => onSetNotes(e.target.value)}
+            placeholder={step.placeholder}
+            style={{
+              width: '100%', minHeight: 64, padding: 8,
+              border: '1px solid var(--border)', borderRadius: 6,
+              background: 'var(--surface)', color: 'var(--fg)',
+              fontSize: 13, lineHeight: 1.4, resize: 'vertical',
+            }}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ActionBtn({ tone, active, onClick, children }) {
+  let bg = 'var(--surface)';
+  let fg = 'var(--fg)';
+  let border = 'var(--border)';
+  let flex = 1;
+  if (active && tone === 'pass') { bg = 'var(--ok)'; fg = '#fff'; border = 'var(--ok)'; }
+  if (active && tone === 'fail') { bg = 'var(--danger)'; fg = '#fff'; border = 'var(--danger)'; }
+  if (tone === 'reset') { flex = '0 0 auto'; fg = 'var(--fgSubtle)'; }
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        flex, padding: '8px 12px', borderRadius: 8,
+        border: `1px solid ${border}`, background: bg, color: fg,
+        fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        userSelect: 'none', WebkitTapHighlightColor: 'transparent',
+      }}
+    >{children}</button>
+  );
+}
+
+function App() {
+  const [states, setStates] = useState({ 1: 'todo', 2: 'todo', 3: 'todo', 4: 'todo' });
+  const [notes,  setNotes]  = useState({ 1: '', 2: '', 3: '', 4: '' });
+  const [copied, setCopied] = useState(false);
+
+  const counts = useMemo(() => {
+    let pass = 0, fail = 0, todo = 0;
+    Object.values(states).forEach((s) => {
+      if (s === 'pass') pass++;
+      else if (s === 'fail') fail++;
+      else todo++;
+    });
+    return { pass, fail, todo };
+  }, [states]);
+
+  const exportText = useMemo(() => {
+    const lines = [`M1-S7.5 phone-smoke results — ${todayISO()}`, ''];
+    STEPS.forEach((step) => {
+      const s = states[step.n];
+      const marker = s === 'pass' ? '✓' : s === 'fail' ? '✗' : '·';
+      lines.push(`${marker} Step ${step.n}: ${step.title} — ${s.toUpperCase()}`);
+      if (s === 'fail') {
+        const note = notes[step.n].trim();
+        if (note) note.split('\n').forEach((l) => lines.push('    ' + l));
+      }
+    });
+    return lines.join('\n');
+  }, [states, notes]);
+
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(exportText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (e) {
+      window.prompt('Copy this:', exportText);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: 560, margin: '0 auto', padding: '16px 14px 60px' }}>
+      <header style={{
+        padding: '14px 0 18px',
+        borderBottom: '1px solid var(--divider)',
+        marginBottom: 14,
+      }}>
+        <h1 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>
+          M1-S7.5 phone-smoke — golden path
+        </h1>
+        <div style={{ color: 'var(--fgSubtle)', fontSize: 13 }}>
+          Tap Pass or Fail after each step. Failed steps reveal a notes box. Copy results at the bottom.
+        </div>
+      </header>
+
+      <div style={{
+        display: 'flex', gap: 14, paddingBottom: 8,
+        color: 'var(--fgFaint)', fontSize: 12,
+      }}>
+        <span><b style={{ color: 'var(--fgSubtle)' }}>Branch:</b> <span className="mono">dev</span></span>
+        <span><b style={{ color: 'var(--fgSubtle)' }}>Sprint:</b> M1-S7.5</span>
+        <span><b style={{ color: 'var(--fgSubtle)' }}>Date:</b> <span className="mono">{todayISO()}</span></span>
+      </div>
+
+      <div style={{
+        display: 'flex', gap: 10, alignItems: 'center',
+        padding: '10px 12px', margin: '8px 0 14px',
+        background: 'var(--surface)', border: '1px solid var(--border)',
+        borderRadius: 10,
+      }}>
+        <span style={{
+          color: 'var(--fgFaint)', fontSize: 11,
+          textTransform: 'uppercase', letterSpacing: 0.6,
+        }}>Steps</span>
+        <Pill kind={counts.pass > 0 ? 'pass' : 'todo'} count={counts.pass} label="pass" />
+        <Pill kind={counts.fail > 0 ? 'fail' : 'todo'} count={counts.fail} label="fail" />
+        <Pill kind="todo" count={counts.todo} label="todo" />
+      </div>
+
+      {STEPS.map((step) => (
+        <Step
+          key={step.n}
+          step={step}
+          state={states[step.n]}
+          notes={notes[step.n]}
+          onSetState={(s) => setStates((prev) => ({ ...prev, [step.n]: s }))}
+          onSetNotes={(t) => setNotes((prev)  => ({ ...prev, [step.n]: t }))}
+        />
+      ))}
+
+      <button
+        onClick={onCopy}
+        style={{
+          width: '100%', marginTop: 16, padding: 12,
+          background: 'var(--fg)', color: 'var(--surface)',
+          border: 'none', borderRadius: 10,
+          fontSize: 14, fontWeight: 600, cursor: 'pointer',
+        }}
+      >Copy results to clipboard</button>
+      {copied && (
+        <div style={{
+          textAlign: 'center', padding: 8, marginTop: 8,
+          color: 'var(--ok)', fontSize: 12, fontWeight: 600,
+        }}>Copied ✓</div>
+      )}
+
+      <details style={{ marginTop: 24, color: 'var(--fgSubtle)', fontSize: 12 }}>
+        <summary style={{ cursor: 'pointer', padding: '4px 0' }}>Preview export</summary>
+        <pre className="mono" style={{
+          background: 'var(--surface2)', padding: 10, borderRadius: 6,
+          fontSize: 11, overflow: 'auto', whiteSpace: 'pre-wrap',
+        }}>{exportText}</pre>
+      </details>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>

@@ -43,6 +43,10 @@ The agreed layout direction is **dense rows** (v1+v2, 2026-05-02), with **D3 (mi
 - `docs/design/project/Time Picker.html` + `time-picker.jsx` — HH:MM slot-picker variants (A Stepper / B Wheel / C Keypad / D Hybrid bucket+precise / E Inline). Bundle 3 close 2026-05-18 for S6.13 Xb scheduling. **Superseded by Multi-slot Routine.html slot editor for Routine use; retained for Reminder/Event single-time pickers.**
 - `docs/design/project/Recurrence Sub-pickers.html` + `recurrence-screens.jsx` + `recurrence-helpers.jsx` — Weekly/Monthly sub-picker variants + Custom escape. Locks 2026-05-19: Weekly B (presets + per-day overrides) + Monthly B (segmented dom/dow) + Custom full-screen editor.
 - `docs/design/project/Multi-slot Routine.html` + `routine-slots.jsx` — Multi-slot routine display + Anytime semantics + Slot editor sheet (HybridSheet successor). Locks 2026-05-19: Display A (stacked rows) + Anytime C (per-slot null union) + Slot editor sheet.
+- `docs/design/project/s7-goal-editor-sheet.html` — Goal editor BottomSheet shape (Target / Period / Direction / Starts / MoreOptions w/ Ends / Excused mode / Name). M1-S7 ship state; promoted to project on M1-S7.5 sprint open. **M1-S7.5 amendment:** Starts row promoted out of MoreOptions to top-level + today-default for new goals (backfillable goals primitive).
+- `docs/design/project/s7-goals-breakdown.html` — Per-goal breakdown screen w/ Calendar / Table view toggle. M1-S7 ship state.
+- `docs/design/project/s7-goals-calendar.html` — Calendar view within GoalsBreakdown (per-period met/unmet grid). M1-S7 ship state.
+- `docs/design/project/s7-itemdetail-goals.html` — ItemDetail screen w/ GoalProgressChip header + GoalsTile body + cycle indicator + ⋯ menu (M1-S7.5 adds View history entry).
 
 ## System decisions (all locked)
 

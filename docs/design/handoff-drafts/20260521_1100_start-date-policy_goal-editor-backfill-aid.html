@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — Start-date policy + backfill UX (S7.5 decision aid)</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:      #2a8c87;
+    --tealSoft:  #dceeed;
+    --amber:     #b8731a;
+    --amberSoft: #f3e4cb;
+    --plum:      #8a4a8e;
+    --plumSoft:  #ebdded;
+    --ok:        #2a8c87;
+    --danger:    #b84a3e;
+    --warn:      #b8731a;
+    --overlay:   rgba(14,26,38,0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #c9d2dc;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+  .stage {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 48px; gap: 28px;
+  }
+  h1 { font-size: 20px; margin: 8px 0 4px; text-align: center; }
+  .lede { width: 380px; text-align: center; color: var(--fgMuted); font-size: 13px; line-height: 1.5; margin: 0 0 4px; }
+  .lede b { color: var(--fg); }
+
+  .panel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .caption {
+    width: 380px; text-align: left;
+    color: #16202c; font-size: 13px; line-height: 1.5;
+    background: var(--surface); border-radius: 10px; padding: 10px 14px;
+    border: 1px solid var(--border);
+  }
+  .caption .tag {
+    display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    text-transform: uppercase; padding: 2px 6px; border-radius: 4px; margin-right: 6px;
+    vertical-align: 1px;
+  }
+  .tag.today    { background: var(--amberSoft); color: var(--amber); }
+  .tag.proposed { background: var(--tealSoft);  color: var(--teal); }
+  .tag.outcome  { background: var(--plumSoft);  color: var(--plum); }
+  .caption b { color: var(--fg); }
+
+  .phone {
+    width: 380px; height: 720px; border-radius: 36px;
+    background: #0e1a26; padding: 10px;
+    box-shadow: 0 16px 48px rgba(14,26,38,0.30), 0 4px 16px rgba(14,26,38,0.20);
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 28px;
+    background: var(--bg); overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .statusbar { height: 24px; background: var(--surface); }
+  .topbar {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .back { font-size: 20px; color: var(--teal); }
+  .title-h { font-size: 18px; font-weight: 600; }
+  .spacer { flex: 1; }
+  .edit-h { font-size: 14px; color: var(--teal); font-weight: 500; }
+
+  /* dim backdrop */
+  .dim { filter: brightness(0.72) saturate(0.5); flex: 1; padding: 12px; }
+  .dim .tile {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; margin-bottom: 10px;
+  }
+  .dim .tile h3 { margin: 0 0 4px; font-size: 14px; }
+  .dim .tile p { margin: 0; color: var(--fgSubtle); font-size: 12px; }
+
+  /* sheet */
+  .sheet-overlay {
+    position: absolute; inset: 0; background: var(--overlay);
+    display: flex; align-items: flex-end;
+  }
+  .sheet {
+    width: 100%; background: var(--bg); border-radius: 20px 20px 0 0;
+    padding: 18px 20px 20px; box-shadow: 0 -8px 24px rgba(0,0,0,0.18);
+    max-height: 88%; overflow: hidden;
+  }
+  .sheet-grab {
+    width: 36px; height: 4px; background: var(--borderStrong);
+    border-radius: 2px; margin: 0 auto 14px;
+  }
+  .sheet h2 { font-size: 18px; margin: 0 0 14px; font-weight: 600; }
+
+  .field-label {
+    font-size: 12px; font-weight: 600; color: var(--fgMuted);
+    text-transform: uppercase; letter-spacing: 0.04em; margin: 10px 0 4px;
+  }
+  .field-label .opt { color: var(--fgFaint); font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+  .row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; display: flex; align-items: center;
+    font-size: 14px;
+  }
+  .row.tap-target { border-color: var(--teal); box-shadow: 0 0 0 3px var(--tealSoft); }
+  .row .lab { color: var(--fgSubtle); }
+  .row .val { margin-left: auto; color: var(--fg); font-weight: 500; }
+  .row .val.muted { color: var(--fgFaint); font-weight: 400; }
+  .row .val.today { color: var(--teal); }
+
+  .num-row {
+    display: flex; align-items: center; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px;
+  }
+  .num-btn {
+    width: 36px; height: 32px; border-radius: 6px; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center; font-weight: 600;
+    color: var(--fgMuted);
+  }
+  .num-val { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
+
+  .radio-row {
+    display: flex; gap: 6px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+  }
+  .radio {
+    flex: 1; text-align: center; padding: 7px 0; border-radius: 6px;
+    font-size: 13px; color: var(--fgSubtle);
+  }
+  .radio.on { background: var(--fg); color: var(--surface); font-weight: 600; }
+
+  .more-toggle {
+    margin-top: 14px; padding: 8px 0; font-size: 13px;
+    color: var(--teal); display: flex; align-items: center; gap: 6px;
+  }
+
+  .footer {
+    display: flex; gap: 8px; margin-top: 16px; padding-top: 12px;
+    border-top: 1px solid var(--border); align-items: center;
+  }
+  .btn-cancel { padding: 6px 12px; color: var(--fgSubtle); font-size: 14px; }
+  .btn-save {
+    padding: 6px 18px; background: var(--fg); color: var(--surface);
+    border-radius: 6px; font-size: 14px; font-weight: 600; margin-left: auto;
+  }
+
+  /* picker */
+  .picker-sheet {
+    width: 100%; background: var(--bg); border-radius: 20px 20px 0 0;
+    padding: 18px 20px 20px; max-height: 60%;
+  }
+  .cal-head { display: flex; align-items: center; margin-bottom: 10px; }
+  .cal-head .mo { font-size: 15px; font-weight: 600; flex: 1; }
+  .cal-head .nav { color: var(--teal); font-size: 18px; padding: 0 6px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-dow { font-size: 10px; color: var(--fgFaint); text-align: center; padding: 4px 0; }
+  .cal-d {
+    text-align: center; padding: 8px 0; font-size: 13px; border-radius: 6px;
+    color: var(--fg);
+  }
+  .cal-d.muted { color: var(--fgFaint); }
+  .cal-d.today { background: var(--amberSoft); color: var(--amber); font-weight: 700; }
+  .cal-d.sel { background: var(--teal); color: var(--surface); font-weight: 700; }
+  .cal-d.in-range { background: var(--tealSoft); }
+  .picker-foot {
+    display: flex; gap: 8px; margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid var(--border); align-items: center;
+  }
+
+  /* item detail */
+  .id-stack { padding: 12px; flex: 1; }
+  .id-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .id-chip {
+    display: inline-flex; gap: 6px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 4px 10px; font-size: 12px;
+    color: var(--fgMuted); margin-bottom: 12px;
+  }
+  .goals-tile {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 10px;
+  }
+  .goals-tile .gh { display: flex; align-items: center; margin-bottom: 8px; }
+  .goals-tile .gh h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .goals-tile .gh .dots { margin-left: auto; display: flex; gap: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--borderStrong); }
+  .dot.on { background: var(--teal); }
+  .goal-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .goal-row .lab { font-size: 13px; color: var(--fgSubtle); flex: 1; }
+  .goal-row .val { font-size: 14px; font-weight: 600; }
+  .goal-row .val.good { color: var(--ok); }
+  .goal-row .val.warn { color: var(--warn); }
+  .progress-track {
+    height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill { height: 100%; background: var(--teal); border-radius: 3px; }
+
+  /* footnote summary */
+  .summary {
+    width: 380px; background: var(--surface); border-radius: 12px;
+    border: 1px solid var(--border); padding: 16px 18px; margin-top: 12px;
+  }
+  .summary h2 { margin: 0 0 8px; font-size: 16px; }
+  .summary ul { margin: 0; padding: 0 0 0 18px; font-size: 13px; line-height: 1.6; }
+  .summary li b { color: var(--fg); }
+  .summary li .crossed { color: var(--fgFaint); text-decoration: line-through; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <h1>Start-date policy + backfill UX</h1>
+  <p class="lede">Three mocks: <b>(1)</b> today's collapsed UX, <b>(2)</b> proposed default-visible Starts row, <b>(3)</b> backfill via past-date pick + how attendance% renders.</p>
+
+  <!-- ─────── PANEL 1: TODAY ─────── -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="topbar">
+        <span class="back">‹</span>
+        <span class="title-h">Item detail</span>
+        <span class="spacer"></span>
+        <span class="edit-h">Edit</span>
+      </div>
+      <div class="sheet-overlay">
+        <div class="sheet">
+          <div class="sheet-grab"></div>
+          <h2>New goal</h2>
+
+          <div class="field-label">Target</div>
+          <div class="num-row">
+            <div class="num-btn">−</div>
+            <div class="num-val">1</div>
+            <div class="num-btn">+</div>
+          </div>
+
+          <div class="field-label">Period</div>
+          <div class="radio-row">
+            <div class="radio on">Daily</div>
+            <div class="radio">Weekly</div>
+            <div class="radio">Monthly</div>
+          </div>
+
+          <div class="field-label">Direction</div>
+          <div class="radio-row">
+            <div class="radio on">Higher</div>
+            <div class="radio">Lower</div>
+          </div>
+
+          <div class="more-toggle">▸ More options</div>
+
+          <div class="footer">
+            <span class="btn-cancel">Cancel</span>
+            <span class="btn-save">Save</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag today">Today</span>
+      <b>Starts/Ends hidden under "More options"</b> (only auto-expands if `initial.starts_at` set on edit). Goal saves with <b>`starts_at = null`</b> → math falls back to `item.created_at`. User has no idea what date attendance is measured from. <b>This is the bug.</b>
+    </div>
+  </div>
+
+  <!-- ─────── PANEL 2: PROPOSED ─────── -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="topbar">
+        <span class="back">‹</span>
+        <span class="title-h">Item detail</span>
+        <span class="spacer"></span>
+        <span class="edit-h">Edit</span>
+      </div>
+      <div class="sheet-overlay">
+        <div class="sheet">
+          <div class="sheet-grab"></div>
+          <h2>New goal</h2>
+
+          <div class="field-label">Target</div>
+          <div class="num-row">
+            <div class="num-btn">−</div>
+            <div class="num-val">1</div>
+            <div class="num-btn">+</div>
+          </div>
+
+          <div class="field-label">Period</div>
+          <div class="radio-row">
+            <div class="radio on">Daily</div>
+            <div class="radio">Weekly</div>
+            <div class="radio">Monthly</div>
+          </div>
+
+          <div class="field-label">Direction</div>
+          <div class="radio-row">
+            <div class="radio on">Higher</div>
+            <div class="radio">Lower</div>
+          </div>
+
+          <div class="field-label">Starts <span class="opt">(tap to change)</span></div>
+          <div class="row tap-target">
+            <span class="lab">Start</span>
+            <span class="val today">Today · May 21</span>
+          </div>
+
+          <div class="more-toggle">▸ More options (Ends · Name · Excused)</div>
+
+          <div class="footer">
+            <span class="btn-cancel">Cancel</span>
+            <span class="btn-save">Save</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag proposed">Proposed</span>
+      <b>Starts row promoted to top-level</b> w/ default value <b>"Today"</b>. Tap-to-change opens DateTimePicker (already wired from S7 fix D). Ends/Name/Excused stay collapsed under "More options" (NS-8: keep create-flow fast for the 90% case).
+    </div>
+  </div>
+
+  <!-- ─────── PANEL 3: PICKER OPEN — BACKFILL ─────── -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="topbar">
+        <span class="back">‹</span>
+        <span class="title-h">Item detail</span>
+        <span class="spacer"></span>
+        <span class="edit-h">Edit</span>
+      </div>
+      <div class="sheet-overlay">
+        <div class="picker-sheet">
+          <div class="sheet-grab"></div>
+          <h2>Pick start date</h2>
+          <div class="cal-head">
+            <span class="nav">‹</span>
+            <span class="mo">May 2026</span>
+            <span class="nav">›</span>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-dow">M</div><div class="cal-dow">T</div><div class="cal-dow">W</div><div class="cal-dow">T</div><div class="cal-dow">F</div><div class="cal-dow">S</div><div class="cal-dow">S</div>
+            <div class="cal-d muted">28</div><div class="cal-d muted">29</div><div class="cal-d muted">30</div><div class="cal-d">1</div><div class="cal-d">2</div><div class="cal-d">3</div><div class="cal-d">4</div>
+            <div class="cal-d">5</div><div class="cal-d">6</div><div class="cal-d sel">7</div><div class="cal-d in-range">8</div><div class="cal-d in-range">9</div><div class="cal-d in-range">10</div><div class="cal-d in-range">11</div>
+            <div class="cal-d in-range">12</div><div class="cal-d in-range">13</div><div class="cal-d in-range">14</div><div class="cal-d in-range">15</div><div class="cal-d in-range">16</div><div class="cal-d in-range">17</div><div class="cal-d in-range">18</div>
+            <div class="cal-d in-range">19</div><div class="cal-d in-range">20</div><div class="cal-d today">21</div><div class="cal-d">22</div><div class="cal-d">23</div><div class="cal-d">24</div><div class="cal-d">25</div>
+            <div class="cal-d">26</div><div class="cal-d">27</div><div class="cal-d">28</div><div class="cal-d">29</div><div class="cal-d">30</div><div class="cal-d">31</div><div class="cal-d muted">1</div>
+          </div>
+          <p style="font-size:12px;color:var(--fgSubtle);margin:12px 0 0;line-height:1.5;">
+            Picking <b style="color:var(--teal)">May 7</b> (14 days ago) backfills the goal. Existing logs in the highlighted range count toward attendance.
+          </p>
+          <div class="picker-foot">
+            <span class="btn-cancel">Cancel</span>
+            <span class="btn-save">Confirm</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag proposed">Proposed</span>
+      <b>Backfill = pick past date.</b> Goal saves w/ `starts_at = "2026-05-07"`. `attendancePct.ts:30` clamps range to `starts_at` — prior logs from picked-date onward count. No proration math needed. Multi-day backfill week-grid (separate backlog entry, pinned) still useful for backfilling <b>missed-log data</b>, not for goal-start positioning.
+    </div>
+  </div>
+
+  <!-- ─────── PANEL 4: OUTCOME — ITEM DETAIL ─────── -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="topbar">
+        <span class="back">‹</span>
+        <span class="title-h">Drink water</span>
+        <span class="spacer"></span>
+        <span class="edit-h">Edit</span>
+      </div>
+      <div class="id-stack">
+        <div class="id-chip">Created May 1 · Daily logs since</div>
+
+        <div class="goals-tile">
+          <div class="gh">
+            <h3>Daily goal · created today</h3>
+            <div class="dots"><span class="dot on"></span><span class="dot"></span></div>
+          </div>
+          <div class="goal-row">
+            <span class="lab">Target</span>
+            <span class="val">1 per day · Higher</span>
+          </div>
+          <div class="goal-row">
+            <span class="lab">Starts</span>
+            <span class="val today">Today · May 21</span>
+          </div>
+          <div class="goal-row">
+            <span class="lab">Attendance (last 30d)</span>
+            <span class="val good">100%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+          <p style="font-size:11px;color:var(--fgSubtle);margin:6px 0 0;">1 of 1 day met — clean signal from day 0.</p>
+        </div>
+
+        <div class="goals-tile">
+          <div class="gh">
+            <h3>Daily goal · backfilled to May 7</h3>
+            <div class="dots"><span class="dot"></span><span class="dot on"></span></div>
+          </div>
+          <div class="goal-row">
+            <span class="lab">Target</span>
+            <span class="val">1 per day · Higher</span>
+          </div>
+          <div class="goal-row">
+            <span class="lab">Starts</span>
+            <span class="val">May 7 · 14d ago</span>
+          </div>
+          <div class="goal-row">
+            <span class="lab">Attendance (last 30d)</span>
+            <span class="val warn">85%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:85%;background:var(--amber);"></div></div>
+          <p style="font-size:11px;color:var(--fgSubtle);margin:6px 0 0;">12 of 14 days met — counts existing logs from May 7.</p>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag outcome">Outcome</span>
+      <b>Same item, two goals, honest math.</b> Today-default goal = 100% from day 0 (no dilution). Backfilled goal = 85% over 14 days (uses real history). Cycle dots let user flip between. <b>Resolves the smoke bug</b> — denominator now matches user-picked start, not item-creation age.
+    </div>
+  </div>
+
+  <!-- ─────── DECISION SUMMARY ─────── -->
+  <div class="summary">
+    <h2>What this locks</h2>
+    <ul>
+      <li><b>#1 `goal.starts_at` default at create</b> → default to <b>Today</b>, user picker visible. (Was: <span class="crossed">B fallback to `item.created_at`</span>.)</li>
+      <li><b>#2 Item-level "start tracking from"</b> → <b>drop entirely.</b> Logs always tracked. Analysis-range is a frontend filter, not a stored field.</li>
+      <li><b>#3 Week-start day</b> → <b>defer.</b> Monday stays. Decide on US-user dogfood signal.</li>
+      <li><b>#4 Month anchor</b> → <b>calendar-month.</b> Backfill replaces proration. Rolling-30 = backlog tunable.</li>
+      <li><b>#5 GoalEditor UX</b> → <b>default-visible Starts row at top-level</b> (above More options). DateTimePicker already wired (S7 fix D). Ends/Name/Excused stay collapsed.</li>
+    </ul>
+    <p style="font-size:12px;color:var(--fgSubtle);margin:10px 0 0;line-height:1.5;">
+      <b>New primitive surfaced:</b> backfillable goals via past-date pick on `starts_at`. No new schema — math already supports it (`attendancePct.ts:30` clamp). Wiring + UX only.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

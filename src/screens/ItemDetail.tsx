@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useColorScheme,
 } from 'react-native';
 import { BehaviorChip } from '../components/BehaviorChip';
 import { LabelChip } from '../components/LabelChip';
@@ -32,13 +33,12 @@ interface Props {
   onOpenList: (listId: ID) => void;
   onEdit: (itemId: ID) => void;
   onOpenGoalsBreakdown: (itemId: ID, goalId?: ID) => void;
+  onOpenHistory: (itemId: ID) => void;
   // Parent bumps this when returning from a route that may have mutated
   // goals (edit-item save, goals-breakdown back). Adds to useEffect deps so
   // chip + tile re-fetch without remounting ItemDetail. Fix #1 (s7 smoke).
   refreshKey?: number;
 }
-
-const T = colors.light;
 
 // Decision 0001 — internal label_type.name → user-facing section header.
 const SECTION_TITLES: Record<string, string> = {
@@ -51,16 +51,19 @@ const SECTION_TITLES: Record<string, string> = {
 const TYPE_ORDER = ['priority', 'status', 'tag'];
 
 // Layer-1 read-only drill-through (decision 0006). Shows the item's labels
-// as chips, lists membership, and a context-menu Edit entry that pushes
-// EditItem.
+// as chips, lists membership, and a context-menu (⋯) with Edit and View
+// history entries.
 export function ItemDetail({
   itemId,
   onBack,
   onOpenList,
   onEdit,
   onOpenGoalsBreakdown,
+  onOpenHistory,
   refreshKey,
 }: Props) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
   const [item, setItem] = useState<Item | null>(null);
   const [parents, setParents] = useState<Item[] | null>(null);
   const [labels, setLabels] = useState<AssignedLabel[] | null>(null);
@@ -207,7 +210,28 @@ export function ItemDetail({
       mode="stacked"
       title={title}
       onBack={onBack}
-      action={{ label: 'Edit', onPress: () => onEdit(itemId) }}
+      contextMenu={{
+        title,
+        sections: [
+          {
+            label: 'Actions',
+            items: [
+              {
+                id: 'edit',
+                name: 'Edit',
+                glyph: '✏️',
+                onPress: () => onEdit(itemId),
+              },
+              {
+                id: 'history',
+                name: 'View history',
+                glyph: '🕰️',
+                onPress: () => onOpenHistory(itemId),
+              },
+            ],
+          },
+        ],
+      }}
     >
       {error && (
         <View style={styles.errorBox}>
@@ -284,13 +308,14 @@ export function ItemDetail({
                 Not in any lists yet.
               </Text>
             ) : (
-              <View style={styles.parentsBox}>
+              <View style={[styles.parentsBox, { borderTopColor: T.divider }]}>
                 {parents.map((p) => (
                   <Pressable
                     key={p.id}
                     onPress={() => onOpenList(p.id)}
                     style={({ pressed }) => [
                       styles.parentRow,
+                      { borderBottomColor: T.divider },
                       pressed && { backgroundColor: T.surface2 },
                     ]}
                   >
@@ -325,6 +350,8 @@ async function computeLastMetLabel(
 }
 
 function SectionLabel({ children }: { children: string }) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
   return (
     <Text
       style={[
@@ -370,7 +397,6 @@ const styles = StyleSheet.create({
   },
   parentsBox: {
     borderTopWidth: 1,
-    borderTopColor: T.divider,
   },
   parentRow: {
     flexDirection: 'row',
@@ -379,6 +405,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: T.divider,
   },
 });

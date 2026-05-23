@@ -27,6 +27,7 @@ flowchart TD
     ManageStatus[Manage Status]
     ListDetail[List Detail]
     ItemDetail[Item Detail]
+    ItemHistory[Item History<br/><i>per-item action_logs feed</i>]
     WidgetStub[Practice Widget<br/><i>F5 stub</i>]
 
     %% Planned
@@ -58,7 +59,8 @@ flowchart TD
     ListDetail -->|⋯: Edit properties| EditItem
     ListDetail -->|long-press: Edit| EditItem
 
-    ItemDetail -->|⋯: Edit item| EditItem
+    ItemDetail -->|⋯: Edit| EditItem
+    ItemDetail -->|⋯: View history| ItemHistory
     ItemDetail -->|open list link| ListDetail
 
     %% Planned edges (dashed)
@@ -126,6 +128,8 @@ Form also collects: name + optional Priority / Status / Tags assignments at crea
 | `checklist` | items w/ a `pd-checklist` property row (per [decision 0014](decisions/0014-item-property-storage-architecture.md)). Renders the bullets array w/ check / add / reorder / nest. Distinct from `task-progress` — checklist is content on the item, not child item rows. |
 
 Modules wire up across later sessions; the composition contract is fixed.
+
+**Item History** — full-screen chronological feed of `action_logs` scoped to one item (M1-S7.5 ship). Reached from ItemDetail ⋯ menu "🕰️ View history" (only entry; no widget surface). Renders rows w/ color-coded left bullets (teal=tap log, amber=field edit, plum=lifecycle, slate=internal lifecycle). Filter chip strip: All / Logs / Edits / Lifecycle w/ per-bucket counts. Tap row → JSON detail modal. "Show internals" toggle (off by default) reveals `behavior_config_regen` + `set_template` lifecycle rows. Pagination: cap 200 + "Load older" footer button (descending by `actioned_at`). Reuses formatter shape from GlobalSettings → Activity Log (commit `d4d137b`). Scope = own item only; ancestor/descendant cascade deferred to M2 dogfood. Source: `src/screens/ItemHistory.tsx`; DAO: `actionLogsDao.listByItem`. Debug-flavored; the end-user-friendly Past Logs / History Strip tile (per `docs/design/handoff-drafts/02-item-detail-tiles.md`) is a separate follow-up.
 
 ### Planned (M1)
 

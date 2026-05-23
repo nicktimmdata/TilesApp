@@ -44,7 +44,7 @@ open_specifics:
   - "Tap-matching ±10% threshold tunable per behavior (non-architectural). May refine in dogfood."
   - "Cascade-on-delete type-specific overrides — defer to behavior catalog walk (e.g. lists may want different cascade than recurring items)."
 sprint: M1-S6.5
-revisit_at: post-M1-S7
+revisit_at: M1-S8.1
 north_stars: [1, 2, 4, 5]
 ---
 

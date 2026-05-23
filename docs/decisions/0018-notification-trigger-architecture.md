@@ -25,7 +25,7 @@ open_specifics:
   - "Native ID lifecycle on OS-queue purge — Android may clear OS queue on device restart; reconciliation strategy (read notifications table on cold start, re-register entries w/ scheduled_at > now()) needs spec"
   - "Migration number for notifications table TBD (likely M1-S8-prep decision)"
 sprint: M1-S8
-revisit_at: pre-M1-S8
+revisit_at: M1-S8.1-sprint-start
 north_stars: [1, 2, 3, 4]
 ---
 

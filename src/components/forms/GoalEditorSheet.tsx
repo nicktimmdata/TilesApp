@@ -5,6 +5,9 @@
 // DateTimeRow Starts/Ends tiles open DateTimePickerSheet (mode='date') —
 // dogfood fix D, resolves s7_phone_smoke_findings #4 (formerly stub per
 // dec-0024 key_lock #3).
+//
+// M1-S7.5: Starts promoted to top-level (out of MoreOptions). New goals
+// default starts_at to today; past-date pick = backfillable goal.
 
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
@@ -17,6 +20,7 @@ import { TextRow } from './TextRow';
 import { FieldLabel } from './FieldLabel';
 import { MoreOptions } from './MoreOptions';
 import { colors, spacing, type as typeStyles } from '../../theme/tokens';
+import { todayLocalMidnightISO } from '../../lib/dates';
 import type { Goal, Period, GoalDirection } from '../../types';
 import type { CreateGoalInput } from '../../db/goalsDao';
 
@@ -28,6 +32,11 @@ export interface GoalEditorSheetProps {
   ) => void | Promise<void>;
   onClose: () => void;
   onArchive?: () => void;
+}
+
+function resolveInitialStarts(initial: Partial<Goal> | undefined): string | null {
+  if (initial?.id) return initial.starts_at ?? null;
+  return initial?.starts_at ?? todayLocalMidnightISO();
 }
 
 export function GoalEditorSheet({
@@ -46,16 +55,14 @@ export function GoalEditorSheet({
     initial?.direction ?? 'higher',
   );
   const [startsAt, setStartsAt] = useState<string | null>(
-    initial?.starts_at ?? null,
+    resolveInitialStarts(initial),
   );
   const [endsAt, setEndsAt] = useState<string | null>(initial?.ends_at ?? null);
   const [excusedMode, setExcusedMode] = useState<boolean>(
     initial?.excused_mode_enabled ?? false,
   );
   const [name, setName] = useState<string>(initial?.name ?? '');
-  const [moreOpen, setMoreOpen] = useState<boolean>(
-    !!(initial?.starts_at || initial?.ends_at),
-  );
+  const [moreOpen, setMoreOpen] = useState<boolean>(!!initial?.ends_at);
   const [pickerTarget, setPickerTarget] = useState<'starts' | 'ends' | null>(
     null,
   );
@@ -64,11 +71,11 @@ export function GoalEditorSheet({
     setTarget(initial?.target ?? 1);
     setPeriod(initial?.period ?? 'day');
     setDirection(initial?.direction ?? 'higher');
-    setStartsAt(initial?.starts_at ?? null);
+    setStartsAt(resolveInitialStarts(initial));
     setEndsAt(initial?.ends_at ?? null);
     setExcusedMode(initial?.excused_mode_enabled ?? false);
     setName(initial?.name ?? '');
-    setMoreOpen(!!(initial?.starts_at || initial?.ends_at));
+    setMoreOpen(!!initial?.ends_at);
   }, [initial]);
 
   const handleSave = async () => {
@@ -121,17 +128,17 @@ export function GoalEditorSheet({
           onSelect={setDirection}
         />
 
+        <FieldLabel>Starts</FieldLabel>
+        <DateTimeRow
+          label="Start"
+          valueLabel={startsAt ? startsAt.slice(0, 10) : null}
+          placeholder="Pick a date"
+          onPress={() => setPickerTarget('starts')}
+        />
+
         <MoreOptions open={moreOpen} onToggle={() => setMoreOpen(v => !v)} />
         {moreOpen && (
           <>
-            <FieldLabel optional>Starts</FieldLabel>
-            <DateTimeRow
-              label="Start"
-              valueLabel={startsAt ? startsAt.slice(0, 10) : null}
-              placeholder="Pick a date"
-              onPress={() => setPickerTarget('starts')}
-            />
-
             <FieldLabel optional>Ends</FieldLabel>
             <DateTimeRow
               label="End"

@@ -30,7 +30,7 @@ affected_files:
   - "docs/decisions/0015-intent-routine-tracker-habit-split.md — amendment: scope-clean as 'recurring-event intent split' (not full primitive taxonomy); replace 'loggable + per-log fields' gate w/ 'per-log-fields behavior present'"
   - "docs/sessions/M1-S6.5-prep.md — migration 006 reshape: drop loggable INSERT, add per-log-fields INSERT; behavior_types.optional_properties registration target = per-log-fields"
 sprint: M1-S6.5
-revisit_at: post-M1-S7
+revisit_at: post-M1-S8
 north_stars: [1, 2, 3]
 ---
 

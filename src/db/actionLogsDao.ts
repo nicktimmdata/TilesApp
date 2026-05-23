@@ -116,6 +116,31 @@ export async function listRecentLogs(limit = 50): Promise<RecentLogRow[]> {
   return rows.map((r) => ({ ...rowToActionLog(r), item_name: r.item_name, pd_name: r.pd_name }));
 }
 
+// Per-item paginated history feed — used by ItemHistory screen. Joins
+// property_defs for field_set rendering; item_name is redundant (one item)
+// but keeps the row shape compatible with the RecentLogRow formatter so
+// ItemHistory and Activity Log share one render path. DESC by actioned_at.
+export async function listByItem(
+  item_id: ID,
+  options: { limit?: number; offset?: number } = {}
+): Promise<RecentLogRow[]> {
+  const limit = options.limit ?? 200;
+  const offset = options.offset ?? 0;
+  const handle = await db();
+  const rows = await handle.getAllAsync<ActionLogRow & { item_name: string | null; pd_name: string | null }>(
+    `SELECT a.*, i.name AS item_name, p.name AS pd_name FROM action_logs a
+     LEFT JOIN items i ON i.id = a.item_id
+     LEFT JOIN property_defs p ON p.id = a.property_def_id
+     WHERE a.item_id = ?
+     ORDER BY a.actioned_at DESC
+     LIMIT ? OFFSET ?`,
+    item_id,
+    limit,
+    offset
+  );
+  return rows.map((r) => ({ ...rowToActionLog(r), item_name: r.item_name, pd_name: r.pd_name }));
+}
+
 // All field_set rows in actioned_at ASC order — used by the rebuild canary
 // (replay logs into item_properties cache). NOT a hot path — fine for full
 // scans at canary time.

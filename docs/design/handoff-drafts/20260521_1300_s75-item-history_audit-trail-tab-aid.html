@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — Item history audit-trail tab (S7.5 decision aid)</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:      #2a8c87;
+    --tealSoft:  #dceeed;
+    --amber:     #b8731a;
+    --amberSoft: #f3e4cb;
+    --plum:      #8a4a8e;
+    --plumSoft:  #ebdded;
+    --indigo:    #4a5cc7;
+    --indigoSoft:#e0e3f5;
+    --slate:     #5a6b7d;
+    --slateSoft: #dde3ea;
+    --ok:        #2a8c87;
+    --warn:      #b8731a;
+    --danger:    #b84a3e;
+    --overlay:   rgba(14,26,38,0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #c9d2dc;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 24px 16px 48px; gap: 28px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; text-align: center; }
+  .lede { width: 380px; text-align: center; color: var(--fgMuted); font-size: 13px; line-height: 1.5; margin: 0 0 4px; }
+  .lede b { color: var(--fg); }
+  .section-h { width: 380px; font-size: 14px; font-weight: 700; color: var(--fg); margin: 16px 0 4px; padding-bottom: 6px; border-bottom: 2px solid var(--borderStrong); }
+  .section-h .sub { font-weight: 400; color: var(--fgSubtle); margin-left: 6px; font-size: 12px; }
+
+  .panel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .caption {
+    width: 380px; text-align: left;
+    color: #16202c; font-size: 13px; line-height: 1.5;
+    background: var(--surface); border-radius: 10px; padding: 10px 14px;
+    border: 1px solid var(--border);
+  }
+  .caption .tag {
+    display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    text-transform: uppercase; padding: 2px 6px; border-radius: 4px; margin-right: 6px;
+    vertical-align: 1px;
+  }
+  .tag.opt-a { background: var(--tealSoft); color: var(--teal); }
+  .tag.opt-b { background: var(--amberSoft); color: var(--amber); }
+  .tag.opt-c { background: var(--plumSoft); color: var(--plum); }
+  .tag.recommend { background: var(--ok); color: var(--surface); }
+  .tag.tradeoff { background: var(--slateSoft); color: var(--slate); }
+  .caption b { color: var(--fg); }
+  .caption .pros, .caption .cons { display: block; margin-top: 4px; }
+  .caption .pros b { color: var(--ok); }
+  .caption .cons b { color: var(--danger); }
+
+  .phone {
+    width: 380px; height: 720px; border-radius: 36px;
+    background: #0e1a26; padding: 10px;
+    box-shadow: 0 16px 48px rgba(14,26,38,0.30), 0 4px 16px rgba(14,26,38,0.20);
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 28px;
+    background: var(--bg); overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .statusbar { height: 24px; background: var(--surface); }
+  .topbar {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .back { font-size: 20px; color: var(--teal); }
+  .title-h { font-size: 18px; font-weight: 600; }
+  .spacer { flex: 1; }
+  .edit-h { font-size: 14px; color: var(--teal); font-weight: 500; }
+  .clock-icon { font-size: 18px; color: var(--teal); margin-right: 10px; }
+  .more-icon { font-size: 18px; color: var(--fgMuted); padding: 0 4px; }
+
+  /* tab strip */
+  .tabs {
+    display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+  }
+  .tab {
+    padding: 12px 14px; font-size: 14px; color: var(--fgSubtle);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab.on { color: var(--teal); border-bottom-color: var(--teal); font-weight: 600; }
+
+  /* body */
+  .id-body { padding: 12px; flex: 1; overflow: hidden; }
+  .id-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .id-chip {
+    display: inline-flex; gap: 6px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 4px 10px; font-size: 12px;
+    color: var(--fgMuted); margin-bottom: 12px;
+  }
+
+  /* history row */
+  .h-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 6px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .h-bullet {
+    width: 8px; height: 8px; border-radius: 4px; margin-top: 6px; flex-shrink: 0;
+  }
+  .b-tap { background: var(--teal); }
+  .b-set { background: var(--amber); }
+  .b-life { background: var(--plum); }
+  .b-int  { background: var(--slate); }
+  .h-content { flex: 1; min-width: 0; }
+  .h-kind { font-size: 11px; font-weight: 600; color: var(--fgSubtle); text-transform: uppercase; letter-spacing: 0.04em; }
+  .h-summary { font-size: 13px; color: var(--fg); margin-top: 1px; line-height: 1.35; }
+  .h-time { font-size: 11px; color: var(--fgFaint); margin-top: 3px; }
+  .h-expand { font-size: 14px; color: var(--fgFaint); padding: 0 2px; }
+
+  .h-row.expanded { flex-direction: column; gap: 0; padding: 10px 12px 12px; }
+  .h-row.expanded .row-head { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
+  .h-row.expanded .json-body {
+    margin-top: 10px; padding: 10px 12px;
+    background: var(--surface2); border-radius: 6px;
+    font-family: 'SF Mono', Menlo, monospace; font-size: 11px;
+    color: var(--fgMuted); white-space: pre-wrap; line-height: 1.5;
+  }
+  .h-row.expanded .json-body .k { color: var(--indigo); }
+  .h-row.expanded .json-body .s { color: var(--teal); }
+  .h-row.expanded .json-body .n { color: var(--amber); }
+
+  /* filter chip strip */
+  .chip-strip {
+    display: flex; gap: 6px; padding: 6px 0 10px;
+    overflow-x: auto;
+  }
+  .chip {
+    padding: 4px 10px; font-size: 12px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--fgMuted); white-space: nowrap;
+  }
+  .chip.on { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+  .chip .count { color: var(--fgFaint); margin-left: 4px; font-size: 11px; }
+  .chip.on .count { color: var(--borderStrong); }
+
+  /* ⋯ menu popover */
+  .menu-overlay {
+    position: absolute; inset: 0; background: var(--overlay);
+    display: flex; justify-content: flex-end; padding: 56px 12px 0;
+  }
+  .menu {
+    background: var(--surface); border-radius: 10px; padding: 4px;
+    min-width: 200px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .menu-item {
+    padding: 10px 12px; font-size: 14px; color: var(--fg);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .menu-item.highlight { background: var(--tealSoft); border-radius: 6px; color: var(--teal); font-weight: 600; }
+  .menu-divider { height: 1px; background: var(--border); margin: 4px 6px; }
+
+  /* full-screen route header */
+  .route-h {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+
+  /* flow chart */
+  .flow {
+    width: 380px; background: var(--surface);
+    border-radius: 12px; border: 1px solid var(--border); padding: 16px 18px;
+  }
+  .flow h2 { margin: 0 0 12px; font-size: 16px; }
+  .flow .step {
+    display: flex; gap: 12px; align-items: flex-start; padding: 10px 0;
+    border-top: 1px dashed var(--border);
+  }
+  .flow .step:first-of-type { border-top: none; padding-top: 4px; }
+  .flow .num {
+    width: 26px; height: 26px; border-radius: 13px;
+    background: var(--teal); color: var(--surface);
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .flow .num.b { background: var(--amber); }
+  .flow .num.d { background: var(--plum); }
+  .flow .num.e { background: var(--slate); }
+  .flow .body { flex: 1; font-size: 13px; line-height: 1.5; }
+  .flow .body b { color: var(--fg); }
+  .flow .body .pick { color: var(--ok); font-weight: 700; }
+  .flow .body .alt { color: var(--fgSubtle); font-size: 12px; }
+
+  .summary {
+    width: 380px; background: var(--surface); border-radius: 12px;
+    border: 1px solid var(--border); padding: 16px 18px;
+  }
+  .summary h2 { margin: 0 0 8px; font-size: 16px; }
+  .summary ul { margin: 0; padding: 0 0 0 18px; font-size: 13px; line-height: 1.7; }
+  .summary li b { color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <h1>Item history audit-trail tab</h1>
+  <p class="lede">S7.5 forward-plan note 1. Where + how to surface a per-item history of <code style="font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px;">action_logs</code>. Phone-friendly walk: <b>surface shape (A)</b>, <b>render shape (C)</b>, <b>scope/page/filter flow chart (B+D+E)</b>.</p>
+
+  <!-- ─────────── A. SURFACE SHAPE ─────────── -->
+  <div class="section-h">A · Surface shape <span class="sub">3 mocks · pick one</span></div>
+
+  <!-- A1: tab on ItemDetail -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="topbar">
+        <span class="back">‹</span>
+        <span class="title-h">Drink water</span>
+        <span class="spacer"></span>
+        <span class="edit-h">Edit</span>
+      </div>
+      <div class="tabs">
+        <div class="tab">Overview</div>
+        <div class="tab on">History <span style="color:var(--fgFaint);font-weight:400;">· 247</span></div>
+      </div>
+      <div class="id-body">
+        <div class="chip-strip">
+          <div class="chip on">All <span class="count">247</span></div>
+          <div class="chip">Logs <span class="count">203</span></div>
+          <div class="chip">Edits <span class="count">38</span></div>
+          <div class="chip">Lifecycle <span class="count">6</span></div>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-tap"></span>
+          <div class="h-content"><div class="h-kind">Tap log</div><div class="h-summary">+1 (count → 247)</div><div class="h-time">Today · 7:42 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-tap"></span>
+          <div class="h-content"><div class="h-kind">Tap log</div><div class="h-summary">+1 (count → 246)</div><div class="h-time">Yesterday · 8:15 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-set"></span>
+          <div class="h-content"><div class="h-kind">Edit</div><div class="h-summary">Goal target: 1 → 2 per day</div><div class="h-time">May 19 · 9:32 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-life"></span>
+          <div class="h-content"><div class="h-kind">Lifecycle</div><div class="h-summary">Goal created · daily · target 1</div><div class="h-time">May 14 · 11:08 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-life"></span>
+          <div class="h-content"><div class="h-kind">Lifecycle</div><div class="h-summary">Item created</div><div class="h-time">May 1 · 10:24 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag opt-a">Option A · Tab on ItemDetail</span>
+      <b>Tab strip under header. Overview ↔ History.</b>
+      <span class="pros"><b>+</b> History is co-resident w/ overview; toggle is 1 tap; mental model = "two views of same thing."</span>
+      <span class="cons"><b>−</b> Requires tabbed-nav primitive (today's ItemDetail is single-scroll). Adds ~80 lines of header/swipe shape work. Tabs eat vertical pixels.</span>
+    </div>
+  </div>
+
+  <!-- A2: ⋯ menu modal -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="topbar">
+        <span class="back">‹</span>
+        <span class="title-h">Drink water</span>
+        <span class="spacer"></span>
+        <span class="edit-h">Edit</span>
+        <span class="more-icon">⋯</span>
+      </div>
+      <div class="id-body">
+        <div class="id-chip">Created May 1 · 247 logs</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;color:var(--fgFaint);font-size:13px;">Overview tile…</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;color:var(--fgFaint);font-size:13px;">Goals tile…</div>
+      </div>
+      <div class="menu-overlay">
+        <div class="menu">
+          <div class="menu-item">📋 Duplicate</div>
+          <div class="menu-item">🏷️ Edit labels</div>
+          <div class="menu-divider"></div>
+          <div class="menu-item highlight">🕰️ View history…</div>
+          <div class="menu-divider"></div>
+          <div class="menu-item">📦 Archive</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag opt-b">Option B · ⋯ menu → modal</span>
+      <b>"View history" item in ⋯ overflow menu; opens bottom-sheet modal w/ feed.</b>
+      <span class="pros"><b>+</b> Zero new nav primitive (modal sheet exists). Doesn't change ItemDetail layout. Easy revert.</span>
+      <span class="cons"><b>−</b> 2 taps to reach (⋯ → View history). Modal feels temporary; long feed = scrolling inside sheet = awkward on phone.</span>
+    </div>
+  </div>
+
+  <!-- A3: full-screen route -->
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="route-h">
+        <span class="back">‹</span>
+        <span class="title-h">History · Drink water</span>
+        <span class="spacer"></span>
+        <span style="font-size:13px;color:var(--teal);">Filter</span>
+      </div>
+      <div class="id-body">
+        <div class="chip-strip">
+          <div class="chip on">All <span class="count">247</span></div>
+          <div class="chip">Logs <span class="count">203</span></div>
+          <div class="chip">Edits <span class="count">38</span></div>
+          <div class="chip">Lifecycle <span class="count">6</span></div>
+        </div>
+        <div style="font-size:11px;color:var(--fgFaint);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;padding-left:2px;">Today</div>
+        <div class="h-row">
+          <span class="h-bullet b-tap"></span>
+          <div class="h-content"><div class="h-kind">Tap log</div><div class="h-summary">+1 (count → 247)</div><div class="h-time">7:42 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div style="font-size:11px;color:var(--fgFaint);text-transform:uppercase;letter-spacing:0.05em;margin:10px 0 6px;padding-left:2px;">Yesterday</div>
+        <div class="h-row">
+          <span class="h-bullet b-tap"></span>
+          <div class="h-content"><div class="h-kind">Tap log</div><div class="h-summary">+1 (count → 246)</div><div class="h-time">8:15 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div style="font-size:11px;color:var(--fgFaint);text-transform:uppercase;letter-spacing:0.05em;margin:10px 0 6px;padding-left:2px;">May 19</div>
+        <div class="h-row">
+          <span class="h-bullet b-set"></span>
+          <div class="h-content"><div class="h-kind">Edit</div><div class="h-summary">Goal target: 1 → 2 per day</div><div class="h-time">9:32 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-life"></span>
+          <div class="h-content"><div class="h-kind">Lifecycle</div><div class="h-summary">Goal created</div><div class="h-time">11:08 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag opt-c">Option C · Full-screen route</span>
+      <b>"🕰️ History" header action → dedicated route. Full screen for the feed; back-arrow returns.</b>
+      <span class="pros"><b>+</b> Full vertical space for long feeds. Day-grouped headers fit naturally. 1-tap reach (header icon). Stack pattern already exists in App.tsx (no new primitive).</span>
+      <span class="cons"><b>−</b> Context-loss on tap (full nav transition); separate from Overview. User may forget to come back.</span>
+    </div>
+  </div>
+
+  <!-- ─────────── C. RENDER SHAPE ─────────── -->
+  <div class="section-h">C · Render shape <span class="sub">1 mock · expanded row inline</span></div>
+
+  <div class="panel">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"></div>
+      <div class="route-h">
+        <span class="back">‹</span>
+        <span class="title-h">History · Drink water</span>
+        <span class="spacer"></span>
+      </div>
+      <div class="id-body">
+        <div class="chip-strip">
+          <div class="chip on">All</div>
+          <div class="chip">Logs</div>
+          <div class="chip">Edits</div>
+          <div class="chip">Lifecycle</div>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-tap"></span>
+          <div class="h-content"><div class="h-kind">Tap log</div><div class="h-summary">+1 (count → 247)</div><div class="h-time">Today · 7:42 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+        <div class="h-row expanded">
+          <div class="row-head">
+            <span class="h-bullet b-set"></span>
+            <div class="h-content"><div class="h-kind">Edit · field_set</div><div class="h-summary">Goal target: 1 → 2 per day</div><div class="h-time">May 19 · 9:32 am</div></div>
+            <span class="h-expand">▾</span>
+          </div>
+          <div class="json-body">{
+  <span class="k">"event_type"</span>: <span class="s">"field_set"</span>,
+  <span class="k">"property_def_id"</span>: <span class="s">"pd-goal-target"</span>,
+  <span class="k">"value_num"</span>: <span class="n">2</span>,
+  <span class="k">"previous_value"</span>: <span class="n">1</span>,
+  <span class="k">"actioned_at"</span>: <span class="s">"2026-05-19T09:32:11Z"</span>
+}</div>
+        </div>
+        <div class="h-row">
+          <span class="h-bullet b-life"></span>
+          <div class="h-content"><div class="h-kind">Lifecycle</div><div class="h-summary">Goal created · daily · target 1</div><div class="h-time">May 14 · 11:08 am</div></div>
+          <span class="h-expand">▸</span>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">
+      <span class="tag recommend">Recommend</span>
+      <b>Collapsed by default · 1-line summary · tap-to-expand reveals JSON.</b> Filter chips at top by event kind (Logs / Edits / Lifecycle). Bullet color codes the row at a glance (<b style="color:var(--teal)">●</b> tap, <b style="color:var(--amber)">●</b> field_set, <b style="color:var(--plum)">●</b> lifecycle).
+      <span class="pros"><b>+</b> Skim-fast (1 line per event), drill-deep when needed (JSON), filter when noisy. Mirrors `GlobalSettings → ActivityLog` shape (uniform mental model).</span>
+    </div>
+  </div>
+
+  <!-- ─────────── FLOW CHART ─────────── -->
+  <div class="section-h">B · D · E flow <span class="sub">text-decidable subs</span></div>
+
+  <div class="flow">
+    <h2>Sub-decisions · recommended path</h2>
+
+    <div class="step">
+      <div class="num b">B</div>
+      <div class="body">
+        <b>Scope</b> — what events land in the feed?<br>
+        <span class="pick">→ Own item only (M1).</span> Descendants (occurrences via `origin_id`) + ancestors deferred to M2 dogfood.<br>
+        <span class="alt">Reason: own-item already covers 95% of "what changed on this item" intent. Cascade scope = nice but earns later.</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num d">D</div>
+      <div class="body">
+        <b>Pagination</b> — when does the feed get heavy?<br>
+        <span class="pick">→ Hard cap 200 events initial, "Load older" button.</span><br>
+        <span class="alt">Reason: dogfood items ≤ 500 logs/year (per dec-0014 compaction trigger). 200 covers ~5 months of daily-logged habit. Cheap to ship; lazy-scroll deferred.</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num e">E</div>
+      <div class="body">
+        <b>Lifecycle internals</b> — show `behavior_config_regen` etc.?<br>
+        <span class="pick">→ Hide by default · "Show internals" toggle in header.</span><br>
+        <span class="alt">Reason: regen events are noise to PM user (NS-3). Available for debug. Filter chip "Lifecycle" already separates user-meaningful lifecycle (created / archived / goal_*) from internals.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────── DECISION SUMMARY ─────────── -->
+  <div class="summary">
+    <h2>Recommendation</h2>
+    <ul>
+      <li><b>A · Surface</b> → <b>Option C, full-screen route.</b> 1-tap reach via header 🕰️; full vertical space for feeds; uses existing stack pattern (no new tabbed-nav primitive).</li>
+      <li><b>B · Scope</b> → Own item only. M1 default.</li>
+      <li><b>C · Render</b> → Collapsed 1-liner + tap-to-expand JSON. Filter chips. Color-coded bullets.</li>
+      <li><b>D · Pagination</b> → Hard cap 200, "Load older" button.</li>
+      <li><b>E · Lifecycle internals</b> → Hidden by default w/ "Show internals" toggle.</li>
+    </ul>
+    <p style="font-size:12px;color:var(--fgSubtle);margin:10px 0 0;line-height:1.5;">
+      <b>Net build:</b> 1 new route (`ItemHistory.tsx`), 1 header action on ItemDetail, reuses `GlobalSettings → ActivityLog` query + render shape (per backlog entry pointer). No schema work — derives from existing `action_logs` rows.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

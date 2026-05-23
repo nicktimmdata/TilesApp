@@ -35,7 +35,7 @@ open_specifics:
   - "Which property-defs carry needs_prompt=true — initial set locks at S6.13 (Xc) start; candidates = pd-count_target on Tracker, pd-notes on open-log entries, user-defined Tracker custom fields"
   - "Bottom-sheet capture pattern (UI shape, dismiss/cancel semantics, multi-field stacking) — design Bundle 3 per dec-0024 key_lock #5; locks at S6.13 start"
 sprint: M1-S6.5
-revisit_at: post-M1-S7
+revisit_at: M2-dogfood
 north_stars: [1, 2, 4, 5]
 ---
 

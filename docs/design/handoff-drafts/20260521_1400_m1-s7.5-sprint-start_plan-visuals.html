@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TilesApp — M1-S7.5 sprint plan visuals</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:      #2a8c87;
+    --tealSoft:  #dceeed;
+    --amber:     #b8731a;
+    --amberSoft: #f3e4cb;
+    --plum:      #8a4a8e;
+    --plumSoft:  #ebdded;
+    --indigo:    #4a5cc7;
+    --indigoSoft:#e0e3f5;
+    --slate:     #5a6b7d;
+    --slateSoft: #dde3ea;
+    --ok:        #2a8c87;
+    --warn:      #b8731a;
+    --danger:    #b84a3e;
+    --overlay:   rgba(14,26,38,0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #c9d2dc;
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+  }
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 24px 16px 48px; gap: 28px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; text-align: center; }
+  .lede { width: 380px; text-align: center; color: var(--fgMuted); font-size: 13px; line-height: 1.5; margin: 0 0 4px; }
+  .lede b { color: var(--fg); }
+  .section-h { width: 380px; font-size: 14px; font-weight: 700; color: var(--fg); margin: 16px 0 4px; padding-bottom: 6px; border-bottom: 2px solid var(--borderStrong); }
+  .section-h .sub { font-weight: 400; color: var(--fgSubtle); margin-left: 6px; font-size: 12px; }
+
+  .panel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .caption {
+    width: 380px; text-align: left;
+    color: #16202c; font-size: 13px; line-height: 1.5;
+    background: var(--surface); border-radius: 10px; padding: 10px 14px;
+    border: 1px solid var(--border);
+  }
+  .caption .tag {
+    display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    text-transform: uppercase; padding: 2px 6px; border-radius: 4px; margin-right: 6px;
+    vertical-align: 1px;
+  }
+  .tag.opt-a { background: var(--tealSoft); color: var(--teal); }
+  .tag.opt-b { background: var(--amberSoft); color: var(--amber); }
+  .tag.opt-c { background: var(--plumSoft); color: var(--plum); }
+  .tag.recommend { background: var(--ok); color: var(--surface); }
+  .tag.tradeoff { background: var(--slateSoft); color: var(--slate); }
+  .caption b { color: var(--fg); }
+  .caption .pros, .caption .cons { display: block; margin-top: 4px; }
+  .caption .pros b { color: var(--ok); }
+  .caption .cons b { color: var(--danger); }
+
+  /* ── phone frames ── */
+  .phone {
+    width: 380px; height: 720px; border-radius: 36px;
+    background: #0e1a26; padding: 10px;
+    box-shadow: 0 16px 48px rgba(14,26,38,0.30), 0 4px 16px rgba(14,26,38,0.20);
+  }
+  .phone.tall {
+    height: 820px;
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 28px;
+    background: var(--bg); overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .statusbar { height: 24px; background: var(--surface); }
+  .topbar {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .back { font-size: 20px; color: var(--teal); }
+  .title-h { font-size: 18px; font-weight: 600; }
+  .spacer { flex: 1; }
+  .edit-h { font-size: 14px; color: var(--teal); font-weight: 500; }
+  .more-icon { font-size: 18px; color: var(--fgMuted); padding: 0 4px; }
+  .info-icon { font-size: 16px; color: var(--teal); }
+
+  /* body */
+  .id-body { padding: 12px; flex: 1; overflow: hidden; }
+  .id-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .id-chip {
+    display: inline-flex; gap: 6px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 4px 10px; font-size: 12px;
+    color: var(--fgMuted); margin-bottom: 12px;
+  }
+
+  /* ⋯ menu overlay */
+  .menu-overlay {
+    position: absolute; inset: 0; background: var(--overlay);
+    display: flex; justify-content: flex-end; padding: 56px 12px 0;
+  }
+  .menu {
+    background: var(--surface); border-radius: 10px; padding: 4px;
+    min-width: 210px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .menu-item {
+    padding: 10px 12px; font-size: 14px; color: var(--fg);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .menu-item.highlight { background: var(--tealSoft); border-radius: 6px; color: var(--teal); font-weight: 600; }
+  .menu-divider { height: 1px; background: var(--border); margin: 4px 6px; }
+
+  /* filter chip strip */
+  .chip-strip {
+    display: flex; gap: 6px; padding: 6px 0 10px;
+    overflow-x: hidden;
+  }
+  .chip {
+    padding: 4px 10px; font-size: 12px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--fgMuted); white-space: nowrap;
+  }
+  .chip.on { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+  .chip .count { color: var(--fgFaint); margin-left: 4px; font-size: 11px; }
+  .chip.on .count { color: var(--borderStrong); }
+  .chip.sm { font-size: 11px; padding: 3px 8px; }
+
+  /* history rows */
+  .h-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 6px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .h-row.dimmed { opacity: 0.45; }
+  .h-bullet {
+    width: 8px; height: 8px; border-radius: 4px; margin-top: 6px; flex-shrink: 0;
+  }
+  .b-tap  { background: var(--teal); }
+  .b-set  { background: var(--amber); }
+  .b-life { background: var(--plum); }
+  .b-int  { background: var(--slate); }
+  .h-content { flex: 1; min-width: 0; }
+  .h-kind { font-size: 11px; font-weight: 600; color: var(--fgSubtle); text-transform: uppercase; letter-spacing: 0.04em; }
+  .h-summary { font-size: 13px; color: var(--fg); margin-top: 1px; line-height: 1.35; }
+  .h-time { font-size: 11px; color: var(--fgFaint); margin-top: 3px; }
+  .h-expand { font-size: 14px; color: var(--fgFaint); padding: 0 2px; }
+
+  .h-row.expanded { flex-direction: column; gap: 0; padding: 10px 12px 12px; }
+  .h-row.expanded .row-head { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
+  .h-row.expanded .json-body {
+    margin-top: 10px; padding: 10px 12px;
+    background: var(--surface2); border-radius: 6px;
+    font-family: 'SF Mono', Menlo, monospace; font-size: 11px;
+    color: var(--fgMuted); white-space: pre-wrap; line-height: 1.5;
+  }
+  .h-row.expanded .json-body .k { color: var(--indigo); }
+  .h-row.expanded .json-body .s { color: var(--teal); }
+  .h-row.expanded .json-body .n { color: var(--amber); }
+
+  /* route header (full-screen) */
+  .route-h {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+
+  /* ── task cards ── */
+  .task-cards { width: 380px; display: flex; flex-direction: column; gap: 8px; }
+  .task-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .task-card .tc-label { font-size: 14px; font-weight: 700; color: var(--fg); margin-bottom: 4px; }
+  .task-card .tc-goal { font-size: 12px; color: var(--fgMuted); margin-bottom: 8px; line-height: 1.4; }
+  .task-card .tc-files { font-size: 12px; line-height: 1.7; }
+  .task-card .tc-files li { list-style: none; padding-left: 0; }
+  .tc-add  { color: var(--teal); font-weight: 600; }
+  .tc-edit { color: var(--amber); font-weight: 600; }
+  .tc-aid  { font-size: 11px; color: var(--plum); margin-top: 6px; font-style: italic; }
+
+  /* wont-do callout */
+  .wont-do {
+    width: 380px; background: var(--slateSoft); border: 1px solid var(--borderStrong);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .wont-do .wd-label { font-size: 12px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .wont-do ul { margin: 0; padding: 0 0 0 16px; font-size: 12px; color: var(--fgMuted); line-height: 1.8; }
+
+  /* goal editor forms */
+  .form-body { padding: 12px; flex: 1; overflow: hidden; }
+  .form-title { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+  .form-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 12px; background: var(--surface); border-radius: 8px;
+    border: 1px solid var(--border); margin-bottom: 6px; font-size: 14px; color: var(--fg);
+  }
+  .form-row .fr-label { font-size: 13px; color: var(--fgMuted); }
+  .form-row .fr-value { font-size: 13px; font-weight: 600; color: var(--fg); }
+  .form-row .fr-chevron { font-size: 14px; color: var(--fgFaint); }
+  .form-row.new-row { border-color: var(--teal); background: var(--tealSoft); }
+  .form-row.new-row .fr-label { color: var(--teal); font-weight: 600; }
+  .form-row.new-row .fr-value { color: var(--teal); }
+  .form-row.new-row .fr-chevron { color: var(--teal); }
+  .backfill-hint {
+    font-size: 11px; color: var(--fgFaint); margin: -2px 0 6px 4px; line-height: 1.4;
+  }
+  .more-options-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 12px; border-radius: 8px; font-size: 13px;
+    color: var(--fgSubtle); border: 1px dashed var(--border); margin-bottom: 6px;
+  }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 12px; background: var(--surface); border-radius: 8px;
+    border: 1px solid var(--border); margin-bottom: 6px; font-size: 13px; color: var(--fgMuted);
+  }
+  .toggle-pill {
+    width: 36px; height: 20px; border-radius: 10px; background: var(--borderStrong);
+    position: relative; flex-shrink: 0;
+  }
+  .toggle-pill.off .knob { left: 2px; }
+  .toggle-pill .knob {
+    width: 16px; height: 16px; border-radius: 8px; background: var(--surface);
+    position: absolute; top: 2px; right: 2px;
+  }
+  .chip-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .period-chip {
+    padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    background: var(--surface); border: 1px solid var(--border); color: var(--fgMuted);
+  }
+  .period-chip.on { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+  .save-bar {
+    padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+  .save-btn {
+    flex: 1; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    text-align: center; background: var(--teal); color: var(--surface);
+  }
+  .cancel-btn {
+    flex: 1; padding: 10px; border-radius: 8px; font-size: 14px;
+    text-align: center; background: var(--surface); border: 1px solid var(--border); color: var(--fgMuted);
+  }
+
+  /* load older button */
+  .load-older {
+    text-align: center; padding: 10px; font-size: 13px; color: var(--fgMuted);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px;
+  }
+  /* legend */
+  .legend {
+    width: 380px; font-size: 12px; color: var(--fgMuted); text-align: center;
+    background: var(--surface); border-radius: 8px; padding: 8px 12px;
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <h1>M1-S7.5 — Goals follow-up</h1>
+  <p class="lede">Half-sprint plan review. <b>3 sections:</b> (1) sprint plan flow, (2) ItemHistory screen mock, (3) GoalEditor Starts row before/after.</p>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 1 — SPRINT PLAN FLOW
+       ══════════════════════════════════════════ -->
+  <div class="section-h">1 · Sprint plan flow <span class="sub">5 tasks · T1/T2 = UI · T3 = wiring · T4/T5 = housekeeping</span></div>
+  <p class="lede" style="margin-top:-12px;">5 tasks. T1/T2 = user-visible UI. T3 = excused-mode wiring. T4/T5 = doc housekeeping.</p>
+
+  <div class="task-cards">
+
+    <!-- T1 -->
+    <div class="task-card">
+      <div class="tc-label">T1 — Item history audit-trail screen</div>
+      <div class="tc-goal">Read-only chronological feed of <code style="font-size:11px;background:var(--surface2);padding:1px 4px;border-radius:3px;">action_logs</code> scoped to one item, accessed via ⋯ menu on ItemDetail.</div>
+      <ul class="tc-files">
+        <li><span class="tc-add">add:</span> src/screens/ItemHistory.tsx — full-screen route, FlatList, filter chips, collapse/expand JSON, Load older</li>
+        <li><span class="tc-edit">edit:</span> src/db/actionLogsDao.ts — <code style="font-size:11px;">listByItem(itemId, limit, offset)</code> query</li>
+        <li><span class="tc-edit">edit:</span> src/screens/ItemDetail.tsx — ⋯ button + "🕰️ View history" menu entry</li>
+        <li><span class="tc-edit">edit:</span> App.tsx — register ItemHistory route</li>
+      </ul>
+      <div class="tc-aid">Aid: handoff-drafts/20260521_1300_s75-item-history_audit-trail-tab-aid.html</div>
+    </div>
+
+    <!-- T2 -->
+    <div class="task-card">
+      <div class="tc-label">T2 — Backfillable goals (Starts row promotion)</div>
+      <div class="tc-goal">Promote Starts row to top-level in GoalEditorSheet w/ today default; past-date pick = backfill.</div>
+      <ul class="tc-files">
+        <li><span class="tc-edit">edit:</span> src/components/forms/GoalEditorSheet.tsx — promote Starts out of MoreOptions</li>
+        <li style="color:var(--fgFaint);font-size:11px;">No schema change. attendancePct.ts:30 clamp already handles backfill math.</li>
+      </ul>
+      <div class="tc-aid">Aid: handoff-drafts/20260521_1100_start-date-policy_goal-editor-backfill-aid.html</div>
+    </div>
+
+    <!-- T3 -->
+    <div class="task-card">
+      <div class="tc-label">T3 — QuickActionSheet excused/won't-do wiring</div>
+      <div class="tc-goal">Wire Won't-do + Excused buttons to actual callers (closes excused-mode end-to-end).</div>
+      <ul class="tc-files">
+        <li><span class="tc-edit">edit:</span> caller(s) that invoke QuickActionSheet on occurrence long-press (callsite TBD via grep)</li>
+        <li style="color:var(--fgFaint);font-size:11px;">Plumbing shipped S7: prop surface + dec-0013 §Q4 + pd-skip_reason + excused_mode_enabled. Missing: nothing invokes sheet with skip buttons today.</li>
+      </ul>
+    </div>
+
+    <!-- T4 -->
+    <div class="task-card">
+      <div class="tc-label">T4 — ADR sanity-check sweep (housekeeping)</div>
+      <div class="tc-goal">Bump revisit_at on 4 ADRs whose post-M1-S7 trigger fired.</div>
+      <ul class="tc-files">
+        <li><span class="tc-edit">edit:</span> docs/decisions/0014-item-property-storage-architecture.md → revisit_at: M2-dogfood</li>
+        <li><span class="tc-edit">edit:</span> docs/decisions/0016-item-lineage-architecture.md → revisit_at: M2-dogfood</li>
+        <li><span class="tc-edit">edit:</span> docs/decisions/0017-user-facing-creation-taxonomy.md → revisit_at: post-M1-S8</li>
+        <li><span class="tc-edit">edit:</span> docs/decisions/0019-occurrence-as-item.md → revisit_at: M1-S8.1</li>
+      </ul>
+    </div>
+
+    <!-- T5 -->
+    <div class="task-card">
+      <div class="tc-label">T5 — UI mock graduation (housekeeping)</div>
+      <div class="tc-goal">Promote 4 untracked s7 mocks from handoff-drafts/ to docs/design/project/ per visuals-lifecycle.md.</div>
+      <ul class="tc-files">
+        <li><span class="tc-edit">mv:</span> s7-goal-editor-sheet.html, s7-goals-breakdown.html, s7-goals-calendar.html, s7-itemdetail-goals.html</li>
+        <li><span class="tc-edit">edit:</span> docs/design/README.md — inventory section</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- Won't do callout -->
+  <div class="wont-do">
+    <div class="wd-label">Won't do this sprint</div>
+    <ul>
+      <li>Tab-style nav on ItemDetail (full-screen route chosen)</li>
+      <li>Ancestor/descendant cascade in history scope (M1 = own item only)</li>
+      <li>Drag-and-drop goal reorder (s7_phone_smoke #5 — deferred)</li>
+      <li>Log button placement followup (s7_phone_smoke #6 — wait for dogfood signal)</li>
+      <li>ActivityLog event-vocab sweep (forward-plan #8 — depends on item-lifecycle events in smoke)</li>
+      <li>Manual log-backfill UI for past-timestamp actions (US-016 — different surface, M2)</li>
+    </ul>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 2 — T1 ItemHistory screen mock
+       ══════════════════════════════════════════ -->
+  <div class="section-h">2 · T1 — ItemHistory full-screen route <span class="sub">2 phone frames</span></div>
+  <p class="lede" style="margin-top:-12px;">Entered via ⋯ menu on ItemDetail. Reuses ActivityLog query + formatter. Cap 200 + Load older.</p>
+
+  <!-- Phone 2a: ItemDetail w/ ⋯ menu open -->
+  <div class="panel">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"></div>
+        <div class="topbar">
+          <span class="back">‹</span>
+          <span class="title-h">Drink water</span>
+          <span class="spacer"></span>
+          <span class="edit-h">Edit</span>
+          <span class="more-icon">⋯</span>
+        </div>
+        <div class="id-body">
+          <div class="id-title">Drink water</div>
+          <div class="id-chip">tap to log · daily 8 glasses</div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:700;color:var(--fgSubtle);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">Goals</div>
+            <div style="font-size:13px;color:var(--fg);">Daily · 8 glasses · <span style="color:var(--teal);font-weight:600;">6/8 today (75%)</span></div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;color:var(--fgFaint);font-size:13px;">Activity tile…</div>
+        </div>
+        <!-- ⋯ menu overlay -->
+        <div class="menu-overlay">
+          <div class="menu">
+            <div class="menu-item">📋 Manage labels</div>
+            <div class="menu-item">📤 Share / Export</div>
+            <div class="menu-item highlight">🕰️ View history</div>
+            <div class="menu-divider"></div>
+            <div class="menu-item">📦 Archive</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      <b>ItemDetail — ⋯ menu open.</b> "🕰️ View history" highlighted (teal). Tapping navigates to full-screen ItemHistory route.
+    </div>
+  </div>
+
+  <!-- Phone 2b: ItemHistory route -->
+  <div class="panel">
+    <div class="phone tall">
+      <div class="screen">
+        <div class="statusbar"></div>
+        <div class="route-h">
+          <span class="back">‹</span>
+          <span class="title-h">History — Drink water</span>
+          <span class="spacer"></span>
+          <span class="info-icon">ⓘ</span>
+        </div>
+        <div class="id-body">
+          <div class="chip-strip">
+            <div class="chip on">All <span class="count">42</span></div>
+            <div class="chip">Logs <span class="count">28</span></div>
+            <div class="chip">Edits <span class="count">6</span></div>
+            <div class="chip">Lifecycle <span class="count">4</span></div>
+            <div class="chip sm" style="margin-left:auto;border-color:var(--slate);color:var(--slate);">Internals ○</div>
+          </div>
+
+          <!-- Row 1: collapsed tap -->
+          <div class="h-row">
+            <span class="h-bullet b-tap"></span>
+            <div class="h-content">
+              <div class="h-kind">Tap</div>
+              <div class="h-summary">logged via NFC</div>
+              <div class="h-time">2 min ago</div>
+            </div>
+            <span class="h-expand">▸</span>
+          </div>
+
+          <!-- Row 2: collapsed tap -->
+          <div class="h-row">
+            <span class="h-bullet b-tap"></span>
+            <div class="h-content">
+              <div class="h-kind">Tap</div>
+              <div class="h-summary">logged from Everyday list</div>
+              <div class="h-time">14 min ago</div>
+            </div>
+            <span class="h-expand">▸</span>
+          </div>
+
+          <!-- Row 3: expanded field_set -->
+          <div class="h-row expanded">
+            <div class="row-head">
+              <span class="h-bullet b-set"></span>
+              <div class="h-content">
+                <div class="h-kind">Field_set</div>
+                <div class="h-summary">goal target updated</div>
+                <div class="h-time">1h ago</div>
+              </div>
+              <span class="h-expand">▾</span>
+            </div>
+            <div class="json-body">{
+  <span class="k">"goal_id"</span>: <span class="s">"g-abc"</span>,
+  <span class="k">"field"</span>: <span class="s">"target"</span>,
+  <span class="k">"old"</span>: <span class="n">6</span>,
+  <span class="k">"new"</span>: <span class="n">8</span>
+}</div>
+          </div>
+
+          <!-- Row 4: lifecycle -->
+          <div class="h-row">
+            <span class="h-bullet b-life"></span>
+            <div class="h-content">
+              <div class="h-kind">Lifecycle</div>
+              <div class="h-summary">goal_created · daily 8 glasses</div>
+              <div class="h-time">yesterday</div>
+            </div>
+            <span class="h-expand">▸</span>
+          </div>
+
+          <!-- Row 5: tap -->
+          <div class="h-row">
+            <span class="h-bullet b-tap"></span>
+            <div class="h-content">
+              <div class="h-kind">Tap</div>
+              <div class="h-summary">logged</div>
+              <div class="h-time">2 days ago</div>
+            </div>
+            <span class="h-expand">▸</span>
+          </div>
+
+          <!-- Row 6: internal (dimmed — internals toggle off) -->
+          <div class="h-row dimmed">
+            <span class="h-bullet b-int"></span>
+            <div class="h-content">
+              <div class="h-kind">Internal</div>
+              <div class="h-summary">behavior_config_regen</div>
+              <div class="h-time">3 days ago</div>
+            </div>
+            <span class="h-expand">▸</span>
+          </div>
+
+          <div class="load-older">Load older</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      <b>ItemHistory route.</b> Filter chips top-right toggle "Internals". Row 3 (amber) expanded — pretty-printed JSON inline. Internals row (slate) dimmed when toggle off.
+    </div>
+  </div>
+
+  <div class="legend">
+    🟢 tap · 🟡 field_set · 🟣 lifecycle · ⚫ internal
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 3 — T2 GoalEditor Starts before/after
+       ══════════════════════════════════════════ -->
+  <div class="section-h">3 · T2 — Backfillable goals · Starts row placement <span class="sub">before / after</span></div>
+  <p class="lede" style="margin-top:-12px;">Before: Starts row hidden in MoreOptions. After: top-level row, today default, past-date pick = backfill.</p>
+
+  <!-- Phone 3a: BEFORE -->
+  <div class="panel">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"></div>
+        <div class="topbar">
+          <span class="back">‹</span>
+          <span class="title-h">Edit goal</span>
+          <span class="spacer"></span>
+          <span class="edit-h" style="color:var(--fgMuted);font-weight:400;font-size:13px;">Drink water</span>
+        </div>
+        <div class="form-body">
+          <div class="chip-row">
+            <div class="period-chip on">Daily</div>
+            <div class="period-chip">Weekly</div>
+            <div class="period-chip">Custom</div>
+          </div>
+          <div class="form-row">
+            <span class="fr-label">Target</span>
+            <span class="fr-value">8 glasses</span>
+          </div>
+          <div class="form-row">
+            <span class="fr-label">Direction</span>
+            <span class="fr-value">At least</span>
+          </div>
+          <div class="toggle-row">
+            <span>Excused-mode enabled</span>
+            <div class="toggle-pill off"><div class="knob"></div></div>
+          </div>
+          <div class="more-options-row">
+            <span>MoreOptions ▼</span>
+            <span style="font-size:11px;color:var(--fgFaint);">Starts · Ends · advanced</span>
+          </div>
+        </div>
+        <div class="save-bar">
+          <div class="save-btn">Save</div>
+          <div class="cancel-btn">Cancel</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      <span class="tag tradeoff">Before</span>
+      <b>Starts/Ends rows live under MoreOptions today.</b> User has to expand to backfill. Default <code style="font-size:11px;background:var(--surface2);padding:1px 4px;border-radius:3px;">starts_at = NULL</code> → falls back to <code style="font-size:11px;background:var(--surface2);padding:1px 4px;border-radius:3px;">item.created_at</code>.
+    </div>
+  </div>
+
+  <!-- Phone 3b: AFTER -->
+  <div class="panel">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"></div>
+        <div class="topbar">
+          <span class="back">‹</span>
+          <span class="title-h">Edit goal</span>
+          <span class="spacer"></span>
+          <span class="edit-h" style="color:var(--fgMuted);font-weight:400;font-size:13px;">Drink water</span>
+        </div>
+        <div class="form-body">
+          <div class="chip-row">
+            <div class="period-chip on">Daily</div>
+            <div class="period-chip">Weekly</div>
+            <div class="period-chip">Custom</div>
+          </div>
+          <!-- NEW: Starts row at top level -->
+          <div class="form-row new-row">
+            <span class="fr-label">Starts</span>
+            <span class="fr-value">Today (May 21, 2026)</span>
+            <span class="fr-chevron">›</span>
+          </div>
+          <div class="backfill-hint">💡 Pick a past date to backfill attendance from that day</div>
+          <div class="form-row">
+            <span class="fr-label">Target</span>
+            <span class="fr-value">8 glasses</span>
+          </div>
+          <div class="form-row">
+            <span class="fr-label">Direction</span>
+            <span class="fr-value">At least</span>
+          </div>
+          <div class="toggle-row">
+            <span>Excused-mode enabled</span>
+            <div class="toggle-pill off"><div class="knob"></div></div>
+          </div>
+          <div class="more-options-row">
+            <span>MoreOptions ▼</span>
+            <span style="font-size:11px;color:var(--fgFaint);">Ends · advanced</span>
+          </div>
+        </div>
+        <div class="save-bar">
+          <div class="save-btn">Save</div>
+          <div class="cancel-btn">Cancel</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      <span class="tag recommend">After</span>
+      <b>Starts promoted to top-level. Default = today (not NULL).</b> Past-date pick already wired via DateTimePickerSheet (S7 fix D, line 200-216). Math at <code style="font-size:11px;background:var(--surface2);padding:1px 4px;border-radius:3px;">attendancePct.ts:30</code> already clamps to <code style="font-size:11px;background:var(--surface2);padding:1px 4px;border-radius:3px;">max(range.start, goal.starts_at)</code> — no schema/derivation change needed. New primitive name: <b>backfillable goals</b>.
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
