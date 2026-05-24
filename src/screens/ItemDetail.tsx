@@ -15,7 +15,7 @@ import { GoalProgressChip } from '../components/item/GoalProgressChip';
 import { GoalsTile } from '../components/item/GoalsTile';
 import { PastLogsTile } from '../components/ItemDetail/PastLogsTile';
 import { LogDetailSheet } from '../components/LogDetailSheet';
-import type { RecentLogRow } from '../db/actionLogsDao';
+import type { CollapsedLog } from '../lib/collapseLogs';
 import { getItemById } from '../db/itemsDao';
 import { getAssignedLabels, type AssignedLabel } from '../db/labelsDao';
 import { listParents } from '../db/membershipsDao';
@@ -83,7 +83,7 @@ export function ItemDetail({
   // Local bump for post-Log refresh of chip count without remounting.
   const [logBump, setLogBump] = useState<number>(0);
   // Selected log for LogDetailSheet.
-  const [selectedLog, setSelectedLog] = useState<RecentLogRow | null>(null);
+  const [selectedLog, setSelectedLog] = useState<CollapsedLog | null>(null);
 
   const activeGoal: Goal | null = allGoals[activeGoalIndex] ?? null;
   const totalGoals = allGoals.length;
@@ -344,6 +344,7 @@ export function ItemDetail({
       <LogDetailSheet
         visible={selectedLog !== null}
         log={selectedLog}
+        relatedRows={selectedLog?.relatedRows}
         onClose={() => setSelectedLog(null)}
         itemName={item?.name ?? ''}
       />

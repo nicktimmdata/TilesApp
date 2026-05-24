@@ -6,13 +6,14 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { listByItem, type RecentLogRow } from '../../db/actionLogsDao';
+import { collapseByActionedAt, type CollapsedLog } from '../../lib/collapseLogs';
 import { colors, spacing, type as typeStyles } from '../../theme/tokens';
 import type { ColorTokens } from '../../theme/tokens';
 import type { ID } from '../../types';
 
 interface Props {
   itemId: ID;
-  onSelectLog: (log: RecentLogRow) => void;
+  onSelectLog: (log: CollapsedLog) => void;
   onViewAll: () => void;
   refreshKey?: number;
 }
@@ -61,26 +62,24 @@ export function PastLogsTile({ itemId, onSelectLog, onViewAll, refreshKey }: Pro
   const T = scheme === 'dark' ? colors.dark : colors.light;
 
   const [logs, setLogs] = useState<RecentLogRow[] | null>(null);
-  const [total, setTotal] = useState<number>(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // Fetch 5 to detect total > 4 for "View all" affordance; show 4.
-      const rows = await listByItem(itemId, { limit: 5, offset: 0 });
+      // Fetch enough raw rows so that after collapsing we still have 5 collapsed
+      // entries to detect overflow. 20 is generous for typical tap field counts.
+      const rows = await listByItem(itemId, { limit: 20, offset: 0 });
       if (cancelled) return;
       setLogs(rows);
-      // Use count from the DAO response — conservative estimate (capped at 5 here).
-      // ItemHistory shows the real full count; tile shows "5+" if overflow.
-      setTotal(rows.length);
     })();
     return () => {
       cancelled = true;
     };
   }, [itemId, refreshKey]);
 
-  const visible = logs ? logs.slice(0, 4) : [];
-  const hasMore = (logs?.length ?? 0) === 5;
+  const collapsed = logs ? collapseByActionedAt(logs) : null;
+  const visible: CollapsedLog[] = collapsed ? collapsed.slice(0, 4) : [];
+  const hasMore = (collapsed?.length ?? 0) > 4;
 
   return (
     <View style={[styles.tile, { backgroundColor: T.surface, borderColor: T.border }]}>
@@ -88,9 +87,9 @@ export function PastLogsTile({ itemId, onSelectLog, onViewAll, refreshKey }: Pro
       <View style={styles.tileHeader}>
         <Text style={[typeStyles.micro, { color: T.fgSubtle }]}>
           PAST LOGS
-          {total > 0 && (
+          {collapsed && collapsed.length > 0 && (
             <Text style={[typeStyles.micro, { color: T.fgFaint }]}>
-              {' · '}{hasMore ? `${total - 1}+` : total}
+              {' · '}{hasMore ? `${collapsed.length - 1}+` : collapsed.length}
             </Text>
           )}
         </Text>
@@ -100,14 +99,14 @@ export function PastLogsTile({ itemId, onSelectLog, onViewAll, refreshKey }: Pro
       </View>
 
       {/* Loading */}
-      {logs === null && (
+      {collapsed === null && (
         <View style={styles.center}>
           <ActivityIndicator size="small" color={T.fgFaint} />
         </View>
       )}
 
       {/* Empty */}
-      {logs !== null && visible.length === 0 && (
+      {collapsed !== null && visible.length === 0 && (
         <View style={styles.emptyRow}>
           <Text style={[typeStyles.caption, { color: T.fgFaint, fontStyle: 'italic' }]}>
             Nothing logged yet

@@ -67,20 +67,57 @@ function formatDateTime(iso: string): string {
   return `${hh}:${mm} · ${dateStr}`;
 }
 
+// ── pd_name → user-facing label ────────────────────────────────────────────
+const PD_LABEL_MAP: Record<string, string> = {
+  'pd-severity': 'Severity',
+  'pd-count': 'Count',
+  'pd-checked': 'Checked',
+  'pd-dose': 'Dose',
+  'pd-note': 'Note',
+  'pd-duration': 'Duration',
+  'pd-rating': 'Rating',
+  'pd-quantity': 'Quantity',
+};
+
+function userLabel(pdName: string): string {
+  if (PD_LABEL_MAP[pdName]) return PD_LABEL_MAP[pdName];
+  // Strip pd- prefix; title-case with spaces.
+  return pdName
+    .replace(/^pd-/, '')
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (c: string) => c.toUpperCase());
+}
+
+function rowValue(row: RecentLogRow): string | null {
+  if (row.value_text != null) return row.value_text;
+  if (row.value_num != null) return String(row.value_num);
+  if (row.value_date != null) return row.value_date;
+  if (row.value_json != null) return JSON.stringify(row.value_json);
+  return null;
+}
+
 // ── Per-log-fields rows ────────────────────────────────────────────────────
-function FieldsBlock({ log, T }: { log: RecentLogRow; T: ColorTokens }) {
+// Renders field rows from the representative + all relatedRows.
+// Skips pd-tap (shown as Action = "Logged") and pd-actioned_at (shown as Time).
+function FieldsBlock({
+  log,
+  relatedRows = [],
+  T,
+}: {
+  log: RecentLogRow;
+  relatedRows?: RecentLogRow[];
+  T: ColorTokens;
+}) {
+  const SKIP_PD = new Set(['pd-tap', 'pd-actioned_at']);
   const rows: { label: string; value: string }[] = [];
 
-  if (log.pd_name && log.pd_name !== 'pd-tap') {
-    if (log.value_text != null) rows.push({ label: log.pd_name.replace(/^pd-/, ''), value: log.value_text });
-    if (log.value_num != null) rows.push({ label: log.pd_name.replace(/^pd-/, ''), value: String(log.value_num) });
-    if (log.value_date != null) rows.push({ label: log.pd_name.replace(/^pd-/, ''), value: log.value_date });
-    if (log.value_json != null) rows.push({ label: log.pd_name.replace(/^pd-/, ''), value: JSON.stringify(log.value_json) });
-  } else {
-    if (log.value_text != null) rows.push({ label: 'value', value: log.value_text });
-    if (log.value_num != null) rows.push({ label: 'value', value: String(log.value_num) });
-    if (log.value_date != null) rows.push({ label: 'value', value: log.value_date });
-    if (log.value_json != null) rows.push({ label: 'value', value: JSON.stringify(log.value_json) });
+  for (const row of [log, ...relatedRows]) {
+    const pdName = row.pd_name ?? row.property_def_id ?? '';
+    if (SKIP_PD.has(pdName) || pdName === '') continue;
+    const val = rowValue(row);
+    if (val !== null) {
+      rows.push({ label: userLabel(pdName), value: val });
+    }
   }
 
   if (rows.length === 0) {
@@ -113,12 +150,13 @@ function FieldsBlock({ log, T }: { log: RecentLogRow; T: ColorTokens }) {
 interface Props {
   visible: boolean;
   log: RecentLogRow | null;
+  relatedRows?: RecentLogRow[];
   onClose: () => void;
   itemName: string;
 }
 
 // ── Component ──────────────────────────────────────────────────────────────
-export function LogDetailSheet({ visible, log, onClose, itemName }: Props) {
+export function LogDetailSheet({ visible, log, relatedRows, onClose, itemName }: Props) {
   const scheme = useColorScheme();
   const T = resolveT(scheme);
 
@@ -192,7 +230,7 @@ export function LogDetailSheet({ visible, log, onClose, itemName }: Props) {
             <Text style={[typeStyles.micro, { color: T.fgSubtle, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing[2] }]}>
               Fields
             </Text>
-            <FieldsBlock log={log} T={T} />
+            <FieldsBlock log={log} relatedRows={relatedRows} T={T} />
           </View>
         </ScrollView>
       )}

@@ -12,6 +12,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { listByItem, type RecentLogRow } from '../db/actionLogsDao';
+import { collapseByActionedAt, type CollapsedLog } from '../lib/collapseLogs';
 import { LogDetailSheet } from '../components/LogDetailSheet';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { ColorTokens } from '../theme/tokens';
@@ -44,7 +45,7 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
   const [devView, setDevView] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [selected, setSelected] = useState<RecentLogRow | null>(null);
+  const [selected, setSelected] = useState<CollapsedLog | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,17 +84,21 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
   };
 
   const { visible, counts } = useMemo(() => {
-    const v: RecentLogRow[] = [];
+    const rawFiltered: RecentLogRow[] = [];
     const c = { all: 0, logs: 0, edits: 0, lifecycle: 0 };
-    if (!logs) return { visible: v, counts: c };
+    if (!logs) return { visible: [] as CollapsedLog[], counts: c };
     for (const log of logs) {
       const cls = classify(log);
       // In user-readable mode (devView OFF), hide internal lifecycle noise.
       if (cls.internal && !devView) continue;
       c.all++;
       c[cls.bucket]++;
-      if (filter === 'all' || cls.bucket === filter) v.push(log);
+      if (filter === 'all' || cls.bucket === filter) rawFiltered.push(log);
     }
+    // Collapse field_set siblings only in end-user view (dev view shows raw rows).
+    const v: CollapsedLog[] = devView
+      ? rawFiltered.map((r) => ({ ...r, relatedRows: [] }))
+      : collapseByActionedAt(rawFiltered);
     return { visible: v, counts: c };
   }, [logs, filter, devView]);
 
@@ -111,7 +116,7 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
         >
           <Text style={[styles.backGlyph, { color: T.fgSubtle }]}>‹</Text>
         </Pressable>
-        <Text style={[typeStyles.h2, { color: T.fg, flex: 1 }]}>History</Text>
+        <Text style={[typeStyles.h2, { color: T.fg, flex: 1 }]}>Past logs</Text>
         <View style={styles.toggleRow}>
           <Text style={[typeStyles.caption, { color: T.fgSubtle }]}>
             Developer view
@@ -181,6 +186,7 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
       <LogDetailSheet
         visible={selected !== null}
         log={selected}
+        relatedRows={selected?.relatedRows}
         onClose={() => setSelected(null)}
         itemName={itemName ?? ''}
       />
