@@ -26,11 +26,7 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 **Surfaced:** 2026-05-24 from M1-S7.6 phone smoke (`conversation-logging-history-tile`).
 
-**Pinned:** 2026-05-24
-
-Bottom-anchored sheets collide with keyboard + make text-heavy flows hard to navigate / back out of. Concrete pain: MultiPicker new-line-per-item textbox. Cross-cutting — affects `LogDetailSheet`, `MultiPicker`, likely more. Candidate explorations: top-floating sheet, side panel, full-screen modal for text-heavy flows. Needs brainstorm pass before any sprint commits — refine via side conversation `bottom-sheet-ux-pattern`.
-
-Pointers: `src/components/LogDetailSheet.tsx`, `src/components/MultiPicker.tsx` (verify path), `[[flow_b_addfield_sheet_overflow]]` (different scope — overflow-scroll, not keyboard).
+**Status (2026-05-24): graduated to dec-0026** (`docs/decisions/0026-text-entry-pattern.md`). Locks: full-screen Create canonical + single `CreateItemScreen` w/ field-config map; edit-in-place as single inline pattern (no flag, no A/B); mid-modal + keyboard-aware deferred to dogfood signal. Impl scope: rewrite `CreateItem.tsx` + `EditItem.tsx`, graduate `LogDetailSheet.tsx:229` Edit stub, re-evaluate `CommaListRow`. Sprint: M1-S8.x (separate from S8.1 notifications). Convo: `docs/sessions/conversation-bottom-sheet-ux-pattern/`.
 
 ---
 

@@ -28,13 +28,27 @@ Side-quest from `logging-history-tile` (M1-S7.6 phone smoke, 2026-05-24).
 
 **Invariants check:** no conflict. Full-screen Create is UI pattern (not state/data). Strings use user-language ("New to-do" etc) per inv-003. NS-1 reusable upheld — single component, 5 configs.
 
-**Next moves (queued, awaiting user pick):**
-1. Token audit — diff handoff `tokens.js` vs project `src/theme/tokens.ts`; surface missing keys (esp. `BEHAVIOR_HUE` map, soft tints, `overlay`).
-2. Sheet audit — list current `src/components/*Sheet.tsx` + Create call sites for replacement scope.
-3. ADR draft — full-screen Create as canonical reuse pattern (cross-cutting → warrants `docs/decisions/`).
-4. M1-S8.x sprint plan — fold into existing prep doc or open new (current `M1-S8.1-prep.md` = notification infra; this is separate scope).
+**Audit findings (2026-05-24, parallel investigators):**
 
-**Backlog entry:** `docs/backlog.md` Needs-triage (pinned 2026-05-24) — "Bottom-sheet UX pattern — keyboard/textbox flow friction". → graduate to ADR + sprint-plan once direction validated.
+*Token gap (cavecrew-investigator):* 99% match. Single remap needed — handoff `BEHAVIOR_HUE` uses retired keys `recurring_habit` + `checklist` (pre-dec-0017); project schema v2 = `completable` + `per-log-fields` (`src/theme/tokens.ts:177-184` `behaviorHue` + `behaviorSoftHue` records). No token-add work; rewire keys at impl.
+
+*Surface gap (cavecrew-investigator):*
+- **Create flow = single screen** `src/screens/CreateItem.tsx` (all item variants). Plus 3 sheet-based: `GoalEditorSheet`, `ManageLabels` editor, `RegisterTag`.
+- **`LogDetailSheet.tsx:229` Edit = stub** ("coming soon") — design fills this gap.
+- **0 inline-edit surfaces today** — Part 2 = greenfield, not retrofit.
+- **MultiPicker pain = `CommaListRow`** (`src/components/forms/CommaListRow.tsx` wraps `TextAreaRow`, one-per-line parser). Used in `CreateItem` checklist/listItems/trackerCadences + `EditItem:546`.
+- 10 sheets w/ text input total, 8 primary `TextInput` sites.
+
+**Scope read:** redesign = (a) replace 1 screen (`CreateItem` + companion `EditItem`), (b) graduate stub (`LogDetailSheet` edit), (c) ship greenfield inline pattern flag-gated. NOT a 10-sheet rewrite.
+
+**ADR landed:** `docs/decisions/0026-text-entry-pattern.md` (status: accepted, picked B' — leaner than handoff B). Locks: full-screen Create canonical + 1 `CreateItemScreen` w/ field-config map, hue-driven theming via existing `behaviorHue`/`behaviorSoftHue` (no token-add), edit-in-place as single inline pattern (no flag, no A/B), mid-modal + keyboard-aware reserved for dogfood-signal. Open: trigger gesture, Delete location, ring shade, multiline grow-vs-fixed, `BEHAVIOR_HUE` key remap (`recurring_habit`→`completable`, `checklist`→`per-log-fields`). Revisit: dogfood-week-1.
+
+**Next moves (queued):**
+1. `/pm-conversation-wrap` → companion `handoff.md` for impl session. [next]
+2. Separate convo for inline-edit impl details (post-handoff, when sprint kicks off).
+3. M1-S8.x sprint plan — new prep doc (separate from `M1-S8.1-prep.md` notifications).
+
+**Backlog entry:** `docs/backlog.md` Needs-triage (pinned 2026-05-24) → graduated to dec-0026.
 
 ---
 
