@@ -47,12 +47,12 @@ Mock: `docs/design/handoff-drafts/20260523_1832_logging-history-tile_past-logs-a
 - **View-all list = flat.** No day-group separators. Just scrollable rows, same rhythm as tile.
 - **Load-older pagination cap = 50/page.** (v1 mock used ~200; reduced.)
 
-**Decided pending v2:**
-- **Debug-toggle name:** `Show internals` → `Developer view`. (Pending user confirm in response.)
+**Locked (pending v2 render to confirm):**
+- **Debug-toggle name:** `Show internals` → `Developer view`.
 - **Log detail modal:** field order = Item → Action → Time → Source → Fields. Compact rows. Per-log-fields render as expanded inline rows below base 4. Modal scrolls internally past ~70% phone height. Empty state (no fields) shows "No fields captured" note.
+- **Modal CTAs:** Ghost Edit (amber border) + Ghost Delete (danger border) — keep v1 treatment. CTA-style comparison aid: `docs/design/handoff-drafts/20260523_1840_logging-history-tile_cta-style-compare.html`.
 
-**Open Q for v2:**
-- Modal CTA pair — is `Edit + Delete` the right two actions, or add Duplicate / Re-log / Mark-as-test? Visual treatment — solid / ghost (border only) / text-link?
+**All 6 review decisions settled.** v2 render pending.
 
 ---
 
