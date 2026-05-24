@@ -46,3 +46,20 @@ export function localDayEndIso(dayKey: string): string {
 export function todayLocalMidnightISO(): string {
   return localDayStartIso(localTodayKey());
 }
+
+export function formatTime12h(iso: string | Date): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  let h = d.getHours();
+  const m = d.getMinutes();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
+}
+
+export function formatDateTime12h(iso: string | Date): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  const month = d.toLocaleString('default', { month: 'short' });
+  const day = d.getDate();
+  return `${month} ${day} · ${formatTime12h(d)}`;
+}

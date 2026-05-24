@@ -6,6 +6,7 @@
 import { StyleSheet, ScrollView, Text, View, Pressable, ToastAndroid, useColorScheme } from 'react-native';
 import { BottomSheet } from './BottomSheet';
 import type { RecentLogRow } from '../db/actionLogsDao';
+import { formatDateTime12h } from '../lib/dates';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { ColorTokens } from '../theme/tokens';
 
@@ -44,29 +45,6 @@ function sourceColor(source: string, T: ColorTokens): string {
   return T.fgFaint;
 }
 
-// ── Date/time formatting ───────────────────────────────────────────────────
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const month = d.toLocaleString('default', { month: 'short' });
-  const day = d.getDate();
-  const year = d.getFullYear();
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const isToday =
-    d.getFullYear() === today.getFullYear() &&
-    d.getMonth() === today.getMonth() &&
-    d.getDate() === today.getDate();
-  const isYesterday =
-    d.getFullYear() === yesterday.getFullYear() &&
-    d.getMonth() === yesterday.getMonth() &&
-    d.getDate() === yesterday.getDate();
-  const dateStr = isToday ? 'Today' : isYesterday ? 'Yesterday' : `${month} ${day}, ${year}`;
-  return `${hh}:${mm} · ${dateStr}`;
-}
-
 // ── pd_name → user-facing label ────────────────────────────────────────────
 const PD_LABEL_MAP: Record<string, string> = {
   'pd-severity': 'Severity',
@@ -92,7 +70,12 @@ function rowValue(row: RecentLogRow): string | null {
   if (row.value_text != null) return row.value_text;
   if (row.value_num != null) return String(row.value_num);
   if (row.value_date != null) return row.value_date;
-  if (row.value_json != null) return JSON.stringify(row.value_json);
+  if (row.value_json != null) {
+    const v = row.value_json;
+    if (Array.isArray(v)) return v.join(', ');
+    if (typeof v === 'object') return JSON.stringify(v);
+    return String(v);
+  }
   return null;
 }
 
@@ -108,12 +91,13 @@ function FieldsBlock({
   relatedRows?: RecentLogRow[];
   T: ColorTokens;
 }) {
-  const SKIP_PD = new Set(['pd-tap', 'pd-actioned_at']);
+  const SKIP_PD_IDS = new Set(['pd-tap', 'pd-actioned_at']);
   const rows: { label: string; value: string }[] = [];
 
   for (const row of [log, ...relatedRows]) {
+    const pdId = row.property_def_id ?? '';
+    if (SKIP_PD_IDS.has(pdId) || pdId === '') continue;
     const pdName = row.pd_name ?? row.property_def_id ?? '';
-    if (SKIP_PD.has(pdName) || pdName === '') continue;
     const val = rowValue(row);
     if (val !== null) {
       rows.push({ label: userLabel(pdName), value: val });
@@ -202,7 +186,7 @@ export function LogDetailSheet({ visible, log, relatedRows, onClose, itemName }:
             <Text style={[typeStyles.micro, { color: T.fgSubtle, textTransform: 'uppercase', letterSpacing: 0.5 }]}>
               Time
             </Text>
-            <Text style={[typeStyles.mono, { color: T.fg }]}>{formatDateTime(log.actioned_at)}</Text>
+            <Text style={[typeStyles.mono, { color: T.fg }]}>{formatDateTime12h(log.actioned_at)}</Text>
           </View>
 
           {/* Source */}

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { listByItem, type RecentLogRow } from '../db/actionLogsDao';
 import { collapseByActionedAt, type CollapsedLog } from '../lib/collapseLogs';
+import { formatTime12h } from '../lib/dates';
 import { LogDetailSheet } from '../components/LogDetailSheet';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { ColorTokens } from '../theme/tokens';
@@ -228,7 +229,7 @@ function UserRow({
   onPress: () => void;
   T: ColorTokens;
 }) {
-  const time = monoTime(log.actioned_at);
+  const time = formatTime12h(log.actioned_at);
   const date = absDate(log.actioned_at);
   const src = log.source;
 
@@ -271,6 +272,7 @@ function DevRow({
   const cls = classify(log);
   const time = formatTime(log.actioned_at);
   const summary = formatSummary(log);
+  const occTag = log.occurrence_id ? log.occurrence_id.slice(-6) : '—';
   return (
     <Pressable
       onPress={onPress}
@@ -286,6 +288,7 @@ function DevRow({
             {bucketLabel(cls.bucket, cls.internal)}
           </Text>
           <Text style={[typeStyles.caption, { color: T.fgFaint }]}>{time}</Text>
+          <Text style={[typeStyles.mono, { color: T.fgFaint }]}>#{occTag}</Text>
         </View>
         <Text style={[typeStyles.body, { color: T.fg }]} numberOfLines={2}>
           {summary}
@@ -377,11 +380,6 @@ function Footer({
 }
 
 // ── Date/time helpers ─────────────────────────────────────────────────────
-function monoTime(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 function absDate(iso: string): string {
   const d = new Date(iso);
   const today = new Date();
@@ -506,7 +504,7 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   timeCol: {
-    width: 38,
+    width: 64,
   },
   devRow: {
     flexDirection: 'row',

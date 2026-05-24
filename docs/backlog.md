@@ -22,11 +22,23 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Bottom-sheet UX pattern — keyboard/textbox flow friction
+
+**Surfaced:** 2026-05-24 from M1-S7.6 phone smoke (`conversation-logging-history-tile`).
+
+**Pinned:** 2026-05-24
+
+Bottom-anchored sheets collide with keyboard + make text-heavy flows hard to navigate / back out of. Concrete pain: MultiPicker new-line-per-item textbox. Cross-cutting — affects `LogDetailSheet`, `MultiPicker`, likely more. Candidate explorations: top-floating sheet, side panel, full-screen modal for text-heavy flows. Needs brainstorm pass before any sprint commits — refine via side conversation `bottom-sheet-ux-pattern`.
+
+Pointers: `src/components/LogDetailSheet.tsx`, `src/components/MultiPicker.tsx` (verify path), `[[flow_b_addfield_sheet_overflow]]` (different scope — overflow-scroll, not keyboard).
+
+---
+
 ### JSX picker to walk smoke tests in sprint execution
 
 **Surfaced:** 2026-05-21 from M1-S7 phone-smoke session (parallel to multi-goal derivation fix).
 
-**Pinned:** 2026-05-21
+**Status (2026-05-21): dropped** — per user. Held for revisit if smoke-pipeline friction recurs. Pin removed.
 
 Dev tool: render the current sprint's smoke-test checklist as a steppable UI in-app (debug-only surface, maybe under GlobalSettings). User picks a scenario, sees the steps, taps "done" / "fail" per row, and the result aggregates into a session log. Replaces today's flow of bouncing between sprint-summary.html in browser + the actual app on phone.
 
@@ -44,7 +56,7 @@ Pointers: `docs/design/handoff-drafts/s7-sprint-summary.html` §B (today's smoke
 
 **Surfaced:** 2026-05-21 from M1-S7 phone-smoke (post multi-goal derivation fix).
 
-**Pinned:** 2026-05-21
+**Status (2026-05-21): resolved — light decision, see `docs/sessions/M1-S7.5-prep.md` Light decisions / implementation notes.** Locks: entry = ⋯ menu (zero header real estate); destination = full-screen route; scope = own item only (M1); render = collapsed + tap-expand JSON w/ filter chips + color-coded bullets; pagination = cap 200 + "Load older"; lifecycle internals hidden behind toggle. S7.5 sprint work. Decision aid: `docs/design/handoff-drafts/20260521_1300_s75-item-history_audit-trail-tab-aid.html`.
 
 User wants visibility into "what changed on this item and when." Read-only chronological feed of every `action_logs` row scoped to `item_id`, surfaced on ItemDetail. Creation time as first entry; goal CRUD + property edits + tap logs + lifecycle events all in one stream. Mirror of the existing `ActivityLog` debug surface under GlobalSettings but item-scoped.
 
@@ -63,7 +75,7 @@ Pointers: `src/screens/GlobalSettings.tsx` ActivityLog (existing global-scope re
 
 **Surfaced:** 2026-05-21 from M1-S7 phone-smoke. Daily goal on older item shows 4-day denominator vs 1-day on newer item — both expected behavior of current `goal.starts_at ?? item.created_at` clamp, but raises the policy Q: should new goals default to today, item creation, or force-pick?
 
-**Pinned:** 2026-05-21
+**Status (2026-05-21): resolved — light decision, see `docs/sessions/M1-S7.5-prep.md` Light decisions / implementation notes.** Locks: (1) `goal.starts_at` defaults to today + user-pickable; (2) drop item-level "start tracking from" (analysis-range = render-side); (3) defer week-start; (4) calendar-month stays; (5) Starts row promoted to top-level in GoalEditor. New primitive name: **backfillable goals** (past-date pick = backfill, math already supports). S7.5 sprint work. Decision aid: `docs/design/handoff-drafts/20260521_1100_start-date-policy_goal-editor-backfill-aid.html`.
 
 **Decisions cluster (probably splits into ≥2 ADRs):**
 - **Goal.starts_at default at create.** Today? `item.created_at` (current fallback)? Picker w/ no default? Today: NULL → fallback to item.created_at in `attendancePct.ts:25` + `goalsOverdue.ts:23` clamps. Dilutes new-goal attendance w/ pre-existing item history.
@@ -87,7 +99,7 @@ Cluster of 7 findings from dev-client APK exercise of Goals sprint. Each worth i
 - **ItemDetail stale-state on return from GoalsBreakdown/EditItem** — chip + tile don't re-fetch on stack-pop. Must exit + reopen to refresh. Root: `useEffect` deps `[item]` only; goalsDao writes don't notify. Fix shapes: (a) refreshKey routed from App.tsx on goal CRUD (matches Landing/EditItem pattern), (b) focus-event hook, (c) explicit `onGoalsChanged` callback. Lean (a).
 - **`attendancePct` calc range bound** — currently last-30-days unconditionally. New goals show "3% attendance" (29 days of zeros). Should clamp to `max(range.start, goal.starts_at ?? item.created_at)`. Fix in `src/derivations/lib/attendancePct.ts` + ItemDetail/GoalsBreakdown callers.
 - **`currentStreak` returning 1 not 0 on day-0** — smoke doc predicted "streak counts closed periods only, current in-progress doesn't increment." Shipped code includes current period. Decide canonical semantic: (a) doc wrong / code right (streak = met-periods including current), OR (b) doc right / code walk starts at `previousPeriodStart(asof)`. Lean (a) — matches user-intuition "I'm on a 1-day streak after today's first met."
-- **DateTimeRow Starts/Ends stub** — dec-0024 key_lock #3 picker-deferral hits user immediately in GoalEditorSheet. Promote priority. `DateTimePickerSheet` already exists from Xb (`src/components/forms/DateTimePickerSheet.tsx`); replace stub `onPress` with sheet-launch + value capture.
+- **DateTimeRow Starts/Ends stub** — ✅ RESOLVED 2026-05-21 in S7 fix D (uncommitted). `GoalEditorSheet.tsx:200-216` wires `DateTimePickerSheet` for Starts/Ends rows. Note still under MoreOptions collapse — promotion to top-level w/ today default = separate work, tracked in S7.5 prep "Start-date policy + backfillable goals" light decision.
 - **Goals tile cycle indicator non-functional** — multi-goal cycle dots render but tap doesn't cycle. Need: tap dots → next goal becomes active visual. Adjacent: drag-and-drop reorder to set "primary" cycle position.
 - **Log button missing on ItemDetail** — primary action for tappable items. Today only Edit + back chevron in header. Want explicit Log button — placement TBD (FAB? header action button? body bar?).
 - **EditItem Save flow after Goals CRUD** — user opens GoalEditorSheet from EditItem, saves a goal, then sees EditItem's `dirty` flag unchanged (goals write through goalsDao independently, NOT via EditItem's batched Save). "Cancel" feels wrong because goal already committed. Fix: (a) Save always exits even if `!dirty` (no-op if nothing else dirty), OR (b) Cancel exits cleanly w/o discard-prompt when only goals were edited.
@@ -295,6 +307,18 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 ---
 
 ## Build-when items
+
+### Sync tz-sensitive test assertions to local-TZ contract
+
+**Trigger:** before M1-S8.1 sprint open (or any "all-green" jest baseline reset). Currently blocks `npx jest` from returning 412/412.
+
+**Today:** 25 of 27 jest failures (M1-S7.6 baseline 385/412) are assertion drift after `ts-normalization-fix` (commits `d37e7f7`, `846846e`) landed `todayLocalMidnightISO()` + local-TZ calendar-day calc. Tests still assert UTC midnight (`2026-05-24T00:00:00.000Z`); production code now returns local-midnight-as-UTC-ISO (`2026-05-24T04:00:00.000Z` for EDT). Affected suites: `src/lib/__tests__/dates.test.ts`, `src/derivations/__tests__/{periodWindow, periodCount, attendancePct, goalProgressPct, goalMet, currentStreak}.test.ts`. Remaining 2 failures (`propertyDefsDao.createScoped`, `itemsDaoClone.atomicity`) are intermittent suite-pollution carried from S7 — separate issue.
+
+**Migration path:** test-fixture sweep. For each failing assertion, recompute expected ISO using the same `todayLocalMidnightISO()` / `localDayStartIso()` helpers production code uses, OR mock the host TZ in test setup to UTC so the contract collapses (cleaner but changes the surface area we test). Sized: ~1 hour if mock-TZ path picked; ~3 hours if per-assertion rewrite. No production code changes; no schema impact.
+
+Pointers: `docs/sessions/conversation-ts-normalization-fix/handoff.md` (permanent wrap that did NOT include this test sync); `src/lib/dates.ts` (helpers); commit `846846e` (last touch to the contract).
+
+---
 
 ### Stack rework — flexible navigation
 

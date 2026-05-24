@@ -482,6 +482,7 @@ export default function App() {
             }
             onOpenHistory={(id, name) => push({ kind: 'item-history', itemId: id, itemName: name })}
             refreshKey={refreshKey}
+            promptForFields={promptForFields}
           />
         );
       case 'widget-stub':

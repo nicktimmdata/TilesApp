@@ -26,7 +26,7 @@ import { goalMet } from '../derivations/goalMet';
 import { attendancePct } from '../derivations/lib/attendancePct';
 import { windowBounds, previousPeriodStart } from '../derivations/lib/periodWindow';
 import type { DerivContext } from '../derivations/types';
-import { logTap } from '../lib/tapLog';
+import { logTap, type LogTapInput } from '../lib/tapLog';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { Goal, ID, Item } from '../types';
 
@@ -41,6 +41,7 @@ interface Props {
   // goals (edit-item save, goals-breakdown back). Adds to useEffect deps so
   // chip + tile re-fetch without remounting ItemDetail. Fix #1 (s7 smoke).
   refreshKey?: number;
+  promptForFields?: LogTapInput['promptForFields'];
 }
 
 // Decision 0001 — internal label_type.name → user-facing section header.
@@ -64,6 +65,7 @@ export function ItemDetail({
   onOpenGoalsBreakdown,
   onOpenHistory,
   refreshKey,
+  promptForFields,
 }: Props) {
   const scheme = useColorScheme();
   const T = scheme === 'dark' ? colors.dark : colors.light;
@@ -179,7 +181,7 @@ export function ItemDetail({
   const handleLog = async () => {
     if (!item) return;
     try {
-      await logTap({ item, gesture: 'right_half_tap' });
+      await logTap({ item, gesture: 'right_half_tap', promptForFields });
       setLogBump((k) => k + 1);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));

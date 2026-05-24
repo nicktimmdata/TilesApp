@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { listByItem, type RecentLogRow } from '../../db/actionLogsDao';
 import { collapseByActionedAt, type CollapsedLog } from '../../lib/collapseLogs';
+import { formatTime12h } from '../../lib/dates';
 import { colors, spacing, type as typeStyles } from '../../theme/tokens';
 import type { ColorTokens } from '../../theme/tokens';
 import type { ID } from '../../types';
@@ -39,14 +40,6 @@ function absDate(iso: string): string {
   const diffDays = diffMs / 86400_000;
   if (diffDays <= 7) return `${days[d.getDay()]} ${months[d.getMonth()]} ${d.getDate()}`;
   return `${months[d.getMonth()]} ${d.getDate()}`;
-}
-
-// ── Time label (HH:MM) ─────────────────────────────────────────────────────
-function monoTime(iso: string): string {
-  const d = new Date(iso);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
 }
 
 // ── Source chip color ──────────────────────────────────────────────────────
@@ -127,7 +120,7 @@ export function PastLogsTile({ itemId, onSelectLog, onViewAll, refreshKey }: Pro
         >
           {/* Mono time (32px wide) */}
           <Text style={[typeStyles.mono, styles.timeCol, { color: T.fgFaint }]}>
-            {monoTime(log.actioned_at)}
+            {formatTime12h(log.actioned_at)}
           </Text>
 
           {/* Abs date */}
@@ -176,7 +169,7 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   timeCol: {
-    width: 38,
+    width: 64,
   },
   emptyRow: {
     paddingHorizontal: spacing[4],

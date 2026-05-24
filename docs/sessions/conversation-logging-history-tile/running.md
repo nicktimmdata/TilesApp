@@ -1,6 +1,7 @@
 # Conversation: logging-history-tile
 
 Started: 2026-05-23
+Last resumed: 2026-05-24
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
 
@@ -9,6 +10,8 @@ Started: 2026-05-23
 ## State
 
 End-user-friendly logging history surface on ItemDetail body. Picked up pre-S8.1 (2026-05-23) from M1-S8.1 forward-plan note.
+
+Children: bottom-sheet-ux-pattern (started 2026-05-24)
 
 **Prior context (already shipped):** M1-S7.5 landed `ItemHistory` as full-screen route via ⋯ → "View history". That surface is **debug-flavored audit trail** — color-bullet event_type rows, All/Logs/Edits/Lifecycle filter chips, tap-expand raw JSON modal, Show-internals toggle, cap-200 + Load-older pagination. Reads from `action_logs` w/ `kind` filter. Source: `src/screens/ItemHistory.tsx`, dec ref in S7.5 wrap commit `d5588ef`.
 

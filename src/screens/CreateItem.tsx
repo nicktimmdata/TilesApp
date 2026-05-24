@@ -42,6 +42,7 @@ import {
 import { createScoped } from '../db/propertyDefsDao';
 import { recordAction } from '../db/writePath';
 import { CUSTOM_FIELD_TYPE_TO_PD_TYPE } from '../lib/customFieldTypes';
+import { formatDateTime12h } from '../lib/dates';
 import { newId } from '../lib/id';
 import { presetFor } from '../lib/pickerPresets';
 import { type QuickPickToken, quickPickResolve } from '../lib/quickPickResolve';
@@ -925,10 +926,7 @@ const styles = StyleSheet.create({
 void ScrollView;
 
 function formatDtForDisplay(iso: string): string {
-  const d = new Date(iso);
-  const date = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return `${date} · ${time}`;
+  return formatDateTime12h(iso);
 }
 
 function buildRoutineRules(
