@@ -14,6 +14,7 @@ import {
 import { listByItem, type RecentLogRow } from '../db/actionLogsDao';
 import { LogDetailSheet } from '../components/LogDetailSheet';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
+import type { ColorTokens } from '../theme/tokens';
 import type { ID } from '../types';
 
 interface Props {
@@ -219,7 +220,7 @@ function UserRow({
 }: {
   log: RecentLogRow;
   onPress: () => void;
-  T: typeof colors.light;
+  T: ColorTokens;
 }) {
   const time = monoTime(log.actioned_at);
   const date = absDate(log.actioned_at);
@@ -259,7 +260,7 @@ function DevRow({
 }: {
   log: RecentLogRow;
   onPress: () => void;
-  T: typeof colors.light;
+  T: ColorTokens;
 }) {
   const cls = classify(log);
   const time = formatTime(log.actioned_at);
@@ -300,7 +301,7 @@ function Chip({
   count: number;
   active: boolean;
   onPress: () => void;
-  T: typeof colors.light;
+  T: ColorTokens;
 }) {
   return (
     <Pressable
@@ -333,7 +334,7 @@ function Footer({
   loading: boolean;
   onLoadMore: () => void;
   loadedCount: number;
-  T: typeof colors.light;
+  T: ColorTokens;
 }) {
   if (loading) {
     return (

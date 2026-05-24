@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { listByItem, type RecentLogRow } from '../../db/actionLogsDao';
 import { colors, spacing, type as typeStyles } from '../../theme/tokens';
+import type { ColorTokens } from '../../theme/tokens';
 import type { ID } from '../../types';
 
 interface Props {
@@ -48,7 +49,7 @@ function monoTime(iso: string): string {
 }
 
 // ── Source chip color ──────────────────────────────────────────────────────
-function sourceColor(source: string, T: typeof colors.light): string {
+function sourceColor(source: string, T: ColorTokens): string {
   if (source === 'nfc') return T.teal;
   if (source === 'widget') return T.indigo;
   return T.fgFaint;

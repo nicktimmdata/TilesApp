@@ -7,10 +7,11 @@ import { StyleSheet, ScrollView, Text, View, Pressable, ToastAndroid, useColorSc
 import { BottomSheet } from './BottomSheet';
 import type { RecentLogRow } from '../db/actionLogsDao';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
+import type { ColorTokens } from '../theme/tokens';
 
 // ── Action label mapping (NS-3: user-language) ─────────────────────────────
 function actionLabel(log: RecentLogRow): string {
-  const et = log.event_type;
+  const et: string = log.event_type; // widen to string — EventType = 'field_set' | 'lifecycle'
   if (et === 'field_set') {
     const name = log.pd_name ?? log.property_def_id ?? '';
     if (name === 'pd-tap' || name === '') return 'Logged';
@@ -25,25 +26,22 @@ function actionLabel(log: RecentLogRow): string {
     if (kind === 'set_template') return 'Template set';
     if (kind === 'archive') return 'Item archived';
     if (kind === 'restore') return 'Item restored';
-    if (kind) return kind.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    if (kind) return kind.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
     return 'Lifecycle event';
   }
-  if (et === 'tap') return 'Logged';
-  if (et === 'undo') return 'Undone';
-  if (et === 'skip') return 'Skipped';
-  return et.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  // Future event_type values (tap, undo, skip, etc.) — user-friendly fallback
+  return et.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
 }
 
 // ── Source chip color ──────────────────────────────────────────────────────
-type SourceKey = 'nfc' | 'widget' | 'manual' | string;
-function sourceColor(source: SourceKey, T: ReturnType<typeof resolveT>): string {
+function resolveT(scheme: 'light' | 'dark' | null | undefined): ColorTokens {
+  return scheme === 'dark' ? colors.dark : colors.light;
+}
+
+function sourceColor(source: string, T: ColorTokens): string {
   if (source === 'nfc') return T.teal;
   if (source === 'widget') return T.indigo;
   return T.fgFaint;
-}
-
-function resolveT(scheme: 'light' | 'dark' | null | undefined) {
-  return scheme === 'dark' ? colors.dark : colors.light;
 }
 
 // ── Date/time formatting ───────────────────────────────────────────────────
@@ -70,7 +68,7 @@ function formatDateTime(iso: string): string {
 }
 
 // ── Per-log-fields rows ────────────────────────────────────────────────────
-function FieldsBlock({ log, T }: { log: RecentLogRow; T: ReturnType<typeof resolveT> }) {
+function FieldsBlock({ log, T }: { log: RecentLogRow; T: ColorTokens }) {
   const rows: { label: string; value: string }[] = [];
 
   if (log.pd_name && log.pd_name !== 'pd-tap') {
