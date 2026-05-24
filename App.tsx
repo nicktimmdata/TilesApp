@@ -62,7 +62,7 @@ type Route =
   | { kind: 'log-fields-builder'; itemId: string; itemName: string }
   | { kind: 'activity-log' }
   | { kind: 'goals-breakdown'; itemId: string; goalId?: string }
-  | { kind: 'item-history'; itemId: string };
+  | { kind: 'item-history'; itemId: string; itemName?: string };
 
 type AppState =
   | { kind: 'loading' }
@@ -480,7 +480,7 @@ export default function App() {
             onOpenGoalsBreakdown={(itemId, goalId) =>
               push({ kind: 'goals-breakdown', itemId, goalId })
             }
-            onOpenHistory={(id) => push({ kind: 'item-history', itemId: id })}
+            onOpenHistory={(id, name) => push({ kind: 'item-history', itemId: id, itemName: name })}
             refreshKey={refreshKey}
           />
         );
@@ -524,7 +524,7 @@ export default function App() {
           />
         );
       case 'item-history':
-        return <ItemHistory itemId={route.itemId} onBack={back} />;
+        return <ItemHistory itemId={route.itemId} itemName={route.itemName} onBack={back} />;
     }
   }
 

@@ -13,6 +13,9 @@ import { LabelChip } from '../components/LabelChip';
 import { NavShell } from '../components/nav/NavShell';
 import { GoalProgressChip } from '../components/item/GoalProgressChip';
 import { GoalsTile } from '../components/item/GoalsTile';
+import { PastLogsTile } from '../components/ItemDetail/PastLogsTile';
+import { LogDetailSheet } from '../components/LogDetailSheet';
+import type { RecentLogRow } from '../db/actionLogsDao';
 import { getItemById } from '../db/itemsDao';
 import { getAssignedLabels, type AssignedLabel } from '../db/labelsDao';
 import { listParents } from '../db/membershipsDao';
@@ -33,7 +36,7 @@ interface Props {
   onOpenList: (listId: ID) => void;
   onEdit: (itemId: ID) => void;
   onOpenGoalsBreakdown: (itemId: ID, goalId?: ID) => void;
-  onOpenHistory: (itemId: ID) => void;
+  onOpenHistory: (itemId: ID, itemName?: string) => void;
   // Parent bumps this when returning from a route that may have mutated
   // goals (edit-item save, goals-breakdown back). Adds to useEffect deps so
   // chip + tile re-fetch without remounting ItemDetail. Fix #1 (s7 smoke).
@@ -79,6 +82,8 @@ export function ItemDetail({
   const [lastMetLabel, setLastMetLabel] = useState<string>('—');
   // Local bump for post-Log refresh of chip count without remounting.
   const [logBump, setLogBump] = useState<number>(0);
+  // Selected log for LogDetailSheet.
+  const [selectedLog, setSelectedLog] = useState<RecentLogRow | null>(null);
 
   const activeGoal: Goal | null = allGoals[activeGoalIndex] ?? null;
   const totalGoals = allGoals.length;
@@ -226,7 +231,7 @@ export function ItemDetail({
                 id: 'history',
                 name: 'View history',
                 glyph: '🕰️',
-                onPress: () => onOpenHistory(itemId),
+                onPress: () => onOpenHistory(itemId, item?.name),
               },
             ],
           },
@@ -286,6 +291,13 @@ export function ItemDetail({
               }
             />
 
+            <PastLogsTile
+              itemId={item.id}
+              refreshKey={logBump}
+              onSelectLog={setSelectedLog}
+              onViewAll={() => onOpenHistory(item.id, item.name)}
+            />
+
             {sectionOrder.map((typeName) => {
               const list = labelsByType.get(typeName) ?? [];
               return (
@@ -328,6 +340,13 @@ export function ItemDetail({
           </ScrollView>
         </>
       )}
+
+      <LogDetailSheet
+        visible={selectedLog !== null}
+        log={selectedLog}
+        onClose={() => setSelectedLog(null)}
+        itemName={item?.name ?? ''}
+      />
     </NavShell>
   );
 }

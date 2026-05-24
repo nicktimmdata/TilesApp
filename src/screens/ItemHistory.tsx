@@ -2,41 +2,45 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   Platform,
   Pressable,
-  ScrollView,
   StatusBar,
   StyleSheet,
   Switch,
   Text,
   View,
+  useColorScheme,
 } from 'react-native';
 import { listByItem, type RecentLogRow } from '../db/actionLogsDao';
+import { LogDetailSheet } from '../components/LogDetailSheet';
 import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { ID } from '../types';
 
 interface Props {
   itemId: ID;
+  itemName?: string;
   onBack: () => void;
 }
 
 type FilterMode = 'all' | 'logs' | 'edits' | 'lifecycle';
 
-const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
-const PAGE_SIZE = 200;
+const PAGE_SIZE = 50;
 
 // Per-item chronological feed of action_logs (Light decision #3, S7.5).
-// Read-only mirror of GlobalSettings → ActivityLog but scoped to one item.
-// Filter chips bucket events; "Show internals" toggle reveals lifecycle
-// noise (behavior_config_regen, set_template) hidden by default.
-export function ItemHistory({ itemId, onBack }: Props) {
+// S7.6: dual-mode — Developer view OFF = user-readable rows (time + abs date +
+// source chip); ON = S7.5 debug-flavored view (event_type bullets, filter chips,
+// lifecycle rows). Shared LogDetailSheet replaces JSON-dump Modal.
+export function ItemHistory({ itemId, itemName, onBack }: Props) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
+
   const [logs, setLogs] = useState<RecentLogRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterMode>('all');
-  const [showInternals, setShowInternals] = useState(false);
+  // Developer view: OFF = end-user readable rows; ON = debug-flavored view.
+  const [devView, setDevView] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [selected, setSelected] = useState<RecentLogRow | null>(null);
@@ -83,17 +87,18 @@ export function ItemHistory({ itemId, onBack }: Props) {
     if (!logs) return { visible: v, counts: c };
     for (const log of logs) {
       const cls = classify(log);
-      if (cls.internal && !showInternals) continue;
+      // In user-readable mode (devView OFF), hide internal lifecycle noise.
+      if (cls.internal && !devView) continue;
       c.all++;
       c[cls.bucket]++;
       if (filter === 'all' || cls.bucket === filter) v.push(log);
     }
     return { visible: v, counts: c };
-  }, [logs, filter, showInternals]);
+  }, [logs, filter, devView]);
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
+    <View style={[styles.screen, { backgroundColor: T.bg }]}>
+      <View style={[styles.header, { borderBottomColor: T.border, backgroundColor: T.surface }]}>
         <Pressable
           onPress={onBack}
           accessibilityLabel="Back"
@@ -108,42 +113,25 @@ export function ItemHistory({ itemId, onBack }: Props) {
         <Text style={[typeStyles.h2, { color: T.fg, flex: 1 }]}>History</Text>
         <View style={styles.toggleRow}>
           <Text style={[typeStyles.caption, { color: T.fgSubtle }]}>
-            Internals
+            Developer view
           </Text>
           <Switch
-            value={showInternals}
-            onValueChange={setShowInternals}
-            accessibilityLabel="Show internal lifecycle events"
+            value={devView}
+            onValueChange={setDevView}
+            accessibilityLabel="Developer view — show internal lifecycle events"
           />
         </View>
       </View>
 
-      <View style={styles.chipStrip}>
-        <Chip
-          label="All"
-          count={counts.all}
-          active={filter === 'all'}
-          onPress={() => setFilter('all')}
-        />
-        <Chip
-          label="Logs"
-          count={counts.logs}
-          active={filter === 'logs'}
-          onPress={() => setFilter('logs')}
-        />
-        <Chip
-          label="Edits"
-          count={counts.edits}
-          active={filter === 'edits'}
-          onPress={() => setFilter('edits')}
-        />
-        <Chip
-          label="Lifecycle"
-          count={counts.lifecycle}
-          active={filter === 'lifecycle'}
-          onPress={() => setFilter('lifecycle')}
-        />
-      </View>
+      {/* Filter chips — only shown in developer view */}
+      {devView && (
+        <View style={[styles.chipStrip, { borderBottomColor: T.divider, backgroundColor: T.surface }]}>
+          <Chip label="All" count={counts.all} active={filter === 'all'} onPress={() => setFilter('all')} T={T} />
+          <Chip label="Logs" count={counts.logs} active={filter === 'logs'} onPress={() => setFilter('logs')} T={T} />
+          <Chip label="Edits" count={counts.edits} active={filter === 'edits'} onPress={() => setFilter('edits')} T={T} />
+          <Chip label="Lifecycle" count={counts.lifecycle} active={filter === 'lifecycle'} onPress={() => setFilter('lifecycle')} T={T} />
+        </View>
+      )}
 
       {error && (
         <View style={styles.errorBox}>
@@ -169,9 +157,13 @@ export function ItemHistory({ itemId, onBack }: Props) {
         <FlatList
           data={visible}
           keyExtractor={(l) => l.id}
-          renderItem={({ item }) => (
-            <Row log={item} onPress={() => setSelected(item)} />
-          )}
+          renderItem={({ item }) =>
+            devView ? (
+              <DevRow log={item} onPress={() => setSelected(item)} T={T} />
+            ) : (
+              <UserRow log={item} onPress={() => setSelected(item)} T={T} />
+            )
+          }
           contentContainerStyle={styles.list}
           ListFooterComponent={
             <Footer
@@ -179,93 +171,29 @@ export function ItemHistory({ itemId, onBack }: Props) {
               loading={loadingMore}
               onLoadMore={loadMore}
               loadedCount={logs.length}
+              T={T}
             />
           }
         />
       )}
 
-      <Modal
+      <LogDetailSheet
         visible={selected !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelected(null)}
-      >
-        <View style={styles.modalScrim}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setSelected(null)}
-          />
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={[typeStyles.h2, { color: T.fg, flex: 1 }]}>
-                Event detail
-              </Text>
-              <Pressable onPress={() => setSelected(null)} hitSlop={8}>
-                <Text
-                  style={[
-                    typeStyles.body,
-                    { color: T.teal, fontWeight: '600' },
-                  ]}
-                >
-                  Close
-                </Text>
-              </Pressable>
-            </View>
-            {selected && (
-              <ScrollView style={styles.modalScroll}>
-                <DetailKV k="id" v={selected.id} />
-                <DetailKV k="created_at" v={selected.created_at} />
-                <DetailKV k="actioned_at" v={selected.actioned_at} />
-                <DetailKV k="event_type" v={selected.event_type} />
-                {selected.behavior && (
-                  <DetailKV k="behavior" v={selected.behavior} />
-                )}
-                <DetailKV k="source" v={selected.source} />
-                <DetailKV k="item_id" v={selected.item_id} />
-                {selected.property_def_id && (
-                  <DetailKV
-                    k="property_def_id"
-                    v={selected.property_def_id}
-                  />
-                )}
-                {selected.pd_name && (
-                  <DetailKV k="pd_name" v={selected.pd_name} />
-                )}
-                {selected.value_text != null && (
-                  <DetailKV k="value_text" v={selected.value_text} />
-                )}
-                {selected.value_num != null && (
-                  <DetailKV k="value_num" v={String(selected.value_num)} />
-                )}
-                {selected.value_date != null && (
-                  <DetailKV k="value_date" v={selected.value_date} />
-                )}
-                {selected.value_json != null && (
-                  <DetailKV
-                    k="value_json"
-                    v={JSON.stringify(selected.value_json, null, 2)}
-                  />
-                )}
-                {selected.payload && (
-                  <DetailKV
-                    k="payload"
-                    v={JSON.stringify(selected.payload, null, 2)}
-                  />
-                )}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
+        log={selected}
+        onClose={() => setSelected(null)}
+        itemName={itemName ?? ''}
+      />
     </View>
   );
 }
 
+// ── classify helper (unchanged from S7.5) ─────────────────────────────────
 function classify(log: RecentLogRow): {
   bucket: 'logs' | 'edits' | 'lifecycle';
   color: string;
   internal: boolean;
 } {
+  const T = colors.light; // color only used in dev view where theme ≈ light; OK approximation
   if (log.event_type === 'lifecycle') {
     const payload = (log.payload ?? {}) as Record<string, unknown>;
     const action = String(
@@ -283,56 +211,129 @@ function classify(log: RecentLogRow): {
   return { bucket: 'edits', color: T.amber, internal: false };
 }
 
+// ── User-readable row (devView OFF) ────────────────────────────────────────
+function UserRow({
+  log,
+  onPress,
+  T,
+}: {
+  log: RecentLogRow;
+  onPress: () => void;
+  T: typeof colors.light;
+}) {
+  const time = monoTime(log.actioned_at);
+  const date = absDate(log.actioned_at);
+  const src = log.source;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.userRow,
+        { borderBottomColor: T.divider, backgroundColor: pressed ? T.surface2 : T.surface },
+      ]}
+    >
+      <Text style={[typeStyles.mono, styles.timeCol, { color: T.fgFaint }]}>{time}</Text>
+      <Text style={[typeStyles.caption, { color: T.fgMuted, flex: 1 }]}>{date}</Text>
+      <Text
+        style={[
+          typeStyles.micro,
+          {
+            color: src === 'nfc' ? T.teal : src === 'widget' ? T.indigo : T.fgFaint,
+            textTransform: 'uppercase',
+            letterSpacing: 0.4,
+          },
+        ]}
+      >
+        {src}
+      </Text>
+    </Pressable>
+  );
+}
+
+// ── Developer-view row (devView ON — S7.5 debug flavor) ────────────────────
+function DevRow({
+  log,
+  onPress,
+  T,
+}: {
+  log: RecentLogRow;
+  onPress: () => void;
+  T: typeof colors.light;
+}) {
+  const cls = classify(log);
+  const time = formatTime(log.actioned_at);
+  const summary = formatSummary(log);
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.devRow,
+        { borderBottomColor: T.divider, backgroundColor: pressed ? T.surface2 : T.surface },
+      ]}
+    >
+      <View style={[styles.bullet, { backgroundColor: cls.color }]} />
+      <View style={styles.rowBody}>
+        <View style={styles.rowHead}>
+          <Text style={[typeStyles.caption, { color: cls.color, fontWeight: '600' }]}>
+            {bucketLabel(cls.bucket, cls.internal)}
+          </Text>
+          <Text style={[typeStyles.caption, { color: T.fgFaint }]}>{time}</Text>
+        </View>
+        <Text style={[typeStyles.body, { color: T.fg }]} numberOfLines={2}>
+          {summary}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+// ── Chip ──────────────────────────────────────────────────────────────────
 function Chip({
   label,
   count,
   active,
   onPress,
+  T,
 }: {
   label: string;
   count: number;
   active: boolean;
   onPress: () => void;
+  T: typeof colors.light;
 }) {
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        active && styles.chipOn,
+        { borderColor: T.border, backgroundColor: active ? T.fg : T.surface },
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text
-        style={[
-          typeStyles.caption,
-          { color: active ? T.surface : T.fg, fontWeight: '600' },
-        ]}
-      >
+      <Text style={[typeStyles.caption, { color: active ? T.surface : T.fg, fontWeight: '600' }]}>
         {label}
       </Text>
-      <Text
-        style={[
-          typeStyles.caption,
-          { color: active ? T.borderStrong : T.fgFaint, marginLeft: 4 },
-        ]}
-      >
+      <Text style={[typeStyles.caption, { color: active ? T.borderStrong : T.fgFaint, marginLeft: 4 }]}>
         {count}
       </Text>
     </Pressable>
   );
 }
 
+// ── Footer ────────────────────────────────────────────────────────────────
 function Footer({
   hasMore,
   loading,
   onLoadMore,
   loadedCount,
+  T,
 }: {
   hasMore: boolean;
   loading: boolean;
   onLoadMore: () => void;
   loadedCount: number;
+  T: typeof colors.light;
 }) {
   if (loading) {
     return (
@@ -347,7 +348,7 @@ function Footer({
         onPress={onLoadMore}
         style={({ pressed }) => [
           styles.loadMoreButton,
-          pressed && { backgroundColor: T.surface2 },
+          { borderTopColor: T.divider, backgroundColor: pressed ? T.surface2 : T.surface },
         ]}
       >
         <Text style={[typeStyles.body, { color: T.teal, fontWeight: '600' }]}>
@@ -368,62 +369,41 @@ function Footer({
   return null;
 }
 
-function DetailKV({ k, v }: { k: string; v: string }) {
-  return (
-    <View style={styles.kvRow}>
-      <Text
-        style={[typeStyles.caption, { color: T.fgSubtle, fontWeight: '600' }]}
-      >
-        {k}
-      </Text>
-      <Text style={[typeStyles.body, { color: T.fg }]} selectable>
-        {v}
-      </Text>
-    </View>
-  );
+// ── Date/time helpers ─────────────────────────────────────────────────────
+function monoTime(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-function Row({
-  log,
-  onPress,
-}: {
-  log: RecentLogRow;
-  onPress: () => void;
-}) {
-  const cls = classify(log);
-  const time = formatTime(log.actioned_at);
-  const summary = formatSummary(log);
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        pressed && { backgroundColor: T.surface2 },
-      ]}
-    >
-      <View style={[styles.bullet, { backgroundColor: cls.color }]} />
-      <View style={styles.rowBody}>
-        <View style={styles.rowHead}>
-          <Text style={[typeStyles.caption, { color: cls.color, fontWeight: '600' }]}>
-            {bucketLabel(cls.bucket, cls.internal)}
-          </Text>
-          <Text style={[typeStyles.caption, { color: T.fgFaint }]}>{time}</Text>
-        </View>
-        <Text
-          style={[typeStyles.body, { color: T.fg }]}
-          numberOfLines={2}
-        >
-          {summary}
-        </Text>
-      </View>
-    </Pressable>
-  );
+function absDate(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+  if (sameDay(d, today)) return 'Today';
+  if (sameDay(d, yesterday)) return 'Yesterday';
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const diffMs = today.getTime() - d.getTime();
+  if (diffMs / 86400_000 <= 7) return `${days[d.getDay()]} ${months[d.getMonth()]} ${d.getDate()}`;
+  return `${months[d.getMonth()]} ${d.getDate()}`;
 }
 
-function bucketLabel(
-  bucket: 'logs' | 'edits' | 'lifecycle',
-  internal: boolean
-): string {
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${m}/${day} ${hh}:${mm}`;
+}
+
+// ── Dev-view helpers (S7.5 carried forward) ───────────────────────────────
+function bucketLabel(bucket: 'logs' | 'edits' | 'lifecycle', internal: boolean): string {
   if (internal) return 'Internal';
   if (bucket === 'logs') return 'Log';
   if (bucket === 'edits') return 'Edit';
@@ -463,19 +443,9 @@ function formatValue(log: RecentLogRow): string {
   return '';
 }
 
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${m}/${day} ${hh}:${mm}`;
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: T.bg,
     paddingTop: STATUS_BAR_HEIGHT,
   },
   header: {
@@ -485,8 +455,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: T.border,
-    backgroundColor: T.surface,
   },
   backButton: {
     width: 40,
@@ -510,8 +478,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: T.divider,
-    backgroundColor: T.surface,
   },
   chip: {
     flexDirection: 'row',
@@ -520,23 +486,26 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[1],
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: T.border,
-    backgroundColor: T.surface,
-  },
-  chipOn: {
-    backgroundColor: T.fg,
-    borderColor: T.fg,
   },
   list: {
     paddingVertical: spacing[2],
   },
-  row: {
+  userRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: spacing[2],
+  },
+  timeCol: {
+    width: 38,
+  },
+  devRow: {
     flexDirection: 'row',
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: T.divider,
-    backgroundColor: T.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: spacing[3],
   },
   bullet: {
@@ -576,34 +545,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: T.divider,
-    backgroundColor: T.surface,
-  },
-  modalScrim: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    padding: spacing[4],
-  },
-  modalCard: {
-    backgroundColor: T.surface,
-    borderRadius: radius.lg,
-    maxHeight: '85%',
-    padding: spacing[4],
-    flexShrink: 1,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing[3],
-  },
-  modalScroll: {
-    flexShrink: 1,
-  },
-  kvRow: {
-    paddingVertical: spacing[2],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: T.divider,
-    gap: 2,
   },
 });
