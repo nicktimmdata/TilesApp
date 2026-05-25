@@ -14,8 +14,7 @@ import { runMigrations } from './src/db/migrate';
 import { handleScan } from './src/lib/nfc';
 import { Landing } from './src/screens/Landing';
 import { ModulePlaceholder } from './src/screens/ModulePlaceholder';
-import { CreateItem } from './src/screens/CreateItem';
-import { EditItem } from './src/screens/EditItem';
+import { CreateItemScreen } from './src/screens/CreateItemScreen';
 import { ManageLabels } from './src/screens/ManageLabels';
 import { RegisterTag } from './src/screens/RegisterTag';
 import { GlobalSettings } from './src/screens/GlobalSettings';
@@ -398,7 +397,8 @@ export default function App() {
         );
       case 'create-item':
         return (
-          <CreateItem
+          <CreateItemScreen
+            mode="new"
             entryId={route.entryId}
             initialName={route.initialName}
             onCancel={back}
@@ -413,7 +413,8 @@ export default function App() {
         );
       case 'edit-item':
         return (
-          <EditItem
+          <CreateItemScreen
+            mode="edit"
             itemId={route.itemId}
             onBack={back}
             onSaved={() => {
