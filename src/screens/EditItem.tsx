@@ -15,9 +15,9 @@ import {
   useColorScheme,
 } from 'react-native';
 import { LabelChip } from '../components/LabelChip';
-import { CommaListRow } from '../components/forms/CommaListRow';
 import { FormHeader } from '../components/forms/FormHeader';
 import { GoalEditorSheet } from '../components/forms/GoalEditorSheet';
+import { TrackerCadenceField } from '../components/forms/TrackerCadenceField';
 import { NumRow } from '../components/forms/NumRow';
 import { RadioRow } from '../components/forms/RadioRow';
 import * as goalsDao from '../db/goalsDao';
@@ -537,10 +537,10 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
               >
                 CADENCE
               </Text>
-              <CommaListRow
+              <TrackerCadenceField
                 value={trackerCadences}
                 onChange={setTrackerCadences}
-                placeholder="e.g. daily, weekly"
+                hue={intent === 'habit' ? 'teal' : 'olive'}
               />
 
               <Pressable
