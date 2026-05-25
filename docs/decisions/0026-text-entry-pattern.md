@@ -18,17 +18,18 @@ open_specifics:
   - "Focused field ring shade: full T[hue] vs softer derivative"
   - "Multiline notes field: grow-with-content vs fixed min-height + internal scroll"
   - "BEHAVIOR_HUE key remap: handoff uses retired recurring_habit/checklist; project schema v2 = completable/per-log-fields (rewire at impl, no token-add work)"
+  - "Hybrid entry resolver (Amendment 2026-05-25): gesture-source routing for PerLogFieldsSheet — non-detail surfaces (Dashboard / Calendar / NFC / quick-action) → full-screen capture; ItemDetail tap → inline-on-row. LogDetailSheet edit path: full-screen or inline (resolve at impl)."
 affected_files:
   - "src/screens/CreateItem.tsx — full rewrite to full-screen pattern + field-config map per variant"
   - "src/screens/EditItem.tsx — reuse CreateItemScreen w/ existing-item header variant; remove standalone implementation"
-  - "src/components/LogDetailSheet.tsx — replace Edit stub (line 229) w/ route to full-screen edit"
+  - "src/components/LogDetailSheet.tsx — replace Edit stub (line 229) w/ LOG-ROW edit (NOT item-edit, per Amendment 2026-05-25 clarification). Edit applies to THIS action_log entry's fields (severity / dose / notes / actioned_at). Route (LogEditScreen push) vs inline (sheet body becomes editable in place) — open, resolve at impl. Likely inline per Amendment spirit (LogDetailSheet is sheet surface; user already deep)."
   - "src/components/forms/CommaListRow.tsx — re-evaluate or retire (current MultiPicker pain source); checklist/listItems/trackerCadences move to native field shape in full-screen variant"
   - "src/components/forms/GoalEditorSheet.tsx — open question, may migrate to full-screen Create variant"
-  - "src/components/forms/PerLogFieldsSheet.tsx — keep as-is OR migrate (open, dogfood-driven)"
+  - "src/components/forms/PerLogFieldsSheet.tsx — migrate per Amendment 2026-05-25 (hybrid entry: full-screen for non-detail surfaces, inline-on-row for ItemDetail). Retire as standalone bottom sheet; lift body into shared capture renderer used by both surfaces."
   - "docs/ui-map.md — Creation entries section: replace bottom-sheet Create surfaces w/ full-screen route"
   - "docs/sessions/M1-S8.x-prep.md — new prep doc (separate from S8.1 notifications)"
   - "docs/backlog.md — graduate Bottom-sheet UX pattern Needs-triage entry"
-sprint: M1-S8.x
+sprint: M1-S7.8
 revisit_at: dogfood-week-1
 north_stars: [1, 2, 3, 6]
 ---
@@ -101,3 +102,17 @@ NS-1 reuse pays — one `CreateItemScreen` with five field-configs is leaner tha
 - Audit findings (token + surface gap) captured in `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md ## State`
 - Schema-key remap (`recurring_habit` → `completable`, `checklist` → `per-log-fields`) per dec-0017
 - Revisit at dogfood-week-1: which open-specifics resolved, did in-place hold for all surfaces, did any surface push back toward mid-modal
+
+## Amendment 2026-05-25 — PerLogFieldsSheet hybrid entry (pulled into M1-S7.8 scope)
+
+**What changed.** PerLogFieldsSheet graduates from "keep as-is OR migrate (open, dogfood-driven)" to required migration in M1-S7.8. Hybrid entry pattern:
+- **Non-detail surfaces** (Dashboard / Calendar / NFC / quick-action / any tap-to-log fired outside ItemDetail) → full-screen capture (consistent w/ Create takeover; reuses field-config + field primitives from CreateItemScreen).
+- **ItemDetail tap-to-log** → inline-on-row (edit-in-place per lock 5; fields render below the row, commit in place — user already in deep context, full-screen takeover would be heavy).
+
+**Why now.** Dogfood signal arrived earlier than dec-0026's `revisit_at: dogfood-week-1` gate — PerLogFieldsSheet bottom-sheet IS painful in current use (keyboard collision + cramped feel mirrors the same friction that drove the dec-0026 Create-flow lock). NS-2 (earn complexity) bar cleared.
+
+**Open specific added.** LogDetailSheet edit path: full-screen or inline? Resolve at impl alongside trigger gesture + Delete location.
+
+**Implementation note.** Retire PerLogFieldsSheet as standalone bottom sheet. Lift its body into a shared capture renderer (likely `LogCaptureRenderer` or capture-mode of `CreateItemScreen`) consumed by both (a) full-screen `LogCaptureScreen` (or capture-mode push of `CreateItemScreen`) for non-detail surfaces, and (b) inline-on-row component for ItemDetail surface.
+
+**LogDetailSheet Edit clarification (resolved 2026-05-25 during M1-S7.8 `/pm-sprint-start` Step 4):** Edit graduates to **log-row edit** (THIS action_log entry's fields), NOT item-edit. Earlier dec-0026 Notes phrasing ("reuses CreateItemScreen w/ existing-item header variant") was wrong — that's the item-edit path; LogDetailSheet Edit operates on a single log row. Scope of editable fields: severity / dose / notes / actioned_at / any per_event property captured at that tap. Item-row (rename, behaviors, archive) NOT editable from this surface; user reaches that via ItemDetail ⋯ Edit. Route shape (full-screen push vs inline in sheet) open; defaults to inline in sheet per Amendment spirit (one-tap-deep already).

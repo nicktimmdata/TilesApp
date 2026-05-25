@@ -48,6 +48,8 @@ Side-quest from `logging-history-tile` (M1-S7.6 phone smoke, 2026-05-24).
 2. Separate convo for inline-edit impl details (post-handoff, when sprint kicks off).
 3. M1-S8.x sprint plan — new prep doc (separate from `M1-S8.1-prep.md` notifications).
 
+**Sprint-start resume (2026-05-25):** sprint slot = M1-S7.8 (continue 7.x polish). Prep doc `docs/sessions/M1-S7.8-prep.md` created. dec-0026 Amendment 2026-05-25 pulled PerLogFieldsSheet into S7.8 scope w/ hybrid entry (full-screen for non-detail / inline-on-row for ItemDetail). Step 3.5 design-mapping done; user declined `/pm-render-companion` consent for this session (mostly defer; render only if important + unclear). Inline-on-row PerLogFields pattern judged covered by handoff primitives (reuses Candidate A edit-in-place stacking) — resolve at impl.
+
 **Backlog entry:** `docs/backlog.md` Needs-triage (pinned 2026-05-24) → graduated to dec-0026.
 
 ---
