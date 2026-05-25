@@ -47,6 +47,7 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [selected, setSelected] = useState<CollapsedLog | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +66,7 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [itemId]);
+  }, [itemId, refreshKey]);
 
   const loadMore = async () => {
     if (!logs || loadingMore || !hasMore) return;
@@ -190,6 +191,7 @@ export function ItemHistory({ itemId, itemName, onBack }: Props) {
         relatedRows={selected?.relatedRows}
         onClose={() => setSelected(null)}
         itemName={itemName ?? ''}
+        onEdited={() => setRefreshKey((k) => k + 1)}
       />
     </View>
   );

@@ -424,6 +424,7 @@ export function ItemDetail({
         relatedRows={selectedLog?.relatedRows}
         onClose={() => setSelectedLog(null)}
         itemName={item?.name ?? ''}
+        onEdited={() => setLogBump((k) => k + 1)}
       />
     </NavShell>
   );
