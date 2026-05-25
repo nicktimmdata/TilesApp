@@ -17,7 +17,6 @@ import { BehaviorChip } from '../components/BehaviorChip';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chip } from '../components/forms/Chip';
 import { ChipRow } from '../components/forms/ChipRow';
-import { CommaListRow } from '../components/forms/CommaListRow';
 import { DateTimeRow } from '../components/forms/DateTimeRow';
 import { DateTimePickerSheet } from '../components/forms/DateTimePickerSheet';
 import { EDRowField } from '../components/forms/EDRowField';
@@ -593,17 +592,19 @@ function renderEntryPrimary(p: PrimaryProps) {
       return (
         <>
           <FieldLabel>Starts</FieldLabel>
-          <DateTimeRow
+          <EDRowField
             label="Date · time"
-            valueLabel={p.startDt ? formatDtForDisplay(p.startDt.at) : null}
+            value={p.startDt ? formatDtForDisplay(p.startDt.at) : null}
             placeholder="Pick a time"
+            icon="◷"
             onPress={() => p.setPickerOpen('start')}
           />
           <FieldLabel optional>Ends</FieldLabel>
-          <DateTimeRow
+          <EDRowField
             label="Date · time"
-            valueLabel={p.endDt ? formatDtForDisplay(p.endDt.at) : null}
+            value={p.endDt ? formatDtForDisplay(p.endDt.at) : null}
             placeholder="Pick a time"
+            icon="◷"
             onPress={() => p.setPickerOpen('end')}
           />
         </>
@@ -715,10 +716,10 @@ function renderEntryPrimary(p: PrimaryProps) {
       return (
         <>
           <FieldLabel optional>Cadence</FieldLabel>
-          <CommaListRow
+          <TrackerCadenceField
             value={p.trackerCadences}
             onChange={p.setTrackerCadences}
-            placeholder="e.g. daily, weekly"
+            hue="olive"
           />
           <FieldLabel optional>Target per log</FieldLabel>
           <NumRow value={p.countTarget} onChange={p.setCountTarget} min={0} max={9999} />
@@ -733,10 +734,10 @@ function renderEntryPrimary(p: PrimaryProps) {
       return (
         <>
           <FieldLabel optional>Cadence</FieldLabel>
-          <CommaListRow
+          <TrackerCadenceField
             value={p.trackerCadences}
             onChange={p.setTrackerCadences}
-            placeholder="e.g. daily, weekly"
+            hue="teal"
           />
           <FieldLabel optional>Target per log</FieldLabel>
           <NumRow value={p.countTarget} onChange={p.setCountTarget} min={0} max={9999} />
@@ -1007,6 +1008,73 @@ function ChecklistField({
         }}
       >
         <Text style={{ color: T.slate, fontWeight: '600' }}>+ Add item</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// Native tracker-cadence row — replaces CommaListRow for Habit + Tracker per
+// dec-0026. Hue passed by caller (Habit=teal, Tracker=olive).
+// Extracted to its own file in T15.
+function TrackerCadenceField({
+  value,
+  onChange,
+  hue,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  hue: 'teal' | 'olive';
+}) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
+
+  function update(i: number, text: string) {
+    onChange(value.map((v, idx) => (idx === i ? text : v)));
+  }
+  function add() {
+    onChange([...value, '']);
+  }
+  function remove(i: number) {
+    onChange(value.filter((_, idx) => idx !== i));
+  }
+
+  return (
+    <View>
+      {value.map((v, i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 6,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <TextRow
+              value={v}
+              onChangeText={(t) => update(i, t)}
+              placeholder="e.g. daily"
+            />
+          </View>
+          <Pressable onPress={() => remove(i)} hitSlop={8}>
+            <Text style={{ color: T.fgFaint, fontSize: 16 }}>✕</Text>
+          </Pressable>
+        </View>
+      ))}
+      <Pressable
+        onPress={add}
+        style={{
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+          borderWidth: 1,
+          borderRadius: 8,
+          borderStyle: 'dashed',
+          borderColor: T.borderStrong,
+          alignItems: 'center',
+        }}
+      >
+        <Text style={{ color: T[hue], fontWeight: '600' }}>+ Add cadence</Text>
       </Pressable>
     </View>
   );
