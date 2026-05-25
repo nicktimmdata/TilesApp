@@ -33,7 +33,7 @@ import { MyDashboardsSection } from './src/components/drawer/MyDashboardsSection
 import { ModulesSection } from './src/components/drawer/ModulesSection';
 import { FooterGearRow } from './src/components/drawer/FooterGearRow';
 import { applyDrawerOpen } from './src/components/drawer/coMountRule';
-import { PerLogFieldsSheet } from './src/components/forms/PerLogFieldsSheet';
+import { LogCaptureScreen } from './src/screens/LogCaptureScreen';
 import { PickerSheet } from './src/components/picker/PickerSheet';
 import type { EntryId } from './src/components/picker/PickerEntries';
 import type { ModuleId } from './src/lib/moduleNav';
@@ -61,7 +61,13 @@ type Route =
   | { kind: 'log-fields-builder'; itemId: string; itemName: string }
   | { kind: 'activity-log' }
   | { kind: 'goals-breakdown'; itemId: string; goalId?: string }
-  | { kind: 'item-history'; itemId: string; itemName?: string };
+  | { kind: 'item-history'; itemId: string; itemName?: string }
+  | {
+      kind: 'log-capture';
+      itemName: string;
+      fields: LogFieldDef[];
+      resolve: (rows: RecordActionFieldInput[] | null) => void;
+    };
 
 type AppState =
   | { kind: 'loading' }
@@ -79,13 +85,6 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
-  // dec-0024 key_lock #7: tap on per-log-fields item w/ non-empty tracked_properties
-  // → prompt sheet. tapLog awaits `resolve(rows | null)`; null = cancel tap.
-  const [logFieldsPrompt, setLogFieldsPrompt] = useState<{
-    itemName: string;
-    fields: LogFieldDef[];
-    resolve: (rows: RecordActionFieldInput[] | null) => void;
-  } | null>(null);
 
   // Mirror stack into a ref so single-mount listeners read current depth
   // synchronously without re-subscribing on every change.
@@ -183,10 +182,10 @@ export default function App() {
     push({ kind: 'global-settings' });
   }, [closeDrawer]);
 
-  // Pre-write prompt for per-log-fields taps. Resolves with the rows the user
-  // entered (appended to recordAction by tapLog) or null (cancel the tap).
-  // Empty fields → resolve([]) defensively; tapLog gates on tracked.length>0
-  // upstream, but a race (deleted pds) could land us here with zero.
+  // Per dec-0026 Amendment 2026-05-25: non-detail surfaces (Dashboard /
+  // Calendar / NFC / quick-action / ListDetail) push a full-screen capture
+  // route. ItemDetail provides its own override that mounts InlineLogCapture
+  // inline-on-row, so this callback only fires from non-detail surfaces.
   const promptForFields = useCallback<NonNullable<LogTapInput['promptForFields']>>(
     (item: Item, _trackedPds: string[]) => {
       return new Promise<RecordActionFieldInput[] | null>(async (resolve) => {
@@ -195,7 +194,12 @@ export default function App() {
           resolve([]);
           return;
         }
-        setLogFieldsPrompt({ itemName: item.name, fields, resolve });
+        push({
+          kind: 'log-capture',
+          itemName: item.name,
+          fields,
+          resolve,
+        });
       });
     },
     []
@@ -527,6 +531,21 @@ export default function App() {
         );
       case 'item-history':
         return <ItemHistory itemId={route.itemId} itemName={route.itemName} onBack={back} />;
+      case 'log-capture':
+        return (
+          <LogCaptureScreen
+            itemName={route.itemName}
+            fields={route.fields}
+            onSubmit={(rows) => {
+              route.resolve(rows);
+              back();
+            }}
+            onCancel={() => {
+              route.resolve(null);
+              back();
+            }}
+          />
+        );
     }
   }
 
@@ -561,19 +580,6 @@ export default function App() {
         </ScrollView>
         <FooterGearRow onSettings={handleDrawerOpenSettings} />
       </DrawerSheet>
-      <PerLogFieldsSheet
-        visible={logFieldsPrompt !== null}
-        itemName={logFieldsPrompt?.itemName ?? ''}
-        fields={logFieldsPrompt?.fields ?? []}
-        onCancel={() => {
-          logFieldsPrompt?.resolve(null);
-          setLogFieldsPrompt(null);
-        }}
-        onSubmit={(rows) => {
-          logFieldsPrompt?.resolve(rows);
-          setLogFieldsPrompt(null);
-        }}
-      />
       <StatusBar style="auto" />
     </>
   );

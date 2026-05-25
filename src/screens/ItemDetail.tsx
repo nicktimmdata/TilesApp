@@ -28,9 +28,11 @@ import { windowBounds, previousPeriodStart } from '../derivations/lib/periodWind
 import type { DerivContext } from '../derivations/types';
 import { primaryBehavior } from '../lib/behavior';
 import { logTap, type LogTapInput } from '../lib/tapLog';
+import { resolveLogFields } from '../lib/logFieldsResolve';
 import { InlineEditRow } from '../components/forms/InlineEditRow';
+import { InlineLogCapture } from '../components/forms/InlineLogCapture';
 import { behaviorHue, colors, radius, spacing, type as typeStyles } from '../theme/tokens';
-import type { Goal, ID, Item } from '../types';
+import type { Goal, ID, Item, LogFieldDef, RecordActionFieldInput } from '../types';
 
 interface Props {
   itemId: ID;
@@ -91,6 +93,28 @@ export function ItemDetail({
   // dec-0026 lock 5: inline rename via InlineEditRow (long-press trigger).
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
+  // dec-0026 Amendment 2026-05-25: ItemDetail tap-to-log → inline-on-row
+  // per-log-fields capture (non-detail surfaces push full-screen instead).
+  const [inlineCapture, setInlineCapture] = useState<{
+    fields: LogFieldDef[];
+    resolve: (rows: RecordActionFieldInput[] | null) => void;
+  } | null>(null);
+
+  // ItemDetail-local prompt resolver — overrides parent's promptForFields so
+  // capture mounts inline below the row instead of pushing a full-screen route.
+  const itemDetailPromptForFields: NonNullable<LogTapInput['promptForFields']> = (
+    promptItem,
+    _trackedPds
+  ) => {
+    return new Promise<RecordActionFieldInput[] | null>(async (resolve) => {
+      const fields = await resolveLogFields(promptItem.id);
+      if (fields.length === 0) {
+        resolve([]);
+        return;
+      }
+      setInlineCapture({ fields, resolve });
+    });
+  };
 
   async function commitRename() {
     if (!item) {
@@ -196,12 +220,17 @@ export function ItemDetail({
     };
   }, [item, activeGoal, logBump]);
 
-  // Fix #6: explicit in-body Log button. v0 skips promptForFields — per-log-
-  // fields items log w/o the prompt sheet from this surface (commit body).
+  // Explicit in-body Log button. Per dec-0026 Amendment 2026-05-25 the
+  // per-log-fields prompt mounts inline-on-row via itemDetailPromptForFields
+  // (overrides parent promptForFields which would push a full-screen route).
   const handleLog = async () => {
     if (!item) return;
     try {
-      await logTap({ item, gesture: 'right_half_tap', promptForFields });
+      await logTap({
+        item,
+        gesture: 'right_half_tap',
+        promptForFields: itemDetailPromptForFields,
+      });
       setLogBump((k) => k + 1);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
@@ -288,6 +317,20 @@ export function ItemDetail({
             >
               <Text style={styles.logBtnTxt}>+ Log</Text>
             </Pressable>
+
+            {inlineCapture && (
+              <InlineLogCapture
+                fields={inlineCapture.fields}
+                onSubmit={(rows) => {
+                  inlineCapture.resolve(rows);
+                  setInlineCapture(null);
+                }}
+                onCancel={() => {
+                  inlineCapture.resolve(null);
+                  setInlineCapture(null);
+                }}
+              />
+            )}
 
             <InlineEditRow
               editing={editingName}
