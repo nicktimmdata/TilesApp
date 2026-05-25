@@ -20,6 +20,7 @@ import { ChipRow } from '../components/forms/ChipRow';
 import { CommaListRow } from '../components/forms/CommaListRow';
 import { DateTimeRow } from '../components/forms/DateTimeRow';
 import { DateTimePickerSheet } from '../components/forms/DateTimePickerSheet';
+import { EDRowField } from '../components/forms/EDRowField';
 import { FieldLabel } from '../components/forms/FieldLabel';
 import { FormShell } from '../components/forms/FormShell';
 import { MonthlySubPicker } from '../components/forms/MonthlySubPicker';
@@ -560,10 +561,11 @@ function renderEntryPrimary(p: PrimaryProps) {
       return (
         <>
           <FieldLabel optional>Deadline</FieldLabel>
-          <DateTimeRow
+          <EDRowField
             label="Date · time"
-            valueLabel={p.dueDt ? formatDtForDisplay(p.dueDt.at) : null}
+            value={p.dueDt ? formatDtForDisplay(p.dueDt.at) : null}
             placeholder="Pick a date"
+            icon="◷"
             onPress={() => p.setPickerOpen('due')}
           />
           <ChipRow>
@@ -577,10 +579,12 @@ function renderEntryPrimary(p: PrimaryProps) {
             ))}
           </ChipRow>
           <FieldLabel optional>Checklist</FieldLabel>
-          <CommaListRow
-            value={p.checklist}
-            onChange={p.setChecklist}
-            placeholder="One per line"
+          <ChecklistField value={p.checklist} onChange={p.setChecklist} />
+          <FieldLabel optional>Notes</FieldLabel>
+          <TextAreaRow
+            value={p.notes}
+            onChangeText={p.setNotes}
+            placeholder="Anything to remember…"
           />
         </>
       );
@@ -941,4 +945,69 @@ function buildRoutineRules(
   if (kind === 'weekly' && bydayIdxs.length > 0)   form.byday = bydayIdxs.map(i => DOW_TOKENS[i]);
   if (kind === 'monthly' && bymonthday.length > 0) form.bymonthday = bymonthday;
   return recurrenceBuild(form, newId);
+}
+
+// Native checklist row — replaces CommaListRow for the To-do variant per
+// dec-0026 ("checklist/listItems/trackerCadences move to native field shape").
+// To-do is always slate-hued (per fieldConfigFor + pickerEntry).
+function ChecklistField({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
+
+  function update(i: number, text: string) {
+    onChange(value.map((v, idx) => (idx === i ? text : v)));
+  }
+  function add() {
+    onChange([...value, '']);
+  }
+  function remove(i: number) {
+    onChange(value.filter((_, idx) => idx !== i));
+  }
+
+  return (
+    <View>
+      {value.map((v, i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 6,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <TextRow
+              value={v}
+              onChangeText={(t) => update(i, t)}
+              placeholder="Item…"
+            />
+          </View>
+          <Pressable onPress={() => remove(i)} hitSlop={8}>
+            <Text style={{ color: T.fgFaint, fontSize: 16 }}>✕</Text>
+          </Pressable>
+        </View>
+      ))}
+      <Pressable
+        onPress={add}
+        style={{
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+          borderWidth: 1,
+          borderRadius: 8,
+          borderStyle: 'dashed',
+          borderColor: T.borderStrong,
+          alignItems: 'center',
+        }}
+      >
+        <Text style={{ color: T.slate, fontWeight: '600' }}>+ Add item</Text>
+      </Pressable>
+    </View>
+  );
 }
