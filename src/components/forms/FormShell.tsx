@@ -36,7 +36,13 @@ export function FormShell({
 
   return (
     <View style={[styles.root, { backgroundColor: T.bg }]}>
-      <FormHeader entryId={entryId} onCancel={onCancel} />
+      <FormHeader
+        title={`New ${entry.name}`}
+        hue={entry.hue}
+        glyph={entry.glyph}
+        showChip={entry.id !== 'note'}
+        onCancel={onCancel}
+      />
       <FormBody>{children}</FormBody>
       <SaveBar
         hue={entry.hue}
