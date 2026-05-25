@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  useColorScheme,
 } from 'react-native';
 import { LabelChip } from '../components/LabelChip';
 import { CommaListRow } from '../components/forms/CommaListRow';
@@ -43,6 +44,7 @@ import {
   radius,
   spacing,
   type as typeStyles,
+  type ColorTokens,
 } from '../theme/tokens';
 import type {
   Goal,
@@ -61,7 +63,6 @@ interface Props {
   onOpenLogFields?: (itemId: ID, itemName: string) => void;
 }
 
-const T = colors.light;
 const STATUS_BAR_HEIGHT =
   Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
 
@@ -94,6 +95,9 @@ function goalLabel(g: Goal): string {
 // mirrors a form: edits stage in local state, Save commits sequentially,
 // Cancel discards.
 export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
+  const styles = useMemo(() => makeStyles(T), [T]);
   const [item, setItem] = useState<Item | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -721,6 +725,9 @@ function ListPicker({
   onCancel: () => void;
   onPick: (item: Item) => void;
 }) {
+  const scheme = useColorScheme();
+  const T = scheme === 'dark' ? colors.dark : colors.light;
+  const styles = useMemo(() => makeStyles(T), [T]);
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -830,117 +837,119 @@ function ListPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: T.bg,
-    paddingTop: STATUS_BAR_HEIGHT,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: T.divider,
-    backgroundColor: T.surface,
-  },
-  body: {
-    padding: spacing[5],
-    paddingBottom: spacing[8],
-  },
-  errorBox: {
-    paddingHorizontal: spacing[5],
-    paddingVertical: spacing[3],
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  empty: {
-    paddingHorizontal: spacing[6],
-    paddingVertical: spacing[8],
-    alignItems: 'center',
-  },
-  sectionLabel: {
-    marginBottom: spacing[2],
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
-    backgroundColor: T.surface,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[2],
-  },
-  parentBox: {
-    backgroundColor: T.surface,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: T.border,
-    marginBottom: spacing[2],
-  },
-  parentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: T.divider,
-  },
-  parentName: {
-    flex: 1,
-  },
-  addToListBtn: {
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[3],
-    alignSelf: 'flex-start',
-  },
-  pickerScreen: {
-    flex: 1,
-    backgroundColor: T.bg,
-    paddingTop: STATUS_BAR_HEIGHT,
-  },
-  pickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: T.divider,
-    backgroundColor: T.surface,
-  },
-  pickerTitle: {
-    flex: 1,
-    paddingHorizontal: spacing[3],
-    textAlign: 'center',
-  },
-  pickerHeaderSpacer: {
-    width: 60,
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    backgroundColor: T.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: T.divider,
-  },
-  pickerRowName: {
-    flex: 1,
-  },
-  hueBar: {
-    width: 4,
-    alignSelf: 'stretch',
-    borderRadius: 2,
-  },
-});
+function makeStyles(T: ColorTokens) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: T.bg,
+      paddingTop: STATUS_BAR_HEIGHT,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing[4],
+      paddingVertical: spacing[3],
+      borderBottomWidth: 1,
+      borderBottomColor: T.divider,
+      backgroundColor: T.surface,
+    },
+    body: {
+      padding: spacing[5],
+      paddingBottom: spacing[8],
+    },
+    errorBox: {
+      paddingHorizontal: spacing[5],
+      paddingVertical: spacing[3],
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    empty: {
+      paddingHorizontal: spacing[6],
+      paddingVertical: spacing[8],
+      alignItems: 'center',
+    },
+    sectionLabel: {
+      marginBottom: spacing[2],
+    },
+    input: {
+      borderWidth: 1,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing[3],
+      paddingVertical: spacing[3],
+      backgroundColor: T.surface,
+    },
+    chipRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing[2],
+    },
+    parentBox: {
+      backgroundColor: T.surface,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: T.border,
+      marginBottom: spacing[2],
+    },
+    parentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: spacing[3],
+      paddingVertical: spacing[3],
+      borderBottomWidth: 1,
+      borderBottomColor: T.divider,
+    },
+    parentName: {
+      flex: 1,
+    },
+    addToListBtn: {
+      paddingVertical: spacing[3],
+      paddingHorizontal: spacing[3],
+      alignSelf: 'flex-start',
+    },
+    pickerScreen: {
+      flex: 1,
+      backgroundColor: T.bg,
+      paddingTop: STATUS_BAR_HEIGHT,
+    },
+    pickerHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing[4],
+      paddingVertical: spacing[3],
+      borderBottomWidth: 1,
+      borderBottomColor: T.divider,
+      backgroundColor: T.surface,
+    },
+    pickerTitle: {
+      flex: 1,
+      paddingHorizontal: spacing[3],
+      textAlign: 'center',
+    },
+    pickerHeaderSpacer: {
+      width: 60,
+    },
+    pickerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing[3],
+      paddingHorizontal: spacing[4],
+      paddingVertical: spacing[3],
+      backgroundColor: T.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: T.divider,
+    },
+    pickerRowName: {
+      flex: 1,
+    },
+    hueBar: {
+      width: 4,
+      alignSelf: 'stretch',
+      borderRadius: 2,
+    },
+  });
+}
