@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { LabelChip } from '../components/LabelChip';
 import { CommaListRow } from '../components/forms/CommaListRow';
+import { FormHeader } from '../components/forms/FormHeader';
 import { GoalEditorSheet } from '../components/forms/GoalEditorSheet';
 import { NumRow } from '../components/forms/NumRow';
 import { RadioRow } from '../components/forms/RadioRow';
@@ -430,29 +431,18 @@ export function EditItem({ itemId, onBack, onSaved, onOpenLogFields }: Props) {
     dirty,
   ]);
 
+  const headerHue = item ? behaviorHue[primaryBehavior(item) ?? 'completable'] : undefined;
+
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} accessibilityRole="button" hitSlop={8}>
-          <Text style={[typeStyles.body, { color: T.fgMuted }]}>Cancel</Text>
-        </Pressable>
-        <Text style={[typeStyles.h2, { color: T.fg }]}>Edit item</Text>
-        <Pressable
-          onPress={handleSave}
-          disabled={saving}
-          accessibilityRole="button"
-          hitSlop={8}
-        >
-          <Text
-            style={[
-              typeStyles.body,
-              { color: !saving ? T.teal : T.fgFaint, fontWeight: '600' },
-            ]}
-          >
-            Save
-          </Text>
-        </Pressable>
-      </View>
+      <FormHeader
+        title={item ? item.name || 'Edit item' : 'Edit item'}
+        hue={headerHue}
+        showChip={!!item}
+        canSave={dirty && !saving}
+        onCancel={onBack}
+        onSave={handleSave}
+      />
 
       {loadError && (
         <View style={styles.errorBox}>
