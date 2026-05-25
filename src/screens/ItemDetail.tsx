@@ -16,7 +16,7 @@ import { GoalsTile } from '../components/item/GoalsTile';
 import { PastLogsTile } from '../components/ItemDetail/PastLogsTile';
 import { LogDetailSheet } from '../components/LogDetailSheet';
 import type { CollapsedLog } from '../lib/collapseLogs';
-import { getItemById } from '../db/itemsDao';
+import { getItemById, updateItem } from '../db/itemsDao';
 import { getAssignedLabels, type AssignedLabel } from '../db/labelsDao';
 import { listParents } from '../db/membershipsDao';
 import * as goalsDao from '../db/goalsDao';
@@ -26,8 +26,10 @@ import { goalMet } from '../derivations/goalMet';
 import { attendancePct } from '../derivations/lib/attendancePct';
 import { windowBounds, previousPeriodStart } from '../derivations/lib/periodWindow';
 import type { DerivContext } from '../derivations/types';
+import { primaryBehavior } from '../lib/behavior';
 import { logTap, type LogTapInput } from '../lib/tapLog';
-import { colors, radius, spacing, type as typeStyles } from '../theme/tokens';
+import { InlineEditRow } from '../components/forms/InlineEditRow';
+import { behaviorHue, colors, radius, spacing, type as typeStyles } from '../theme/tokens';
 import type { Goal, ID, Item } from '../types';
 
 interface Props {
@@ -86,6 +88,24 @@ export function ItemDetail({
   const [logBump, setLogBump] = useState<number>(0);
   // Selected log for LogDetailSheet.
   const [selectedLog, setSelectedLog] = useState<CollapsedLog | null>(null);
+  // dec-0026 lock 5: inline rename via InlineEditRow (long-press trigger).
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
+
+  async function commitRename() {
+    if (!item) {
+      setEditingName(false);
+      return;
+    }
+    const trimmed = draftName.trim();
+    if (!trimmed || trimmed === item.name) {
+      setEditingName(false);
+      return;
+    }
+    await updateItem({ id: item.id, name: trimmed });
+    setItem({ ...item, name: trimmed });
+    setEditingName(false);
+  }
 
   const activeGoal: Goal | null = allGoals[activeGoalIndex] ?? null;
   const totalGoals = allGoals.length;
@@ -269,7 +289,19 @@ export function ItemDetail({
               <Text style={styles.logBtnTxt}>+ Log</Text>
             </Pressable>
 
-            <Text style={[typeStyles.title, { color: T.fg }]}>{item.name}</Text>
+            <InlineEditRow
+              editing={editingName}
+              value={editingName ? draftName : item.name}
+              hue={behaviorHue[primaryBehavior(item) ?? 'completable']}
+              placeholder="Item name"
+              onChangeText={setDraftName}
+              onCommit={commitRename}
+              onCancel={() => setEditingName(false)}
+              onLongPress={() => {
+                setDraftName(item.name);
+                setEditingName(true);
+              }}
+            />
 
             {item.behaviors.length > 0 && (
               <View style={styles.chipRow}>
