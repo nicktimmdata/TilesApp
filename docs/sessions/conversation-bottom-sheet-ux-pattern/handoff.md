@@ -1,6 +1,6 @@
 # Conversation handoff: bottom-sheet-ux-pattern
 
-Wrapped: 2026-05-24 (temp)
+Wrapped: 2026-05-27 (temp)
 Running doc: `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md`
 Side-quest of: `conversation-logging-history-tile` (M1-S7.6 phone smoke)
 
@@ -8,90 +8,103 @@ Side-quest of: `conversation-logging-history-tile` (M1-S7.6 phone smoke)
 
 ## What's done
 
-- Cross-cutting bottom-sheet/keyboard-collision pain framed and routed.
-- Design agent shipped mid-fi handoff bundle: `user_inputs/design_handoff_text_entry_redesign/` (README + `Entry Direction.html` mid-fi + `entry-direction.jsx` + `tokens.js`).
-- Token audit: 99% match w/ project `src/theme/tokens.ts`; only remap needed is BEHAVIOR_HUE keys (`recurring_habit` → `completable`, `checklist` → `per-log-fields`) per dec-0017.
-- Surface audit: scope is **smaller than feared** — 1 Create screen (`src/screens/CreateItem.tsx`) + companion `EditItem.tsx` + 1 stub (`LogDetailSheet.tsx:229`) + `CommaListRow` re-eval. NOT a 10-sheet rewrite.
-- ADR `dec-0026` accepted (B' direction): full-screen Create canonical + edit-in-place as single inline pattern; mid-modal + keyboard-aware deferred to dogfood signal. Open specifics carried forward.
-- Backlog entry "Bottom-sheet UX pattern — keyboard/textbox flow friction" graduated to dec-0026.
+- M1-S7.8 impl complete (code-only). 25-task plan executed via `superpowers:executing-plans`; 14 commits on `dev` (`6c8afba` → `4aa1a17`).
+- Foundations (Phase 1) — pure helpers `fieldConfigFor`, `isDirty`, `resolvePromptSurface` w/ 22 jest tests, all green.
+- Architecture (Phase 2) — `CreateItemScreen` route wrapper; App.tsx `create-item` + `edit-item` slots both push it. `FormHeader` upgraded w/ optional `onSave` so EditItem gets header-Save (dec-0026 lock 3) while CreateItem keeps SaveBar (preserves "Add another" toggle).
+- Variants (Phase 3) — `EDRowField` primitive; To-do/Habit/Event/Tracker render w/ native shapes; `CommaListRow` retired from Create (kept for `FieldDetailSheet:97` only).
+- Edit-existing (Phase 4) — `EditItem` dark-mode fix via `useMemo(makeStyles(T))` pattern; header upgraded to `FormHeader` w/ item name + hue chip + dirty-Save; `TrackerCadenceField` extracted to own file; `CommaListRow` retired from EditItem.
+- Inline edits (Phase 5) — `InlineEditRow` primitive + ItemDetail rename via long-press. Checklist row edit deferred (no surface).
+- Hybrid capture (Phase 6) — `LogCaptureRenderer` + `useLogCaptureValues` extracted from `PerLogFieldsSheet` body; `LogCaptureScreen` (full-screen route slot `log-capture`) + `InlineLogCapture` (ItemDetail expand-under-row) built; App.tsx `promptForFields` rewired to push route; ItemDetail self-overrides w/ inline-mount resolver.
+- Log-row edit (Phase 7) — `LogDetailSheet:229` stub graduated to inline-in-sheet edit w/ real pd configs via `resolveLogFields` + `actioned_at` editor via `EDRowField` → `DateTimePickerSheet`. Event-sourced (NS-4 upheld) — `occurrence_id` "supersede" deferred (ADR-silent).
+- Cleanup (Phase 8) — `PerLogFieldsSheet.tsx` deleted; `docs/ui-map.md` Creation entries section added.
+- Type-check clean; jest 407/434 (22 new + baseline preserved; 27 fails = pre-existing TZ-drift per CLAUDE.md date-normalization audit).
+- Render companion: `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — smoke checklist + plan-deviations matrix + forward-planning summary. Mirrored to Drive Desktop.
 
 ## What's next
 
-- Spin up M1-S8.x sprint (separate from S8.1 notifications) — new prep doc.
-- Impl in this order per dec-0026:
-  1. Build `CreateItemScreen` shell w/ header (Cancel · hue-chip + title · Save) using existing `behaviorHue` / `behaviorSoftHue` tokens.
-  2. Field primitives (`EDField` / `EDFieldLabel` / `EDRowField` / `EDChips` equivalents) — mirror shapes from `entry-direction.jsx`.
-  3. One Create variant end-to-end (to-do = slate) — validate architecture.
-  4. Remaining 4 variants (field-config swaps).
-  5. Wire `LogDetailSheet.tsx:229` Edit stub to full-screen edit route.
-  6. Build edit-in-place inline component; pick trigger gesture (open specific) consistently across rename / log / checklist edit.
-  7. Retire / re-shape `CommaListRow` — checklist / listItems / trackerCadences move to native field shape in full-screen variant.
-- Resolve dec-0026 open_specifics during impl: trigger gesture, Delete location, field-ring shade, multiline grow-vs-fixed.
-- Update `docs/ui-map.md` Creation entries section once impl lands.
+1. **Phone-smoke gate (T9 + final acceptance)** — 11-row matrix in render companion. Critical Rule #8. Until run, sprint can't wrap.
+2. **`/pm-sprint-wrap`** after phone-smoke green — milestone-plan.md S7.8 entry, CLAUDE.md Current Status, sprint commit, decisions revisit_at bumps.
+3. **Backlog entry owed:** checklist row edit-in-place when surface lands (via `/pm-backlog-add` Build-when). Carry forward — currently parked in running doc.
+4. **ADR Q for sprint-wrap or dogfood:** `occurrence_id` semantics for log-row edit. Pick one: (a) accept N rows per edit + collapseLogs grouping rule, (b) extend `recordAction` w/ `occurrence_id` param, (c) other. Need dogfood signal first ("does the edit-row noise actually show up?").
 
 ## Files touched
 
-- `docs/decisions/0026-text-entry-pattern.md` — NEW. Accepted ADR locking text-entry pattern.
-- `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — direction received + audit findings + ADR ref.
-- `docs/sessions/conversation-bottom-sheet-ux-pattern/handoff.md` — THIS FILE.
-- `docs/backlog.md` — Needs-triage entry graduated to dec-0026.
+- `App.tsx` — `log-capture` route slot; hybrid `promptForFields` (pushes route); removed `PerLogFieldsSheet` mount + state.
+- `src/screens/CreateItemScreen.tsx` — NEW (wrapper, two modes).
+- `src/screens/CreateItem.tsx` — `EDRowField` + native `ChecklistField` + `TrackerCadenceField`; `CommaListRow` import dropped.
+- `src/screens/EditItem.tsx` — `useColorScheme` + `makeStyles(T)` pattern (dark-mode fix); `FormHeader` mount; `TrackerCadenceField` swap; `CommaListRow` import dropped.
+- `src/screens/ItemDetail.tsx` — `InlineEditRow` rename (long-press); `InlineLogCapture` inline mount; `itemDetailPromptForFields` override.
+- `src/screens/ItemHistory.tsx` — `LogDetailSheet onEdited` wire + refreshKey.
+- `src/screens/LogCaptureScreen.tsx` — NEW (full-screen capture).
+- `src/components/LogDetailSheet.tsx` — inline-in-sheet edit (real pd configs, actioned_at edit, recordAction write).
+- `src/components/forms/InlineEditRow.tsx` — NEW (edit-in-place primitive).
+- `src/components/forms/InlineLogCapture.tsx` — NEW (ItemDetail inline capture).
+- `src/components/forms/LogCaptureRenderer.tsx` — NEW (shared body, lifted from PerLogFieldsSheet).
+- `src/components/forms/TrackerCadenceField.tsx` — NEW (extracted from CreateItem).
+- `src/components/forms/EDRowField.tsx` — NEW (tappable picker row).
+- `src/components/forms/FormHeader.tsx` — accepts title/hue/onSave; Note variant chip-less.
+- `src/components/forms/FormShell.tsx` — passes title+hue (not onSave).
+- `src/components/forms/PerLogFieldsSheet.tsx` — DELETED.
+- `src/lib/fieldConfigFor.ts` + tests — NEW (pure helper).
+- `src/lib/createItemDirty.ts` + tests — NEW (pure helper).
+- `src/lib/promptForFieldsResolve.ts` + tests — NEW (pure helper).
+- `docs/ui-map.md` — Creation entries section added; PerLogFieldsSheet marked retired.
+- `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — render companion.
+- `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — Parked entry added (T17 checklist edit).
 
 ## Files to read first (next agent)
 
-1. `docs/decisions/0026-text-entry-pattern.md` — locks + open_specifics + affected_files manifest.
-2. `user_inputs/design_handoff_text_entry_redesign/README.md` — full design spec (layout, header, fields, states, hue map, tokens).
-3. `user_inputs/design_handoff_text_entry_redesign/Entry Direction.html` — mid-fi visual reference (open in browser).
-4. `user_inputs/design_handoff_text_entry_redesign/entry-direction.jsx` — exact spacing / layout / hue rules.
-5. `src/theme/tokens.ts` — confirm `behaviorHue` + `behaviorSoftHue` records present (audit done; remap keys at impl).
-6. `src/screens/CreateItem.tsx` (current impl, to be replaced).
-7. `src/screens/EditItem.tsx` (current impl, to be merged into shared screen).
-8. `src/components/LogDetailSheet.tsx:229` (Edit stub to graduate).
-9. `src/components/forms/CommaListRow.tsx` (MultiPicker pain source — re-evaluate).
-10. `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — full audit findings + State.
+1. `docs/sessions/conversation-bottom-sheet-ux-pattern/handoff.md` — THIS FILE.
+2. `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — full convo state + audit findings.
+3. `docs/superpowers/plans/2026-05-25-m1-s7-8-bottom-sheet-ux.md` — 25-task plan as executed (cross-ref deviations).
+4. `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — smoke + deviations companion (mobile-friendly).
+5. `docs/decisions/0026-text-entry-pattern.md` — locks + Amendment 2026-05-25 + open_specifics resolved at impl.
+6. `git log dev --oneline 6c8afba..4aa1a17` — 14 sprint commits.
 
 ## Key locked conventions / decisions
 
-- **dec-0026 lock 1:** Full-screen takeover = canonical Create pattern across all item variants + any future entry type.
-- **dec-0026 lock 2:** Single `CreateItemScreen` component w/ field-config map per behavior; not 5 separate screens.
-- **dec-0026 lock 3:** Header shape: Cancel · hue-chip + title · Save (hue-tinted on dirty). Sticky/fixed.
-- **dec-0026 lock 4:** Hue-driven theming via existing `behaviorHue` / `behaviorSoftHue` (no token-add).
-- **dec-0026 lock 5:** Inline edit = edit-in-place row pattern. Single pattern. No flag, no A/B.
-- **dec-0026 lock 6:** Mid-modal + keyboard-aware reserved; only ship if dogfood signals a surface where in-place fails.
-- **dec-0026 lock 7:** `LogDetailSheet` Edit stub → full-screen edit route (reuses `CreateItemScreen` w/ existing-item header variant).
-- **Schema-key remap (impl-time):** handoff `BEHAVIOR_HUE` uses retired keys; rewire to project schema v2 (`recurring_habit`→`completable`, `checklist`→`per-log-fields`).
+- **dec-0026 all 7 locks held.** Full-screen Create canonical, single CreateItemScreen, Cancel·chip+title·Save header, behavior-hue drives chrome, edit-in-place inline (single pattern, no flag), mid-modal deferred, LogDetailSheet Edit graduated.
+- **Amendment 2026-05-25 hybrid resolver shipped.** Non-detail surfaces → `LogCaptureScreen` route; ItemDetail → `InlineLogCapture` inline.
+- **Resolve-at-impl defaults applied:** long-press trigger gesture, More-options Danger zone for Delete (deferred — kept current location), full `T[hue]` ring shade, fixed min-height multiline, inline-in-sheet LogDetail edit, Note variant no chip + title-only.
+- **`useMemo(() => makeStyles(T), [T])` pattern banked** for any future module-scope `const T = colors.light` dark-mode bug.
+- **`FormHeader onSave?` optional** — screens choose header-Save (EditItem) or bottom SaveBar canonical (CreateItem).
+- **InlineLogCapture Log button = slate** (per-log-fields behavior hue per dec-0017 BEHAVIOR_HUE map). Plan said teal — wrong; corrected at impl.
+- **Log-row edit is event-sourced** — new `action_logs` row at edited `actioned_at`; `item_properties` UPSERT reflects latest. NS-4 / Critical Rule #4 upheld. `occurrence_id` supersede deferred.
 
 ## Out of scope (queued separate)
 
-- M1-S8.1 notifications work — different sprint scope, lives in `docs/sessions/M1-S8.1-prep.md`.
-- Date-normalization audit thread (Calendar / Table / attendancePct / actioned_at UTC drift) — own convo, runs in parallel per `CLAUDE.md` Current Status.
-- `GoalEditorSheet` / `PerLogFieldsSheet` / `PickerSheet` migration — defer per-surface decision to dogfood signal (dec-0026 leaves open).
-- Mid-modal + keyboard-aware patterns — reserved for dogfood-week-1 revisit (dec-0026 `revisit_at`).
-- M2 cloud-sync impact on inline-edit conflict resolution — out of M1 scope.
+- **Phone-smoke pass** — owed before sprint-wrap (Critical Rule #8). See render companion for 11-item matrix.
+- **`GoalEditorSheet` migration** — defer per dec-0026 Amendment scope; dogfood-signal driven.
+- **Mid-modal + keyboard-aware pattern** — reserved for dogfood-week-1 revisit (dec-0026 lock 6).
+- **`occurrence_id` supersede ADR** — needs dogfood signal first (do edit rows clutter history feed?).
+- **Checklist row edit-in-place** — backlog entry owed when surface lands (currently in `## Parked`).
+- **Date-normalization audit** — separate convo per CLAUDE.md Current Status. 27 jest fails (TZ drift) carry as P0 follow-up unrelated to this thread.
 
 ## Affected-files verification (Pillar 3)
 
-`dec-0026` manifest grep results (all impl-pending — expected for an ADR that frames work to come):
+`dec-0026` affected_files manifest grep (temp wrap = informational; permanent wrap blocked on `❌ missed`):
 
-- ❌ `src/screens/CreateItem.tsx` — missed (pending impl)
-- ❌ `src/screens/EditItem.tsx` — missed (pending impl)
-- ❌ `src/components/LogDetailSheet.tsx` — missed (pending impl; line 229 still stub)
-- ❌ `src/components/forms/CommaListRow.tsx` — missed (pending impl re-evaluation)
-- ❌ `src/components/forms/GoalEditorSheet.tsx` — missed (informational — open question, may not change)
-- ❌ `src/components/forms/PerLogFieldsSheet.tsx` — missed (informational — open question, may not change)
-- ❌ `docs/ui-map.md` — missed (lands w/ impl)
-- ❌ `docs/sessions/M1-S8.x-prep.md` — missed (prep doc not yet opened)
-- ✅ `docs/backlog.md` — landed (graduated to dec-0026)
+- ✅ `src/screens/CreateItem.tsx` — landed (native ChecklistField + TrackerCadenceField + EDRowField across variants; CommaListRow dropped)
+- ⚠️ `src/screens/EditItem.tsx` — partial. Header upgrade + dark-mode fix + TrackerCadenceField swap landed. NOT a full merge into `CreateItemScreen`'s field-config-driven render path; EditItem still owns its own body. Manifest expected "reuse CreateItemScreen w/ existing-item header variant" — wrapper exists but bodies remain separate. Defer full merge to follow-up sprint if/when needed.
+- ✅ `src/components/LogDetailSheet.tsx` — landed (Edit stub at L229 → inline-in-sheet log-row edit w/ real pd configs)
+- ✅ `src/components/forms/CommaListRow.tsx` — landed (retired from CreateItem + EditItem; kept alive for `FieldDetailSheet:97` per scope)
+- ❌ `src/components/forms/GoalEditorSheet.tsx` — informational/deferred (Amendment did NOT pull in; OK per scope)
+- ✅ `src/components/forms/PerLogFieldsSheet.tsx` — landed (deleted; body lifted to `LogCaptureRenderer`)
+- ✅ `docs/ui-map.md` — landed (Creation entries section)
+- ❌ `docs/sessions/M1-S8.x-prep.md` — missed. Sprint slot resolved to **M1-S7.8** not M1-S8.x; prep doc lives at `docs/sessions/M1-S7.8-prep.md` instead. Manifest stale — update at next ADR amendment OR drop entry at ADR cleanup.
+- ✅ `docs/backlog.md` — landed (Needs-triage graduated to dec-0026 at sprint-start)
 
-Totals: **1 landed / 8 missed / 0 partial**.
-
-Temp wrap — missed = resume queue for M1-S8.x impl session. No block.
+Totals: **6 landed / 2 missed / 1 partial**. Temp wrap = resume queue. Missed = (a) GoalEditorSheet (intentional defer — manifest carries forward-plan), (b) sprint-prep doc path (manifest stale, slot was 7.8). Partial = EditItem body-merge (deferred to follow-up if needed).
 
 ## Drift flags surfaced
 
-- `docs/ui-map.md` — Creation entries section needs rewrite when full-screen Create lands (route navigation replaces bottom-sheet Create surfaces). Already in dec-0026 affected_files.
-- `docs/sessions/M1-S8.x-prep.md` — new prep doc needed; not yet opened. Sprint scope separate from S8.1 notifications.
-- No NORTHSTAR / data-model / decisions/ drift beyond dec-0026 itself.
+- **`docs/backlog.md`** — owe entry: "checklist row edit-in-place via InlineEditRow when surface lands" (currently in running doc Parked). Route via `/pm-backlog-add` Build-when at sprint-wrap or now.
+- **`CLAUDE.md` Current Status** — needs S7.8 update entry. Announce-first required (workflow rule). Sprint-wrap territory; not this thread.
+- **`docs/milestone-plan.md`** — needs S7.8 sprint entry. Sprint-wrap territory.
+- **`docs/decisions/0026-text-entry-pattern.md`** — `open_specifics` list has resolved items now (trigger gesture = long-press, ring shade = full hue, multiline = fixed-min-height + scroll, hybrid resolver routing landed). `revisit_at: dogfood-week-1` carries forward. Amendment for "occurrence_id supersede" Q owed before that decision is final.
+- **No `data-model.md` drift** — zero schema change this sprint.
+- **No `NORTHSTAR.md` tension** — NS-1/2/3/6 referenced in dec-0026 still hold.
 
 ## Suggested startup prompt for new chat
 
-> Resume conversation `bottom-sheet-ux-pattern`. ADR `dec-0026` accepted (full-screen Create canonical + edit-in-place inline; mid-modal / keyboard-aware deferred). Ready to start M1-S8.x impl sprint — open prep doc (`/pm-sprint-plan-add` or `/pm-sprint-start`) and begin `CreateItemScreen` shell. Design spec: `user_inputs/design_handoff_text_entry_redesign/`. Token remap at impl: `recurring_habit`→`completable`, `checklist`→`per-log-fields`.
+> Resume conversation `bottom-sheet-ux-pattern`. M1-S7.8 code complete (14 commits on `dev`, `6c8afba`..`4aa1a17`); phone-smoke gate (T9 + final acceptance) still owed before `/pm-sprint-wrap`. Smoke checklist in `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html`. Two follow-ups: backlog entry for checklist-row edit-in-place, ADR Q for `occurrence_id` supersede semantics (dogfood-signal first). After smoke pass, run `/pm-sprint-wrap` to update milestone-plan + CLAUDE.md + close S7.8.

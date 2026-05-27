@@ -1,7 +1,7 @@
 # Conversation: bottom-sheet-ux-pattern
 
 Started: 2026-05-24
-Last resumed: 2026-05-24
+Last resumed: 2026-05-25
 Parent: ../conversation-logging-history-tile/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
@@ -56,7 +56,7 @@ Side-quest from `logging-history-tile` (M1-S7.6 phone smoke, 2026-05-24).
 
 ## Parked
 
-_(none)_
+- **Checklist row edit-in-place** — no checklist-row surface exists in M1 scope (ItemDetail doesn't render todo checklist as edit-rows yet). Plan T17 deferred per spec. Backlog entry owed when surface lands — wire `InlineEditRow` w/ long-press trigger, symmetric to ItemDetail rename pattern.
 
 ---
 
