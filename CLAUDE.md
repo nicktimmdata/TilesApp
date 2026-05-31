@@ -151,6 +151,8 @@ Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)
 13. **Dev-client build escalation.** If `npx expo run:android` fails twice in a row with errors that aren't an obvious one-line fix, switch to `eas build --profile development --platform android` rather than dig further. Cloud builds are cheaper than a Gradle debugging spiral. (User memory: `dev_client_build_escalation.md`.)
 14. **UI artifacts (surfaces, modes, arrangements) are `objects`, not `items`.** Dashboards, modes, schemes, widgets = rows in `objects` with free-text `type`. Items are "things in user's life"; objects are "the app's arrangements of those things." Per-(surface × item) UI overrides live in `object_settings` with NULLable scope cols. `objects` + `object_settings` are direct-mutation, NOT event-sourced ([dec-0020](docs/decisions/0020-ui-object-storage.md) NS-4 carve-out; see [docs/invariants.md](docs/invariants.md) inv-001 carve-out). Setting keys are dev-controlled and registered in a resolver-side `PRECEDENCE` const; no catalog tables in Phase 1.
 
+15. **"Done" = phone-smoked, not "impl complete."** Nothing is marked done / committed-as-complete / `/pm-sprint-wrap`'d until verified working on the device. Passing tests ≠ works in the app; "impl complete, smoke owed" is not done. (Sharpens CR8; learned the hard way in the 2026-05-31 foundation audit.)
+
 ## Design
 
 Visual design lives in `docs/design/` (Claude Design handoff bundles). **File inventory, system decisions, working-with-designs guidance:** [docs/design/README.md](docs/design/README.md).
