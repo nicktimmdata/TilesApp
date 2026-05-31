@@ -201,7 +201,7 @@ No UNIQUE partial index on `(origin_id, original_slot)` — race-safety lives in
 {
   "operator": "AND",
   "conditions": [
-    { "field": "behaviors", "op": "contains", "value": "recurring_habit" },
+    { "field": "behaviors", "op": "contains", "value": "scheduled" },
     { "field": "is_archived", "op": "eq", "value": false },
     {
       "operator": "OR",

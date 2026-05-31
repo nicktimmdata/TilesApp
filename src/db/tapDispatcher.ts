@@ -79,6 +79,16 @@ async function tapMatchCompletable(
   const rule_id = (sched?.rule_id as string | undefined) ?? null;
   const slotsRaw = (sched?.slots as string[] | undefined) ?? null;
 
+  // ⚠️ KNOWN GAP (foundation audit 2026-05-31): in PRODUCTION isRecurring is
+  // currently ALWAYS false. interval_ms / rule_id / slots are read from
+  // behavior_config.scheduled, but NO production code seeds them — CreateItem
+  // writes pd-recurrence (the RuleObj), which regen projects to
+  // scheduled.recurrence, NOT to these flat keys. So recurring taps fall through
+  // to "direct mark on parent" below and NO occurrence is ever materialized.
+  // The materialization subsystem is exercised ONLY by tests that hand-seed
+  // these keys (see tapDispatcher.test.ts). Wiring — derive these from
+  // scheduled.recurrence at read time — is DEFERRED and tracked in backlog.
+  // Do NOT read green dispatcher/materialization tests as proof this path runs.
   const isRecurring =
     item.behaviors.includes('scheduled') &&
     interval_ms != null &&

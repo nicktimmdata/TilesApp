@@ -1,4 +1,4 @@
-import { freshMigratedDb } from './testDbHelper';
+import { freshMigratedDb, applyMigrations } from './testDbHelper';
 
 describe('migration 018 — property_defs ownership + Xc pd seeds', () => {
   test('property_defs has parent_item_id (nullable TEXT) + locked_to_parent (INTEGER default 0)', () => {
@@ -136,6 +136,26 @@ describe('migration 018 — property_defs ownership + Xc pd seeds', () => {
     }).toThrow(/CHECK/);
     db.exec('ROLLBACK');
 
+    db.close();
+  });
+
+  test('migration 018 is replay-safe — re-exec on an already-migrated DB does not throw or duplicate', () => {
+    // Regression for the foundation-audit finding (2026-05-31): 018 runs
+    // wrapInTransaction=false, so a crash between COMMIT and the _migrations
+    // INSERT replays this file. Pre-hardening, the seed INSERTs threw a UNIQUE
+    // collision on replay. Hardened with DROP TABLE IF EXISTS + INSERT OR IGNORE.
+    const db = freshMigratedDb();
+    expect(() =>
+      applyMigrations(db, ['migration_018_property_defs_ownership.sql'])
+    ).not.toThrow();
+    // Seeds present exactly once (not duplicated by the replay).
+    const intent = db.prepare(`SELECT COUNT(*) AS n FROM property_defs WHERE name = 'intent'`).get() as { n: number };
+    const cadences = db.prepare(`SELECT COUNT(*) AS n FROM property_defs WHERE name = 'tracker_cadences'`).get() as { n: number };
+    expect(intent.n).toBe(1);
+    expect(cadences.n).toBe(1);
+    // The ownership column swap survived the replay.
+    const cols = db.prepare(`PRAGMA table_info(property_defs)`).all() as Array<{ name: string }>;
+    expect(cols.map(c => c.name)).toContain('parent_item_id');
     db.close();
   });
 });

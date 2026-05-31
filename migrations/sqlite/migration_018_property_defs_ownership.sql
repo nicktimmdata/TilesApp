@@ -28,12 +28,21 @@
 -- runner does NOT wrap us in a transaction; we manage atomicity ourselves
 -- via the BEGIN/COMMIT below. Test helper applies via raw db.exec(sql)
 -- which is also OK (no outer transaction).
+--
+-- REPLAY-SAFETY HARDENING (2026-05-31, foundation audit): wrapInTransaction=false
+-- migrations MUST be idempotent (migrate.ts crash-window contract). Original 018
+-- was not — a crash between COMMIT and the _migrations INSERT would replay this
+-- file and throw a UNIQUE collision on the seed INSERTs. Hardened below with
+-- `DROP TABLE IF EXISTS property_defs_new` + `INSERT OR IGNORE` on the seeds.
+-- Result-identical on first run; safe on replay. Edits an already-applied
+-- migration by explicit owner authorization (CR5 exception) — change is drift-free.
 
 PRAGMA foreign_keys=OFF;
 
 BEGIN;
 
--- 1. New table with desired shape.
+-- 1. New table with desired shape. DROP-IF-EXISTS guards a prior partial replay.
+DROP TABLE IF EXISTS property_defs_new;
 CREATE TABLE property_defs_new (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -62,8 +71,8 @@ FROM property_defs;
 DROP TABLE property_defs;
 ALTER TABLE property_defs_new RENAME TO property_defs;
 
--- 4. Seed Xc system pds.
-INSERT INTO property_defs (id, name, type, validation, allowed_values, allowed_kinds, defaulted_active_kinds, is_system, parent_item_id, locked_to_parent, created_at) VALUES
+-- 4. Seed Xc system pds. OR IGNORE = idempotent on replay (rows already copied above).
+INSERT OR IGNORE INTO property_defs (id, name, type, validation, allowed_values, allowed_kinds, defaulted_active_kinds, is_system, parent_item_id, locked_to_parent, created_at) VALUES
   ('pd-intent',            'intent',            'text',       NULL, '["tracker","habit"]', '["regular"]', '["regular"]', 1, NULL, 0, '2026-05-20T00:00:00.000Z'),
   ('pd-tracker_cadences',  'tracker_cadences',  'json_array', NULL, NULL,                  '["regular"]', '["regular"]', 1, NULL, 0, '2026-05-20T00:00:00.000Z');
 
