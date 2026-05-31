@@ -304,6 +304,20 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 
 ## Build-when items
 
+### Wire recurrence materialization to the production tap path
+
+**Trigger:** before any per-occurrence / per-slot feature is dogfooded — streaks-per-slot, "did I take the *noon* dose," occurrence-level skip/backfill, occurrence calendar overlay. Also the moment a recurring routine's tap is expected to create occurrence history. Currently nothing depends on it because nothing reaches it.
+
+**Today:** the materialization subsystem (`materializationHandler` + `tapDispatcher` recurring branch + `itemsDao.clone` materialize_occurrence + cascade) is **unreachable in production.** `dispatchTap`'s `isRecurring` gate reads `behavior_config.scheduled.{interval_ms, rule_id, slots}`, but no production writer ever seeds those flat keys — `CreateItem.tsx:234` writes `pd-recurrence` (the RuleObj), which `regenBehaviorConfig` projects to `scheduled.recurrence` only. So `isRecurring` is always false in prod, recurring taps fall through to log-on-parent, and no occurrence is materialized. Tests pass because they hand-seed the keys (`tapDispatcher.test.ts:85`). Marked "S6.7 SHIPPED" in `data-model.md:496` — an overclaim. KNOWN-GAP marker landed in `tapDispatcher.ts` (commit `5afd3e6`).
+
+**Migration path:** make the dispatcher derive `interval_ms` / `rule_id` / `slots` from `scheduled.recurrence` (the event-sourced RuleObj) at read time — inv-001-clean, stores nothing new — OR project the operational keys in `regenBehaviorConfig` (smaller change, stores derived state). Then **bundle Crack C**: add a `kind='regular'` default filter to `itemsDao.listItems` (occurrence clones would otherwise pollute Landing + 4 other `listItems` callers). Then correct the `data-model.md:496` "SHIPPED" line to "shipped-but-unwired." Add a production-path test (real `CreateItem` save → tap → assert an occurrence row exists) so green ≠ lying.
+
+**Source:** foundation audit 2026-05-31 — `docs/sessions/conversation-m1-foundation-audit/findings.md` Cracks A + C. Owner aware; deferred consciously.
+
+Pointers: `src/db/tapDispatcher.ts` (`isRecurring` gate + KNOWN-GAP marker); `src/db/behaviorConfigCache.ts` (`PD_TO_BEHAVIOR_KEY` — where a projection fix would extend); `src/screens/CreateItem.tsx:234` (pd-recurrence write); `src/db/materializationHandler.ts` (the unreached subsystem); `[[audit_regen_coverage]]` (adjacent regen-coverage audit); `docs/decisions/0019-occurrence-as-item.md` + `0023` (occurrence model — locked); backlog Tunable "tapDispatcher backfill window fraction" (moot until this wires).
+
+---
+
 ### Sync tz-sensitive test assertions to local-TZ contract
 
 **Trigger:** before M1-S8.1 sprint open (or any "all-green" jest baseline reset). Currently blocks `npx jest` from returning 412/412.

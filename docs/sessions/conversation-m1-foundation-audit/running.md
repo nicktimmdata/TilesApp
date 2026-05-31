@@ -25,7 +25,15 @@ Started: 2026-05-31
 - ⚪ **goals rebuildability claimed, not proven** — event-sourced correctly but likely outside rebuild-canary coverage (post-dates the canary phases).
 - 🤔 **Strategic (the big one): over-build vs dogfood-first.** The S6.5+ "foundation phase" (8 sub-sprints) front-loaded occurrences-as-items + EAV property registry + derivations registry + UI-object store + people primitive — much serving M2/M3 features — before the week of real use that's meant to validate need. NS-2 (earn complexity) tension. Occurrence *model* is locked (dec-0019) so not casually litigable; the live lever is **harden-more vs freeze-and-dogfood**, which doesn't touch the lock.
 
-**Next:** user to weigh the strategic question (Q put in chat 2026-05-31); then decide remediation order on the 3 cracks. None of the 3 cracks blocks a dogfood ship except where they intersect real use (the 🔴 is the one most likely to bite during dogfooding).
+**Resolution (2026-05-31, same session):**
+- 🔴 **Crack A CORRECTED + deferred.** Real root cause is bigger than "regen wipes keys": the operational scheduling keys (`interval_ms`/`rule_id`/`slots`) are **never seeded in production** — `CreateItem.tsx:234` writes `pd-recurrence` (RuleObj), regen projects only `scheduled.recurrence`, so `isRecurring` is always false and **materialization is unreachable in prod** (tests mask it by hand-seeding). Owner already knew recurrence wasn't firing; assumed it was slotted — it was NOT (docs say "S6.7 SHIPPED"). Deferred consciously; **KNOWN-GAP marker** in `tapDispatcher.ts` (commit `5afd3e6`); **filed** Build-when "Wire recurrence materialization to the production tap path" (`backlog.md`).
+- 🟠 **Crack B FIXED + verified.** `migration_018` idempotent (`DROP IF EXISTS` + `INSERT OR IGNORE`) + replay-safety regression test; 9/9 green, tsc clean (commit `5afd3e6`). Owner-authorized CR5 exception, drift-free.
+- 🟡 **Crack C bundled into A's ticket.** Occurrences can't exist in prod until A wires → a `listItems` filter now = dead code.
+- ⚪ **Crack D:** doc-drift fixed (`CONTEXT.md:206`, commit `5afd3e6`); goals rebuild-canary extension still recommended (not done — test-hardening, low urgency).
+- 🤔 **Over-build:** acknowledged by owner ("as annoying as that sounds") + "nowhere near dogfooding." Strategic pace question dropped (premise wrong). Materialization-unreachable = the concrete face of the over-build finding.
+- **Owed:** correct `data-model.md:496` "S6.7 SHIPPED" → "shipped-but-unwired" (announce-first doc — pending owner nod).
+
+**Next:** owner nod on the `data-model.md` correction; otherwise the audit cracks are dispositioned. Resume = pick a sprint to pull the materialization-wiring Build-when, or move on.
 
 ---
 

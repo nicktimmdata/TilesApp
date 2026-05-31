@@ -36,6 +36,8 @@
 
 ### 🔴 Crack A — Scheduling keys aren't rebuildable from the log (inv-001 violation)
 
+> **CORRECTED + deferred (2026-05-31, same session).** Investigation found the root cause is bigger than the "regen wipes the keys" analysis below: in production the operational keys (`interval_ms`/`rule_id`/`slots`) are **never seeded at all** — `CreateItem.tsx:234` writes `pd-recurrence` (the RuleObj); `regenBehaviorConfig` projects only `scheduled.recurrence`. So `dispatchTap`'s `isRecurring` gate is always false and **the materialization subsystem is unreachable in production** (the green dispatcher/materialization tests hand-seed the keys). The analysis below still holds *if* the keys are ever seeded; the recommended fix (derive from `scheduled.recurrence`) closes both. Owner already knew recurrence wasn't firing — deferred consciously → KNOWN-GAP marker in `tapDispatcher.ts` + Build-when ticket in `backlog.md`. Fix NOT applied this session.
+
 **What.** The event-sourcing chain is `action_logs` (truth) → `item_properties` (cache) → `behavior_config` (cache, via `regenBehaviorConfig`). `regenBehaviorConfig` rebuilds `behavior_config` *entirely* from `item_properties`, mapping only the keys in `PD_TO_BEHAVIOR_KEY`.
 
 But the keys the tap-dispatcher actually reads to drive materialization —
