@@ -6,6 +6,29 @@ Side-quest of: `conversation-logging-history-tile` (M1-S7.6 phone smoke)
 
 ---
 
+## ⭐ START HERE — refreshed 2026-05-31 (post foundation-audit; direct edit)
+
+**This is the #1 thing blocking M1.** The 2026-05-31 foundation audit (`docs/sessions/conversation-m1-foundation-audit/findings.md`) found S7.8 is the only *in-flight* work marked "done" that isn't. Everything else outstanding in M1 is either parked-on-purpose or genuinely un-started (S8 notifications → S10 views).
+
+**Status correction:** the old "## What's next #1 — phone-smoke gate" already happened. Verdict was **"messy"** (see `running.md` ## Held). So the job is NOT "run a smoke" — it's **fix what the smoke exposed, then re-smoke.**
+
+**Concrete fixes owed (from `running.md` ## Held):**
+1. **CreateItem Save hidden by keyboard** — SaveBar sits at the bottom; the keyboard covers it on text fields. Move to header-Save (like EditItem already does) or make SaveBar keyboard-aware. *(The literal symptom the owner flagged when starting this review.)*
+2. **DateTimePicker friction** — combined date+time modal is heavy. Optional time (date-only default) OR separate date / time pickers.
+3. **TrackerCadence free-text** — needs a pick-list, not free text.
+4. **Appearance menu broken** + dark-mode untested this smoke.
+5. **Audit bottom-anchored surfaces** — dec-0026 says full-screen Create is canonical, but the smoke showed lots still bottom-modal. List every surface still bottom-anchored vs converted; finish the conversion.
+
+**Process gates (non-negotiable this time):**
+- **MOCK-FIRST.** Non-trivial UI → HTML mock to `docs/design/handoff-drafts/` → `SendUserFile` → wait for owner sign-off → *then* code. (Owner memory pref.)
+- **DONE = SMOKED.** Do NOT mark complete / `/pm-sprint-wrap` until the owner has phone-verified on the device. "Impl complete, smoke owed" is the exact trap that produced this.
+
+**Then:** `/pm-sprint-wrap` — only after a green phone-smoke.
+
+The sections below are the original 2026-05-27 temp-wrap (code-inventory + locks). Still accurate as a code map; just read them *after* the fix-list above.
+
+---
+
 ## What's done
 
 - M1-S7.8 impl complete (code-only). 25-task plan executed via `superpowers:executing-plans`; 14 commits on `dev` (`6c8afba` → `4aa1a17`).
@@ -107,4 +130,4 @@ Totals: **6 landed / 2 missed / 1 partial**. Temp wrap = resume queue. Missed = 
 
 ## Suggested startup prompt for new chat
 
-> Resume conversation `bottom-sheet-ux-pattern`. M1-S7.8 code complete (14 commits on `dev`, `6c8afba`..`4aa1a17`); phone-smoke gate (T9 + final acceptance) still owed before `/pm-sprint-wrap`. Smoke checklist in `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html`. Two follow-ups: backlog entry for checklist-row edit-in-place, ADR Q for `occurrence_id` supersede semantics (dogfood-signal first). After smoke pass, run `/pm-sprint-wrap` to update milestone-plan + CLAUDE.md + close S7.8.
+> Resume conversation `bottom-sheet-ux-pattern`. **Read the "⭐ START HERE — refreshed 2026-05-31" block at the top of this handoff first — it supersedes the older sections.** M1-S7.8 code shipped (14 commits, `6c8afba`..`4aa1a17`) but the phone-smoke verdict was "messy" — this is the #1 M1 gap. Fix the 5 owed items (Save-hidden-by-keyboard first), **mock-first with owner sign-off before coding**, and **don't `/pm-sprint-wrap` until the owner phone-verifies**. Smoke checklist + deviations: `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html`. Carry-forward follow-ups: backlog entry for checklist-row edit-in-place; ADR Q for `occurrence_id` supersede semantics (dogfood-signal first).
