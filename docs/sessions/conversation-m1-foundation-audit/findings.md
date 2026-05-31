@@ -86,7 +86,7 @@ Recommend option 1 (recompute from `pd-recurrence`) — it's the only one that m
 
 ### ⚪ Crack D — Rebuildability claimed wider than it's proven; one doc drift
 
-- **Goals:** event-sourced correctly (`goalsDao` emits `goal_created/updated/archived` lifecycle events + mutates the table as a cache, both in one txn — `goalsDao.ts:142-168`). The "rebuildable from the log" claim is plausible but goals **post-date the rebuild-canary phases** (canary is S6.6-S6.7; goals are S7), so it's likely **asserted, not test-proven.** Recommend extending the rebuild canary to cover goal lifecycle replay.
+- **Goals:** event-sourced correctly (`goalsDao` emits `goal_created/updated/archived` lifecycle events + mutates the table as a cache, both in one txn — `goalsDao.ts:142-168`). **CORRECTED 2026-05-31:** rebuildability IS test-proven — `rebuildCanary.test.ts:529` "phase 3.5 — goal_* lifecycle replay reconstructs goals cache" wipes the `goals` table and replays the lifecycle events, asserting an identical rebuild. No gap; my initial "post-dates the canary" guess was wrong.
 - **Doc drift:** `CONTEXT.md:206` filter_config example still uses the retired behavior key `recurring_habit`. Cosmetic, but it's the kind of drift that misleads the next reader. One-line fix.
 
 ---
