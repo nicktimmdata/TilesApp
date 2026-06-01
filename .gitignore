@@ -39,6 +39,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Claude Code per-machine local settings
+.claude/settings.local.json
+
 # typescript
 *.tsbuildinfo
 
