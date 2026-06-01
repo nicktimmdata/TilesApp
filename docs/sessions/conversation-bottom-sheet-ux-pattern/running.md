@@ -1,7 +1,7 @@
 # Conversation: bottom-sheet-ux-pattern
 
 Started: 2026-05-24
-Last resumed: 2026-05-25
+Last resumed: 2026-05-31
 Parent: ../conversation-logging-history-tile/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
@@ -74,4 +74,8 @@ _(none)_
 
 ## Held
 
-_(none)_
+- **CreateItem Save button hidden by keyboard** — Save still at bottom (SaveBar), text entry covers it. Header-Save (a la EditItem) or keyboard-aware SaveBar needed.
+- **DateTimePicker friction** — combined date+time modal heavy. Consider optional time (date-only default) OR separate date / time pickers.
+- **TrackerCadence free-text** — needs pick-list, not free text input.
+- **Appearance menu broken** — doesn't work; dark-mode untested this smoke.
+- **Overall smoke verdict: messy** — not worst, but lots still bottom-modal; bottom Save blocked by keyboard for text fields. S7.8 didn't kill bottom-sheet pattern as broadly as dec-0026 implies. Audit which surfaces still bottom-anchored vs canonical full-screen.

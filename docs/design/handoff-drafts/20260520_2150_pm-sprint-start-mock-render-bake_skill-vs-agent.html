@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Render Companion — Skill vs Agent</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --rose:       #b54a5a;
+    --roseSoft:   #f0d8dc;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    line-height: 1.45;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* Hero */
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+  header.hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin-bottom: 6px;
+  }
+  header.hero h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header.hero p {
+    color: var(--fgMuted);
+    font-size: 14px;
+    margin: 0;
+    max-width: 760px;
+  }
+  .locked-pill {
+    display: inline-block;
+    background: var(--tealSoft);
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+
+  h2 {
+    font-size: 14px;
+    margin: 36px 0 12px;
+    color: var(--fg);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* Two-column comparison */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .compare-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 16px 14px;
+    background: var(--surface);
+    position: relative;
+  }
+  .compare-card.recommended {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px var(--tealSoft);
+  }
+  .compare-card .verdict {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .verdict.win  { background: var(--tealSoft); color: var(--teal); }
+  .verdict.alt  { background: var(--slateSoft); color: var(--slate); }
+
+  .compare-card h3 {
+    font-size: 16px;
+    margin: 0 0 4px;
+    padding-right: 90px;
+    font-weight: 600;
+  }
+  .compare-card .subtitle {
+    font-size: 11px;
+    color: var(--fgSubtle);
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .compare-card ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .compare-card ul li {
+    font-size: 12px;
+    color: var(--fgMuted);
+    margin-bottom: 5px;
+  }
+  .compare-card ul li strong { color: var(--fg); font-weight: 600; }
+
+  /* Scale dispatch tree */
+  .dispatch-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 20px 20px;
+  }
+  .tree-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0;
+  }
+  .tree-node {
+    border: 1px solid var(--borderStrong);
+    border-radius: 6px;
+    padding: 7px 14px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--surface);
+    color: var(--fg);
+    min-width: 120px;
+  }
+  .tree-node.entry   { background: var(--indigoSoft); border-color: var(--indigo); color: var(--indigo); font-weight: 700; }
+  .tree-node.diamond { background: var(--amberSoft); border-color: var(--amber); color: var(--amber); border-radius: 4px; font-weight: 600; min-width: 90px; }
+  .tree-node.leaf-small  { background: var(--oliveSoft); border-color: var(--olive); color: var(--olive); min-width: 140px; }
+  .tree-node.leaf-medium { background: var(--tealSoft); border-color: var(--teal); color: var(--teal); min-width: 160px; }
+  .tree-node.leaf-large  { background: var(--plumSoft); border-color: var(--plum); color: var(--plum); min-width: 200px; }
+
+  .tree-arrow {
+    text-align: center;
+    color: var(--fgFaint);
+    font-size: 16px;
+    margin: 0;
+  }
+  .tree-branches {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    align-items: flex-start;
+    margin-top: 2px;
+  }
+  .tree-branch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .branch-label {
+    font-size: 10px;
+    color: var(--fgSubtle);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 600;
+  }
+  .branch-threshold {
+    font-size: 10px;
+    color: var(--fgFaint);
+    font-style: italic;
+    text-align: center;
+  }
+  .leaf-detail {
+    font-size: 10px;
+    color: var(--fgSubtle);
+    text-align: center;
+    margin-top: 4px;
+    max-width: 160px;
+  }
+  .connector-row {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    align-items: flex-start;
+  }
+  .connector {
+    width: 1px;
+    height: 20px;
+    background: var(--borderStrong);
+    margin: 0 auto;
+  }
+  .horiz-line {
+    height: 1px;
+    background: var(--borderStrong);
+    flex: 1;
+    margin-top: 10px;
+  }
+
+  /* Matrix */
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .matrix th, .matrix td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+  }
+  .matrix th {
+    background: var(--surface2);
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .matrix tr:last-child td { border-bottom: 0; }
+  .matrix .axis { font-weight: 600; color: var(--fgMuted); width: 24%; }
+  .matrix td.win  { color: var(--teal); font-weight: 500; }
+  .matrix td.loss { color: var(--rose); font-weight: 500; }
+  .matrix td.mid  { color: var(--fgSubtle); }
+
+  /* Reco */
+  .reco {
+    border: 1px solid var(--teal);
+    background: var(--tealSoft);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 16px;
+  }
+  .reco h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .reco p {
+    margin: 0 0 6px;
+    color: var(--fg);
+    font-size: 13px;
+  }
+  .reco p:last-child { margin: 0; }
+
+  /* Open Qs */
+  .open-qs {
+    margin-top: 28px;
+    border-left: 3px solid var(--amber);
+    padding: 10px 16px;
+    background: var(--amberSoft);
+    border-radius: 0 8px 8px 0;
+  }
+  .open-qs h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .open-qs ol {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+  .open-qs ol li { margin-bottom: 5px; }
+
+  .footer-note {
+    margin-top: 36px;
+    font-size: 11px;
+    color: var(--fgFaint);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 1. HERO -->
+  <header class="hero">
+    <div class="eyebrow">Conversation: pm-sprint-start-mock-render-bake</div>
+    <div class="locked-pill">Locked</div>
+    <h1>Render Companion — Skill vs Agent</h1>
+    <p>The render-companion pattern lives in a <strong>skill</strong> (<code>/pm-render-companion</code>), not a delegating subagent — the skill text is the decision tree, branching at runtime across inline / single-subagent / N-parallel execution paths based on document scale.</p>
+  </header>
+
+  <!-- 2. TWO-COLUMN COMPARISON -->
+  <h2>Option Comparison</h2>
+  <div class="compare-grid">
+    <div class="compare-card recommended">
+      <span class="verdict win">Recommended</span>
+      <h3>Skill (<code>/pm-render-companion</code>)</h3>
+      <div class="subtitle">Decision logic in one editable .md file</div>
+      <ul>
+        <li><strong>Decision visibility high</strong> — read or edit the .md; no buried agent definition.</li>
+        <li><strong>User pivots land</strong> — main thread keeps control; mid-render redirects work as normal.</li>
+        <li><strong>Composable</strong> — all PM skills share one convention; no per-caller wrapper needed.</li>
+        <li><strong>Scale branching is plain text</strong> — runtime if/else in skill body, no second dispatch layer.</li>
+        <li><strong>Subagent fidelity intact</strong> — when subagents run, they're dispatched directly by main, not via an agent-of-agent hop.</li>
+      </ul>
+    </div>
+    <div class="compare-card">
+      <span class="verdict alt">Not Selected</span>
+      <h3>Delegating Agent</h3>
+      <div class="subtitle">Orchestrating agent handles all render routing</div>
+      <ul>
+        <li><strong>Decision logic buried</strong> — scale branching lives inside agent def; hard to inspect or change.</li>
+        <li><strong>User pivots bounce</strong> — mid-render redirects hit the agent boundary and may not propagate.</li>
+        <li><strong>Fidelity risk</strong> — agent-of-agent hop adds a prompt translation layer between main and executor.</li>
+        <li><strong>Context cheap on main</strong> — briefing tokens don't stay loaded in main thread.</li>
+        <li><strong>Edit + redeploy cycle</strong> — logic changes require updating agent definition, not just .md.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. SCALE DISPATCH TREE -->
+  <h2>Scale-Based Runtime Branches</h2>
+  <div class="dispatch-tree">
+    <!-- Entry -->
+    <div class="tree-row">
+      <div class="tree-node entry">Render request</div>
+    </div>
+    <div class="tree-row"><div class="tree-arrow">↓</div></div>
+    <!-- Skill box -->
+    <div class="tree-row">
+      <div class="tree-node" style="background:var(--indigoSoft);border-color:var(--indigo);color:var(--indigo);font-size:11px;">/pm-render-companion (skill)</div>
+    </div>
+    <div class="tree-row"><div class="tree-arrow">↓</div></div>
+    <!-- Diamond -->
+    <div class="tree-row">
+      <div class="tree-node diamond">◆ Scale?</div>
+    </div>
+
+    <!-- Three branches -->
+    <div style="display:flex;justify-content:center;gap:0;margin-top:4px;">
+      <!-- left connector -->
+      <div style="display:flex;flex-direction:column;align-items:center;width:220px;">
+        <div style="height:1px;background:var(--borderStrong);width:100%;margin-top:10px;"></div>
+      </div>
+      <div style="width:0;"></div>
+      <!-- right connector -->
+      <div style="display:flex;flex-direction:column;align-items:center;width:220px;">
+        <div style="height:1px;background:var(--borderStrong);width:100%;margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="tree-branches">
+      <!-- Small -->
+      <div class="tree-branch">
+        <div class="connector" style="height:16px;"></div>
+        <div class="branch-label">Small</div>
+        <div class="branch-threshold">&lt; 200 lines</div>
+        <div class="connector" style="height:8px;"></div>
+        <div class="tree-node leaf-small">Inline render<br><span style="font-size:10px;font-weight:400;">main thread</span></div>
+        <div class="leaf-detail">~10–20s wall<br>No subagent dispatch</div>
+      </div>
+      <!-- Medium -->
+      <div class="tree-branch">
+        <div class="connector" style="height:16px;"></div>
+        <div class="branch-label">Medium</div>
+        <div class="branch-threshold">200–600 lines</div>
+        <div class="connector" style="height:8px;"></div>
+        <div class="tree-node leaf-medium">1 Sonnet subagent<br><span style="font-size:10px;font-weight:400;">dispatched by skill</span></div>
+        <div class="leaf-detail">~60–90s wall<br>Single dispatch</div>
+      </div>
+      <!-- Large -->
+      <div class="tree-branch">
+        <div class="connector" style="height:16px;"></div>
+        <div class="branch-label">Large</div>
+        <div class="branch-threshold">600+ lines · multi-section</div>
+        <div class="connector" style="height:8px;"></div>
+        <div class="tree-node leaf-large">N parallel Sonnet subagents<br><span style="font-size:10px;font-weight:400;">shared frame + slot markers</span></div>
+        <div class="leaf-detail">Wall ≈ slowest section + concat<br><code style="font-size:9px;">&lt;!-- SECTION_N --&gt;</code> slots</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. TRADEOFF MATRIX -->
+  <h2>Tradeoff Matrix</h2>
+  <table class="matrix">
+    <thead>
+      <tr>
+        <th class="axis">Axis</th>
+        <th>Skill</th>
+        <th>Delegating Agent</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="axis">Decision visibility</td>
+        <td class="win">High — read the .md</td>
+        <td class="loss">Low — buried in agent def</td>
+      </tr>
+      <tr>
+        <td class="axis">Mid-render user pivot</td>
+        <td class="win">Works — main thread stays in control</td>
+        <td class="loss">Bounces off agent boundary</td>
+      </tr>
+      <tr>
+        <td class="axis">Context cost on main</td>
+        <td class="loss">Briefing tokens stay loaded</td>
+        <td class="win">Cheap — only result returns</td>
+      </tr>
+      <tr>
+        <td class="axis">Composability across callers</td>
+        <td class="win">High — shared conventions, one .md</td>
+        <td class="mid">Lower — each caller wraps</td>
+      </tr>
+      <tr>
+        <td class="axis">Subagent fidelity loss</td>
+        <td class="win">None — main dispatches directly</td>
+        <td class="loss">Risk — agent-of-agent hop</td>
+      </tr>
+      <tr>
+        <td class="axis">Editing burden</td>
+        <td class="win">Edit one .md</td>
+        <td class="loss">Edit agent def + redeploy</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 5. LOCK STATEMENT -->
+  <h2>Lock Statement</h2>
+  <div class="reco">
+    <h3>Decision Locked</h3>
+    <p>The render-companion pattern is implemented as a <strong>skill</strong> (<code>/pm-render-companion</code> or similar) where the skill text itself encodes the scale-based decision tree — inline for small docs, one Sonnet subagent for medium, N parallel Sonnet subagents with shared frame slots for large. Subagent dispatch is still used from within the skill when scale earns it; the distinction is that routing logic stays in one editable .md, not inside an opaque delegating agent definition. This keeps decision logic visible, user pivots in-band, and the pattern composable across all PM skills that need rendering.</p>
+  </div>
+
+  <!-- 6. OPEN QUESTIONS -->
+  <div class="open-qs">
+    <h3>Standing Open Questions</h3>
+    <ol>
+      <li><strong>Briefing template shape</strong> — what 5–7 sections does every subagent dispatch include?</li>
+      <li><strong>Anchor-first vs all-parallel</strong> — for the N-section large case, should one section render first to lock the visual frame before parallel dispatch?</li>
+      <li><strong>Acceptance gate granularity</strong> — per-mock confirm vs batch approve for multi-section renders.</li>
+      <li><strong>Failure fallback</strong> — when a subagent times out or errors: retry / main-thread fallback / skip-and-flag.</li>
+      <li><strong>Iteration loop</strong> — does v2 dispatch from user markup annotations, or fire-and-forget on first pass?</li>
+      <li><strong>Per-skill trigger calibration</strong> — what exact "when to fire" rule does each PM skill caller use to invoke the render companion?</li>
+    </ol>
+  </div>
+
+  <!-- 7. FOOTER -->
+  <div class="footer-note">Generated 2026-05-20 &middot; conversation pm-sprint-start-mock-render-bake &middot; sonnet subagent render</div>
+
+</div>
+</body>
+</html>

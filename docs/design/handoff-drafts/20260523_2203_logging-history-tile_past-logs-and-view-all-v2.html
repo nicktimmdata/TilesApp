@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Past Logs · view-all · log detail — review surfaces (v2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background: #f6f8fa;
+  color: #0e1a26;
+  font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  padding: 24px 16px 48px;
+}
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* page header */
+.page-header {
+  max-width: 1120px;
+  margin: 0 auto 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e2e8ef;
+}
+.page-header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: #0e1a26;
+  margin-bottom: 4px;
+}
+.page-header .meta {
+  font-size: 12px;
+  color: #6b7a8c;
+  font-family: "JetBrains Mono", monospace;
+  margin-bottom: 12px;
+}
+.page-header .changelog {
+  font-size: 13px;
+  color: #3a4a5c;
+  line-height: 1.5;
+  max-width: 640px;
+  background: #eef2f5;
+  border: 1px solid #e2e8ef;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.page-header .changelog strong {
+  color: #0e1a26;
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-family: "Inter Tight", sans-serif;
+}
+.page-header .changelog ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.page-header .context {
+  font-size: 13px;
+  color: #3a4a5c;
+  line-height: 1.5;
+  max-width: 640px;
+}
+
+/* locks section at bottom */
+.locks {
+  max-width: 1120px;
+  margin: 40px auto 0;
+  padding: 16px 20px;
+  border-radius: 8px;
+  border: 1px solid #c9d2dc;
+  background: #ffffff;
+}
+.locks h2 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  color: #6b7a8c;
+  font-family: "Inter Tight", sans-serif;
+}
+.locks ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.locks li {
+  font-size: 13px;
+  color: #3a4a5c;
+  line-height: 1.5;
+}
+.locks li strong {
+  color: #0e1a26;
+}
+.locks .ready-tag {
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #2a8c87;
+  font-family: "JetBrains Mono", monospace;
+}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Past Logs · view-all · log detail — review surfaces (v2)</h1>
+  <div class="meta">2026-05-23 · M1-S8.x pre-work · v2 — locks applied from v1 sign-off</div>
+  <div class="changelog">
+    <strong>What changed from v1</strong>
+    <ul>
+      <li>Surface B: day-group separators removed — flat scrollable list; toggle renamed "Developer view"</li>
+      <li>Surface C: modal redesigned — compact rows, Item→Action→Time→Source→Fields order, inline field expansion; two variants (C1 Amox / C2 Migraine) shown side-by-side</li>
+      <li>Bottom section: "Decisions to confirm" replaced with "Locks applied" summary</li>
+    </ul>
+  </div>
+  <div class="context">
+    Surface A unchanged. Surface B flat + Developer view toggle. Surface C shows C1 (no fields) and C2 (4 fields, scrollable) side-by-side per mode row.
+    Tap a log row to update the modal preview (toggle between C1/C2 at top of each Surface C phone).
+  </div>
+</div>
+
+<div id="root"></div>
+
+<div class="locks">
+  <h2>Locks applied</h2>
+  <ul>
+    <li><strong>Flat list (B):</strong> Day-group sticky separators removed. Chronological flat scroll only.</li>
+    <li><strong>Developer view (B):</strong> Toggle renamed from "Show internals" to "Developer view". Off = end-user rows. On = placeholder for S7.5 debug view.</li>
+    <li><strong>Modal redesign (C):</strong> Field order Item→Action→Time→Source→Fields. Compact 34px rows. Per-log fields expanded inline. C1 = no fields (Amox). C2 = 4 fields (Migraine, scrollable past 70% height). Ghost CTAs: Edit (amber border) + Delete (danger border).</li>
+  </ul>
+  <div class="ready-tag">ready for build</div>
+</div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useCallback } = React;
+
+// ── tokens ───────────────────────────────────────────────────────────────────
+const TK = {
+  light: {
+    bg:          '#f6f8fa',
+    surface:     '#ffffff',
+    surface2:    '#eef2f5',
+    border:      '#e2e8ef',
+    borderStrong:'#c9d2dc',
+    divider:     '#edf1f5',
+    fg:          '#0e1a26',
+    fgMuted:     '#3a4a5c',
+    fgSubtle:    '#6b7a8c',
+    fgFaint:     '#9aa6b4',
+    teal:        '#2a8c87',
+    tealSoft:    '#dceeed',
+    indigo:      '#4a5cc7',
+    indigoSoft:  '#e0e3f5',
+    amber:       '#b8731a',
+    amberSoft:   '#f3e4cb',
+    plum:        '#8a4a8e',
+    olive:       '#6b8a3a',
+    slate:       '#5a6b7d',
+    slateSoft:   '#dde3ea',
+    danger:      '#b84a3e',
+    ok:          '#2a8c87',
+    overlay:     'rgba(14,26,38,0.52)',
+    statusBar:   '#0e1a26',
+    appBar:      '#ffffff',
+    gestureBar:  '#0e1a26',
+  },
+  dark: {
+    bg:          '#0e1620',
+    surface:     '#16202c',
+    surface2:    '#1c2836',
+    border:      '#2a3a4d',
+    borderStrong:'#3a4d63',
+    divider:     '#1f2c3a',
+    fg:          '#e8eef5',
+    fgMuted:     '#b8c4d2',
+    fgSubtle:    '#8593a3',
+    fgFaint:     '#5a6878',
+    teal:        '#4cc4bc',
+    tealSoft:    '#1c3c3e',
+    indigo:      '#8a98e6',
+    indigoSoft:  '#252b4a',
+    amber:       '#e0a85a',
+    amberSoft:   '#3e2f1e',
+    plum:        '#c08ac4',
+    olive:       '#a8c47a',
+    slate:       '#8ea0b3',
+    slateSoft:   '#252f3a',
+    danger:      '#e07a6e',
+    ok:          '#4cc4bc',
+    overlay:     'rgba(0,0,0,0.6)',
+    statusBar:   '#e8eef5',
+    appBar:      '#16202c',
+    gestureBar:  '#e8eef5',
+  },
+};
+const FONT = '"Inter Tight", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
+
+// ── mock data ─────────────────────────────────────────────────────────────────
+const LOGS = [
+  { id: 1, time: '07:32', absShort: 'Today',     absFull: 'Today · 07:32:14',     src: 'nfc',    date: 'Today'      },
+  { id: 2, time: '19:31', absShort: 'Yesterday', absFull: 'Yesterday · 19:31:02', src: 'widget', date: 'Yesterday'  },
+  { id: 3, time: '07:28', absShort: 'Yesterday', absFull: 'Yesterday · 07:28:55', src: 'manual', date: 'Yesterday'  },
+  { id: 4, time: '19:45', absShort: 'Tue May 20',absFull: 'Tue May 20 · 19:45:11',src: 'nfc',    date: 'Tue May 20' },
+  { id: 5, time: '07:30', absShort: 'Today',     absFull: 'Today · 07:30:00',     src: 'manual', date: 'Today'      },
+  { id: 6, time: '19:29', absShort: 'Today',     absFull: 'Today · 19:29:42',     src: 'nfc',    date: 'Today'      },
+  { id: 7, time: '07:55', absShort: 'Yesterday', absFull: 'Yesterday · 07:55:18', src: 'nfc',    date: 'Yesterday'  },
+  { id: 8, time: '20:01', absShort: 'Yesterday', absFull: 'Yesterday · 20:01:33', src: 'widget', date: 'Yesterday'  },
+  { id: 9, time: '07:15', absShort: 'Yesterday', absFull: 'Yesterday · 07:15:09', src: 'nfc',    date: 'Yesterday'  },
+  { id:10, time: '19:50', absShort: 'Tue May 20',absFull: 'Tue May 20 · 19:50:28',src: 'widget', date: 'Tue May 20' },
+  { id:11, time: '07:22', absShort: 'Tue May 20',absFull: 'Tue May 20 · 07:22:40',src: 'manual', date: 'Tue May 20' },
+  { id:12, time: '19:33', absShort: 'Mon May 19',absFull: 'Mon May 19 · 19:33:15',src: 'nfc',    date: 'Mon May 19' },
+];
+
+// ── shared primitives ─────────────────────────────────────────────────────────
+
+function SourceChip({ src, T, style }) {
+  const label = src === 'nfc' ? 'NFC' : src === 'widget' ? 'WIDGET' : 'MANUAL';
+  const color = src === 'nfc' ? T.teal : src === 'widget' ? T.indigo : T.fgFaint;
+  const bg    = src === 'nfc' ? T.tealSoft : src === 'widget' ? T.indigoSoft : 'transparent';
+  return (
+    <span style={{
+      fontFamily: MONO,
+      fontSize: 9,
+      fontWeight: 600,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      color,
+      background: bg,
+      padding: src === 'manual' ? '0' : '1px 5px',
+      borderRadius: 3,
+      ...style,
+    }}>{label}</span>
+  );
+}
+
+function LogRow({ log, T, onTap, noBorder }) {
+  return (
+    <div
+      onClick={() => onTap && onTap(log)}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        padding: '0 16px',
+        height: 40,
+        borderTop: noBorder ? 'none' : `1px solid ${T.divider}`,
+        cursor: 'pointer',
+        userSelect: 'none',
+      }}
+    >
+      <span style={{
+        fontFamily: MONO,
+        fontSize: 12,
+        fontWeight: 500,
+        color: T.fgFaint,
+        width: 36,
+        flexShrink: 0,
+      }}>{log.time}</span>
+      <span style={{
+        fontFamily: FONT,
+        fontSize: 13,
+        fontWeight: 400,
+        color: T.fgMuted,
+        flex: 1,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      }}>{log.absShort}</span>
+      <SourceChip src={log.src} T={T} />
+    </div>
+  );
+}
+
+// ── StatusBar ─────────────────────────────────────────────────────────────────
+function StatusBar({ T }) {
+  return (
+    <div style={{
+      height: 36,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '0 18px',
+      background: T.surface,
+      position: 'relative',
+      flexShrink: 0,
+    }}>
+      <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: T.fg }}>9:41</span>
+      <div style={{
+        position: 'absolute', left: '50%', top: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: 10, height: 10, borderRadius: '50%', background: '#111',
+      }} />
+      <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+        <span style={{ fontSize: 10, color: T.fg }}>▲▼</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, color: T.fg }}>⬛</span>
+      </div>
+    </div>
+  );
+}
+
+// ── AppBar ────────────────────────────────────────────────────────────────────
+function AppBar({ T, title, subtitle }) {
+  return (
+    <div style={{
+      height: 52,
+      display: 'flex',
+      alignItems: 'center',
+      padding: '0 12px 0 4px',
+      background: T.surface,
+      borderBottom: `1px solid ${T.border}`,
+      flexShrink: 0,
+      gap: 4,
+    }}>
+      <div style={{
+        width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        flexShrink: 0,
+      }}>
+        <span style={{ fontSize: 16, color: T.fg }}>←</span>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontFamily: FONT, fontSize: 16, fontWeight: 600, color: T.fg, letterSpacing: -0.2 }}>
+          {title}
+        </div>
+        {subtitle && (
+          <div style={{ fontFamily: FONT, fontSize: 11, color: T.fgSubtle }}>{subtitle}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── GestureBar ────────────────────────────────────────────────────────────────
+function GestureBar({ T }) {
+  return (
+    <div style={{
+      height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: T.surface, flexShrink: 0,
+    }}>
+      <div style={{ width: 80, height: 4, borderRadius: 2, background: T.fgFaint, opacity: 0.5 }} />
+    </div>
+  );
+}
+
+// ── Tile wrapper ──────────────────────────────────────────────────────────────
+function Tile({ T, children, label, hint, action, hue, noPad }) {
+  return (
+    <div style={{
+      background: T.surface,
+      border: `1px solid ${T.border}`,
+      borderRadius: 8,
+      margin: '0 12px 8px',
+      overflow: 'hidden',
+    }}>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        padding: '10px 12px 6px',
+        gap: 6,
+      }}>
+        {hue && (
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: hue, flexShrink: 0, marginTop: 1 }} />
+        )}
+        <span style={{
+          fontFamily: FONT, fontSize: 11, fontWeight: 600,
+          letterSpacing: 0.4, textTransform: 'uppercase', color: T.fgSubtle, flex: 1,
+        }}>{label}{hint != null ? ` · ${hint}` : ''}</span>
+        {action && (
+          <span style={{
+            fontFamily: FONT, fontSize: 11, fontWeight: 600,
+            color: T.teal, letterSpacing: 0.2, cursor: 'pointer',
+          }}>{action}</span>
+        )}
+      </div>
+      <div style={{ padding: noPad ? '0' : '0 12px 10px' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Surface A — ItemDetail w/ PastLogsTile (UNCHANGED from v1) ────────────────
+
+function IdentityZone({ T }) {
+  return (
+    <div style={{
+      background: T.amberSoft,
+      padding: '16px 16px 12px',
+      flexShrink: 0,
+    }}>
+      <div style={{ fontFamily: FONT, fontSize: 20, fontWeight: 700, color: T.fg, letterSpacing: -0.3, lineHeight: 1.2 }}>
+        Amoxicillin
+      </div>
+      <div style={{ fontFamily: FONT, fontSize: 12, color: T.fgMuted, marginTop: 2, lineHeight: 1.4 }}>
+        500mg twice daily · for sinus infection
+      </div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+        {['Medications', 'Everyday'].map(l => (
+          <span key={l} style={{
+            fontFamily: FONT, fontSize: 10, fontWeight: 600, letterSpacing: 0.3,
+            color: T.indigo, background: T.indigoSoft,
+            padding: '2px 7px', borderRadius: 3,
+          }}>{l}</span>
+        ))}
+        {['RECURRING', 'ALERTABLE'].map(b => (
+          <span key={b} style={{
+            fontFamily: MONO, fontSize: 9, fontWeight: 600, letterSpacing: 0.6,
+            color: b === 'ALERTABLE' ? T.amber : T.teal,
+            background: b === 'ALERTABLE' ? T.amberSoft : T.tealSoft,
+            padding: '2px 6px', borderRadius: 3,
+            border: `1px solid ${b === 'ALERTABLE' ? T.amber + '55' : T.teal + '55'}`,
+          }}>{b}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CourseProgressTile({ T }) {
+  const pct = 5 / 20;
+  return (
+    <Tile T={T} label="Course progress" hue={T.olive}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+        <span style={{ fontFamily: MONO, fontSize: 22, fontWeight: 600, color: T.fg }}>Day 3</span>
+        <span style={{ fontFamily: FONT, fontSize: 13, color: T.fgSubtle }}>of 10</span>
+        <span style={{ fontFamily: MONO, fontSize: 13, color: T.fgFaint, marginLeft: 'auto' }}>5/20 doses</span>
+      </div>
+      <div style={{ height: 4, background: T.surface2, borderRadius: 2, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${pct * 100}%`, background: T.olive, borderRadius: 2 }} />
+      </div>
+    </Tile>
+  );
+}
+
+function NextUpTile({ T }) {
+  return (
+    <Tile T={T} label="Next up" hue={T.amber}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: T.fg }}>Today · 19:30</span>
+        <span style={{ fontFamily: FONT, fontSize: 12, color: T.fgSubtle, marginLeft: 'auto' }}>6 hours</span>
+      </div>
+      <div style={{ fontFamily: FONT, fontSize: 11, color: T.fgFaint, marginTop: 3 }}>
+        Overdue alert if not logged by 22:00
+      </div>
+    </Tile>
+  );
+}
+
+function PastLogsTile({ T, total = 5, onTap }) {
+  const tileRows = LOGS.slice(0, 4);
+  return (
+    <Tile T={T} label="Past logs" hint={total} action="View all →" noPad>
+      <div style={{ padding: '4px 0 8px' }}>
+        {tileRows.map((log, i) => (
+          <LogRow key={log.id} log={log} T={T} onTap={onTap} noBorder={i === 0} />
+        ))}
+      </div>
+    </Tile>
+  );
+}
+
+function NotesTile({ T }) {
+  return (
+    <Tile T={T} label="Notes">
+      <div style={{ fontFamily: FONT, fontSize: 13, color: T.fgMuted, lineHeight: 1.45 }}>
+        Take with food. Mild stomach upset day 2 — settled.
+      </div>
+    </Tile>
+  );
+}
+
+function SurfaceA({ T, onLogTap }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: T.bg }}>
+      <StatusBar T={T} />
+      <div style={{
+        height: 44, display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+        padding: '0 12px', background: T.surface, borderBottom: `1px solid ${T.border}`, flexShrink: 0,
+      }}>
+        <span style={{ fontFamily: FONT, fontSize: 16, color: T.fgSubtle }}>⋯</span>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>
+        <IdentityZone T={T} />
+        <div style={{ height: 12 }} />
+        <CourseProgressTile T={T} />
+        <NextUpTile T={T} />
+        <PastLogsTile T={T} total={5} onTap={onLogTap} />
+        <NotesTile T={T} />
+        <div style={{ height: 8 }} />
+      </div>
+      <GestureBar T={T} />
+    </div>
+  );
+}
+
+// ── Surface B — View-all list (FLAT, no day separators; Developer view toggle) ─
+
+function SurfaceB({ T, onLogTap }) {
+  const [devView, setDevView] = useState(false);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: T.bg }}>
+      <StatusBar T={T} />
+      <AppBar T={T} title="Past logs · Amoxicillin" />
+      {/* toggle row */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '0 16px', height: 44,
+        background: T.surface, borderBottom: `1px solid ${T.border}`, flexShrink: 0,
+      }}>
+        <span style={{ fontFamily: FONT, fontSize: 13, color: T.fgMuted }}>Developer view</span>
+        <div
+          onClick={() => setDevView(v => !v)}
+          style={{
+            width: 40, height: 22, borderRadius: 11, cursor: 'pointer',
+            background: devView ? T.teal : T.surface2,
+            border: `1px solid ${devView ? T.teal : T.borderStrong}`,
+            position: 'relative', transition: 'background 0.15s',
+          }}
+        >
+          <div style={{
+            position: 'absolute', top: 2, left: devView ? 19 : 2,
+            width: 16, height: 16, borderRadius: '50%',
+            background: devView ? '#fff' : T.fgFaint,
+            transition: 'left 0.15s',
+          }} />
+        </div>
+      </div>
+      {devView ? (
+        <div style={{
+          flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: 24, textAlign: 'center',
+        }}>
+          <div style={{ fontFamily: FONT, fontSize: 12, color: T.fgSubtle, lineHeight: 1.5 }}>
+            Developer view ON — preserves current S7.5 debug view
+            <br />(event-bullet feed w/ JSON expand)
+          </div>
+        </div>
+      ) : (
+        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none', background: T.bg }}>
+          {/* flat list — no day group separators */}
+          {LOGS.map((log, i) => (
+            <LogRow key={log.id} log={log} T={T} onTap={onLogTap} noBorder={i === 0} />
+          ))}
+          {/* load older */}
+          <div style={{ padding: '16px', textAlign: 'center' }}>
+            <button style={{
+              fontFamily: FONT, fontSize: 13, fontWeight: 600,
+              color: T.teal, background: 'transparent',
+              border: `1px solid ${T.teal}`,
+              borderRadius: 6, padding: '8px 20px', cursor: 'pointer',
+              letterSpacing: 0.2,
+            }}>Load older</button>
+            <div style={{
+              fontFamily: FONT, fontSize: 11, color: T.fgFaint,
+              marginTop: 6,
+            }}>Loads 50 more</div>
+          </div>
+        </div>
+      )}
+      <GestureBar T={T} />
+    </div>
+  );
+}
+
+// ── Surface C — Log detail modal (redesigned) ─────────────────────────────────
+// Two variants shown per mode row: C1 (Amox, no fields) + C2 (Migraine, 4 fields)
+// A toggle at top lets you flip which modal variant is "active" in a single phone
+// — but here we render both phones side by side, labeled C1 and C2.
+
+function ModalDetailRow({ label, value, mono, valueEl, T, isLast }) {
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '0 16px',
+      height: 34,
+      borderBottom: isLast ? 'none' : `1px solid ${T.divider}`,
+      flexShrink: 0,
+    }}>
+      <span style={{
+        fontFamily: FONT,
+        fontSize: 10,
+        fontWeight: 700,
+        letterSpacing: 0.7,
+        textTransform: 'uppercase',
+        color: T.fgSubtle,
+        width: 76,
+        flexShrink: 0,
+      }}>{label}</span>
+      {valueEl ? valueEl : (
+        <span style={{
+          fontFamily: mono ? MONO : FONT,
+          fontSize: 13,
+          fontWeight: 400,
+          color: T.fg,
+          flex: 1,
+          textAlign: 'right',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}>{value}</span>
+      )}
+    </div>
+  );
+}
+
+function LogDetailModal({ T, variant, onClose }) {
+  // variant: 'amox' | 'migraine'
+  const isAmox = variant === 'amox';
+
+  const srcLabel = 'NFC';
+  const timeVal  = isAmox ? 'Today · 07:32:14' : 'Yesterday · 19:31:02';
+  const srcType  = isAmox ? 'nfc' : 'widget';
+  const itemName = isAmox ? 'Amoxicillin' : 'Migraine';
+  const actionEl = (
+    <span style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', flex: 1 }}>
+      <span style={{
+        width: 8, height: 8, borderRadius: '50%',
+        background: isAmox ? T.amber : T.teal,
+        flexShrink: 0,
+      }} />
+      <span style={{ fontFamily: FONT, fontSize: 13, color: T.fg }}>Logged dose</span>
+    </span>
+  );
+
+  const migraineFields = [
+    { label: 'Severity', value: '7/10',       mono: true  },
+    { label: 'Triggers', value: 'Wine · Late night', mono: false },
+    { label: 'Rescue med', value: 'Sumatriptan', mono: false },
+    { label: 'Aura',     value: 'Yes',         mono: false },
+  ];
+
+  // total rows: 4 base + (0 or 4 field rows) + 1 "no fields" row for amox
+  const totalRows = isAmox ? 5 : 8;
+  const approxContentHeight = totalRows * 34 + 56 + 44 + 16; // rows + header + footer + padding
+  const exceedsThreshold = approxContentHeight > (624 * 0.7);
+
+  return (
+    <div style={{
+      position: 'absolute', bottom: 0, left: 0, right: 0,
+      height: isAmox ? '62%' : '78%',
+      background: T.surface,
+      borderRadius: '14px 14px 0 0',
+      display: 'flex', flexDirection: 'column',
+      boxShadow: `0 -4px 24px rgba(0,0,0,0.18)`,
+    }}>
+      {/* drag handle */}
+      <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 8, flexShrink: 0 }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: T.borderStrong }} />
+      </div>
+      {/* sheet header */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '10px 16px 10px',
+        borderBottom: `1px solid ${T.border}`,
+        flexShrink: 0,
+      }}>
+        <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, color: T.fg, letterSpacing: -0.2 }}>
+          Log detail
+        </span>
+        <div
+          onClick={onClose}
+          style={{
+            width: 28, height: 28, borderRadius: '50%',
+            background: T.surface2, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ fontFamily: FONT, fontSize: 13, color: T.fgSubtle, lineHeight: 1 }}>✕</span>
+        </div>
+      </div>
+
+      {/* scrollable field rows */}
+      <div style={{
+        flex: 1,
+        overflowY: !isAmox ? 'auto' : 'hidden',
+        scrollbarWidth: !isAmox ? 'thin' : 'none',
+        overflowX: 'hidden',
+      }}>
+        {/* base 4 rows: Item → Action → Time → Source */}
+        <ModalDetailRow T={T} label="Item"   value={itemName} />
+        <ModalDetailRow T={T} label="Action" valueEl={actionEl} />
+        <ModalDetailRow T={T} label="Time"   value={timeVal} mono={true} />
+        <ModalDetailRow T={T} label="Source" valueEl={
+          <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+            <SourceChip src={srcType} T={T} style={{ fontSize: 10 }} />
+          </span>
+        } />
+
+        {/* per-log fields section */}
+        {isAmox ? (
+          <ModalDetailRow T={T} label="Fields" value="No fields captured" isLast={true} valueEl={
+            <span style={{ flex: 1, textAlign: 'right', fontFamily: FONT, fontSize: 12, color: T.fgFaint, fontStyle: 'italic' }}>
+              No fields captured
+            </span>
+          } />
+        ) : (
+          <>
+            {/* field label separator */}
+            <div style={{
+              padding: '6px 16px 2px',
+              fontFamily: FONT, fontSize: 10, fontWeight: 700,
+              letterSpacing: 0.7, textTransform: 'uppercase',
+              color: T.fgSubtle,
+              background: T.bg,
+              borderTop: `1px solid ${T.divider}`,
+              flexShrink: 0,
+            }}>Fields</div>
+            {migraineFields.map((f, i) => (
+              <ModalDetailRow
+                key={f.label}
+                T={T}
+                label={f.label}
+                value={f.value}
+                mono={f.mono}
+                isLast={i === migraineFields.length - 1}
+              />
+            ))}
+            {exceedsThreshold && (
+              <div style={{
+                padding: '4px 16px 6px',
+                fontFamily: FONT, fontSize: 10, color: T.fgFaint, fontStyle: 'italic',
+                textAlign: 'center',
+              }}>
+                scrollable when content exceeds 70% phone height
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* footer CTAs */}
+      <div style={{
+        display: 'flex', gap: 8, padding: '10px 16px 12px',
+        borderTop: `1px solid ${T.border}`, flexShrink: 0,
+      }}>
+        <button style={{
+          flex: 1, fontFamily: FONT, fontSize: 13, fontWeight: 600,
+          color: T.amber, background: 'transparent',
+          border: `1px solid ${T.amber}`,
+          borderRadius: 6, padding: '9px 0', cursor: 'pointer',
+        }}>✎ Edit</button>
+        <button style={{
+          flex: 1, fontFamily: FONT, fontSize: 13, fontWeight: 600,
+          color: T.danger, background: 'transparent',
+          border: `1px solid ${T.danger + '66'}`, borderRadius: 6,
+          padding: '9px 0', cursor: 'pointer',
+        }}>⊘ Delete</button>
+      </div>
+    </div>
+  );
+}
+
+function SurfaceC({ T, variant, label }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: T.bg }}>
+      <StatusBar T={T} />
+      <AppBar T={T} title="Past logs · Amoxicillin" />
+      {/* dim list behind modal */}
+      <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ opacity: 0.3 }}>
+          {LOGS.slice(0, 6).map((l, i) => (
+            <LogRow key={l.id} log={l} T={T} noBorder={i === 0} />
+          ))}
+        </div>
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: T.overlay,
+        }} />
+        {open && (
+          <LogDetailModal T={T} variant={variant} onClose={() => setOpen(false)} />
+        )}
+        {!open && (
+          <div style={{
+            position: 'absolute', bottom: 24, left: 16, right: 16, textAlign: 'center',
+          }}>
+            <button
+              onClick={() => setOpen(true)}
+              style={{
+                fontFamily: FONT, fontSize: 12, color: T.teal,
+                background: 'transparent', border: `1px solid ${T.teal}`,
+                borderRadius: 6, padding: '6px 16px', cursor: 'pointer',
+              }}>Reopen modal</button>
+          </div>
+        )}
+      </div>
+      <GestureBar T={T} />
+    </div>
+  );
+}
+
+// ── Phone bezel ───────────────────────────────────────────────────────────────
+function Phone({ label, children, darkBezel }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div style={{
+        width: 316, borderRadius: 36, overflow: 'hidden',
+        boxShadow: `0 0 0 1.5px rgba(0,0,0,0.2), 0 0 0 5px ${darkBezel ? '#1e1e1e' : '#2e2e2e'}, 0 0 0 6.5px rgba(0,0,0,0.28), 0 10px 36px rgba(0,0,0,0.26)`,
+        background: darkBezel ? '#1a1a1a' : '#2a2a2a',
+      }}>
+        <div style={{ borderRadius: 30, overflow: 'hidden', margin: 6, height: 624, display: 'flex', flexDirection: 'column' }}>
+          {children}
+        </div>
+      </div>
+      <div style={{
+        marginTop: 10, fontSize: 11, fontWeight: 600,
+        letterSpacing: 0.5, textTransform: 'uppercase',
+        color: '#9aa6b4', fontFamily: FONT,
+        textAlign: 'center', maxWidth: 316,
+      }}>{label}</div>
+    </div>
+  );
+}
+
+// ── Mode row (light or dark) ──────────────────────────────────────────────────
+function ModeRow({ mode }) {
+  const T = TK[mode];
+  const [selectedLog, setSelectedLog] = useState(null);
+  const handleTap = useCallback((log) => setSelectedLog(log), []);
+  const modeLabel = mode === 'light' ? 'LIGHT MODE' : 'DARK MODE';
+  const labelColor = mode === 'light' ? '#9aa6b4' : '#5a6878';
+
+  return (
+    <div>
+      <div style={{
+        fontFamily: FONT, fontSize: 11, fontWeight: 600, letterSpacing: 0.8,
+        textTransform: 'uppercase', color: labelColor, marginBottom: 12,
+      }}>{modeLabel}</div>
+      <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        <Phone label="A — Item Detail w/ PastLogsTile" darkBezel={mode === 'dark'}>
+          <SurfaceA T={T} onLogTap={handleTap} />
+        </Phone>
+        <Phone label="B — View-all list (flat · Developer view toggle)" darkBezel={mode === 'dark'}>
+          <SurfaceB T={T} onLogTap={handleTap} />
+        </Phone>
+        <Phone label="C1 — Amox (no fields)" darkBezel={mode === 'dark'}>
+          <SurfaceC T={T} variant="amox" label="C1" />
+        </Phone>
+        <Phone label="C2 — Migraine (4 fields, scrollable)" darkBezel={mode === 'dark'}>
+          <SurfaceC T={T} variant="migraine" label="C2" />
+        </Phone>
+      </div>
+    </div>
+  );
+}
+
+// ── Root ──────────────────────────────────────────────────────────────────────
+function App() {
+  return (
+    <div style={{ maxWidth: 1400, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 40 }}>
+      <ModeRow mode="light" />
+      <ModeRow mode="dark" />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

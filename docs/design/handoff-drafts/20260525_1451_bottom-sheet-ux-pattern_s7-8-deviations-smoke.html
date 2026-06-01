@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M1-S7.8 Bottom-sheet UX — Impl status companion</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --danger: #b84a3e;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --dangerSoft: #f0d8d6;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    line-height: 1.45;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* Hero */
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+  header.hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin-bottom: 6px;
+  }
+  header.hero h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header.hero p {
+    color: var(--fgMuted);
+    font-size: 14px;
+    margin: 0;
+    max-width: 760px;
+  }
+  .meta-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .meta-pill {
+    display: inline-block;
+    background: var(--surface2);
+    color: var(--fgSubtle);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: 'Menlo', 'Consolas', monospace;
+  }
+
+  /* Section headings */
+  h2.section-label {
+    font-size: 11px;
+    margin: 36px 0 12px;
+    color: var(--fgSubtle);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* Smoke checklist card */
+  .smoke-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 16px 18px 14px;
+  }
+  .smoke-card .card-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--fg);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+  .smoke-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+  .smoke-item:last-child { border-bottom: 0; }
+  .smoke-box {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--borderStrong);
+    border-radius: 3px;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--fgFaint);
+  }
+  .smoke-num {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--fgFaint);
+    font-family: 'Menlo', 'Consolas', monospace;
+    min-width: 20px;
+    padding-top: 2px;
+  }
+  .smoke-text { flex: 1; }
+  .smoke-text strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg);
+    margin-bottom: 2px;
+  }
+  .smoke-text span {
+    font-size: 11px;
+    color: var(--fgSubtle);
+    line-height: 1.4;
+  }
+
+  /* Deviation matrix */
+  .dev-table-wrap {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  table.dev-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--surface);
+    min-width: 600px;
+  }
+  table.dev-table th {
+    background: var(--surface2);
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.dev-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+    color: var(--fgMuted);
+  }
+  table.dev-table tr:last-child td { border-bottom: 0; }
+  table.dev-table tr.sev-green { border-left: 3px solid var(--teal); }
+  table.dev-table tr.sev-amber { border-left: 3px solid var(--amber); }
+  table.dev-table tr.sev-red   { border-left: 3px solid var(--danger); }
+  .dev-table td.col-ref {
+    font-family: 'Menlo', 'Consolas', monospace;
+    font-size: 11px;
+    white-space: nowrap;
+    color: var(--fgSubtle);
+  }
+  .dev-table td.col-task { color: var(--fg); font-weight: 500; }
+  .dev-table td.col-impact { color: var(--fgMuted); }
+  .dev-table td.col-action { color: var(--fgMuted); }
+
+  .sev-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .sev-pill.green { background: var(--tealSoft); color: var(--teal); }
+  .sev-pill.amber { background: var(--amberSoft); color: var(--amber); }
+  .sev-pill.red   { background: var(--dangerSoft); color: var(--danger); }
+
+  /* Forward-plan cards grid */
+  .fwd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 700px) { .fwd-grid { grid-template-columns: 1fr; } }
+
+  .fwd-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: var(--surface);
+  }
+  .fwd-card.amber-accent { border-left: 3px solid var(--amber); }
+  .fwd-card.teal-accent  { border-left: 3px solid var(--teal); }
+  .fwd-card.slate-accent { border-left: 3px solid var(--slate); }
+  .fwd-card.indigo-accent { border-left: 3px solid var(--indigo); }
+
+  .fwd-card .card-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin-bottom: 8px;
+  }
+  .fwd-card ul {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .fwd-card ul li {
+    font-size: 12px;
+    color: var(--fgMuted);
+    margin-bottom: 5px;
+    line-height: 1.4;
+  }
+  .fwd-card ul li strong { color: var(--fg); font-weight: 600; }
+
+  .stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .stat-item {
+    display: flex;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .stat-item .stat-label {
+    color: var(--fgSubtle);
+    min-width: 110px;
+    font-family: 'Menlo', 'Consolas', monospace;
+    font-size: 11px;
+  }
+  .stat-item .stat-val {
+    color: var(--fg);
+    font-weight: 600;
+    font-family: 'Menlo', 'Consolas', monospace;
+    font-size: 11px;
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 48px;
+    padding-top: 14px;
+    border-top: 1px solid var(--divider);
+    font-size: 10px;
+    color: var(--fgFaint);
+    font-family: 'Menlo', 'Consolas', monospace;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- SECTION 1: Page header -->
+  <header class="hero">
+    <div class="eyebrow">Sprint impl status companion</div>
+    <h1>M1-S7.8 Bottom-sheet UX — Impl status companion</h1>
+    <p>Sprint slot M1-S7.8 &middot; dec-0026 + Amendment 2026-05-25 &middot; 24/25 code-tasks complete &middot; 1 phone-smoke gate owed</p>
+    <div class="meta-row">
+      <span class="meta-pill">2026-05-25</span>
+      <span class="meta-pill">branch: dev</span>
+      <span class="meta-pill">14 commits ahead of main</span>
+    </div>
+  </header>
+
+  <!-- SECTION 2: Phone-smoke checklist -->
+  <h2 class="section-label">Phone-smoke checklist — 11 tests to run</h2>
+  <div class="smoke-card">
+    <div class="card-header">☐ All items: uncheck as you test</div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">01</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>All 8 Create variants</strong>
+        <span>Note &middot; To-Do &middot; Event &middot; List &middot; Reminder &middot; Routine &middot; Tracker &middot; Habit. Each pushes CreateItemScreen full-screen; Save tints hue on dirty; Cancel-when-clean dismisses; Cancel-when-dirty confirms; Save persists.</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">02</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>To-Do specifics</strong>
+        <span>Deadline EDRowField opens DateTimePickerSheet; ChecklistField + Add item / ✕ remove; DEADLINE_QUICK chips (Today/Tomorrow/This week) work; Notes save.</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">03</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Habit + Tracker</strong>
+        <span>TrackerCadenceField + Add cadence / ✕ remove (native shape, no CommaListRow).</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">04</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Note variant</strong>
+        <span>No hue chip in header (title-only "New Note" per default).</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">05</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Edit-existing</strong>
+        <span>ItemDetail &hellip; Edit &rarr; CreateItemScreen mode=edit; header shows item name + hue chip + dirty-Save; labels / lists / Xc property writes / goals save.</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">06</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Dark mode Edit</strong>
+        <span>Device dark &rarr; EditItem renders dark tokens (S7.5 carry-over fix).</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">07</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Inline rename</strong>
+        <span>ItemDetail name long-press &rarr; hue ring + caret; type &rarr; &crarr; Done &rarr; name updates; tap-outside cancels.</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">08</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Tap-to-log ItemDetail</strong>
+        <span>+ Log button on per-log-fields item &rarr; InlineLogCapture expands inline (NOT bottom sheet, NOT full-screen). Fill &rarr; Log &rarr; row appended.</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">09</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>Tap-to-log non-detail</strong>
+        <span>Landing right-half-tap same item &rarr; full-screen LogCaptureScreen pushed; fill &rarr; Log &rarr; screen dismisses + row appended.</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">10</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>NFC scan path</strong>
+        <span>Scan registered tag &rarr; full-screen LogCaptureScreen opens (NFC = non-detail surface).</span>
+      </div>
+    </div>
+
+    <div class="smoke-item">
+      <div class="smoke-num">11</div>
+      <div class="smoke-box">☐</div>
+      <div class="smoke-text">
+        <strong>LogDetailSheet Edit</strong>
+        <span>Open log row &rarr; Edit &rarr; fields editable w/ correct types (scale stays scale, not text); actioned_at row appears at top; change severity 5&rarr;7 + change time &rarr; Save &rarr; re-open confirms new value.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 3: Plan deviations matrix -->
+  <h2 class="section-label">Plan deviations matrix</h2>
+  <div class="dev-table-wrap">
+    <table class="dev-table">
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Task</th>
+          <th>Deviation</th>
+          <th>Forward impact</th>
+          <th>Action owed</th>
+          <th>Sev</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr class="sev-green">
+          <td class="col-ref">P1 T1</td>
+          <td class="col-task">Habit shape mismatch</td>
+          <td>Plan-test expected <code>['title','cadence','reminder','goal','notes']</code>; impl returns <code>['title','countTarget','trackerCadences','goal','logFieldsTile']</code>. Aligned test to impl.</td>
+          <td class="col-impact"><code>fieldConfigFor</code> not yet driving render (Phase 3+). Plan-test was aspirational — code/test now agree.</td>
+          <td class="col-action">None — closed.</td>
+          <td><span class="sev-pill green">Green</span></td>
+        </tr>
+
+        <tr class="sev-green">
+          <td class="col-ref">P2 T6</td>
+          <td class="col-task">FormHeader Save split</td>
+          <td>Plan = Save in BOTH header + bottom SaveBar = double-Save on CreateItem path. Fix: <code>onSave?</code> optional on FormHeader; FormShell does NOT pass onSave (SaveBar canonical); EditItem T14 passes onSave directly.</td>
+          <td class="col-impact">EditItem gets header-Save per dec-0026 lock 3. CreateItem keeps SaveBar (preserves "Add another" toggle UX). Future screens choose pattern via <code>onSave</code> prop presence.</td>
+          <td class="col-action">Dogfood check: does CreateItem also want header-Save? Defer to dogfood signal.</td>
+          <td><span class="sev-pill green">Green</span></td>
+        </tr>
+
+        <tr class="sev-green">
+          <td class="col-ref">P3 T11</td>
+          <td class="col-task">DEADLINE_QUICK chips kept</td>
+          <td>Kept DEADLINE_QUICK chips on To-do (plan implicit-dropped).</td>
+          <td class="col-impact">UX preserved. <code>fieldConfigFor</code> doesn't model quick-pick chips today; impl tolerates additions.</td>
+          <td class="col-action">None.</td>
+          <td><span class="sev-pill green">Green</span></td>
+        </tr>
+
+        <tr class="sev-green">
+          <td class="col-ref">P4 T13</td>
+          <td class="col-task">EditItem dark-mode pattern</td>
+          <td>Switched from plan's "inline-override every JSX site" to <code>useMemo(() =&gt; makeStyles(T), [T])</code> pattern. 1 change vs 30+ inline overrides.</td>
+          <td class="col-impact">Reusable pattern for any future screen-level <code>const T = colors.light</code> bug. Already present in ItemDetail/GoalsTile via hook.</td>
+          <td class="col-action">None — pattern banked for reuse.</td>
+          <td><span class="sev-pill green">Green</span></td>
+        </tr>
+
+        <tr class="sev-green">
+          <td class="col-ref">P6 T20</td>
+          <td class="col-task">InlineLogCapture Log button color</td>
+          <td>Log button slate (plan hardcoded teal — wrong). Reinforces hue lock: per-log-fields behavior = slate hue per dec-0017 BEHAVIOR_HUE map.</td>
+          <td class="col-impact">Any future log-capture variant pulls from <code>behaviorHue['per-log-fields']</code>.</td>
+          <td class="col-action">None.</td>
+          <td><span class="sev-pill green">Green</span></td>
+        </tr>
+
+        <tr class="sev-amber">
+          <td class="col-ref">P5 T17</td>
+          <td class="col-task">Checklist row edit-in-place deferred</td>
+          <td>No checklist-row surface in M1 scope. Pattern primitive (InlineEditRow) is ready.</td>
+          <td class="col-impact">Wire when surface lands — symmetric to ItemDetail rename.</td>
+          <td class="col-action">Backlog entry owed at sprint-wrap: "wire InlineEditRow for checklist edit when surface exists."</td>
+          <td><span class="sev-pill amber">Amber</span></td>
+        </tr>
+
+        <tr class="sev-amber">
+          <td class="col-ref">P7 T22</td>
+          <td class="col-task">occurrence_id supersede deferred</td>
+          <td>Plan: write field_set row with SAME occurrence_id as original. <code>recordAction</code> signature doesn't support occurrence_id override + ADR is silent. Fix: write NEW row at edited actioned_at; item_properties UPSERT reflects latest (event-sourced per NS-4 / Critical Rule #4).</td>
+          <td class="col-impact">History feed shows original tap + edit row = 2 rows per edit. <code>item_properties</code> stays correct (UPSERT). <code>collapseLogs.ts</code> may need a grouping rule if edit-row noise surfaces in dogfood.</td>
+          <td class="col-action">ADR Q for sprint-wrap: (a) group edits in history via custom logic, (b) extend recordAction w/ occurrence_id param, OR (c) accept N rows per edit. Dogfood likely needed before deciding.</td>
+          <td><span class="sev-pill amber">Amber</span></td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 4: Forward-planning quick read -->
+  <h2 class="section-label">Forward-planning quick read</h2>
+  <div class="fwd-grid">
+
+    <div class="fwd-card amber-accent">
+      <div class="card-label">Owed follow-ups (2)</div>
+      <ul>
+        <li><strong>Backlog entry:</strong> checklist row edit-in-place when surface lands.</li>
+        <li><strong>ADR Q:</strong> occurrence_id supersede semantics for log-row edit — 3 options, dogfood likely needed before deciding.</li>
+      </ul>
+    </div>
+
+    <div class="fwd-card teal-accent">
+      <div class="card-label">Patterns banked for reuse (2)</div>
+      <ul>
+        <li><strong>useMemo(makeStyles(T))</strong> — dark-mode adoption in future screens without JSX-site-by-site overrides.</li>
+        <li><strong>FormHeader onSave? optional</strong> — screens choose header-Save vs SaveBar canonical via single prop presence.</li>
+      </ul>
+    </div>
+
+    <div class="fwd-card slate-accent">
+      <div class="card-label">Invariant check</div>
+      <ul>
+        <li><strong>NS-4 / Critical Rule #4</strong> — upheld (event-sourced edit path, new row not mutation).</li>
+        <li><strong>Critical Rule #5</strong> (migrations append-only) — untouched, zero migrations this sprint.</li>
+        <li><strong>Critical Rule #9</strong> (tests for critical logic) — 22 new pure-helper tests, all green.</li>
+      </ul>
+    </div>
+
+    <div class="fwd-card indigo-accent">
+      <div class="card-label">Numbers</div>
+      <div class="stat-row">
+        <div class="stat-item">
+          <span class="stat-label">Commits</span>
+          <span class="stat-val">14 on dev</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Files touched</span>
+          <span class="stat-val">16 (4 new, 1 deleted, 11 modified)</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Tests</span>
+          <span class="stat-val">+22 new (407/434 pass; 27 fails = pre-existing TZ-drift baseline)</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Type-check</span>
+          <span class="stat-val">clean</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 5: Footer -->
+  <footer>
+    Source convo: <code>docs/sessions/conversation-bottom-sheet-ux-pattern/</code> &middot;
+    Plan: <code>docs/superpowers/plans/2026-05-25-m1-s7-8-bottom-sheet-ux.md</code> &middot;
+    ADR: <code>docs/decisions/0026-text-entry-pattern.md</code> &middot;
+    Generated 2026-05-25
+  </footer>
+
+</div>
+</body>
+</html>

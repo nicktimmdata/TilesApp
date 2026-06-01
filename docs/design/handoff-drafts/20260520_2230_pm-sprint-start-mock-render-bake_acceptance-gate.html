@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acceptance Gate — Per-Mock vs Batch</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --rose:       #b54a5a;
+    --roseSoft:   #f0d8dc;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    line-height: 1.45;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* Hero */
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+  header.hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin-bottom: 6px;
+  }
+  header.hero h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header.hero p {
+    color: var(--fgMuted);
+    font-size: 14px;
+    margin: 0;
+    max-width: 760px;
+  }
+  .locked-pill {
+    display: inline-block;
+    background: var(--tealSoft);
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+
+  h2 {
+    font-size: 14px;
+    margin: 36px 0 12px;
+    color: var(--fg);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* Two-column comparison */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .compare-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 16px 14px;
+    background: var(--surface);
+    position: relative;
+  }
+  .compare-card.recommended {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px var(--tealSoft);
+  }
+  .compare-card .verdict {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .verdict.win  { background: var(--tealSoft); color: var(--teal); }
+  .verdict.alt  { background: var(--slateSoft); color: var(--slate); }
+
+  .compare-card h3 {
+    font-size: 16px;
+    margin: 0 0 4px;
+    padding-right: 110px;
+    font-weight: 600;
+  }
+  .compare-card .subtitle {
+    font-size: 11px;
+    color: var(--fgSubtle);
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .compare-card ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .compare-card ul li {
+    font-size: 12px;
+    color: var(--fgMuted);
+    margin-bottom: 5px;
+  }
+  .compare-card ul li strong { color: var(--fg); font-weight: 600; }
+
+  /* Matrix */
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .matrix th, .matrix td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+  }
+  .matrix th {
+    background: var(--surface2);
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .matrix tr:last-child td { border-bottom: 0; }
+  .matrix .axis { font-weight: 600; color: var(--fgMuted); width: 28%; }
+  .matrix td.win  { color: var(--teal); font-weight: 500; }
+  .matrix td.loss { color: var(--rose); font-weight: 500; }
+  .matrix td.mid  { color: var(--fgSubtle); }
+
+  /* Reco */
+  .reco {
+    border: 1px solid var(--teal);
+    background: var(--tealSoft);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 16px;
+  }
+  .reco h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .reco p {
+    margin: 0 0 6px;
+    color: var(--fg);
+    font-size: 13px;
+  }
+  .reco p:last-child { margin: 0; }
+
+  /* Escape hatch */
+  .escape-hatch {
+    margin-top: 14px;
+    border: 1px solid var(--borderStrong);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .escape-hatch h4 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    color: var(--fgSubtle);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .escape-hatch ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+  .escape-hatch ul li { margin-bottom: 4px; }
+
+  /* Open Qs */
+  .open-qs {
+    margin-top: 28px;
+    border-left: 3px solid var(--amber);
+    padding: 10px 16px;
+    background: var(--amberSoft);
+    border-radius: 0 8px 8px 0;
+  }
+  .open-qs h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .open-qs ol {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+  .open-qs ol li { margin-bottom: 5px; }
+
+  .footer-note {
+    margin-top: 36px;
+    font-size: 11px;
+    color: var(--fgFaint);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 1. HERO -->
+  <header class="hero">
+    <div class="eyebrow">Conversation: pm-sprint-start-mock-render-bake</div>
+    <div class="locked-pill">Locked</div>
+    <h1>Acceptance Gate — Per-Mock vs Batch</h1>
+    <p>For N-section parallel renders, each section is confirmed as it lands — user redirects on early sections propagate forward, saving rework on still-running or queued sections.</p>
+  </header>
+
+  <!-- 2. OPTION COMPARISON -->
+  <h2>Option Comparison</h2>
+  <div class="compare-grid">
+    <div class="compare-card recommended">
+      <span class="verdict win">Recommended</span>
+      <h3>Per-Mock Confirm</h3>
+      <div class="subtitle">Review each section as it lands</div>
+      <ul>
+        <li><strong>Early redirect propagates</strong> — style correction in section 1 updates the brief for sections 2–N still running.</li>
+        <li><strong>Style drift caught immediately</strong> — first section anchors visual language before later sections bake in.</li>
+        <li><strong>Re-render cost is cheap</strong> — only the diverged section is re-dispatched, not the whole doc.</li>
+        <li><strong>Fits user pivots</strong> — natural mid-render interrupt matches TilesApp's cheap-iteration pattern.</li>
+        <li><strong>N micro-decisions</strong> — cognitive cost is inline and small; no big-batch review at end.</li>
+      </ul>
+    </div>
+    <div class="compare-card">
+      <span class="verdict alt">Not Selected</span>
+      <h3>Batch Approve</h3>
+      <div class="subtitle">Review all sections together at end</div>
+      <ul>
+        <li><strong>Late drift discovery</strong> — style inconsistency baked into all sections before user sees any of them.</li>
+        <li><strong>Re-render cost is high</strong> — any redirect requires re-dispatching the whole doc.</li>
+        <li><strong>No propagation window</strong> — by the time the user reviews, all N sections have already run.</li>
+        <li><strong>Faster happy path</strong> — 1 confirm vs N, but only when no redirect is needed.</li>
+        <li><strong>Undercuts mid-render pivot</strong> — the locked skill supports interrupts; batch makes them useless.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. TRADEOFF MATRIX -->
+  <h2>Tradeoff Matrix</h2>
+  <table class="matrix">
+    <thead>
+      <tr>
+        <th class="axis">Axis</th>
+        <th>Per-Mock Confirm (chosen)</th>
+        <th>Batch Approve</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="axis">Wall time — happy path</td>
+        <td class="mid">Slightly longer (N confirms vs 1)</td>
+        <td class="win">Faster (1 confirm at end)</td>
+      </tr>
+      <tr>
+        <td class="axis">Wall time — on redirect</td>
+        <td class="win">Far shorter (re-dispatch 1 section only)</td>
+        <td class="loss">Longer (re-render whole doc)</td>
+      </tr>
+      <tr>
+        <td class="axis">User cognitive load</td>
+        <td class="mid">N micro-decisions inline</td>
+        <td class="mid">1 big decision at end</td>
+      </tr>
+      <tr>
+        <td class="axis">Style drift catch</td>
+        <td class="win">Early — first section anchors style</td>
+        <td class="loss">Late — drift baked in by review time</td>
+      </tr>
+      <tr>
+        <td class="axis">Cost on drift</td>
+        <td class="win">Cheap (re-dispatch 1 section)</td>
+        <td class="loss">Expensive (re-dispatch all N)</td>
+      </tr>
+      <tr>
+        <td class="axis">Fits user pivots</td>
+        <td class="win">Yes — natural mid-render interrupt</td>
+        <td class="loss">No — late discovery only</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 4. LOCK STATEMENT -->
+  <h2>Lock Statement</h2>
+  <div class="reco">
+    <h3>Decision Locked</h3>
+    <p>For N-section parallel renders, the acceptance gate is <strong>per-mock confirm</strong>: the user reviews and approves (or redirects) each section as it lands, before the next section's brief is finalized. This keeps early redirects cheap — only later sections need updating, not the whole document.</p>
+    <p>Batch approve loses the mid-render propagation window that the locked skill already supports, and turns any style correction into a full re-render. TilesApp's pattern values cheap iteration over raw speed; per-mock confirm is the consistent choice.</p>
+  </div>
+
+  <!-- 4b. ESCAPE HATCH -->
+  <div class="escape-hatch">
+    <h4>Escape Hatch — When Batch Is Acceptable</h4>
+    <ul>
+      <li>Explicit user request: <em>"just render all, I'll review at the end"</em></li>
+      <li>Low-fidelity drafts where style consistency across sections does not matter</li>
+    </ul>
+  </div>
+
+  <!-- 5. DOWNSTREAM OPEN QUESTIONS -->
+  <div class="open-qs">
+    <h3>Downstream Open Questions</h3>
+    <ol>
+      <li><strong>Confirm prompt shape</strong> — what does the per-section gate look like? (e.g. "Section N done — keep / tweak / re-render?")</li>
+      <li><strong>Silent acceptance</strong> — if the user says nothing after ~30s, does the skill auto-advance to the next section, or hard-block waiting for explicit input?</li>
+      <li><strong>Out-of-order completion</strong> — for sections that finish out of order, are they queued for confirm in dispatch order or arrival order?</li>
+    </ol>
+  </div>
+
+  <!-- 6. FOOTER -->
+  <div class="footer-note">Generated 2026-05-20 &middot; conversation pm-sprint-start-mock-render-bake &middot; sonnet subagent render (speed test #2)</div>
+
+</div>
+</body>
+</html>

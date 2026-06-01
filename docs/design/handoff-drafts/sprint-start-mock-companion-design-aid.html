@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock Companion — Design Decision Aid</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft: #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft: #f3e4cb;
+    --plumSoft: #ebdded;
+    --oliveSoft: #e3ebd0;
+    --slateSoft: #dde3ea;
+    --rose:     #b54a5a;
+    --roseSoft: #f0d8dc;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    line-height: 1.45;
+  }
+
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+  header.hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin-bottom: 6px;
+  }
+  header.hero h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header.hero p {
+    color: var(--fgMuted);
+    font-size: 14px;
+    margin: 0;
+    max-width: 720px;
+  }
+
+  h2 {
+    font-size: 16px;
+    margin: 36px 0 14px;
+    color: var(--fg);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .lede {
+    font-size: 13px;
+    color: var(--fgSubtle);
+    margin: -6px 0 14px;
+    max-width: 720px;
+  }
+
+  /* ---------------- Section 1: pattern grid ---------------- */
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .pattern {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 14px 12px;
+    background: var(--surface);
+    position: relative;
+  }
+  .pattern .verdict {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 3px 7px;
+    border-radius: 4px;
+  }
+  .verdict.steal  { background: var(--tealSoft);  color: var(--teal); }
+  .verdict.adapt  { background: var(--amberSoft); color: var(--amber); }
+  .verdict.skip   { background: var(--slateSoft); color: var(--slate); }
+
+  .pattern h3 {
+    font-size: 14px;
+    margin: 0 0 4px;
+    padding-right: 60px;
+  }
+  .pattern .what {
+    font-size: 12px;
+    color: var(--fgMuted);
+    margin: 0 0 8px;
+  }
+  .pattern .why {
+    font-size: 11px;
+    color: var(--fgSubtle);
+    margin: 0;
+    border-top: 1px dashed var(--divider);
+    padding-top: 6px;
+  }
+  .pattern .why b { color: var(--fgMuted); font-weight: 600; }
+
+  /* ---------------- Section 2: architecture diagrams ---------------- */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  @media (max-width: 900px) { .arch-grid { grid-template-columns: 1fr; } }
+
+  .arch {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .arch.recommended { border-color: var(--teal); box-shadow: 0 0 0 2px var(--tealSoft); }
+  .arch h3 {
+    font-size: 13px;
+    margin: 0 0 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .arch .badge {
+    font-size: 9px;
+    background: var(--tealSoft);
+    color: var(--teal);
+    padding: 2px 6px;
+    border-radius: 3px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .arch .tag {
+    font-size: 10px;
+    color: var(--fgSubtle);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 10px;
+  }
+
+  /* Diagram blocks (CSS only — no SVG) */
+  .diagram {
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px 10px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    min-height: 220px;
+  }
+  .node {
+    background: var(--surface);
+    border: 1px solid var(--borderStrong);
+    border-radius: 6px;
+    padding: 6px 10px;
+    text-align: center;
+    margin: 0 auto;
+    max-width: 220px;
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .node.skill   { border-color: var(--indigo); background: var(--indigoSoft); color: var(--indigo); }
+  .node.shared  { border-color: var(--teal);   background: var(--tealSoft);   color: var(--teal); }
+  .node.shared.dashed { border-style: dashed; }
+  .node.user    { border-color: var(--plum);   background: var(--plumSoft);   color: var(--plum); }
+  .node.small   { font-size: 10px; padding: 4px 8px; max-width: 160px; }
+
+  .arrow {
+    text-align: center;
+    color: var(--fgFaint);
+    font-size: 14px;
+    margin: 3px 0;
+  }
+  .arrow.label::after {
+    content: " " attr(data-label);
+    font-size: 9px;
+    color: var(--fgSubtle);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .row {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 4px 0;
+  }
+  .row .node { margin: 0; max-width: none; flex: 1; }
+
+  .arch .pros, .arch .cons {
+    font-size: 11px;
+    color: var(--fgMuted);
+  }
+  .arch .pros { color: var(--teal); }
+  .arch .cons { color: var(--rose); }
+  .arch .pros b, .arch .cons b { font-weight: 600; }
+  .arch ul {
+    margin: 4px 0 8px;
+    padding-left: 16px;
+  }
+  .arch ul li {
+    font-size: 11px;
+    color: var(--fgMuted);
+    margin-bottom: 3px;
+  }
+
+  /* ---------------- Section 3: tradeoffs table ---------------- */
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .matrix th, .matrix td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+  }
+  .matrix th {
+    background: var(--surface2);
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .matrix tr:last-child td { border-bottom: 0; }
+  .matrix .axis { font-weight: 600; color: var(--fgMuted); width: 22%; }
+  .matrix td.win   { color: var(--teal);   font-weight: 500; }
+  .matrix td.loss  { color: var(--rose);   font-weight: 500; }
+  .matrix td.mid   { color: var(--fgSubtle); }
+
+  /* ---------------- Section 4: recommendation ---------------- */
+  .reco {
+    border: 1px solid var(--teal);
+    background: var(--tealSoft);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 16px;
+  }
+  .reco h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .reco p {
+    margin: 0 0 6px;
+    color: var(--fg);
+    font-size: 13px;
+  }
+  .reco ul {
+    margin: 6px 0 0 0;
+    padding-left: 20px;
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+  .reco li { margin-bottom: 4px; }
+
+  /* ---------------- Open Qs ---------------- */
+  .open-qs {
+    margin-top: 28px;
+    border-left: 3px solid var(--amber);
+    padding: 8px 14px;
+    background: var(--amberSoft);
+    border-radius: 0 8px 8px 0;
+  }
+  .open-qs h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .open-qs ol {
+    margin: 4px 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+  .open-qs ol li { margin-bottom: 4px; }
+
+  .footer-note {
+    margin-top: 36px;
+    font-size: 11px;
+    color: var(--fgFaint);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">Conversation: pm-sprint-start-mock-render-bake</div>
+    <h1>Mock Companion — Design Decision Aid</h1>
+    <p>What to steal from <code>superpowers:brainstorming</code> · how to wire it (sub-skill vs per-skill vs hybrid) · recommended path. Built to support a decision that spans 5+ patterns and 3 architectures; one diagram beats a wall of text.</p>
+  </header>
+
+  <!-- SECTION 1 -->
+  <h2>1 · Patterns to steal from superpowers</h2>
+  <p class="lede">Each card: what it is · verdict · why it fits (or doesn't) for TilesApp's persisted-artifact pattern.</p>
+
+  <div class="pattern-grid">
+
+    <div class="pattern">
+      <span class="verdict steal">STEAL</span>
+      <h3>Consent gate as own message</h3>
+      <p class="what">Offer companion ONCE, in its own turn, no other content.</p>
+      <p class="why"><b>Fits.</b> Lightweight. Skill stays usable when user declines. No lock-in.</p>
+    </div>
+
+    <div class="pattern">
+      <span class="verdict steal">STEAL</span>
+      <h3>Per-Q decision test</h3>
+      <p class="what">"Would user understand better by seeing than reading?" Even after consent, not every Q is visual.</p>
+      <p class="why"><b>Fits.</b> Stops over-rendering. Conceptual Qs still text-only.</p>
+    </div>
+
+    <div class="pattern">
+      <span class="verdict adapt">ADAPT</span>
+      <h3>A/B/C compare on one screen</h3>
+      <p class="what">Side-by-side options, 2-4 max, multi-select supported.</p>
+      <p class="why"><b>Adapt.</b> Yours = persisted file artifacts; theirs = ephemeral browser. Use file w/ split view but skip click-capture infra.</p>
+    </div>
+
+    <div class="pattern">
+      <span class="verdict adapt">ADAPT</span>
+      <h3>Iterate-before-advance</h3>
+      <p class="what">Write <code>layout-v2.html</code> if feedback shifts. Don't advance until current Q validated.</p>
+      <p class="why"><b>Adapt.</b> Yours already does this informally. Codify: <code>-v2</code> suffix convention.</p>
+    </div>
+
+    <div class="pattern">
+      <span class="verdict adapt">ADAPT</span>
+      <h3>Frame template</h3>
+      <p class="what">Shared CSS/JS wraps every fragment. Author writes only the differentiating bit.</p>
+      <p class="why"><b>Adapt.</b> Yours = full HTML per mock. Could extract shared token CSS + phone-frame to <code>docs/design/handoff-drafts/_frame.html</code> include.</p>
+    </div>
+
+    <div class="pattern">
+      <span class="verdict skip">SKIP</span>
+      <h3>Live browser server + click events</h3>
+      <p class="what">Server watches dir, serves newest file, captures clicks to JSONL.</p>
+      <p class="why"><b>Skip.</b> Adds infra. Your file-based pattern already persists as design history — net win you'd lose.</p>
+    </div>
+
+    <div class="pattern">
+      <span class="verdict adapt">ADAPT</span>
+      <h3>Scope fidelity to question</h3>
+      <p class="what">Wireframes for layout Qs · polish for polish Qs · diagrams for data-flow Qs.</p>
+      <p class="why"><b>Adapt.</b> Generalize beyond UI: diagrams + data-flow charts for decision aids (this doc is an example).</p>
+    </div>
+
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2>2 · Architecture options for the mock companion</h2>
+  <p class="lede">How does the pattern get into <code>/pm-sprint-start</code>, <code>/pm-decision-explore</code>, <code>/pm-brainstorm-explore</code>, <code>/pm-user-story-explore</code>?</p>
+
+  <div class="arch-grid">
+
+    <!-- A: SUB-SKILL -->
+    <div class="arch">
+      <h3>A · Shared sub-skill</h3>
+      <p class="tag">DRY · coupled</p>
+      <div class="diagram">
+        <div class="row">
+          <div class="node skill small">pm-sprint-start</div>
+          <div class="node skill small">pm-decision-explore</div>
+        </div>
+        <div class="row">
+          <div class="node skill small">pm-brainstorm-explore</div>
+          <div class="node skill small">pm-user-story-explore</div>
+        </div>
+        <div class="arrow">↓ ↓ ↓ ↓</div>
+        <div class="node shared">/pm-mock-companion</div>
+        <div class="arrow">↓</div>
+        <div class="node user">docs/design/handoff-drafts/*.html</div>
+      </div>
+      <ul>
+        <li><b class="pros">+</b> One place to maintain consent gate, briefing template, frame.</li>
+        <li><b class="pros">+</b> Pattern evolves uniformly across skills.</li>
+        <li><b class="cons">−</b> Adds skill-to-skill call dependency.</li>
+        <li><b class="cons">−</b> Sub-skill needs generic context interface — risk of leaky abstraction.</li>
+      </ul>
+    </div>
+
+    <!-- B: PER-SKILL -->
+    <div class="arch">
+      <h3>B · Per-skill bake</h3>
+      <p class="tag">Independent · repetitive</p>
+      <div class="diagram">
+        <div class="row">
+          <div class="node skill small">pm-sprint-start<br/><span style="font-size:9px;opacity:.7">owns mock step</span></div>
+          <div class="node skill small">pm-decision-explore<br/><span style="font-size:9px;opacity:.7">owns mock step</span></div>
+        </div>
+        <div class="row">
+          <div class="node skill small">pm-brainstorm-explore<br/><span style="font-size:9px;opacity:.7">owns mock step</span></div>
+          <div class="node skill small">pm-user-story-explore<br/><span style="font-size:9px;opacity:.7">owns mock step</span></div>
+        </div>
+        <div class="arrow">↓ ↓ ↓ ↓</div>
+        <div class="node user">docs/design/handoff-drafts/*.html</div>
+      </div>
+      <ul>
+        <li><b class="pros">+</b> Skills stay self-contained, no coupling.</li>
+        <li><b class="pros">+</b> Each skill tunes step to its workflow (e.g. decision = compare-2-options; story = one mock).</li>
+        <li><b class="cons">−</b> 4x copies of consent gate / briefing template / fire criteria.</li>
+        <li><b class="cons">−</b> Pattern drift: improvement in one skill doesn't reach others.</li>
+      </ul>
+    </div>
+
+    <!-- C: HYBRID -->
+    <div class="arch recommended">
+      <h3>C · Hybrid <span class="badge">Recommended</span></h3>
+      <p class="tag">Shared conventions · per-skill triggers</p>
+      <div class="diagram">
+        <div class="row">
+          <div class="node skill small">pm-sprint-start<br/><span style="font-size:9px;opacity:.7">decides WHEN</span></div>
+          <div class="node skill small">pm-decision-explore<br/><span style="font-size:9px;opacity:.7">decides WHEN</span></div>
+        </div>
+        <div class="row">
+          <div class="node skill small">pm-brainstorm-explore<br/><span style="font-size:9px;opacity:.7">decides WHEN</span></div>
+          <div class="node skill small">pm-user-story-explore<br/><span style="font-size:9px;opacity:.7">decides WHEN</span></div>
+        </div>
+        <div class="arrow">↓ ↓ ↓ ↓ &nbsp;<i>uses shared</i></div>
+        <div class="node shared dashed">SHARED: file conventions · briefing template · _frame.html · verdict palette</div>
+        <div class="arrow">↓</div>
+        <div class="node user">docs/design/handoff-drafts/*.html</div>
+      </div>
+      <ul>
+        <li><b class="pros">+</b> Each skill owns its trigger logic (different per skill type).</li>
+        <li><b class="pros">+</b> One canonical doc for conventions — drift killed at template layer.</li>
+        <li><b class="pros">+</b> No skill-to-skill call — just a shared reference doc.</li>
+        <li><b class="cons">−</b> Convention drift possible if not enforced in writers (mitigate: link from each skill's SKILL.md).</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- SECTION 3 -->
+  <h2>3 · Tradeoff matrix</h2>
+
+  <table class="matrix">
+    <thead>
+      <tr>
+        <th class="axis">Axis</th>
+        <th>A · Sub-skill</th>
+        <th>B · Per-skill</th>
+        <th>C · Hybrid</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="axis">DRY</td>
+        <td class="win">High</td>
+        <td class="loss">Low (4x copies)</td>
+        <td class="mid">Medium (shared template)</td>
+      </tr>
+      <tr>
+        <td class="axis">Skill autonomy</td>
+        <td class="loss">Coupled (call dep)</td>
+        <td class="win">Full</td>
+        <td class="win">Full (refs only)</td>
+      </tr>
+      <tr>
+        <td class="axis">Workflow fit per skill</td>
+        <td class="mid">Generic interface — leaky risk</td>
+        <td class="win">Native per skill</td>
+        <td class="win">Native per skill</td>
+      </tr>
+      <tr>
+        <td class="axis">Convention drift risk</td>
+        <td class="win">Low</td>
+        <td class="loss">High</td>
+        <td class="mid">Medium — mitigated by linking</td>
+      </tr>
+      <tr>
+        <td class="axis">Setup cost (this rework)</td>
+        <td class="loss">High (new skill scaffold + 4 integrations)</td>
+        <td class="mid">Medium (4x edits)</td>
+        <td class="win">Low (1 shared doc + 4 light edits)</td>
+      </tr>
+      <tr>
+        <td class="axis">Evolution cost (later)</td>
+        <td class="win">Low (one place)</td>
+        <td class="loss">High (4 places)</td>
+        <td class="win">Low (template owns most change)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 4 -->
+  <h2>4 · Recommendation</h2>
+
+  <div class="reco">
+    <h3>Go Hybrid (C)</h3>
+    <p>Land in 3 artifacts:</p>
+    <ul>
+      <li><b>Convention doc</b> — <code>docs/design/handoff-drafts/README.md</code>. File naming · briefing template · verdict palette · iteration suffix · "when to fire" decision tree.</li>
+      <li><b>Shared frame</b> — <code>docs/design/handoff-drafts/_frame.html</code> or token import. Phone frame, color palette, base CSS classes. Mocks include or copy.</li>
+      <li><b>Per-skill trigger logic</b> — each of the 4 skills gets a "Mock companion" sub-step calibrated to its phase (sprint = before plan lock; decision = render conflict; brainstorm = explore concept; story = surface for the story).</li>
+    </ul>
+    <p style="margin-top:10px"><b>Steal-list lock:</b> consent-gate-as-own-message, per-Q decision test, iterate-before-advance, scope-fidelity. <b>Skip:</b> live browser server. <b>Adapt:</b> A/B/C compare (use split-view in single file), frame template (extract shared CSS).</p>
+  </div>
+
+  <div class="open-qs">
+    <h3>Open Qs blocking lock</h3>
+    <ol>
+      <li><b>Per-skill trigger calibration</b> — what's the "when to fire" rule for each of the 4 skills? Same answer or 4 different ones?</li>
+      <li><b>Briefing template shape</b> — what 5-7 sections does every subagent dispatch include? (e.g. files to read · phone-frame spec · style rules · return format · # of variants.)</li>
+      <li><b>Anchor-first vs parallel</b> — when N mocks needed, fire 1 then N-1, or all at once? Memory says "for now yes" to parallel but quality risk on later mocks if style drifts.</li>
+      <li><b>Acceptance gate granularity</b> — per-mock confirm or batch at end of step?</li>
+      <li><b>Failure fallback</b> — subagent returns junk: retry · main-thread render · skip?</li>
+      <li><b>Iteration loop in dialog</b> — does the skill support v2 dispatch from user markup, or fire-and-forget?</li>
+    </ol>
+  </div>
+
+  <p class="footer-note">Generated 2026-05-20 · conversation pm-sprint-start-mock-render-bake · pre-decision aid (not a UI mock).</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Speed-Up — Hook vs Sync vs Subagent</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --rose:       #b54a5a;
+    --roseSoft:   #f0d8dc;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fg);
+    line-height: 1.45;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* Hero */
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+  header.hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fgSubtle);
+    margin-bottom: 6px;
+  }
+  header.hero h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header.hero p {
+    color: var(--fgMuted);
+    font-size: 14px;
+    margin: 0;
+    max-width: 760px;
+  }
+  .locked-pill {
+    display: inline-block;
+    background: var(--tealSoft);
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+
+  h2 {
+    font-size: 14px;
+    margin: 36px 0 12px;
+    color: var(--fg);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* Three-column comparison */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 800px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .compare-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 16px 14px;
+    background: var(--surface);
+    position: relative;
+  }
+  .compare-card.recommended {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px var(--tealSoft);
+  }
+  .compare-card.recommended-if {
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 2px var(--indigoSoft);
+  }
+  .compare-card .verdict {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .verdict.win      { background: var(--tealSoft);   color: var(--teal); }
+  .verdict.win-if   { background: var(--indigoSoft);  color: var(--indigo); }
+  .verdict.alt      { background: var(--slateSoft);   color: var(--slate); }
+
+  .compare-card h3 {
+    font-size: 16px;
+    margin: 0 0 4px;
+    padding-right: 110px;
+    font-weight: 600;
+  }
+  .compare-card .subtitle {
+    font-size: 11px;
+    color: var(--fgSubtle);
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .compare-card ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .compare-card ul li {
+    font-size: 12px;
+    color: var(--fgMuted);
+    margin-bottom: 5px;
+  }
+  .compare-card ul li strong { color: var(--fg); font-weight: 600; }
+
+  /* Flow diagram */
+  .flow-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .flow-node {
+    width: 440px;
+    max-width: 100%;
+    border-radius: 8px;
+    padding: 12px 16px;
+    position: relative;
+  }
+  .flow-node .step-num {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    opacity: 0.75;
+  }
+  .flow-node .step-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .flow-node .step-detail {
+    font-size: 11px;
+    opacity: 0.85;
+    font-family: 'Menlo', 'Consolas', monospace;
+  }
+
+  .node-tool   { background: var(--indigoSoft); color: var(--indigo); border: 1px solid var(--indigo); }
+  .node-hook   { background: var(--amberSoft);  color: var(--amber);  border: 1px solid var(--amber); }
+  .node-script { background: var(--oliveSoft);  color: var(--olive);  border: 1px solid var(--olive); }
+  .node-result { background: var(--tealSoft);   color: var(--teal);   border: 1px solid var(--teal); }
+
+  .flow-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+  }
+  .flow-arrow .arrow-line {
+    width: 2px;
+    height: 20px;
+    background: var(--borderStrong);
+  }
+  .flow-arrow .arrow-label {
+    font-size: 10px;
+    color: var(--fgSubtle);
+    letter-spacing: 0.04em;
+    text-align: center;
+    padding: 2px 8px;
+    background: var(--surface2);
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    max-width: 280px;
+  }
+  .flow-arrow .arrow-head {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid var(--borderStrong);
+    margin-top: 0;
+  }
+
+  .flow-legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 16px;
+  }
+  .flow-legend .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--fgSubtle);
+  }
+  .flow-legend .leg-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .leg-dot.tool   { background: var(--indigo); }
+  .leg-dot.hook   { background: var(--amber); }
+  .leg-dot.script { background: var(--olive); }
+  .leg-dot.result { background: var(--teal); }
+
+  /* Matrix */
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .matrix th, .matrix td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+  }
+  .matrix th {
+    background: var(--surface2);
+    font-weight: 600;
+    color: var(--fgMuted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .matrix tr:last-child td { border-bottom: 0; }
+  .matrix .axis { font-weight: 600; color: var(--fgMuted); width: 26%; }
+  .matrix td.win  { color: var(--teal); font-weight: 500; }
+  .matrix td.loss { color: var(--rose); font-weight: 500; }
+  .matrix td.mid  { color: var(--fgSubtle); }
+
+  /* Setup code block */
+  .code-block {
+    background: #1a2333;
+    border: 1px solid #2d3f55;
+    border-radius: 8px;
+    padding: 18px 20px;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    margin: 0;
+    font-family: 'Menlo', 'Consolas', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #c9d8e8;
+    white-space: pre;
+  }
+  .code-block .cm { color: #6b8a6b; }   /* comment */
+  .code-block .kw { color: #9ab8e0; }   /* keyword */
+  .code-block .st { color: #c9a86a; }   /* string */
+  .code-block .va { color: #e0d0b0; }   /* variable */
+  .code-block .pu { color: #8ab8c9; }   /* punctuation / json key */
+  .code-block .nu { color: #c9a86a; }   /* number */
+
+  /* Reco */
+  .reco {
+    border: 1px solid var(--teal);
+    background: var(--tealSoft);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 16px;
+  }
+  .reco h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .reco p {
+    margin: 0 0 6px;
+    color: var(--fg);
+    font-size: 13px;
+  }
+  .reco p:last-child { margin: 0; }
+
+  /* Open Qs */
+  .open-qs {
+    margin-top: 28px;
+    border-left: 3px solid var(--amber);
+    padding: 10px 16px;
+    background: var(--amberSoft);
+    border-radius: 0 8px 8px 0;
+  }
+  .open-qs h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .open-qs ol {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--fgMuted);
+  }
+  .open-qs ol li { margin-bottom: 5px; }
+
+  .footer-note {
+    margin-top: 36px;
+    font-size: 11px;
+    color: var(--fgFaint);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 1. HERO -->
+  <header class="hero">
+    <div class="eyebrow">Conversation: pm-sprint-start-mock-render-bake</div>
+    <div class="locked-pill">Locked</div>
+    <h1>Upload Speed-Up — Hook vs Sync vs Subagent</h1>
+    <p>Current pattern (subagent writes HTML → main thread Reads → main thread regens HTML in MCP tool args → uploads) burns 60–90s of model output-token regeneration per upload. Three alternatives skip this regen step.</p>
+  </header>
+
+  <!-- 2. THREE-CARD COMPARISON -->
+  <h2>Option Comparison</h2>
+  <div class="compare-grid">
+
+    <div class="compare-card recommended">
+      <span class="verdict win">Recommended (general)</span>
+      <h3>A · PostToolUse Hook + gdrive CLI</h3>
+      <div class="subtitle">Hook fires on Write, CLI uploads, URL injected as context</div>
+      <ul>
+        <li><strong>Zero model tokens for upload</strong> — hook + CLI runs entirely outside the model turn.</li>
+        <li><strong>URL injected inline</strong> — hook stdout surfaces link to main thread in next turn.</li>
+        <li><strong>Setup ~15–20 min</strong> — install gdrive CLI, one-time OAuth, write hook script, register in settings.json.</li>
+        <li><strong>Glob-filtered</strong> — hook exits silently for non-handoff-drafts Write calls; no false fires.</li>
+        <li><strong>Survives offline editing</strong> — upload fires on Write regardless of when file was composed.</li>
+      </ul>
+    </div>
+
+    <div class="compare-card recommended-if">
+      <span class="verdict win-if">Recommended (if Drive Desktop)</span>
+      <h3>B · Google Drive Desktop Sync</h3>
+      <div class="subtitle">Drive for Desktop mirrors local folder; zero-code path</div>
+      <ul>
+        <li><strong>Zero setup if precondition met</strong> — symlink or script copy handoff-drafts into synced folder; done.</li>
+        <li><strong>No CLI install</strong> — Drive for Desktop handles OAuth and upload automatically.</li>
+        <li><strong>~30s sync delay</strong> — file appears in Drive ~30s after Write; not instant.</li>
+        <li><strong>No URL injection</strong> — no hook stdout; main thread never sees the link inline.</li>
+        <li><strong>Simplest overall</strong> — if Drive Desktop already installed, this is the right call.</li>
+      </ul>
+    </div>
+
+    <div class="compare-card">
+      <span class="verdict alt">Alt</span>
+      <h3>C · Subagent Uploads via MCP</h3>
+      <div class="subtitle">Same MCP call, subagent owns it instead of main thread</div>
+      <ul>
+        <li><strong>No new installs</strong> — MCP already configured; zero infra change.</li>
+        <li><strong>~25% savings only</strong> — main thread doesn't regen, but subagent still does in its own output tokens.</li>
+        <li><strong>URL returned inline</strong> — subagent returns it in its final message; main thread sees it.</li>
+        <li><strong>Still burns subagent tokens</strong> — not a true skip; just moves the cost to a cheaper context.</li>
+        <li><strong>Weakest of the three</strong> — keeps the core regen problem, just at a lower price point.</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- 3. OPTION A DEEP-DIVE FLOW DIAGRAM -->
+  <h2>Option A — End-to-End Flow</h2>
+  <div class="flow-wrap">
+
+    <div class="flow-node node-tool">
+      <div class="step-num">Step 1 · Tool Call</div>
+      <div class="step-title">Subagent calls Write tool</div>
+      <div class="step-detail">Write(path: "docs/design/handoff-drafts/&lt;file&gt;.html", content: "...")</div>
+    </div>
+
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">Write completes; tool result returned to harness</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="flow-node node-hook">
+      <div class="step-num">Step 2 · Hook Fire</div>
+      <div class="step-title">Claude Code fires PostToolUse hook</div>
+      <div class="step-detail">matcher: "Write" · env: $CLAUDE_TOOL_INPUT_FILE_PATH = &lt;path&gt;</div>
+    </div>
+
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">Harness spawns hook process; injects env vars</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="flow-node node-script">
+      <div class="step-num">Step 3 · Script — Path Guard</div>
+      <div class="step-title">Hook script checks glob match</div>
+      <div class="step-detail">if ($path -notmatch "handoff-drafts.*\.html$") { exit 0 }  ← silent exit for non-matches</div>
+    </div>
+
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">Path matches → continue; else exit 0 (no-op)</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="flow-node node-script">
+      <div class="step-num">Step 4 · Script — Upload</div>
+      <div class="step-title">Script invokes gdrive CLI</div>
+      <div class="step-detail">gdrive files upload --parent 1dTDJV5LsT3bWBzWCz4okQsVp_VkLy04g &lt;file&gt;</div>
+    </div>
+
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">gdrive uploads file via Google Drive API</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="flow-node node-script">
+      <div class="step-num">Step 5 · Script — Parse ID</div>
+      <div class="step-title">gdrive returns file ID</div>
+      <div class="step-detail">$id = ($result | Select-String "Id: (\S+)").Matches.Groups[1].Value</div>
+    </div>
+
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">File ID extracted from CLI stdout</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="flow-node node-script">
+      <div class="step-num">Step 6 · Script — Emit URL</div>
+      <div class="step-title">Script writes URL to stdout</div>
+      <div class="step-detail">Write-Output "GDrive: https://drive.google.com/file/d/$id/view"</div>
+    </div>
+
+    <div class="flow-arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">Hook stdout captured by harness</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="flow-node node-result">
+      <div class="step-num">Step 7 · Result</div>
+      <div class="step-title">Claude Code injects URL as context</div>
+      <div class="step-detail">Main thread sees URL in next turn; surfaces to user — zero model regen tokens spent</div>
+    </div>
+
+    <div class="flow-legend">
+      <div class="leg-item"><div class="leg-dot tool"></div>Tool call (indigo)</div>
+      <div class="leg-item"><div class="leg-dot hook"></div>Hook fire (amber)</div>
+      <div class="leg-item"><div class="leg-dot script"></div>Script work (olive)</div>
+      <div class="leg-item"><div class="leg-dot result"></div>Result (teal)</div>
+    </div>
+  </div>
+
+  <!-- 4. TRADEOFF MATRIX -->
+  <h2>Tradeoff Matrix</h2>
+  <table class="matrix">
+    <thead>
+      <tr>
+        <th class="axis">Axis</th>
+        <th>A · Hook + gdrive CLI</th>
+        <th>B · Drive Desktop Sync</th>
+        <th>C · Subagent MCP</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="axis">Setup cost</td>
+        <td class="mid">~15–20 min (CLI install + OAuth + hook script)</td>
+        <td class="win">~5 min if Drive Desktop installed; else ~30 min</td>
+        <td class="win">Zero (MCP already configured)</td>
+      </tr>
+      <tr>
+        <td class="axis">Wall time saved per upload</td>
+        <td class="win">60–90s (zero model regen)</td>
+        <td class="win">60–90s + ~30s sync delay</td>
+        <td class="mid">~25% (subagent still regens)</td>
+      </tr>
+      <tr>
+        <td class="axis">Returns URL inline</td>
+        <td class="win">Yes — hook stdout injected next turn</td>
+        <td class="loss">No — no URL injection</td>
+        <td class="win">Yes — subagent returns it</td>
+      </tr>
+      <tr>
+        <td class="axis">Requires extra install</td>
+        <td class="mid">Yes — gdrive CLI + OAuth</td>
+        <td class="mid">Drive Desktop (may already exist)</td>
+        <td class="win">No</td>
+      </tr>
+      <tr>
+        <td class="axis">Fits offline editing</td>
+        <td class="win">Yes — fires on Write regardless</td>
+        <td class="win">Yes — syncs when online</td>
+        <td class="win">Yes</td>
+      </tr>
+      <tr>
+        <td class="axis">Model token fidelity loss</td>
+        <td class="win">None (hook is shell-only)</td>
+        <td class="win">None (OS-level sync)</td>
+        <td class="mid">Subagent context still consumed</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 5. SETUP STEPS FOR OPTION A -->
+  <h2>Setup Steps — Option A</h2>
+  <div class="code-block"><pre><span class="cm"># 1. Install gdrive CLI</span>
+<span class="va">winget</span> install glotlabs.gdrive
+<span class="cm"># OR: scoop install gdrive</span>
+
+<span class="cm"># 2. One-time OAuth (opens browser, paste auth code back)</span>
+<span class="va">gdrive</span> account add
+
+<span class="cm"># 3. Target folder ID (TilesApp GDrive handoff-drafts folder)</span>
+<span class="va">$folderID</span> = <span class="st">"1dTDJV5LsT3bWBzWCz4okQsVp_VkLy04g"</span>
+
+<span class="cm"># 4. Write hook script: .claude/hooks/upload-handoff-draft.ps1</span>
+<span class="va">$path</span> = <span class="va">$env</span>:CLAUDE_TOOL_INPUT_FILE_PATH
+<span class="kw">if</span> (<span class="va">$path</span> <span class="pu">-notmatch</span> <span class="st">"handoff-drafts.*\.html$"</span>) { <span class="kw">exit</span> <span class="nu">0</span> }
+<span class="va">$result</span> = gdrive files upload --parent <span class="va">$folderID</span> <span class="va">$path</span> <span class="pu">2&gt;&amp;1</span>
+<span class="va">$id</span>     = (<span class="va">$result</span> | Select-String <span class="st">"Id: (\S+)"</span>).Matches.Groups[<span class="nu">1</span>].Value
+Write-Output <span class="st">"GDrive uploaded: https://drive.google.com/file/d/$id/view"</span>
+
+<span class="cm"># 5. Register hook in .claude/settings.json</span>
+<span class="cm"># Add under "hooks" → "PostToolUse":</span>
+<span class="pu">{</span>
+  <span class="pu">"hooks"</span>: <span class="pu">{</span>
+    <span class="pu">"PostToolUse"</span>: <span class="pu">[{</span>
+      <span class="pu">"matcher"</span>: <span class="st">"Write"</span>,
+      <span class="pu">"hooks"</span>: <span class="pu">[{</span>
+        <span class="pu">"type"</span>:    <span class="st">"command"</span>,
+        <span class="pu">"command"</span>: <span class="st">"pwsh -File .claude/hooks/upload-handoff-draft.ps1"</span>
+      <span class="pu">}]</span>
+    <span class="pu">}]</span>
+  <span class="pu">}</span>
+<span class="pu">}</span></pre></div>
+
+  <!-- 6. LOCK STATEMENT -->
+  <h2>Lock Statement</h2>
+  <div class="reco">
+    <h3>Decision Locked</h3>
+    <p><strong>If Google Drive for Desktop is already installed:</strong> use Option B — symlink or script-copy <code>handoff-drafts/</code> into the synced folder. Zero-code, ~5 min setup, and the 60–90s token regen disappears.</p>
+    <p><strong>Otherwise:</strong> implement Option A — install gdrive CLI, complete OAuth once, write the hook script, register it in <code>.claude/settings.json</code>. The 15–20 min setup cost is recovered on the third upload. URL injection is a meaningful bonus over Option B.</p>
+    <p>Option C is not selected: it preserves the regen problem at subagent scale and offers no structural improvement.</p>
+  </div>
+
+  <!-- 7. DOWNSTREAM OPEN QUESTIONS -->
+  <div class="open-qs">
+    <h3>Downstream Open Questions</h3>
+    <ol>
+      <li><strong>Rename collision handling</strong> — if the same filename is uploaded twice, gdrive creates a second file with the same name. Hook script should check for an existing file by name and overwrite (or version-suffix) rather than accumulate duplicates in the folder.</li>
+      <li><strong>Auth refresh strategy</strong> — gdrive OAuth tokens expire. Script should handle <code>gdrive account</code> re-auth gracefully (non-interactive token refresh vs. hard fail with a clear error message to the user).</li>
+      <li><strong>Per-conversation vs global folder routing</strong> — current lock targets a single TilesApp folder. If multiple projects or conversations each want their own GDrive subfolder, the hook script needs a lookup (e.g., by repo name from git remote) to resolve the correct parent ID.</li>
+    </ol>
+  </div>
+
+  <!-- 8. FOOTER -->
+  <div class="footer-note">Generated 2026-05-20 &middot; conversation pm-sprint-start-mock-render-bake &middot; sonnet subagent render (speed test #3)</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session Summary — Visuals Lifecycle + Skill Updates</title>
+<style>
+  :root {
+    --bg:           #f6f8fa;
+    --surface:      #ffffff;
+    --surface2:     #eef2f5;
+    --border:       #e2e8ef;
+    --borderStrong: #c9d2dc;
+    --divider:      #edf1f5;
+    --fg:        #0e1a26;
+    --fgMuted:   #3a4a5c;
+    --fgSubtle:  #6b7a8c;
+    --fgFaint:   #9aa6b4;
+    --teal:   #2a8c87;
+    --indigo: #4a5cc7;
+    --amber:  #b8731a;
+    --plum:   #8a4a8e;
+    --olive:  #6b8a3a;
+    --slate:  #5a6b7d;
+    --tealSoft:   #dceeed;
+    --indigoSoft: #e0e3f5;
+    --amberSoft:  #f3e4cb;
+    --plumSoft:   #ebdded;
+    --oliveSoft:  #e3ebd0;
+    --slateSoft:  #dde3ea;
+    --rose:       #b54a5a;
+    --roseSoft:   #f0d8dc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--fg); line-height: 1.45; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+  header.hero { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 28px; }
+  header.hero .eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fgSubtle); margin-bottom: 6px; }
+  header.hero h1 { font-size: 24px; margin: 0 0 6px; font-weight: 600; letter-spacing: -0.01em; }
+  header.hero p { color: var(--fgMuted); font-size: 14px; margin: 0; max-width: 760px; }
+  .locked-pill { display: inline-block; background: var(--tealSoft); color: var(--teal); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px; }
+  h2 { font-size: 14px; margin: 36px 0 12px; color: var(--fg); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+  .lede { font-size: 13px; color: var(--fgSubtle); margin: -6px 0 14px; max-width: 760px; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-card { border: 1px solid var(--border); border-radius: 10px; padding: 16px 16px 14px; background: var(--surface); position: relative; }
+  .compare-card.recommended { border-color: var(--teal); box-shadow: 0 0 0 2px var(--tealSoft); }
+  .compare-card.recommended-if { border-color: var(--indigo); box-shadow: 0 0 0 2px var(--indigoSoft); }
+  .compare-card .verdict { position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; }
+  .verdict.win    { background: var(--tealSoft);   color: var(--teal); }
+  .verdict.win-if { background: var(--indigoSoft); color: var(--indigo); }
+  .verdict.alt    { background: var(--slateSoft);  color: var(--slate); }
+  .compare-card h3 { font-size: 16px; margin: 0 0 4px; padding-right: 110px; font-weight: 600; }
+  .compare-card .subtitle { font-size: 11px; color: var(--fgSubtle); margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .compare-card ul { margin: 0; padding-left: 18px; }
+  .compare-card ul li { font-size: 12px; color: var(--fgMuted); margin-bottom: 5px; }
+  .compare-card ul li strong { color: var(--fg); font-weight: 600; }
+  .flow-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px 20px 24px; display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .flow-node { width: 440px; max-width: 100%; border-radius: 8px; padding: 12px 16px; position: relative; }
+  .flow-node .step-num { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; opacity: 0.75; }
+  .flow-node .step-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .flow-node .step-detail { font-size: 11px; opacity: 0.85; font-family: 'Menlo', 'Consolas', monospace; }
+  .node-tool   { background: var(--indigoSoft); color: var(--indigo); border: 1px solid var(--indigo); }
+  .node-hook   { background: var(--amberSoft);  color: var(--amber);  border: 1px solid var(--amber); }
+  .node-script { background: var(--oliveSoft);  color: var(--olive);  border: 1px solid var(--olive); }
+  .node-result { background: var(--tealSoft);   color: var(--teal);   border: 1px solid var(--teal); }
+  .flow-arrow { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0; }
+  .flow-arrow .arrow-line { width: 2px; height: 20px; background: var(--borderStrong); }
+  .flow-arrow .arrow-label { font-size: 10px; color: var(--fgSubtle); letter-spacing: 0.04em; text-align: center; padding: 2px 8px; background: var(--surface2); border-radius: 3px; border: 1px solid var(--border); max-width: 280px; }
+  .flow-arrow .arrow-head { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--borderStrong); margin-top: 0; }
+  .flow-legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  .flow-legend .leg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fgSubtle); }
+  .flow-legend .leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+  .leg-dot.tool   { background: var(--indigo); }
+  .leg-dot.hook   { background: var(--amber); }
+  .leg-dot.script { background: var(--olive); }
+  .leg-dot.result { background: var(--teal); }
+  .matrix { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .matrix th, .matrix td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--divider); vertical-align: top; }
+  .matrix th { background: var(--surface2); font-weight: 600; color: var(--fgMuted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .matrix tr:last-child td { border-bottom: 0; }
+  .matrix .axis { font-weight: 600; color: var(--fgMuted); width: 26%; }
+  .matrix td.win  { color: var(--teal); font-weight: 500; }
+  .matrix td.loss { color: var(--rose); font-weight: 500; }
+  .matrix td.mid  { color: var(--fgSubtle); }
+  .reco { border: 1px solid var(--teal); background: var(--tealSoft); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
+  .reco h3 { margin: 0 0 6px; font-size: 13px; color: var(--teal); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+  .reco p { margin: 0 0 6px; color: var(--fg); font-size: 13px; }
+  .reco p:last-child { margin: 0; }
+  .open-qs { margin-top: 28px; border-left: 3px solid var(--amber); padding: 10px 16px; background: var(--amberSoft); border-radius: 0 8px 8px 0; }
+  .open-qs h3 { margin: 0 0 6px; font-size: 12px; color: var(--amber); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+  .open-qs ol { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--fgMuted); }
+  .open-qs ol li { margin-bottom: 5px; }
+  .footer-note { margin-top: 36px; font-size: 11px; color: var(--fgFaint); text-align: center; }
+  code { font-family: 'Menlo', 'Consolas', monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<div class="page">
+<header class="hero">
+  <div class="eyebrow">Conversation: pm-sprint-start-mock-render-bake</div>
+  <div class="locked-pill">Shipped</div>
+  <h1>Session Summary — Visuals Lifecycle + Skill Updates</h1>
+  <p>This session locked a visuals lifecycle pattern (staging → promotion → archive), built
+  <code>/pm-render-companion</code> as a new foundational skill, and wired 5 existing PM skills to
+  call it and triage outputs at their respective lifecycle events.</p>
+</header>
+
+<h2>Master Overview</h2>
+
+<table class="matrix">
+  <thead>
+    <tr>
+      <th>Artifact</th>
+      <th>Type</th>
+      <th>Status</th>
+      <th>Lifecycle Impact</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="axis">docs/visuals-lifecycle.md</td>
+      <td>Canonical doc</td>
+      <td class="win">NEW</td>
+      <td>Defines folder map + 5-state promotion lifecycle</td>
+    </tr>
+    <tr>
+      <td class="axis">reference_gdrive_mobile_viewer.md</td>
+      <td>Memory (reference)</td>
+      <td class="mid">Slimmed</td>
+      <td>Now a pointer to canonical doc</td>
+    </tr>
+    <tr>
+      <td class="axis">feedback_render_html_mocks_before_ui_impl.md</td>
+      <td>Memory (feedback)</td>
+      <td class="mid">Patched</td>
+      <td><code>SendUserFile</code> → <code>Invoke-Item</code></td>
+    </tr>
+    <tr>
+      <td class="axis">MEMORY.md</td>
+      <td>Memory index</td>
+      <td class="mid">Re-indexed</td>
+      <td>Pointer updated</td>
+    </tr>
+    <tr>
+      <td class="axis">/pm-render-companion</td>
+      <td>Skill</td>
+      <td class="win">NEW</td>
+      <td>Foundational; called by other PM skills</td>
+    </tr>
+    <tr>
+      <td class="axis">/pm-sprint-start</td>
+      <td>Skill</td>
+      <td class="mid">Updated</td>
+      <td>Step 3.5 calls render-companion; Step 4 visual-fork note; "callable any step" note</td>
+    </tr>
+    <tr>
+      <td class="axis">/pm-conversation-wrap</td>
+      <td>Skill</td>
+      <td class="mid">Updated</td>
+      <td>New Pass 2d visuals triage; handoff template Visuals section</td>
+    </tr>
+    <tr>
+      <td class="axis">/pm-decision-explore</td>
+      <td>Skill</td>
+      <td class="mid">Updated</td>
+      <td>Step 2 visual-aid; Step 5 backing-visual capture</td>
+    </tr>
+    <tr>
+      <td class="axis">/pm-user-story-explore</td>
+      <td>Skill</td>
+      <td class="mid">Updated</td>
+      <td>Refinement option + Step 4 backing-visual capture</td>
+    </tr>
+    <tr>
+      <td class="axis">/pm-sprint-wrap</td>
+      <td>Skill</td>
+      <td class="mid">Updated</td>
+      <td>New Pass E UI mock graduation</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- SECTION 2 — Foundations (Canonical Doc + Memory) -->
+
+<h2>Foundations — Canonical Doc + Memory Updates</h2>
+
+<p class="lede" style="color: var(--fgMuted); font-size: 14px; margin: 0 0 20px;">
+  Infra layer for the visuals pattern: one canonical doc, three memory file changes.
+</p>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px;">
+
+  <!-- Card 1 — visuals-lifecycle.md -->
+  <div class="compare-card" style="position: relative;">
+    <span class="verdict win" style="position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; background: var(--tealSoft); color: var(--teal);">NEW</span>
+    <h3 style="font-size: 14px; margin: 0 0 6px; padding-right: 70px; font-weight: 600; font-family: 'Menlo', 'Consolas', monospace;">docs/visuals-lifecycle.md</h3>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0 0 8px;">
+      Canonical workflow doc. Folder map, naming, 5-state promotion lifecycle, GDrive sync, scale-based render dispatch.
+    </p>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0;">
+      <b>Sections:</b> folder map · naming convention · 5-state promotion · render protocol · GDrive viewer · rationale.
+    </p>
+  </div>
+
+  <!-- Card 2 — reference_gdrive_mobile_viewer.md -->
+  <div class="compare-card" style="position: relative;">
+    <span class="verdict alt" style="position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; background: var(--slateSoft); color: var(--slate);">SLIMMED</span>
+    <h3 style="font-size: 14px; margin: 0 0 6px; padding-right: 90px; font-weight: 600; font-family: 'Menlo', 'Consolas', monospace;">reference_gdrive_mobile_viewer.md</h3>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0 0 8px;">
+      Memory file slimmed from full protocol to short-form pointer.
+    </p>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0;">
+      <b>Now contains:</b> folder ID, Drive Desktop path, filename convention, auth method. Body refers to canonical doc for protocol detail.
+    </p>
+  </div>
+
+  <!-- Card 3 — feedback_render_html_mocks_before_ui_impl.md -->
+  <div class="compare-card" style="position: relative;">
+    <span style="position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; background: var(--amberSoft); color: var(--amber);">PATCHED</span>
+    <h3 style="font-size: 14px; margin: 0 0 6px; padding-right: 90px; font-weight: 600; font-family: 'Menlo', 'Consolas', monospace;">feedback_render_html_mocks_before_ui_impl.md</h3>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0 0 8px;">
+      Sub-in for unavailable tool reference.
+    </p>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0;">
+      <b>Change:</b> <code style="font-size: 11px; background: var(--surface2); padding: 1px 4px; border-radius: 3px;">SendUserFile</code> → <code style="font-size: 11px; background: var(--surface2); padding: 1px 4px; border-radius: 3px;">Invoke-Item &lt;path&gt;</code> (Windows; opens default browser). Rule body otherwise unchanged.
+    </p>
+  </div>
+
+  <!-- Card 4 — MEMORY.md -->
+  <div class="compare-card" style="position: relative;">
+    <span style="position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; background: var(--indigoSoft); color: var(--indigo);">RE-INDEXED</span>
+    <h3 style="font-size: 14px; margin: 0 0 6px; padding-right: 110px; font-weight: 600; font-family: 'Menlo', 'Consolas', monospace;">MEMORY.md (index)</h3>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0 0 8px;">
+      Single line updated to reflect slimmed pointer + canonical doc reference.
+    </p>
+    <p style="font-size: 12px; color: var(--fgMuted); margin: 0;">
+      <b>New entry:</b> "Short-form pointer; canonical lifecycle + protocol in docs/visuals-lifecycle.md."
+    </p>
+  </div>
+
+</div>
+
+<div class="reco">
+  <h3>Net Effect</h3>
+  <p>Memory layer now points at the canonical workflow doc; lifecycle rules live in repo (versioned, shareable, indexable) instead of only in personal memory. Memory holds short-form pointers + per-user prefs.</p>
+</div>
+
+<h2>/pm-render-companion (NEW)</h2>
+
+<p class="lede">Foundational service skill called by other PM skills to render HTML visuals when seeing beats reading — scale-based dispatch, consent gate, file naming, dual-write to repo + Drive Desktop sync.</p>
+
+<div class="reco">
+  <h3>Architecture</h3>
+  <p>Skill, not delegating agent (per locked decision in this convo). Decision tree in one editable .md. Subagent dispatch happens from <em>within</em> the skill at runtime when scale earns it.</p>
+</div>
+
+<h3 style="font-size:13px;margin-top:20px;">Step Flow (0–5)</h3>
+
+<div class="flow-wrap">
+
+  <div class="flow-node node-hook">
+    <div class="step-num">Step 0</div>
+    <div class="step-title">Consent Gate</div>
+    <div class="step-detail">Fires once per conversation — own message. Asks user to opt in to HTML renders. Skip if already granted this session.</div>
+  </div>
+
+  <div class="flow-arrow">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+  </div>
+
+  <div class="flow-node node-script">
+    <div class="step-num">Step 1</div>
+    <div class="step-title">Per-Q Decision Test</div>
+    <div class="step-detail">Would user understand better by seeing than reading? If no → return prose. If yes → continue.</div>
+  </div>
+
+  <div class="flow-arrow">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+  </div>
+
+  <div class="flow-node node-script">
+    <div class="step-num">Step 2</div>
+    <div class="step-title">Scope + Scale Assessment</div>
+    <div class="step-detail">Classify: small (&lt;200 lines) / medium (200–600) / large (600+). Routes to matching Step 3 branch.</div>
+  </div>
+
+  <div class="flow-arrow">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+  </div>
+
+  <div class="flow-node node-tool">
+    <div class="step-num">Step 3</div>
+    <div class="step-title">Render Execution</div>
+    <div class="step-detail">a) Small → main thread inline · b) Medium → 1 Sonnet subagent · c) Large → N parallel Sonnets w/ shared frame slots → concat.</div>
+  </div>
+
+  <div class="flow-arrow">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+  </div>
+
+  <div class="flow-node node-script">
+    <div class="step-num">Step 4</div>
+    <div class="step-title">Acceptance Gate</div>
+    <div class="step-detail">Per-mock confirm for multi-section docs. Single-section → auto-accept. Caller waits here.</div>
+  </div>
+
+  <div class="flow-arrow">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+  </div>
+
+  <div class="flow-node node-result">
+    <div class="step-num">Step 5</div>
+    <div class="step-title">Return Control to Caller</div>
+    <div class="step-detail">Returns file path + line count (or section content only for slot-fill mode). Caller resumes.</div>
+  </div>
+
+  <div class="flow-legend">
+    <div class="leg-item"><div class="leg-dot hook"></div> Consent / gate</div>
+    <div class="leg-item"><div class="leg-dot script"></div> Decision / script</div>
+    <div class="leg-item"><div class="leg-dot tool"></div> Tool / dispatch</div>
+    <div class="leg-item"><div class="leg-dot result"></div> Return</div>
+  </div>
+</div>
+
+<h3 style="font-size:13px;margin-top:24px;">Scale-Based Dispatch (Step 2 → Step 3)</h3>
+
+<table class="matrix">
+  <thead>
+    <tr>
+      <th>Doc Size</th>
+      <th>Approach</th>
+      <th>Wall Time (typical)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="axis">&lt;200 lines</td>
+      <td>Main thread inline</td>
+      <td class="win">~10–20s</td>
+    </tr>
+    <tr>
+      <td class="axis">200–600 lines</td>
+      <td>1 Sonnet subagent</td>
+      <td class="mid">~100–170s</td>
+    </tr>
+    <tr>
+      <td class="axis">600+ lines</td>
+      <td>N parallel Sonnets w/ shared frame slots</td>
+      <td class="mid">≈ slowest section + concat</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 style="font-size:13px;margin-top:24px;">Briefing Template (5–7 sections per dispatch)</h3>
+
+<ul>
+  <li><strong>1 Goal</strong> — one sentence describing what the render must communicate</li>
+  <li><strong>2 Output path</strong> — absolute path + naming convention (<code>YYYYMMDD_HHMM_slug_section-N.html</code>)</li>
+  <li><strong>3 Required sections</strong> — numbered list; each entry is title + bullet summary of content</li>
+  <li><strong>4 Style reference</strong> — point to a prior render for CSS class palette</li>
+  <li><strong>5 Content to embed</strong> — verbatim data, table rows, decision text, etc.</li>
+  <li><strong>6 Frame constraints</strong> — slot-fill subagents only: which slot, shared wrapper path, do not emit html/head/body</li>
+  <li><strong>7 Return shape</strong> — file path + line count, or section content only (for inline concat)</li>
+</ul>
+
+<h3 style="font-size:13px;margin-top:20px;">Failure Fallback</h3>
+
+<ul>
+  <li><strong>Subagent returns junk</strong> → retry once with refined brief; if still junk, main-thread fallback</li>
+  <li><strong>Subagent timeout (&gt;5 min)</strong> → main-thread fallback; log timeout in section comment</li>
+  <li><strong>Drive Desktop offline</strong> → write to repo only; do not fall back to MCP upload without explicit opt-in</li>
+  <li><strong>Repo staging dir missing</strong> → lazy-create <code>docs/design/handoff-drafts/</code> before write</li>
+</ul>
+
+<h2>Sprint Lifecycle — /pm-sprint-start + /pm-sprint-wrap</h2>
+
+<p class="lede">Sprint entry + exit skills updated: entry calls render-companion when plan lacks design artifacts; exit triages UI mocks at wrap.</p>
+
+<div class="compare-grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="compare-card">
+    <h3>/pm-sprint-start</h3>
+    <div class="subtitle">Sprint entry — render-companion at Step 3.5 + Step 4</div>
+    <ul>
+      <li>
+        <strong>Step 3.5 — new substep 5:</strong>
+        For any planned UI surface flagged "NO DESIGN" in the design map, invoke <code>/pm-render-companion</code> before the plan locks. Render gives the user visual scaffolding for downstream decisions before commitment.
+      </li>
+      <li>
+        <strong>Step 3.5 — substep 4 Q updated:</strong>
+        "No design for Z" question now explicitly offers render-companion as an option: "render mock via /pm-render-companion, escalate to Claude Design, or wireframe inline."
+      </li>
+      <li>
+        <strong>Step 4 — visual-fork note:</strong>
+        Plan-spawned decisions between visual options trigger <code>/pm-decision-explore</code>, which may then invoke render-companion for side-by-side comparison before the decision locks.
+      </li>
+      <li>
+        <strong>Step 3.5 — "callable any step" note:</strong>
+        Explicit statement that render-companion is callable at any step of the skill, not just Step 3.5. Consent gate fires once; freely usable after acceptance.
+      </li>
+    </ul>
+  </div>
+
+  <div class="compare-card">
+    <h3>/pm-sprint-wrap</h3>
+    <div class="subtitle">Sprint exit — Pass E UI mock graduation</div>
+    <ul>
+      <li>
+        <strong>New Pass E in Step 3:</strong>
+        Lists all <code>docs/design/handoff-drafts/*</code> files in sprint scope (matched by datetime &gt; sprint-start date or by <code>convo_slug</code>).
+      </li>
+      <li>
+        <strong>5-state per-file prompt:</strong>
+        Promote to UI (<code>docs/design/project/{slug}.html</code>) / Promote to ADR / Promote to user story / Save as convo keeper / Delete.
+      </li>
+      <li>
+        <strong>Default = delete</strong> unless the file is explicitly kept via one of the four promote/keep options.
+      </li>
+      <li>
+        <strong>GDrive cleanup</strong> runs in parallel for any files marked for deletion (removes the uploaded share copy alongside the local file).
+      </li>
+      <li>
+        <strong>Pass count updated:</strong>
+        Sprint wrap review now spans Passes A–E (was A–D).
+      </li>
+    </ul>
+  </div>
+</div>
+
+<div class="reco">
+  <h3>Net Effect</h3>
+  <p>Sprint entry surfaces visuals during planning instead of after. Sprint exit prevents handoff-drafts/ from becoming a forever junk drawer — every file gets an explicit lifecycle decision at sprint close.</p>
+</div>
+
+<h2>/pm-conversation-wrap — Visuals Triage (Pass 2d)</h2>
+
+<p class="lede">New step inserted between affected-files audit (2c) and handoff write (3): triage staging visuals matching the active convo slug. Permanent wrap only — temp wrap leaves staging for resume.</p>
+
+<div class="compare-card recommended" style="margin-bottom:14px;">
+  <span class="verdict win">PERMANENT WRAP ONLY</span>
+  <h3>Pass 2d — Visuals Triage</h3>
+  <div class="subtitle">Inserted between 2c (verification gate) and 3 (handoff write)</div>
+  <p style="font-size:12px;color:var(--fgMuted);margin-bottom:10px;">Lists local staging (<code>docs/design/handoff-drafts/*{slug}*.html</code> plus -v2/v3 variants) AND GDrive mirror (<code>Claude/TilesApp/handoff-drafts/</code>). Per file, prompt 5-state.</p>
+</div>
+
+<h3 style="font-size:13px;margin-top:20px;">5-State Promotion Matrix</h3>
+
+<table class="matrix">
+  <thead>
+    <tr>
+      <th>State</th>
+      <th>Target</th>
+      <th>Default For</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="axis">Promote to UI</td>
+      <td><code>docs/design/project/{slug}.html</code></td>
+      <td>Sprint UI mocks that drove shipped code</td>
+    </tr>
+    <tr>
+      <td class="axis">Promote to ADR</td>
+      <td><code>docs/visuals/decisions/{adr-num}-{slug}.html</code></td>
+      <td>Visuals backing a locked ADR</td>
+    </tr>
+    <tr>
+      <td class="axis">Promote to story</td>
+      <td><code>docs/visuals/user-stories/{story-id}-{slug}.html</code></td>
+      <td>Visuals supporting a story</td>
+    </tr>
+    <tr>
+      <td class="axis">Save as convo keeper</td>
+      <td><code>docs/sessions/conversation-{slug}/visuals/</code></td>
+      <td>Useful for convo audit trail, no other home</td>
+    </tr>
+    <tr>
+      <td class="axis">Delete</td>
+      <td style="color:var(--fgFaint);">(gone)</td>
+      <td>Scratch renders, superseded versions, exploration dead-ends — <strong>DEFAULT</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 style="font-size:13px;margin-top:20px;">Handoff Template Updates</h3>
+
+<ul style="font-size:13px;color:var(--fgMuted);padding-left:18px;margin:8px 0 0;">
+  <li>Added <code>## Visuals</code> section to handoff doc template</li>
+  <li>Records per-file disposition (promoted-where / kept-where / deleted)</li>
+  <li>Includes totals: <code>{N} promoted / {K} kept / {D} deleted</code></li>
+  <li>Section omitted on temp wrap (visuals stay in staging for resume)</li>
+</ul>
+
+<div class="reco" style="margin-top:20px;">
+  <h3>Temp vs Permanent</h3>
+  <p><strong>Temp wrap:</strong> leaves staging untouched. Visuals available for resume.</p>
+  <p><strong>Permanent wrap:</strong> triage required. GDrive parallel cleanup. Promoted files retain in their permanent home.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 6 — Promote-on-Accept pattern
+     /pm-decision-explore + /pm-user-story-explore
+     ═══════════════════════════════════════════════════════════════════ -->
+
+<h2>Promote-on-Accept — /pm-decision-explore + /pm-user-story-explore</h2>
+
+<p class="lede">
+  Both skills gained a parallel pattern: prompt to promote a staging visual
+  to permanent archive when the underlying artifact reaches accepted/shaped state.
+</p>
+
+<!-- ── Two-card comparison grid ─────────────────────────────────────── -->
+<div class="compare-grid" style="grid-template-columns: 1fr 1fr;">
+
+  <!-- Card 1 — /pm-decision-explore -->
+  <div class="compare-card">
+    <h3>/pm-decision-explore</h3>
+    <div class="subtitle">ADR-backing visual capture on status flip to accepted</div>
+    <ul>
+      <li>
+        <strong>Step 2 — Visual decision aid:</strong>
+        when options are visual (layouts, data flows, side-by-side mocks),
+        invoke /pm-render-companion BEFORE Step 3 so user picks against the visual.
+      </li>
+      <li>
+        <strong>Step 5 — Backing-visual capture:</strong>
+        on heavy ADR status flip to <code>accepted</code>,
+        prompt for staging file to promote.
+      </li>
+      <li>
+        <strong>Promotion target:</strong>
+        <code>docs/visuals/decisions/{NNNN}-{slug}.html</code>
+      </li>
+      <li>
+        <strong>ADR md update:</strong>
+        adds <code>## Backing visuals</code> section linking the promoted file.
+      </li>
+      <li>
+        <strong>Frontmatter update:</strong>
+        path added to <code>affected_files: []</code> so
+        /pm-conversation-wrap verification gate tracks it.
+      </li>
+      <li>
+        <strong>Optional:</strong>
+        user declines → skip. ADR stands on its own.
+      </li>
+    </ul>
+  </div>
+
+  <!-- Card 2 — /pm-user-story-explore -->
+  <div class="compare-card">
+    <h3>/pm-user-story-explore</h3>
+    <div class="subtitle">Story-backing visual capture on status flip</div>
+    <ul>
+      <li>
+        <strong>Step 2 — New refinement option:</strong>
+        "Render or attach backing visual" when story describes a UI / screen / flow.
+      </li>
+      <li>
+        <strong>Step 4 — Backing-visual capture:</strong>
+        on status flip to <code>shaped</code>, <code>planned</code>,
+        or <code>resolved</code>, prompt for staging file.
+      </li>
+      <li>
+        <strong>Promotion target:</strong>
+        <code>docs/visuals/user-stories/{story-id}-{slug}.html</code>
+      </li>
+      <li>
+        <strong>Story md update:</strong>
+        adds <code>## Backing visuals</code> section linking the promoted file.
+      </li>
+      <li>
+        <strong>Optional:</strong>
+        user declines → skip. Story stands on its own.
+      </li>
+    </ul>
+  </div>
+
+</div>
+<!-- ── end compare-grid ──────────────────────────────────────────────── -->
+
+<!-- ── Common pattern callout ────────────────────────────────────────── -->
+<h3 style="font-size:13px;margin-top:24px;">Common Pattern</h3>
+
+<div class="reco">
+  <h3>Promote-on-Accept Pattern</h3>
+  <p>
+    Both skills follow the same shape: at the moment the underlying artifact
+    (ADR or story) graduates to a long-lived state, prompt user to graduate
+    any session-rendered staging visual alongside it.
+    The visual lives in the parallel <code>docs/visuals/</code> tree
+    (per visuals-lifecycle.md), and a reference back to it lands in the
+    artifact's body.
+    Optional — visual is supplementary, not gating.
+  </p>
+</div>
+
+<!-- ── Downstream considerations ─────────────────────────────────────── -->
+<div class="open-qs">
+  <h3>Downstream Considerations</h3>
+  <ol>
+    <li>
+      Lazy-create of <code>docs/visuals/decisions/</code> and
+      <code>docs/visuals/user-stories/</code> on first promotion —
+      no need to pre-scaffold.
+    </li>
+    <li>
+      If multiple staging files match an ADR, user can promote multiple —
+      each gets its own line in <code>## Backing visuals</code>.
+    </li>
+    <li>
+      Promoted files removed from staging (move, not copy) so
+      /pm-conversation-wrap Pass 2d doesn't re-prompt them.
+    </li>
+  </ol>
+</div>
+
+<div class="footer-note">Generated 2026-05-21 &middot; conversation pm-sprint-start-mock-render-bake &middot; assembled from 6 parallel sonnet subagents (large-doc dispatch, batch mode)</div>
+</div>
+</body>
+</html>
