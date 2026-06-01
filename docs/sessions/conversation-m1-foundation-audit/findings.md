@@ -10,7 +10,7 @@
 
 **The foundation is engineering-sound and notably disciplined.** This is textbook event-sourcing: a single canonical write path that appends immutable events and projects them into denormalized caches, atomic multi-DAO transactions, ~400 tests on the critical logic, and a materialization handler that survived a 10-call race-storm test. The developer who built the S6.x backend did real, careful work.
 
-**The quality collapse you fired over is real but concentrated in two places the data model is not:**
+**The quality regression is real but concentrated in two places the data model is not:**
 1. The **UI layer** — 1,000-line `CreateItem`/`EditItem` screens, the bottom-sheet/keyboard mess.
 2. A **process habit** — declaring work "done" without phone-verifying it (S7.8 shipped as *"impl complete, smoke owed"*).
 

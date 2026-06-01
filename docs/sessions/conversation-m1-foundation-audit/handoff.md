@@ -7,7 +7,7 @@ Running doc: `docs/sessions/conversation-m1-foundation-audit/running.md`
 
 ## What's done
 
-- Audited 7 load-bearing invariants of the data-model / event-sourcing foundation. Verdict: **foundation is engineering-sound + disciplined**; the quality collapse that got the prior dev fired is UI-layer + a "declare-done-without-verifying" habit, NOT the data model. Full report: `findings.md`.
+- Audited 7 load-bearing invariants of the data-model / event-sourcing foundation. Verdict: **foundation is engineering-sound + disciplined**; the quality regression is UI-layer + a "declare-done-without-verifying" habit, NOT the data model. Full report: `findings.md`.
 - Cracks dispositioned: 🟠 `migration_018` made replay-safe + regression test (9/9 verified, `5afd3e6`); 🔴 materialization-unreachable-in-prod corrected + deferred + filed; 🟡 occurrence list-pollution bundled into that ticket; ⚪ goals rebuildability confirmed already-proven (rebuild-canary phase 3.5) + `CONTEXT.md`/`data-model.md` doc-drift corrected.
 - Plan audit: the M1 plan isn't missing sprints — its ✓-done markers are inflated by built-but-unwired foundation (people, UI-objects, materialization — all consciously deferred). Only real in-flight gap = create/edit screens (S7.8).
 - Culture fix landed: **CLAUDE.md CR15 "done = phone-smoked"** (`54e3457`).

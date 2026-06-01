@@ -8,7 +8,7 @@ Started: 2026-05-31
 
 ## State
 
-**Thread:** systematic **foundation-soundness audit before M1 ship.** Opened after the user fired their developer — UI quality collapse, latest example S7.8 bottom-sheet rewrite committed as *"impl complete, smoke owed"* while the thread's own smoke verdict reads *"messy."* User chose review lens = **"is the foundation sound?"** (over ship-readiness / over-build / full-sweep) — reasoning: UX bugs are cheap, a wrong data model after a week of real logs is not.
+**Thread:** systematic **foundation-soundness audit before M1 ship.** Opened after a UI quality regression — latest example S7.8 bottom-sheet rewrite committed as *"impl complete, smoke owed"* while the thread's own smoke verdict reads *"messy."* User chose review lens = **"is the foundation sound?"** (over ship-readiness / over-build / full-sweep) — reasoning: UX bugs are cheap, a wrong data model after a week of real logs is not.
 
 **Done this session (retro-open):**
 - Oriented: `CONTEXT.md`, `milestone-plan.md`, `types/index.ts`, 19 migration files, git log, src map (195 files / ~27.6k LOC / 27 ADRs / 20 migrations).
@@ -16,7 +16,7 @@ Started: 2026-05-31
 - Greps: zombie behavior keys (clean), `interval_ms` seed path, screen-layer `kind='occurrence'` filter (none found).
 - Audited **7 load-bearing invariants.** Full verdicts + evidence → companion **[`findings.md`](./findings.md)**.
 
-**Net verdict:** foundation is **engineering-sound and disciplined** (textbook event-sourcing, atomic txns, ~400 tests, race-storm-tested materialization). Quality collapse is **UI-layer + a "declare-done-without-verifying" habit**, NOT the data model. The expensive-to-change part is the healthy part.
+**Net verdict:** foundation is **engineering-sound and disciplined** (textbook event-sourcing, atomic txns, ~400 tests, race-storm-tested materialization). The quality issues are **UI-layer + a "declare-done-without-verifying" habit**, NOT the data model. The expensive-to-change part is the healthy part.
 
 **Findings (ranked):**
 - 🔴 **inv-001 violation — scheduling keys not rebuildable.** `behavior_config.scheduled.{interval_ms,rule_id,slots}` (read by `tapDispatcher`) are direct-seeded, never written as `field_set` events; `regenBehaviorConfig` can't reproduce them → a behaviors-edit silently wipes them → tap-to-log materialization breaks. Domain state on `items` must be log-rebuildable (inv-001, no carve-out).
