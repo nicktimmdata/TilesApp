@@ -22,6 +22,16 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### Dead behaviors — countable / count-bounded / date-bounded (no creation path)
+
+**Surfaced:** 2026-05-31 from foundation/plan audit (`conversation-m1-foundation-audit`).
+
+`countable` / `count-bounded` / `date-bounded` exist in the `BehaviorName` union + are seeded in `behavior_types` (mig_002), but **no item ever receives them** — `src/lib/pickerPresets.ts` assigns none across the 8 picker entries. `countable` even has a live-but-unreachable dispatcher branch (`tapDispatcher.tapMatchCountable`). Counting is covered today by `per-log-fields` number fields. Action: verify no other path (EditItem add-behavior? derivation gating?), then remove (YAGNI) or document why kept. Removal cost: new migration to delete the seed rows (mig_002 append-only), `BehaviorName` union edit, drop the dispatcher branch.
+
+Pointers: `src/lib/pickerPresets.ts` (8 presets — none assign these); `src/types/index.ts` `BehaviorName`; `migrations/sqlite/migration_002_seed_behavior_types.sql`; `src/db/tapDispatcher.ts` `tapMatchCountable`; `docs/sessions/conversation-m1-foundation-audit/findings.md`.
+
+---
+
 ### Bottom-sheet UX pattern — keyboard/textbox flow friction
 
 **Surfaced:** 2026-05-24 from M1-S7.6 phone smoke (`conversation-logging-history-tile`).

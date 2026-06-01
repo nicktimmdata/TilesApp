@@ -33,7 +33,14 @@ Started: 2026-05-31
 - 🤔 **Over-build:** acknowledged by owner ("as annoying as that sounds") + "nowhere near dogfooding." Strategic pace question dropped (premise wrong). Materialization-unreachable = the concrete face of the over-build finding.
 - **Owed:** correct `data-model.md:496` "S6.7 SHIPPED" → "shipped-but-unwired" (announce-first doc — pending owner nod).
 
-**Next:** owner nod on the `data-model.md` correction; otherwise the audit cracks are dispositioned. Resume = pick a sprint to pull the materialization-wiring Build-when, or move on.
+**M1 path (agreed 2026-05-31):**
+1. Culture fix — "done = phone-smoked" → CLAUDE.md **CR15** (commit `54e3457`).
+2. Finish create/edit screens (S7.8) — only real in-flight phantom-done. Handoff refreshed (`conversation-bottom-sheet-ux-pattern/handoff.md`); runs in a fresh window.
+3. Then real M1 sprints as planned: S8 notifications → S9 export → S10 views — each phone-smoked before done.
+4. Freeze new foundation — parked over-build (people, UI-objects, materialization) stays parked until dogfood proves need.
+5. Minor — dead-behaviors cleanup (filed Needs-triage 2026-05-31).
+
+**Next:** all audit cracks dispositioned + `data-model.md` corrected (`d839b91`). Thread complete — temp-wrapped 2026-05-31. Reopen only to pull a filed Build-when into a sprint.
 
 ---
 
