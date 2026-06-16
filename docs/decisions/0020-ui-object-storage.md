@@ -29,6 +29,11 @@ revisit_at: post-first-dogfood-use
 north_stars: [1, 2, 3, 4]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -92,3 +97,7 @@ Related ADRs:
 - 0014 (item-property-storage): parallel pattern; `object_settings` mirrors `item_properties` shape in a separate domain.
 - 0001/0002/0004 (labels): label color resolution overlaps; smart-tag rule output stays in `views`-like primitive, not `object_settings`.
 - 0017 (user-facing-creation-taxonomy): `objects.type` values may surface in creation UI for power-user "new dashboard / new mode" flows; not in M1.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
