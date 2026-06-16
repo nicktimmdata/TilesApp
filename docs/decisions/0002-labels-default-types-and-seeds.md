@@ -19,6 +19,11 @@ sprint: M1-S6
 north_stars: [2, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Which built-in label types ship in M1-S6, and what default labels (if any)
@@ -104,3 +109,7 @@ as open decisions there, not here):
   error and require explicit unassign first.
 - Whether ItemDetail is the assignment surface or a separate EditItem
   screen is built.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
