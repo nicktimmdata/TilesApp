@@ -23,6 +23,11 @@ open_specifics:
 north_stars: [2, 3, 4]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 > **Terminology note (2026-05-11):** This ADR predates the routine / tracker / habit split — "habit" used below mostly means *routine* (scheduled yes/no) in the new framing, with streak/behavior-mod considerations being habit-specific. The pause/resume mechanic still applies to all three primitives; the streak-window concern is habit-specific. See `docs/sessions/conversation-habit-routine-tracker.md` 2026-05-11.
@@ -116,3 +121,7 @@ Options B (mutable `items.paused_until` field), C (`behavior_config.recurring.pa
 - Related: backfill-effect-on-last-logged (likely separate, lighter decision — backlog edge case).
 - Cross-references: dec-0013 §"Initial registry seed" (added `isPaused` derivation), dec-0014 Amendment 2026-05-12 (event_type vocab collapse to {field_set, lifecycle}), ADR 0019 §"Untouched past/future = virtual" (paused state inferred from rule + log).
 - Pin candidate across `data-model.md` ↔ this decision — pin if pause derivation becomes hot-path enough to promote per dec-0013 Option D.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
