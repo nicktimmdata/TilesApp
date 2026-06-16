@@ -18,6 +18,11 @@ sprint: M1-S3
 north_stars: [3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 How the user triggers the two distinct destinations a tappable item
@@ -97,3 +102,7 @@ quick-details peek.
 
 Visual prototypes: `docs/design/project/screens-v2.jsx`,
 `docs/design/project/tiles-components.jsx`.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
