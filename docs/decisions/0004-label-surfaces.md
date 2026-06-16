@@ -17,6 +17,10 @@ open_specifics:
 sprint: M1-S6
 north_stars: [3, 8]
 ---
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
 
 ## What's being decided
 
@@ -76,8 +80,10 @@ everything — losing capture moments to "edit later" is permanent.
 
 ## Consequences
 
-- ItemDetail gets three sections (TAGS, PRIORITY, STATUS) above the
-  existing LISTS section. Same chip-picker pattern across all three.
+- ItemDetail / ListDetail show three label sections (TAGS, PRIORITY,
+  STATUS) above the existing LISTS section as **read-only chips** with
+  an Edit affordance routing to EditItem (pickers live on EditItem per
+  0006; see History 2026-05-04).
 - CreateItem grows: name + behaviors → name + behaviors + priority +
   status + tags. All three optional. Tags = existing-only picker with
   a "no tags yet, manage in Settings → Tags" empty state.
@@ -88,7 +94,18 @@ everything — losing capture moments to "edit later" is permanent.
 - Filter UI (e.g. "only High priority") is M2 custom views. Default
   Done-hidden behavior is hardcoded for now — see 0005.
 
-## Addendum (2026-05-04, after 0006)
+## Notes
+
+Companion: [0001](0001-labels-are-developer-concept.md),
+[0002](0002-labels-default-types-and-seeds.md),
+[0005](0005-hide-done-and-archived-from-dashboard.md),
+[0006](0006-detail-edit-architecture.md).
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+### Amendment (2026-05-04, after 0006)
 
 This decision originally placed picker UIs (TAGS / PRIORITY / STATUS
 sections with inline editing) on ItemDetail. [Decision 0006](0006-detail-edit-architecture.md)
@@ -100,10 +117,3 @@ The rest of 0004 stands: Settings has three rows (Tags / Priority /
 Status); Dashboard ItemRow shows a Priority chip only; CreateItem
 gets pickers for all three at create time; Tags-on-dashboard and
 filter UI stay deferred.
-
-## Notes
-
-Companion: [0001](0001-labels-are-developer-concept.md),
-[0002](0002-labels-default-types-and-seeds.md),
-[0005](0005-hide-done-and-archived-from-dashboard.md),
-[0006](0006-detail-edit-architecture.md).
