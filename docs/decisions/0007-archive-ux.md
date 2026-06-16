@@ -19,6 +19,11 @@ revisit_at: dogfood-week-1 OR M2-views-start
 north_stars: [3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Whether `is_archived = 1` items are *removed* from views entirely, or *visually decayed* (gray + strikethrough, deprioritized sort) but still reachable. M1-S6 ships hide-only; pick the long-term model before users build muscle memory.
@@ -65,3 +70,7 @@ TBD when resolved.
 ## Notes
 
 Companion: [0006 — detail-edit architecture](0006-detail-edit-architecture.md) (defers unarchive UI). Dogfood signal is the gating data — capture friction notes via `/pm-dogfood-add` and triage via `/pm-dogfood-triage`.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
