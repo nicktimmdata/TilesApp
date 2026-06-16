@@ -27,6 +27,11 @@ revisit_at: dogfood — predicate-confusion symptom (see backlog Edge cases entr
 north_stars: [1, 2, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -106,3 +111,7 @@ NS-1 wins (one classification path). NS-2 wins (no catalog growth absent forcing
 - `docs/design/handoff-drafts/02-item-detail-tiles.md` — tile predicate model; Notes tile predicate amend needed
 - `docs/design/handoff-drafts/04-create-item.md` — Note row at "(text only) | Title, body"
 - `docs/backlog.md` Edge cases to watch — `Item-detail composition-predicate confusion (overlapping behaviors)` carries re-open trigger
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
