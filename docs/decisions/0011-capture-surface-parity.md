@@ -17,6 +17,11 @@ revisit_at: second-quick-capture-surface-queued
 north_stars: [3, 8]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Whether all quick-capture surfaces (Siri/voice, OS share-sheet, home-screen widget) write through the same pipeline as manual create + NFC scan, or take leaner paths that capture less metadata.
@@ -63,3 +68,7 @@ TBD when resolved.
 ## Notes
 
 NFC funnels through the same DAO write as a right-half tap (M1-S4.6). Manual create writes via the items create form. Pattern locked at 2 surfaces today; decision needed when surface 3 (likely widget per M1-S10) lands.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
