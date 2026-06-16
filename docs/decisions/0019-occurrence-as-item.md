@@ -48,6 +48,11 @@ revisit_at: M1-S8.1
 north_stars: [1, 2, 4, 5]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -144,6 +149,22 @@ See `open_specifics:` frontmatter. Highlights:
 - Hybrid C+D auto-promote threshold N deferred to dogfood.
 - H3 perf smoke-test on child-overlay calendar query before code phase.
 
+## Notes
+
+- Conversation source: `docs/sessions/conversation-occurrence-as-item-reframe/running.md` (sessions 1+2 walks 2026-05-13/14, audit 2026-05-14, items 1-5 lock-ins 2026-05-14). Handoff: `docs/sessions/conversation-occurrence-as-item-reframe/handoff.md`.
+- Parent conversation: `docs/sessions/conversation-type-behavior-from-stories/running.md` — surfaced the original W-B per_event pd lock (story 19 review).
+- Brainstorm-queue entry: "Occurrence-level scheduling exceptions — unified primitive" (pinned 2026-05-13). Status flips `exploring` → `promoted-to-decision` via `/pm-brainstorm-explore` follow-up.
+- 2026-05-14 audit: 3 parallel investigators verified zero code breakage today (migrations 004-010 don't yet exist; no DAO refactor needed) + surfaced 10 grenades, all resolvable. Audit findings consolidated into running.md ## Drafts §"ADR 0019 + downstream amendment drafts (2026-05-14)".
+- Held-buffer ACKs (2026-05-14): pd-logged_at collapse confirmed; kind enum approach confirmed; dec-0018 close-call deemed small; template needs separate discussion (resolved this session as Path B+C hybrid).
+- Related decisions: dec-0001/0002 (labels — enumerated values stay in labels, not B'); dec-0013 (derivations registry — extends per this ADR); dec-0014 (property storage architecture — amends per this ADR); dec-0016 (lineage architecture — amends per this ADR); dec-0017 (creation taxonomy — unaffected, behaviors compose unchanged); dec-0018 (notification triggers — small amendment pending).
+- Story sources affected: story 5 (refs `is_template` — terminology refresh to `kind`); story 18 (refs `cardinality` TBD — terminology refresh to allowed_kinds); story 19 (this and future series-split — H6 round upcoming); story 20 (date-bounded courses — auto-archive rules unchanged); story 22 (count-bounded — pd-bound drop reaffirmed).
+- Volume analysis: per dec-0014 — ~11k action_log rows/yr per active user. Materialized child rows add ~365/yr per active recurring item touched daily (bounded, trivial). Templates table <100 rows/user.
+- Critical Rule alignment: CR2 (items universal) ✓✓ strengthened; CR4 (event-sourced) ✓ preserved; CR5 (migrations append-only) ✓ — migrations 004/005/007/008 are pre-launch reshape, migration 010 is net-add; CR6 (JSON in TEXT) ✓ — allowed_kinds, defaulted_active_kinds, payload all TEXT; CR9 (tests for critical logic) — `materialize_occurrence` DAO logic + `effectiveOccurrences` child-overlay derivation get unit tests at S6.5 implementation.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
 ### Amendment 2026-05-16 — Schedule fragment grammar (pd-recurrence shape Rule → Rule[])
 
 Surfaced in side-quest conversation `schedule-fragment-grammar` (spun from `brainstorm-status-drift-audit` walk #7, 2026-05-16). User walked the multi-rule-per-origin scenario (vitamin = daily 7am + Tue/Thu extra dose, both fire on same origin item). Five paired Qs (rule identity, event payload shape, occurrence→rule linkage, mig 008 seed, derivation) ran through 3 parallel decision agents; PM reframed the load-bearing concern (race-safety as app-level handler, not DB UNIQUE).
@@ -170,7 +191,7 @@ Surfaced in side-quest conversation `schedule-fragment-grammar` (spun from `brai
 - Schedule shape per source — universal `[{day, time}]` vs per-source sub-shape. Open Q.
 - Edit/delete UI per source type — likely M2 dogfood.
 - Calendar-clutter render-layer dedupe — adjacent brainstorm-queue entry (separate concern).
-- ~~Materialization handler architecture (queue location, idempotency check mechanism) — M1-S6.5 forward-plan.~~ RESOLVED 2026-05-17 per dec-0023 (global queue + event-log scan).
+- Materialization handler architecture (queue location, idempotency check mechanism) — RESOLVED 2026-05-17 per dec-0023 (global queue + event-log scan).
 - dec-0018 amendment will need `target_rule_id` field on notification trigger (deferred to M1-S8 amendment dispatch alongside existing `target_occurrence_id` reframe).
 
 ### Amendment 2026-05-19 — RuleObj.slots `string[]` → `Slot[]` discriminated union
@@ -189,15 +210,3 @@ Surfaced in side-quest conversation `xb-scheduling-impl` (2026-05-19). Multi-slo
 - `pd-alert_offset` persistence — M1-S8.
 - Per-slot edit affordance UX evolution (slot reordering, slot duplication) — backlog, dogfood-driven.
 - Multi-rule stacked UX (e.g. "weekly base + monthly extra") — Xb supports single-rule per call; multi-rule UI deferred to S7+ if dogfood demands.
-
-## Notes
-
-- Conversation source: `docs/sessions/conversation-occurrence-as-item-reframe/running.md` (sessions 1+2 walks 2026-05-13/14, audit 2026-05-14, items 1-5 lock-ins 2026-05-14). Handoff: `docs/sessions/conversation-occurrence-as-item-reframe/handoff.md`.
-- Parent conversation: `docs/sessions/conversation-type-behavior-from-stories/running.md` — surfaced the original W-B per_event pd lock (story 19 review).
-- Brainstorm-queue entry: "Occurrence-level scheduling exceptions — unified primitive" (pinned 2026-05-13). Status flips `exploring` → `promoted-to-decision` via `/pm-brainstorm-explore` follow-up.
-- 2026-05-14 audit: 3 parallel investigators verified zero code breakage today (migrations 004-010 don't yet exist; no DAO refactor needed) + surfaced 10 grenades, all resolvable. Audit findings consolidated into running.md ## Drafts §"ADR 0019 + downstream amendment drafts (2026-05-14)".
-- Held-buffer ACKs (2026-05-14): pd-logged_at collapse confirmed; kind enum approach confirmed; dec-0018 close-call deemed small; template needs separate discussion (resolved this session as Path B+C hybrid).
-- Related decisions: dec-0001/0002 (labels — enumerated values stay in labels, not B'); dec-0013 (derivations registry — extends per this ADR); dec-0014 (property storage architecture — amends per this ADR); dec-0016 (lineage architecture — amends per this ADR); dec-0017 (creation taxonomy — unaffected, behaviors compose unchanged); dec-0018 (notification triggers — small amendment pending).
-- Story sources affected: story 5 (refs `is_template` — terminology refresh to `kind`); story 18 (refs `cardinality` TBD — terminology refresh to allowed_kinds); story 19 (this and future series-split — H6 round upcoming); story 20 (date-bounded courses — auto-archive rules unchanged); story 22 (count-bounded — pd-bound drop reaffirmed).
-- Volume analysis: per dec-0014 — ~11k action_log rows/yr per active user. Materialized child rows add ~365/yr per active recurring item touched daily (bounded, trivial). Templates table <100 rows/user.
-- Critical Rule alignment: CR2 (items universal) ✓✓ strengthened; CR4 (event-sourced) ✓ preserved; CR5 (migrations append-only) ✓ — migrations 004/005/007/008 are pre-launch reshape, migration 010 is net-add; CR6 (JSON in TEXT) ✓ — allowed_kinds, defaulted_active_kinds, payload all TEXT; CR9 (tests for critical logic) — `materialize_occurrence` DAO logic + `effectiveOccurrences` child-overlay derivation get unit tests at S6.5 implementation.
