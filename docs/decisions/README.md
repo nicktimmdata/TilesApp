@@ -60,3 +60,13 @@ Hand-maintained tables drift, lose nuance, or grow unreadable at scale. Frontmat
 - `accepted` — locked. May still carry `open_specifics` (soft carve-outs); reader checks frontmatter
 - `superseded` — replaced by later ADR (see `supersedes:` field on the new one)
 - `deprecated` — no longer relevant; underlying feature dropped
+
+## Reading an ADR (cheapest tier first)
+
+- **Tier 0 — frontmatter scan:** grep `^summary:` / `^key_locks:` / `^open_specifics:`. Stop if a live lock answers it.
+- **Tier 1 — head only:** `grep -n "HISTORY-BELOW"` the ADR → line N; then Read it with offset 1, limit N-1. Re-grep each read; never cache N.
+- **Tier 2 — history:** Read from offset N (or hand the History section to a subagent) only for "why did this change".
+
+## Two-zone format
+
+Each ADR splits at `<!-- HISTORY-BELOW :: current state ends above this line -->`. Above = live current state (lean, rewritten in place). Below = `## History`, append-only. Writer: `/pm-decision-explore`.

@@ -156,7 +156,7 @@ id: NNNN
 title: <short noun phrase>
 date: YYYY-MM-DD
 status: draft | open | accepted | superseded | deprecated
-summary: <one sentence — scope-honest, what's locked>
+summary: <ONE sentence, current truth only, <=30 words, no dates/semicolons>
 key_locks:
   - "<sub-decision 1 — covers what the body actually locks>"
   - "<sub-decision 2>"
@@ -176,6 +176,11 @@ revisit_at: M1-SX | post-M1-SX | dogfood-week-X | M2  (optional)
 supersedes: NNNN  (optional)
 north_stars: [1, 3]  (which numbered NS principles applied; empty array if none)
 ---
+
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
 
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
@@ -208,6 +213,13 @@ What this commits to. What it forecloses. What it leaves open.
 
 ## Notes
 Optional — links to related discussion, follow-up decisions, etc.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+### YYYY-MM-DD — <what changed>
+<1-3 sentences: old -> new and why. Relocated superseded text lives HERE.>
 ```
 
 ## Index = per-ADR frontmatter (no hand-maintained table)
@@ -220,7 +232,37 @@ Skill does NOT write to README.md. New ADR = write one file. Status change = upd
 
 `key_locks: []` MUST be scope-honest: cover every sub-decision the ADR body actually locks. Don't compress a multi-topic ADR into a one-line title — list each lock as its own bullet. Reader scanning frontmatter sees true scope without body read.
 
-When an amendment lands (status stays `accepted`, body gains new lock), add to `key_locks`. If the new lock has soft carve-outs, also add to `open_specifics`. If the amendment requires editing new canonical docs not already listed, add to `affected_files`.
+### Two-zone format (head + history)
+
+Every ADR has two zones split by the line
+`<!-- HISTORY-BELOW :: current state ends above this line -->`:
+
+- **Head** (frontmatter + body above the marker) — describes only what is true
+  RIGHT NOW. Kept lean. Rewritten in place.
+- **History** (`## History` below the marker) — append-only, newest last. The
+  ONLY place text accumulates.
+
+`summary` / `key_locks` / `open_specifics` are LIVE-only. `summary` = one
+present-tense sentence, <=30 words, no dates, no semicolons.
+
+**Amending an ADR — do this every time:**
+1. Read the full ADR; find which live locks/specifics the change touches.
+2. Append ONE `### YYYY-MM-DD — <what changed>` entry under `## History`
+   (old text + old->new + why goes here, narrated once).
+3. Rewrite each changed `key_locks` bullet to current truth, or delete it.
+4. Delete each resolved `open_specifics` bullet.
+5. Add a live bullet for any genuinely new lock.
+6. Rewrite `summary` to current truth.
+7. Update `status` / `affected_files` only if changed (status changes are their
+   own commit).
+
+**Banned above the fold:** `~~strikethrough~~`, the word "SUPERSEDED", stacked
+`## Amendment` headings, and inline `**Amended…**` cells inside body tables.
+Superseded content MOVES to History — a live bullet may carry `(see History
+YYYY-MM-DD)` but never the old value.
+
+**Self-check before save:** grep the head for `~~`, `SUPERSEDED`, `## Amendment`.
+Any hit above the marker → move it to History first.
 
 ### Affected-files manifest (mandatory `affected_files`)
 
@@ -242,9 +284,11 @@ If an ADR is principle-locked / specifics-open (e.g. `accepted-principles` style
 
 `/pm-in-flight` Pending decisions section derives from `docs/decisions/*.md` files with `status: open` at read time. Status flip = entry drops automatically.
 
-## Recall
+## Recall (cheapest tier first)
 
-When the user references a past decision, grep `docs/decisions/` frontmatter (`summary:` / `key_locks:` / `open_specifics:`) for the topic. Read targeted ADR for full reasoning. README.md carries the grep recipes if you need them.
+- **Tier 0 — frontmatter scan:** grep `docs/decisions/` for `^summary:` / `^key_locks:` / `^open_specifics:`. Stop if a live lock answers it.
+- **Tier 1 — head only:** `grep -n "HISTORY-BELOW"` the target ADR → line N; Read it with offset 1, limit N-1. Re-grep each read; never cache N.
+- **Tier 2 — history:** Read from offset N (or hand the History section to a subagent) only for "why did this change". README.md carries the grep recipes.
 
 ## When this skill should NOT fire
 
