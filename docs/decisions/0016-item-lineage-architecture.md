@@ -45,6 +45,11 @@ revisit_at: M2-dogfood
 north_stars: [1, 2, 4]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -72,7 +77,7 @@ Friday-logoff deepdive (T2 walk, 2026-05-07) surfaced all three under one head. 
 - **Data:** four new columns on `items`:
   - `cloned_from_id` (FK to `items.id`, nullable) — immediate source clone.
   - `origin_id` (FK to `items.id`, nullable) — root of the lineage chain. **Carry-forward at clone time**: `origin_id = source.origin_id ?? source.id`. No recursive walk at read time.
-  - `is_template` (boolean, default false) — soft promotion flag. Hides item from normal lists; surfaces in template picker. **Uncertain — see Notes.**
+  - `kind` (TEXT NOT NULL DEFAULT 'regular', CHECK IN ('regular','occurrence')) — distinguishes top-level items from materialized recurrence occurrences. Template intent lives in a thin `templates` side table, not a column (see History 2026-05-14).
   - `tracking_depth` (integer, nullable) — basic / detailed, locked existence in CSV 1.4. Carried here because it rides the same identity-data shape (system-set, not a user-facing open field).
   - Read semantics: property lookups on a clone fall back through `origin_id` (1 hop) when the local field is null. Edits write to the clone's row, masking the origin going forward.
   - Two clone modes via the same fields:
@@ -85,7 +90,7 @@ Friday-logoff deepdive (T2 walk, 2026-05-07) surfaced all three under one head. 
     - `scheduled.recurrence` alone → log-per-occurrence (lightweight, no clones).
   - Aggregate queries use `WHERE id = X OR origin_id = X` — single-pass, no recursive CTE needed because `origin_id` is the direct root pointer.
 - **North star fit:** NS-1 ✓✓ (one mechanism for templates + cloning + recurrence; one pointer column drives all three). NS-2 ✓ (lazy materialization defers row creation until query demand). NS-4 ✓ (recurrence behavior derived from `behaviors[]` composition, no explicit `recurrence_mode` enum). NS-5 ✓ (FK on lineage refs).
-- **Tradeoff:** four new columns on `items` before a strong query proves all four are needed. Property-fallback at read time is a small new code path (one extra lookup per null field). `is_template` overlaps semantically with "has clones referencing me as origin" — see uncertainty in Notes.
+- **Tradeoff:** new lineage columns on `items` before a strong query proves all are needed. Property-fallback at read time is a small new code path (one extra lookup per null field).
 
 ### C — Generic `relationships` table
 - **App:** same UX as B.
@@ -95,7 +100,7 @@ Friday-logoff deepdive (T2 walk, 2026-05-07) surfaced all three under one head. 
 
 ## Decision
 
-**B (universal pointer lineage).** `cloned_from_id`, `origin_id` carry-forward, `is_template` (with uncertainty — see Notes), `tracking_depth` ride directly on the `items` table. Two clone modes via field population at clone time; lazy materialization for future cycles; recurrence behavior derived from `behaviors[]` composition.
+**B (universal pointer lineage).** `cloned_from_id`, `origin_id` carry-forward, `kind`, `tracking_depth` ride directly on the `items` table; template intent lives in a thin `templates` side table. Two clone modes via field population at clone time; lazy materialization for future cycles; recurrence behavior derived from `behaviors[]` composition.
 
 ## Reasoning
 
@@ -104,9 +109,9 @@ NS-1 is load-bearing here. The pre-fork lean ("list-specific template flag") wou
 ## Consequences
 
 **Commits to:**
-- Four new columns on `items` (migration 005 per M1-S6.5-prep). Schema-DBML doc already reflects this; no doc drift.
+- New lineage columns on `items` (`cloned_from_id`, `origin_id`, `kind`, `original_slot`, `tracking_depth`) via migration 005, plus the `templates` side table via migration 010 (see History 2026-05-14). Schema-DBML doc reflects this.
 - Read-path property fallback: clones read null fields from `origin_id` (one hop). Implementation lives in DAO read layer.
-- `lifecycle:cloned` event with `payload.mode ∈ {use-template, duplicate}` on every clone write.
+- `lifecycle:cloned` event with `payload.mode ∈ {use-template, duplicate, materialize_occurrence}` on every clone write.
 - Aggregate-by-origin query pattern: `WHERE id = X OR origin_id = X`. Indexes required on `origin_id`.
 - No tree-depth cap and no lineage-depth cap. UX guides users away from deep nesting via rendering, not enforcement.
 - Cross-clone aggregate stats are free (single-pass query). Migraine across antibiotic courses, completion rate across Friday-logoff weekend cycles — all use the same query shape.
@@ -116,15 +121,39 @@ NS-1 is load-bearing here. The pre-fork lean ("list-specific template flag") wou
 - `recurrence_mode` enum or any explicit "is this clone-per-cycle vs log-per-occurrence" flag. The composition of `behaviors[]` is the signal.
 - Generic relationship-kind table — if some future need wants a different relationship type, we'd revisit, but for clones + recurrence pointers on items are enough.
 
+**Resolved here:**
+- Template intent: no `is_template` column. Lives in the `templates` side table; `items.kind` enum carries `{regular, occurrence}` only (see History 2026-05-14).
+- Nested-item lifecycle (T6, 2026-05-11): nested item is bound within parent cycle window. Enforcement = direct-parent filter at read (`effectiveOccurrences` helper) + cascade-at-write for ancestor edits. Alternate "independent" mode deferred to backlog as opt-out from cascade.
+- `tracking_depth` semantics (T8, 2026-05-11): form-richness control (basic = `pd-tap` only on log; detailed = surfaces behavior's `optional_properties` capture form). NOT a write-path bypass — dec-0014 invariant preserved. Data-storage optimization (prune unused property capture for basic-tracked items) deferred as future build-when.
+
 **Leaves open:**
-- `is_template` — see Notes.
-- ~~Orphan cycle behavior: nested recurring sub-task inside a Friday-logoff list. Does the sub-task survive parent age-out? Locked direction is "independent if child has own `scheduled`," but the full lifecycle walk (T6) is still open.~~ **RESOLVED 2026-05-11** via T6 walk in `conversation-friday-logoff-deepdive`: nested item is bound within parent cycle window (overturns prior "independent" lean). Enforcement = direct-parent filter at read (`effectiveOccurrences` helper) + cascade-at-write for ancestor edits. Alternate "independent" mode deferred to backlog as opt-out from cascade.
 - Property-fallback depth: locked at one hop for now. If a clone-of-a-clone case proves common in dogfood, may extend or flatten by writing computed values into the intermediate row at clone time. Don't pre-build.
-- ~~`tracking_depth` semantics: column shape locked, but what values mean (basic / detailed / TBD) is a separate behavior-catalog call in M1-S6.5.~~ **RESOLVED 2026-05-11** via T8 walk in `conversation-friday-logoff-deepdive`: `tracking_depth` = form-richness control (basic = `pd-tap` only on log; detailed = surfaces behavior's `optional_properties` capture form). NOT a write-path bypass — dec-0014 invariant preserved. Data-storage optimization (prune unused property capture for basic-tracked items) deferred as future build-when.
 
 **Labels-as-filter mechanism for `list.child_visibility` cascade (added 2026-05-11 via T4 walk):**
 
 Per dec-0001 / dec-0002 labels architecture: `behavior_config.list.child_visibility` (this ADR's locked config key) drives the cascade-default behavior at member-add time. The app reads `child_visibility` and applies a default value of a new "Scope" label_axis (values: `internal` / `external`, v1) to each new member item via `label_assignments`. Views (dashboard, search, date-spine, sorted lists) filter via label_assignments JOIN on the Scope axis, NOT by reading `child_visibility` directly. Per-member override = label edit on the member item — no schema change required. Internal members remain full items w/ full write-path-invariant events; visibility is purely a display filter.
+
+## Pointers
+
+- T2 lock conversation: `docs/sessions/conversation-friday-logoff-deepdive/running.md` §"T2 lock — Templates / cloning / recurrence."
+- Migration: `docs/sessions/M1-S6.5-prep.md` migration 005 row.
+- Data-model rendering: `docs/data-model.md` items table notes (already current — schema-dbml-adoption sweep landed these columns).
+- Related: dec-0014 (item property storage) for the property-fallback read pattern and `lifecycle:cloned` event shape per write-path invariant.
+- Story sources: `docs/user-stories/009-friday-logoff-ad-hoc-weekend-work-goals.md` (US-009); CSV 5.2 (templates / soft templates); CSV 2.5 (items as templates); CSV 2.6 (promote item to regular).
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+### Resolution 2026-05-14 — `is_template` uncertainty closed (Path B+C hybrid)
+
+Resolved in side-quest conversation `occurrence-as-item-reframe` session 3 (promoted to ADR 0019) — surfacing the "drop later" outcome earlier than dogfood.
+
+**Outcome:** `is_template` column DROPPED entirely. `items.kind` enum value list does NOT include `template` (Path A foreclosed). Template intent migrates to thin side table `templates(item_id PK, promoted_at, promoted_by, clone_count, last_cloned_at)` — Path B (drop the flag) + Path C (side table for explicit promotion intent) hybrid. Promotion = explicit user action at M1 (auto-promote-on-Nth-clone deferred to dogfood, listed in open_specifics).
+
+**Why Path B+C over derive-from-children:** "has children referencing me as origin" derivation would force every materialized occurrence-child to count as a "clone," promoting every recurring item to template by accident on first tap. Side table separates *user intent to promote* from *system-set occurrence machinery* — kind disambiguates at query, side table membership disambiguates at intent.
+
+**Why not the original explicit-flag draft:** the pre-fork lean was a soft `is_template` boolean set by the user (story 9 "declare a list reusable before cloning it"). Rejected because the same UX is served by always allowing clone and treating template-ness as a side-table membership / display rule, not a schema bit on every row.
 
 ## Amendment 2026-05-14 — kind enum + Path B+C templates + materialize_occurrence + lineage dual-purpose
 
@@ -276,30 +305,3 @@ archiveItem(id: ID, options?: {
 **Out of scope of this amendment** (separately tracked):
 - The UI prompt dialog itself — S7+ UX sprint.
 - Per-list-behavior archive-policy override (some lists may want bulk-archive default) — deferred to dogfood.
-
-## Notes
-
-### Uncertainty on `is_template` — RESOLVED 2026-05-14 (Path B+C hybrid)
-
-**Status:** RESOLVED 2026-05-14 in side-quest conversation `occurrence-as-item-reframe` session 3 — see Amendment 2026-05-14 below.
-
-**Outcome:** `is_template` column DROPPED entirely. `items.kind` enum value list does NOT include `template` (Path A foreclosed). Template intent migrates to thin side table `templates(item_id PK, promoted_at, promoted_by, clone_count, last_cloned_at)` — Path B (drop the flag) + Path C (side table for explicit promotion intent) hybrid. Promotion = explicit user action at M1 (auto-promote-on-Nth-clone deferred to dogfood, listed in open_specifics).
-
-**Why Path B+C over derive-from-children:** "has children referencing me as origin" derivation would force every materialized occurrence-child to count as a "clone," promoting every recurring item to template by accident on first tap. Side table separates *user intent to promote* from *system-set occurrence machinery* — kind disambiguates at query, side table membership disambiguates at intent.
-
-~~The column is in the migration sketch but its load-bearingness is unclear. Two readings:~~
-
-- ~~**Treat as a soft promotion flag** (currently drafted). User explicitly marks an item "this is a template" → `is_template = true` → it hides from normal item lists and surfaces in template-picker UI. The flag is intent, set by the user, not derived.~~
-- ~~**Derive from "has children referencing me as origin"** — i.e. an item is a template iff `EXISTS (SELECT 1 FROM items WHERE origin_id = X AND id != X)`. No column needed; "promote to template" becomes "first clone of this item" implicitly, or a UX-level decision with no schema cost.~~
-
-~~Pre-fork conversation leaned drafted shape (explicit flag) on the read that "user wants to declare a list reusable before cloning it" (story 9 phrasing). But the same UX can be served by always allowing clone, and "template-ness" being a label or display rule, not a schema bit.~~
-
-~~**Verdict:** ship the column in migration 005 (cheap to add, costly to add later if needed), but flag the question. If dogfooding shows users never mark templates explicitly and the picker UI is fine with "items that have been cloned," drop the column in a later migration. Revisit at end of M1-S6.5 or first week of M2 dogfooding, whichever surfaces first.~~
-
-### Pointers
-
-- T2 lock conversation: `docs/sessions/conversation-friday-logoff-deepdive/running.md` §"T2 lock — Templates / cloning / recurrence."
-- Migration: `docs/sessions/M1-S6.5-prep.md` migration 005 row.
-- Data-model rendering: `docs/data-model.md` items table notes (already current — schema-dbml-adoption sweep landed these columns).
-- Related: dec-0014 (item property storage) for the property-fallback read pattern and `lifecycle:cloned` event shape per write-path invariant.
-- Story sources: `docs/user-stories/009-friday-logoff-ad-hoc-weekend-work-goals.md` (US-009); CSV 5.2 (templates / soft templates); CSV 2.5 (items as templates); CSV 2.6 (promote item to regular).
