@@ -29,6 +29,11 @@ revisit_at: M1-S8.1-sprint-start
 north_stars: [1, 2, 3, 4]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -50,11 +55,11 @@ M1-S8 (Getting notified) implementation depends on this lock; running ahead with
 ### A — Unified on `alertable` + lightweight `notifications` table + `action_logs` lifecycle events (recommended)
 
 - **App:** Three notification trigger types all live on the existing `alertable` behavior.
-  - **Time-based** ("Remind me Tuesday 9am") uses `pd-alert_at` (per_item, date).
+  - **Time-based** ("Remind me Tuesday 9am") writes `pd-start_datetime` directly (a standalone alertable Reminder's fire-time IS its start datetime) — no dedicated pd (see History 2026-05-19).
   - **Recurrence-based** ("Habit alert at 8am daily") uses existing `pd-recurrence` + new `pd-alert_offset` (per_item, number — minutes offset from occurrence-time).
   - **Event-relative** ("4h after migraine onset, ask about relief") uses new `pd-follow_up_offset` (cardinality TBD — see Leaves open).
   - User mental model = "Reminder" picker entry (per dec-0017) maps to `alertable` behavior regardless of trigger flavor.
-- **Data:** New `notifications` table for pending state — `(id, item_id, scheduled_at, native_id, trigger_type, target_occurrence_id)`. Mirrors expo-notifications OS queue; cleared on fire/cancel. Past notifications = `action_logs` lifecycle events with `payload.action ∈ {notification_fired, notification_tapped, notification_dismissed}` and `payload.target_occurrence_id` linking to the originating event. Engagement query at read-time joins lifecycle row to response log via shared `occurrence_id`.
+- **Data:** New `notifications` table for pending state — `(id, item_id, scheduled_at, native_id, trigger_type, target_item_id)` where `target_item_id` is a TEXT FK → `items.id` regardless of `item.kind` (see History 2026-05-17). Mirrors expo-notifications OS queue; cleared on fire/cancel. Past notifications = `action_logs` lifecycle events with `payload.action ∈ {notification_fired, notification_tapped, notification_dismissed}` and `payload.target_item_id` linking to the originating item. Engagement query at read-time joins lifecycle row to response log via `target_item_id` directly, or via the shared `occurrence_id` write-action uuid (final pick at accept time).
 - **North star fit:** NS-1 ✓ (one behavior unifies three trigger types); NS-2 partial (new table is real cost but lightweight + justified by cross-item pending queries); NS-3 ✓ (user concept "Reminder" stable across triggers); NS-4 ✓ (past notification state from action_logs lifecycle events — Critical Rule 4).
 - **Tradeoff:** New `notifications` table introduces a parallel state-store next to action_logs. Mitigated by: pending-only scope (fired notifications drop out of the table into action_logs); narrow row shape; queryability gain vs alternative OS-only async calls.
 
@@ -92,11 +97,11 @@ A wins on read-path: lightweight `notifications` table makes "list all my pendin
 **Commits to (if A locks):**
 
 - Three notification trigger types as `alertable` behavior configurations. **No new behaviors.**
-- New `notifications` table (migration TBD — likely M1-S8-prep decision on number) with columns `(id, item_id, scheduled_at, native_id, trigger_type, target_occurrence_id)`. Indexed on `(scheduled_at)` and `(item_id)`.
-- `action_logs` lifecycle event vocab extended: `notification_fired`, `notification_tapped`, `notification_dismissed`. Payload carries `target_occurrence_id` for engagement linkage. Adds to the existing lifecycle vocab locked in dec-0014 (`pause_start, pause_end, excused, cycle_skipped, cloned, set_template, label_assigned, archived`).
+- New `notifications` table (migration TBD — likely M1-S8-prep decision on number) with columns `(id, item_id, scheduled_at, native_id, trigger_type, target_item_id)` where `target_item_id` is a TEXT FK → `items.id`. Indexed on `(scheduled_at)` and `(item_id)`.
+- `action_logs` lifecycle event vocab extended: `notification_fired`, `notification_tapped`, `notification_dismissed`. Payload carries `target_item_id` for engagement linkage. Adds to the existing lifecycle vocab locked in dec-0014 (`pause_start, pause_end, excused, cycle_skipped, cloned, set_template, label_assigned, archived`).
 - New property_def `pd-follow_up_offset` for event-relative triggers.
 - New property_def `pd-alert_offset` for recurrence-based triggers.
-- New property_def `pd-alert_at` for time-based triggers.
+- Time-based triggers write `pd-start_datetime` directly — no dedicated property_def (see History 2026-05-19).
 
 **Forecloses:**
 
@@ -117,9 +122,13 @@ A wins on read-path: lightweight `notifications` table makes "list all my pendin
 - Surfaced in `conversation-type-behavior-from-stories` story-26 review (`docs/sessions/conversation-type-behavior-from-stories/walk-resumed-windowB.md` §26).
 - Connects to story 18 (custom recurrence intervals) and story 17 (multi-slot recurring) — both produce pending notifications via recurrence-based trigger.
 - Connects to story 11 (kitchen display / kiosk mode) — kiosk surface may consume the pending-notifications query for "what's due next."
-- Action linkage via `target_occurrence_id` is the same primitive used for per-instance overrides (story 19 lock 2026-05-11) — reinforces `occurrence_id` as the canonical event-correlation field.
+- Action linkage via `target_item_id` (FK → `items.id`) reuses the per-instance-override targeting primitive (story 19 lock 2026-05-11) — reinforces `occurrence_id` as the canonical event-correlation field on the response log.
 - Late-arriving data on a logged event (story-26 sub-thread) is architecturally absorbed by dec-0014's `occurrence_id` + multi-row-per-occurrence pattern; the follow-up notification mechanism is the new piece this decision adds.
 - Must lock before M1-S8 begins. Per CLAUDE.md Critical Rule 8 (one session = one working feature), M1-S8 dispatch should not begin until this decision flips `open → accepted`.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
 
 ## Amendment 2026-05-17 — target_occurrence_id → target_item_id reframe (occurrence-as-item)
 
