@@ -57,6 +57,11 @@ affected_files:
 north_stars: [1, 2, 4]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. This file was hand-authored to capture the current guess during the deepdive-item-types conversation (2026-05-06) — refine via the skill at S7 entry. Skill manages frontmatter + status transitions from then on.
 
 **Pinned:** 2026-05-06
@@ -68,7 +73,7 @@ Two-part:
 1. **Registry pattern.** Should TilesApp formalize "derived item state" (done? streak? overdue? goal-met?) as a first-class concept — a registry of `Derivation<T>` declarations, each pairing a result type with the behaviors it depends on and the sources it reads — rather than letting derivation logic re-emerge ad-hoc across screens?
 2. **Materialization strategy.** Pure-on-demand functions vs cached vs materialized read tables vs continuous projections — what's the read-side architecture, and when do we cross from one to the next?
 
-Part 1 is essentially confirmed (see Decision). Part 2 is the live question; this file logs the shape so it can be walked at the right cliff (M1-S7 entry, when goals introduce 4+ new derivations).
+Both parts are now resolved (see Decision). Part 1 (registry pattern) is accepted and shipped; Part 2 (materialization strategy) was walked at M1-S7 entry and locked Option A default + Option D escape hatch (see History 2026-05-20).
 
 ## Why now
 
@@ -114,11 +119,11 @@ Forcing function: M1-S7 (Goals) adds at least four new derivations (`currentPeri
 
 ## Decision
 
-**Part 1 — Registry pattern: ACCEPTED in principle.** The registry is the right primitive; without it, derivation logic fragments across UI surfaces. Confirmed needed (user, 2026-05-06).
+**Part 1 — Registry pattern: ACCEPTED.** The registry is the right primitive; without it, derivation logic fragments across UI surfaces. Confirmed needed (user, 2026-05-06); shipped as the programmatic catalog at `src/derivations/index.ts` (see History 2026-05-17 S6.8).
 
-**Part 2 — Materialization strategy: PENDING.** Defaulting to **Option A (pure registry, no materialization)** at S7 entry. Promote to Option D (hybrid) when a specific derivation shows measurable read pressure. Option C is the next stop only if D's per-derivation promotion proves insufficient. Option B (in-session cache) skipped — invalidation cost rarely beats well-indexed live queries at this scale.
+**Part 2 — Materialization strategy: ACCEPTED — Option A default + Option D escape hatch** (locked 2026-05-20; see History). **Option A (pure registry, no materialization)** is the default starting point. Promote to Option D (hybrid — per-derivation promotion to a stored column or denormalized side-table) when a specific derivation shows measurable read pressure (promotion threshold: 100ms p95 in real dogfooding). Option C (full materialized read table) is the next stop only if D's per-derivation promotion proves insufficient. Option B (in-session cache) and Option E (continuous projection / CQRS-strict) rejected — B's invalidation cost rarely beats well-indexed live queries at this scale, E is overkill for single-user local-first M1.
 
-Status stays `open` until S7 walks it for real.
+Status: `accepted`.
 
 ## Reasoning
 
@@ -134,7 +139,7 @@ If accepted (registry + Option A start, D as escape hatch):
 - **Behaviors-derivations contract** — each derivation declares which behaviors must be present. Adding a new behavior may add new derivations; adding a new derivation can add to existing behaviors' surfaces.
 - **Tests live per-derivation.** `done.test.ts`, `streak.test.ts`, etc. Pure-logic Jest unit tests (CR9). Test the formula once; UI consumers trust it.
 - **Symmetric catalogs.** `behavior_types` table = "what an item can DO" (write-side). `derivations/index.ts` = "what we can ASK about an item" (read-side). One in DB seed, one in code.
-- **Performance budget convention.** When a derivation hits a hot path AND query time exceeds (TBD threshold; suggest 50ms p95 in dev), file a promotion ticket. Promotion = add stored column on `items` + app-write trigger + registry fallback. Documented per-derivation in code header.
+- **Performance budget convention.** When a derivation hits a hot path AND query time exceeds 100ms p95 in real dogfooding (user-perception boundary; locked 2026-05-20, see History), file a promotion ticket. Promotion = add stored column on `items` + app-write trigger + registry fallback. Documented per-derivation in code header.
 - **Data-world export path is free.** When this app eventually exports to BI / dbt, derivations port over as semantic-layer measures/dimensions. Same mental model.
 - **Reshapes M1-S7 plan.** Goals work introduces the registry as part of the goal-derivation set. Doesn't add a separate "build the registry" sprint — it ships under S7 as scaffolding for goal derivations.
 
@@ -147,7 +152,7 @@ TypeScript derivation names (camelCase) are canonical (the formula-of-record per
 | TS derivation | SQL view | Cardinality / inputs | Purpose | Source |
 |---|---|---|---|---|
 | `lastLogged` | `v_last_logged` | per item; reads `action_logs` w/ `event_type=field_set` AND `property_def_id=pd-tap` | "Xm ago" / last activity timestamp | 2026-05-06 deepdive |
-| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | predicate flips on **`complete OR windowClosed OR targetReached`** — three contributors each gating dashboard `WHERE NOT done` filter (`completable` mark, Cluster A `date-bounded` close, Cluster A `count-bounded` target hit). **Amended 2026-05-12 per Window B story 20/21/22 reviews — auto-archive lifecycle event dropped; bound-met cases flow into `done` derivation, not a separate `lifecycle:archived` event. Manual archive (user-driven) still emits `lifecycle:archived` (captures user intent).** Rewrite vs prior sketch — closes silent-miss risk surfaced in smoke test (amox scenario). **Amended 2026-05-14 per ADR 0019 — predicate EXTENDS w/ child-overlay (multi-hop on recurring parents): if parent has materialized children where `kind='occurrence' AND is_archived=1` for current period, those occurrences contribute to `done` rather than counting as miss. See Amendment 2026-05-14 below.** | 2026-05-09 smoke test |
+| `done` | `v_done` | per item; reads through `v_effective_property` chain w/ behavior_config fallback | predicate flips on **`complete OR windowClosed OR targetReached`** — three contributors each gating dashboard `WHERE NOT done` filter (`completable` mark, Cluster A `date-bounded` close, Cluster A `count-bounded` target hit). Auto-archive lifecycle event dropped; bound-met cases flow into `done`, not a separate `lifecycle:archived` event. Manual archive (user-driven) still emits `lifecycle:archived` (captures user intent). Predicate EXTENDS w/ child-overlay (multi-hop on recurring parents): if parent has materialized children where `kind='occurrence' AND is_archived=1` for current period, those occurrences contribute to `done` rather than counting as miss. (see History 2026-05-14) | 2026-05-09 smoke test |
 | `periodCount` | `v_period_count` | per item per period window; reads `action_logs` w/ `pd-tap` | count of taps in current period (day / week / month) — primary input to goalMet. **Bug fix vs prior sketch:** Monday-of-week off-by-one — replace `date(d, 'weekday 1', '-7 days')` w/ `date(d, '-' || ((cast(strftime('%w', d) as int) + 6) % 7) || ' days')`. | 2026-05-09 smoke test |
 | `goalMet` | `v_goal_met` | per item; combines `periodCount` w/ active-goal resolution (window-aware) | does the item meet its goal for the current period? Feeds S7 goal surface. | 2026-05-09 smoke test |
 | `cycleWindow` | `v_cycle_window` | per (item, cycle); derives from `scheduled.recurrence` + cycle bounds | "what window does this occurrence belong to?" Underpins aged-out + period rollups. | Friday handoff |
@@ -157,22 +162,39 @@ TypeScript derivation names (camelCase) are canonical (the formula-of-record per
 | `listCompletionRate` | `v_list_completion_rate` | per list item per cycle window; `members_completed_by_deadline / total_members` using `event_at` | completion rate of a list cycle. Aggregates to "completion-rate-by-priority across past Friday-logoff cycles" via `v_list_completion_by_label`. T8 walk verdict #1. | T8 walk |
 | (view-only) | `v_list_completion_by_label(template_id, label_axis, window)` | parameterized view; joins `listCompletionRate` per cycle to a label_axis (e.g. Priority) | "completion-rate-by-priority across all Friday-logoff cycles" — story 9 analytics query. T8 walk verdict #2. | T8 walk |
 | `parentActiveOn` | `v_parent_active_on(child_id, date)` | per (child item, candidate date); checks if any parent cycle of the direct membership-parent is active on that date | predicate used by `effectiveOccurrences` to filter child rule output by parent bounds (T6 walk verdict #1). Direct-parent-only — multi-level enforcement is via write-time cascade, not chain walk at read. | T6 walk |
-| `effectiveOccurrences` | `v_effective_occurrences(item_id, range)` | per (item, date range); rule-generator output + child-overlay (per ADR 0019) filtered by `parentActiveOn` for each candidate | the consolidated helper all callers use to get a child item's visible occurrences (calendar render, analytics, streak, notification scheduling, backfill UI). Wraps pure rule generator + child-overlay + parent-bounds filter so callers can't forget any step. T6 walk verdict #1. **Amended 2026-05-14 per ADR 0019 — child-overlay added: for each rule-output slot, check `WHERE origin_id=item_id AND kind='occurrence' AND original_slot=date`; use child's pds (shifted time, skip state) if present, else rule output. See Amendment 2026-05-14 below.** | T6 walk |
+| `effectiveOccurrences` | `v_effective_occurrences(item_id, range)` | per (item, date range); rule-generator output + child-overlay (per ADR 0019) filtered by `parentActiveOn` for each candidate | the consolidated helper all callers use to get a child item's visible occurrences (calendar render, analytics, streak, notification scheduling, backfill UI). Wraps pure rule generator + child-overlay + parent-bounds filter so callers can't forget any step. Child-overlay: for each rule-output slot, check `WHERE origin_id=item_id AND kind='occurrence' AND original_slot=date`; use child's pds (shifted time, skip state) if present, else rule output. T6 walk verdict #1. (see History 2026-05-14) | T6 walk |
 | `softDueHint` | `v_soft_due_hint` | per item (child of `list+scheduled`); derives via `v_effective_property` w/ propagation mode | implicit deadline inheritance (story 9) vs display-only header hint (story 24). Differentiator currently open (see synthesis-paired "Two propagation modes" table). | Friday handoff |
 | `defaultVsExplicitRate` | (no view yet — TS-only candidate) | per (item, property); reads `action_logs.source ∈ {default, user-explicit}` | what % of values on this property were user-set vs defaulted? Surfaces data-quality nudges (CSV 4.1 deferred). | Friday handoff |
 | `effectiveConfig` | `v_effective_config(item_id, behavior, key)` | per (item, behavior, config key); 1-hop `origin_id` fallback | collapses dec-0016 lineage property-fallback into a reusable view. Bent for it across 14 smoke-test scenarios — promote to first-class derivation rather than re-derive per call site. | 2026-05-09 smoke test |
-| `effectiveProperty` | `v_effective_property(item_id, property_def_id)` | per (item, property_def); membership-tree walk for inherited per_item properties | weekend-deadline-inheritance lookup. Distinct from `effectiveConfig` — that's behavior_config keys; this is item_properties values. **Amended 2026-05-14 per ADR 0019 — allowed_kinds filter added: when walking lineage, only consider pds whose `property_defs.allowed_kinds` includes resolving item's `kind`. Prevents pulling parent-only pds (e.g. pd-recurrence) onto kind='occurrence' children. See Amendment 2026-05-14 below.** | 2026-05-09 smoke test |
+| `effectiveProperty` | `v_effective_property(item_id, property_def_id)` | per (item, property_def); membership-tree walk for inherited per_item properties | weekend-deadline-inheritance lookup. Distinct from `effectiveConfig` — that's behavior_config keys; this is item_properties values. allowed_kinds filter: when walking lineage, only consider pds whose `property_defs.allowed_kinds` includes resolving item's `kind`. Prevents pulling parent-only pds (e.g. pd-recurrence) onto kind='occurrence' children. (see History 2026-05-14) | 2026-05-09 smoke test |
 | `propertyInScope` | `v_property_in_scope(item_id, property_def_id)` | per (item, property_def); timestamp-aware T2 (descendant inherits ancestor's `field_set` IFF `actioned_at <= descendant.created_at`) | guards against backfilled-after-clone propagation (weekend S11 scenario). Used by `done` rewrite to read inherited values correctly. | 2026-05-09 smoke test |
-| `isPaused` | `v_is_paused(item_id, asof_date)` | per (item, asof_date); reads last `event_type='lifecycle'` row w/ `payload.action ∈ {pause_start, pause_end}` ≤ asof | predicate: true iff last pause-related lifecycle event is `pause_start`. Powers notification suppression, dashboard hide/render-distinctly, `lastLogged` skip-paused-windows, calendar render. **Added 2026-05-14 per dec-0012 Option A lock** (pause/resume as lifecycle events; zero schema impact). S6.5 first citizen. Auto-resume: DAO emits `lifecycle:pause_end` when scheduled `payload.pause_end_at` time hits; derivation may also short-circuit (treat `now > pause_end_at` as resumed) for read-time accuracy between DAO emissions. | dec-0012 lock 2026-05-14 |
+| `isPaused` | `v_is_paused(item_id, asof_date)` | per (item, asof_date); reads last `event_type='lifecycle'` row w/ `payload.action ∈ {pause_start, pause_end}` ≤ asof | predicate: true iff last pause-related lifecycle event is `pause_start`. Powers notification suppression, dashboard hide/render-distinctly, `lastLogged` skip-paused-windows, calendar render. Added per dec-0012 Option A lock (pause/resume as lifecycle events; zero schema impact). S6.5 first citizen. Auto-resume: DAO emits `lifecycle:pause_end` when scheduled `payload.pause_end_at` time hits; derivation may also short-circuit (treat `now > pause_end_at` as resumed) for read-time accuracy between DAO emissions. | dec-0012 lock 2026-05-14 |
 
-**Not seeded (deferred to M1-S7 entry per original Decision):** `goalProgressPct`, `goalsOverdue`, `streak`, `currentStreak`, `attendance%`. Goals work introduces them as part of the S7 scope.
+**Goal derivations (added to scope at S7, locked 2026-05-20 — see History):** `goalMet(item, period)`, `goalProgressPct(item)` (current period), `currentStreak(item)`, `attendance%(item, range)` (thin aggregate helper around `goalMet`, not a separate derivation), `goalsOverdue(item)` ship as S7 first citizens. Deferred to M2+: `streak` lifetime/total, `goalProgressPct` variants beyond current period.
 
 **File layout (locked at S6.5 entry):**
 - `src/derivations/types.ts` — Derivation<T> shape + Context + DependsOn enum.
 - `src/derivations/index.ts` — programmatic registration (per Notes sub-question — declarative vs programmatic resolved as programmatic on the lean that adding a derivation should be one file write w/o touching a manifest).
-- `src/derivations/{name}.ts` — one file per derivation. First citizens land in S6.5 (`lastLogged`, `done`, `windowClosed`, `targetReached`, `effectiveConfig`, `effectiveProperty`, `propertyInScope`, `parentActiveOn`, `effectiveOccurrences`, `isPaused`). Remaining (`periodCount`, `goalMet`, `cycleWindow`, `softDueHint`, `defaultVsExplicitRate`, `listCompletionState`, `listCompletionRate`) defer to S7 — exact split TBD at sprint dispatch.
+- `src/derivations/{name}.ts` — one file per derivation. `src/derivations/lib/generateOccurrences.ts` — pure slot helper (daily + weekly; monthly/custom deferred). `types.ts` exports `Derivation<T, Args>` + `DerivContext` + `DbHandle` + `DependsOn` enum + `appliesGate` helper.
 
-**Materialization on seed:** all derivations ship as Option A (pure registry, no materialization). SQL views in `sqlite-smoke/queries/` exist as the eventual cache surface, but the TS derivation is canonical; views are an implementation choice for hot paths, not a parallel source of truth. Promotion (Option D) per-derivation triggers from measured pressure, not pre-emptive.
+**Shipped first citizens (S6.8, see History 2026-05-17 S6.8):** `lastLogged`, `done` (complete branch + child-overlay; `windowClosed`/`targetReached` branches stub to false), `effectiveConfig`, `effectiveProperty` (origin_id walk + allowed_kinds gate), `parentActiveOn`, `effectiveOccurrences` (rule output + child-overlay + parent-bounds filter), `periodCount`. **S6.9+:** `windowClosed`, `targetReached` (bound branches of `done`), `isPaused` (blocks on lifecycle:pause writers). **S7 (Goals):** `goalMet`, `goalProgressPct`, `currentStreak`, `attendance%` (helper), `goalsOverdue`. `propertyInScope` resolved to render-time-join-only (no separate derivation) per S6.5-prep 2026-05-15 loose lock.
+
+**`appliesTo` semantics (locked 2026-05-17 S6.10, see History):** bare array `appliesTo: ['scheduled']` = union (item matches if it has ANY listed behavior; `[]` = universal); shape variant `appliesTo: { all: [...] }` = intersection (matches iff item has ALL listed behaviors). `appliesGate(item, derivation)` dispatches on shape. Bound-branch derivations (`windowClosed`, `targetReached`) and the listCompletion family use the `{all: [...]}` form.
+
+**Materialization:** all derivations ship as Option A (pure registry, no materialization). SQL views in `sqlite-smoke/queries/` exist as the eventual cache surface, but the TS derivation is canonical; views are an implementation choice for hot paths, not a parallel source of truth. Promotion (Option D) per-derivation triggers from measured pressure (>100ms p95 in real dogfooding), not pre-emptive.
+
+## Notes
+
+- Source: `docs/sessions/conversation-deepdive-item-types/running.md` (2026-05-06).
+- Pattern parallels: dbt semantic layer / LookML / Cube.js metric layer (data world); CQRS read models / projections (event-sourcing); selectors (Redux); computed properties (Vue/Ember); derived attributes (Rails).
+- Forward-plan note added to `docs/sessions/M1-S7-prep.md` to surface this at S7 entry.
+- Pin candidate: this decision ↔ `data-model.md` once registry shape is locked (interaction with NS-4 invariant).
+- Origin sub-questions, all now resolved: registration is programmatic (resolved 2026-05-11, per Initial registry seed §"File layout"); promotion threshold is 100ms p95 and `appliesTo` is shape-union (both locked — see History); declarative-vs-programmatic and union-vs-intersection no longer open.
+- Catalog evolution: `agedOut` split into `windowClosed` + `targetReached` (T5 #1, 2026-05-11); `listCompletionState`, `listCompletionRate`, `v_list_completion_by_label` added (T8 #1+2); `parentActiveOn`, `effectiveOccurrences` added (T6 #1); view renames `v_aged_out` → `v_window_closed` + `v_target_reached`. T3-T8 walks closed in `conversation-friday-logoff-deepdive`.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
 
 ## Amendment 2026-05-14 — derivations extend for child-overlay + allowed_kinds
 
@@ -434,13 +456,3 @@ Synthesis-paired (`docs/sessions/conversation-type-behavior-from-stories/synthes
 - Migration numbering for `pd-skip_reason` + `goals.excused_mode_enabled` — resolved at plan dispatch (next sequence after migration 018).
 - Goal Editor UI design — sprint-start Step 3.5 design mapping covers it.
 - List-mode-flag mechanism for Story 9/24 propagation differentiator — open_specific carries forward to list-deadline UX work.
-
-## Notes
-
-- Source: `docs/sessions/conversation-deepdive-item-types/running.md` (2026-05-06).
-- Pattern parallels: dbt semantic layer / LookML / Cube.js metric layer (data world); CQRS read models / projections (event-sourcing); selectors (Redux); computed properties (Vue/Ember); derived attributes (Rails).
-- Forward-plan note added to `docs/sessions/M1-S7-prep.md` to surface this at S7 entry.
-- Pin candidate: this decision ↔ `data-model.md` once registry shape is locked (interaction with NS-4 invariant).
-- Open sub-questions for the S7 walk: exact threshold for promotion (50ms? 100ms?); ~~whether `derivations/index.ts` registers programmatically or declaratively~~ (resolved 2026-05-11: programmatic, per Initial registry seed §"File layout"); whether `appliesTo: BehaviorName[]` should be union or intersection semantics when multiple behaviors are listed.
-- 2026-05-11: Seed catalog appended (Initial registry seed §). 11 derivations queued from M1-S6.5-prep + Friday handoff. Status stays `open` — Part 2 (materialization strategy) genuinely pending S7 walk. Part 1 (registry pattern) operates as accepted-in-practice for S6.5 scaffold.
-- 2026-05-11 (later): T3-T8 walks closed in `conversation-friday-logoff-deepdive`. Seed updated: split `agedOut` → `windowClosed` + `targetReached` (T5 #1); added `listCompletionState`, `listCompletionRate`, `v_list_completion_by_label` (T8 #1+2); added `parentActiveOn`, `effectiveOccurrences` (T6 #1). View renames: `v_aged_out` → `v_window_closed` + `v_target_reached`. Net catalog: 17 derivations + 1 parameterized view.
