@@ -18,9 +18,14 @@ revisit_at: deep-link-or-shared-header-needed
 north_stars: [2]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
-Whether to keep the hand-rolled `Route[]` stack in `App.tsx` or migrate to `react-navigation`.
+Whether to keep the hand-rolled `Route[]` stack in `App.tsx` or move to a more flexible navigation approach when a flexibility-trigger fires. The flexibility need is confirmed; the specific tech path (extend custom stack by hand, `@react-navigation/native`, `expo-router`, or hybrid) is NOT pre-chosen and gets picked at trigger-fire time (see History 2026-05-20).
 
 ## Why now
 
@@ -28,19 +33,19 @@ Migrated from backlog "Open design decisions" 2026-05-06. Trigger to formalize: 
 
 ## Options considered
 
-### A — Stay custom (today)
+### A — Stay custom (today's shipped state)
 
-- App: `App.tsx` runs a `Route[]` stack with `push` / `back` / `resetToRoot` helpers and an Android `BackHandler`. Fine for the current 5-route graph.
+- App: `App.tsx` runs a `Route[]` stack with `push` / `back` / `resetToRoot` helpers and an Android `BackHandler`. Fine for the current 5-route graph. Mount-preservation pattern locked via CONTEXT.md §7 (all routes mounted with `display: 'none'` for non-top per the state-preservation requirement).
 - Data: no schema change.
 - North star fit: NS-2 ✓ — earned complexity; stack is exactly what's needed.
-- Tradeoff: any new nav requirement (deep link, transitions, shared headers) requires rebuilding pieces of `react-navigation` by hand.
+- Tradeoff: any new nav requirement (deep link, transitions, shared headers) requires rebuilding navigation capability by hand.
 
-### B — Migrate to react-navigation
+### B — Move to a more flexible navigation approach (when triggered)
 
-- App: replace custom stack with `@react-navigation/native` + `@react-navigation/native-stack`. Get deep linking, transitions, modals, shared headers for free.
+- App: replace or extend the custom stack to gain deep linking, transitions, modals, and shared headers. Candidate paths — extend the custom stack by hand, adopt `@react-navigation/native` (+ `@react-navigation/native-stack`), adopt `expo-router`, or a hybrid. Specific tech is NOT pre-chosen; pick at trigger-fire time.
 - Data: no schema change.
-- North star fit: NS-2 ✗ at current scope — adds a heavy dependency for features we don't need yet.
-- Tradeoff: bundle size. Vendor lock to RN navigation patterns. Rewrite of all current navigation calls (`push` / `back` / `resetToRoot`) into RN's pattern.
+- North star fit: NS-2 ✗ at current scope — adds capability/dependency for features not needed yet; revisit fit when the trigger fires.
+- Tradeoff: depends on path chosen — e.g. a third-party router adds bundle size and vendor lock to its navigation patterns, plus a rewrite of current nav calls (`push` / `back` / `resetToRoot`) into its pattern.
 
 ## Decision
 
@@ -58,7 +63,11 @@ TBD when resolved.
 
 Current 5-route graph: Dashboard, ItemDetail, ListDetail, EditItem, ManageNFCTags, RegisterTag. Trigger watch: monitor any new sprint that introduces deep linking / transitions / modals.
 
-## Amendment 2026-05-20 — clarification on framing
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+### Amendment 2026-05-20 — clarification on framing
 
 Surfaced during M1-S7 sprint-start stale-status sweep walk. Original A/B options (custom stack vs react-navigation) read as a binary tech pick, but the actual gap is more general:
 
