@@ -23,6 +23,11 @@ sprint: M1-S6
 north_stars: [1, 3, 8]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Where the user edits an item's properties (name, tags, priority,
@@ -148,3 +153,7 @@ properties become a fragment, the Layer-1 / Layer-2 split collapses
 into a single stacked-fragment screen. The Edit affordance migrates
 from "push EditItem route" to "scroll to edit fragment" or stays as
 a separate edit surface depending on what feels right at that point.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
