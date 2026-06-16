@@ -31,6 +31,11 @@ revisit_at: M2
 north_stars: [1, 2, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -97,6 +102,17 @@ NS-1 forced rejection of (D) — parallel behaviors with identical shape are dup
 - Preset architecture: are Routine / Tracker / Habit creation entries distinct presets with pre-wired behaviors + intent, or one universal `+ Item` form with behavior + intent picker? Separate open decision.
 - Whether non-list items with members ("related items" pattern, reusing `item_memberships`) need a list-vs-related differentiator on the membership row itself.
 
+## Notes
+
+- Source conversation: `docs/sessions/conversation-habit-routine-tracker/running.md` (running) + `docs/sessions/conversation-habit-routine-tracker/handoff.md` (wrap).
+- Related: dec-0014 (item property storage architecture — provides the storage substrate for `intent`); dec-0013 (derivations registry — habit-only/tracker-only analytics surfaces are derivations gated by intent).
+- Doc terminology sweep completed in same session — CONTEXT.md §4, data-model.md "User-facing primitives" subsection, plus 23 edits across use-case docs to align "habit" usage with the new framing. `recurring_habit` behavior literal: dropped (not renamed) — migration 006 reshape DELETES the row from `behavior_types`, no rename needed (see History 2026-05-15).
+- Companion brainstorm/backlog: `docs/backlog.md` Needs-triage "Single-number tracker preset" surfaced from this thread.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
 ## Amendment 2026-05-15 — scope-clean as recurring-event intent split + gate phrase rename
 
 Surfaced in parent conversation `type-behavior-from-stories` walk-end synthesis 2026-05-15. dec-0017 (User-facing creation taxonomy + behavior catalog reshape, accepted 2026-05-15) reframed the user-facing creation picker: full picker = 8 entries (Note / To-Do / Calendar Event / List / Reminder / Routine / Tracker / Habit), not 3. dec-0015's "3 distinct user-facing primitives" was scope-overstated — actually distinguishes recurring-event intent (Routine vs Tracker vs Habit) within the broader 8-entry picker, not the full taxonomy. dec-0017 also dropped `loggable` from the behavior catalog entirely (replaced by `per-log-fields`); dec-0015's references to `loggable + per-log fields` gate need phrase update.
@@ -134,10 +150,3 @@ Surfaced during M1-S6.14 `/pm-sprint-start` Step 1 context-load 2026-05-19. dec-
 **Out of scope of this amendment:**
 - EditItem advanced-section layout (RadioRow placement relative to `threshold_hours` NumRow, alertable section, etc.) — implementation detail.
 - Whether `pd-intent` row is materialized eagerly at create or lazily on first flip — DAO concern, not UX lock.
-
-## Notes
-
-- Source conversation: `docs/sessions/conversation-habit-routine-tracker/running.md` (running) + `docs/sessions/conversation-habit-routine-tracker/handoff.md` (wrap).
-- Related: dec-0014 (item property storage architecture — provides the storage substrate for `intent`); dec-0013 (derivations registry — habit-only/tracker-only analytics surfaces are derivations gated by intent).
-- Doc terminology sweep completed in same session — CONTEXT.md §4, data-model.md "User-facing primitives" subsection, plus 23 edits across use-case docs to align "habit" usage with the new framing. `recurring_habit` behavior literal rename deferred to M1-S6.5 sprint.
-- Companion brainstorm/backlog: `docs/backlog.md` Needs-triage "Single-number tracker preset" surfaced from this thread.
