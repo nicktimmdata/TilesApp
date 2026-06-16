@@ -15,6 +15,11 @@ sprint: M1-S6
 north_stars: [1, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Whether the user sees a single "Labels" feature or several distinct features
@@ -76,3 +81,7 @@ while the navigation and copy speak the user's language.
 ## Notes
 
 Companion decision: [0002 — labels: default types and seed values](0002-labels-default-types-and-seeds.md).
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
