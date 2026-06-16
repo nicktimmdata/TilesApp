@@ -34,6 +34,11 @@ revisit_at: dogfood-week-1
 north_stars: [1, 2, 3, 6]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions.
 
 ## What's being decided
@@ -85,7 +90,8 @@ NS-1 reuse pays — one `CreateItemScreen` with five field-configs is leaner tha
 - One Create component, one inline-edit pattern across the app
 - Hue-driven theming pulled from existing `behaviorHue` / `behaviorSoftHue` (no token-add)
 - `CommaListRow` re-evaluation (MultiPicker pain source — likely retire in favor of native field shape per variant)
-- `LogDetailSheet` Edit graduates to full-screen route (replaces stub)
+- `LogDetailSheet` Edit graduates to **log-row edit** (THIS action_log entry's fields: severity / dose / notes / actioned_at / any per_event property), NOT item-edit. Item-row changes (rename, behaviors, archive) reached via ItemDetail ⋯ Edit. Route shape (inline-in-sheet vs full-screen push) open, defaults to inline (see History 2026-05-25).
+- `PerLogFieldsSheet` migrates to hybrid entry: full-screen capture for non-detail surfaces (Dashboard / Calendar / NFC / quick-action), inline-on-row for ItemDetail tap-to-log. Retire as standalone bottom sheet; lift body into a shared capture renderer consumed by both surfaces (see History 2026-05-25).
 
 **Forecloses (for now):**
 - Mid-modal pattern (held in reserve)
@@ -94,7 +100,7 @@ NS-1 reuse pays — one `CreateItemScreen` with five field-configs is leaner tha
 
 **Leaves open:**
 - Open specifics listed in frontmatter
-- Whether `GoalEditorSheet` / `PerLogFieldsSheet` / `PickerSheet` etc. migrate or stay sheet-shaped (dogfood-driven, per surface)
+- Whether `GoalEditorSheet` / `PickerSheet` etc. migrate or stay sheet-shaped (dogfood-driven, per surface). `PerLogFieldsSheet` migration is now required, not open (see History 2026-05-25).
 - Eventual M2 cloud-sync impact on inline-edit conflict resolution
 
 ## Notes
@@ -103,7 +109,11 @@ NS-1 reuse pays — one `CreateItemScreen` with five field-configs is leaner tha
 - Schema-key remap (`recurring_habit` → `completable`, `checklist` → `per-log-fields`) per dec-0017
 - Revisit at dogfood-week-1: which open-specifics resolved, did in-place hold for all surfaces, did any surface push back toward mid-modal
 
-## Amendment 2026-05-25 — PerLogFieldsSheet hybrid entry (pulled into M1-S7.8 scope)
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+### Amendment 2026-05-25 — PerLogFieldsSheet hybrid entry (pulled into M1-S7.8 scope)
 
 **What changed.** PerLogFieldsSheet graduates from "keep as-is OR migrate (open, dogfood-driven)" to required migration in M1-S7.8. Hybrid entry pattern:
 - **Non-detail surfaces** (Dashboard / Calendar / NFC / quick-action / any tap-to-log fired outside ItemDetail) → full-screen capture (consistent w/ Create takeover; reuses field-config + field primitives from CreateItemScreen).
