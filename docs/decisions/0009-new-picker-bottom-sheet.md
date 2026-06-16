@@ -22,6 +22,11 @@ revisit_at: dogfood-week-1
 north_stars: [3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Whether to migrate the dashboard FAB's "+ New" picker from a native Android `AlertDialog` to the design system's `BottomSheet` primitive.
@@ -52,7 +57,7 @@ Migrated from backlog "Open design decisions" 2026-05-06. Trigger to formalize: 
 
 - **v2** — name-first 2-col grid, user types name → auto-pick heuristic highlights matching card (`PickerV2Sheet` + `PickerCardV2` in `picker-v2.jsx`).
 
-v1 dense-list (`PickerSheet` + `PickerRow` in `create-screens.jsx`) considered + dropped — see Amendment 2026-05-18 below.
+v1 dense-list (`PickerSheet` + `PickerRow` in `create-screens.jsx`) considered + dropped (see History 2026-05-18).
 
 ## Reasoning
 
@@ -60,7 +65,7 @@ Trigger fired at S6.11 dispatch: dec-0017 locks an 8-entry picker (Note / To-Do 
 
 NS-3 (user mental model wins) is the deciding factor: BottomSheet is the design system's standard menu surface across all menu canvases (`docs/design/project/menu-surfaces.jsx` + `Settings Drawer.html` + `Pin and Checklist.html`). Keeping the picker on AlertDialog would create a one-off menu surface that doesn't match the rest of the app. BottomSheet primitive cost (backdrop tap-to-dismiss, gesture-to-dismiss, height calc) is one-time and pays for itself across every subsequent menu surface.
 
-Original framing (2026-05-06) called for two variants to ship under a dogfood-week-1 toggle, since the landing-redesign question (`dec-0024` open_specifics) couldn't be answered without real signal on picker shape. Amendment 2026-05-18 short-circuits that: the design-rework conversation locked v2 explicitly on UX grounds (name-first input + auto-pick heuristic + compositional blurbs teach the "preset, not category" mental model better than v1's list shape). v1 dropped without dogfood comparison. The dec-0024 landing-redesign open_specific stays open independently.
+v2 is locked on UX grounds: name-first input + auto-pick heuristic + compositional blurbs teach the "preset, not category" mental model better than v1's list shape. v1 was dropped without a dogfood comparison (see History 2026-05-18). The dec-0024 landing-redesign open_specific stays open independently.
 
 ## Consequences
 
@@ -71,13 +76,27 @@ Original framing (2026-05-06) called for two variants to ship under a dogfood-we
 
 **Forecloses:**
 - AlertDialog as menu surface anywhere in the app.
-- v1 dense-list picker as a future ship candidate (dropped per amendment; can be re-litigated only by superseding ADR).
+- v1 dense-list picker as a future ship candidate (dropped; can be re-litigated only by superseding ADR).
 
 **Leaves open:**
 - Whether v2's auto-pick heuristic (`autoPickFor` in `picker-v2.jsx`) ships as-is, gets trained on real input, or graduates to its own derivation.
 - Whether the picker stays a sheet or graduates to a full-screen landing per the in-flight landing-redesign question (`dec-0024` open_specifics, revisit dogfood-week-1).
 
-## Amendment — 2026-05-18
+## Notes
+
+- Spec lives at `docs/design/project/menu-surfaces.jsx` (BottomSheet primitive) + `docs/design/project/picker-v2.jsx` (v2 PickerV2Sheet, sole shipped variant). v1 PickerSheet still defined in `docs/design/project/create-screens.jsx` for archival reference; not wired.
+- Related: dec-0017 (8-entry picker locks); dec-0024 (capture-surfaces sequencing — Xa Foundation owns the picker ship); dec-0014 + dec-0023 (write-path + materialization handler — downstream of the picker, unchanged by this resolution).
+- Sprint resolution: `docs/sessions/M1-S6.11-prep.md` Resolution status entry 2026-05-18.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+### Original framing — 2026-05-06
+
+Original framing called for two variants to ship under a dogfood-week-1 toggle, since the landing-redesign question (`dec-0024` open_specifics) couldn't be answered without real signal on picker shape. This was short-circuited by the 2026-05-18 amendment below.
+
+### Amendment — 2026-05-18
 
 Variant choice pre-resolved to **v2 only** (PickerV2Sheet) in `docs/sessions/conversation-design-rework-plan/running.md` (commit `79a8c7e`). User selected v2 on UX merit during design-rework convo before dogfood window opened, eliminating the planned dogfood-week-1 A/B. Rationale: v2's name-first input + auto-pick heuristic + compositional blurbs ("Reminder = note + alert", "Habit = tracker + goal") teach the "8 entries share underlying item, pick = preset" mental model better than v1's flat row list — aligns with NS-3 (user mental model wins).
 
@@ -85,14 +104,8 @@ Frontmatter consequences: `open_specifics` entry for "v1 vs v2 variant selection
 
 Independence: the dec-0024 open_specific "Whether in-flight landing-redesign supersedes 8-picker layout entirely" is a different question (does the picker live behind a new landing or stay on the dashboard FAB) and remains unresolved.
 
-## Amendment — 2026-05-18 (BottomSheet primitive shipped)
+### Amendment — 2026-05-18 (BottomSheet primitive shipped)
 
 BottomSheet primitive ship shape resolved at Xa land: `src/components/BottomSheet.tsx` uses RN `Modal` (transparent + slide animation + Android `onRequestClose` for hardware back) with `Pressable` backdrop tap-to-dismiss + sheet view at flex-end. Border-top radius defaults to `radius.xl` (16) per design; callers can override (PickerSheet uses default). `shadow.lg` + `colors.{light,dark}.overlay` consumed unchanged from `src/theme/tokens.ts`. Gesture-to-dismiss (swipe) NOT implemented — backdrop tap + hardware back cover the dismiss surface; swipe-down deferred until a usability gap surfaces. PickerSheet composes inside (`docs/design/project/picker-v2.jsx` → `src/components/picker/PickerSheet.tsx`) supplying grabber + header + name input + 2-col grid of PickerCards + Register-NFC footer link.
 
 Frontmatter consequence: `open_specifics` "BottomSheet primitive ship shape" entry removed (resolved). The remaining `open_specifics` entry tracks variant-A regret signal during dogfood-week-1 (v2-only ship may surface friction not visible during pre-resolution UX merit assessment).
-
-## Notes
-
-- Spec lives at `docs/design/project/menu-surfaces.jsx` (BottomSheet primitive) + `docs/design/project/picker-v2.jsx` (v2 PickerV2Sheet, sole shipped variant). v1 PickerSheet still defined in `docs/design/project/create-screens.jsx` for archival reference; not wired.
-- Related: dec-0017 (8-entry picker locks); dec-0024 (capture-surfaces sequencing — Xa Foundation owns the picker ship); dec-0014 + dec-0023 (write-path + materialization handler — downstream of the picker, unchanged by this resolution).
-- Sprint resolution: `docs/sessions/M1-S6.11-prep.md` Resolution status entry 2026-05-18.
