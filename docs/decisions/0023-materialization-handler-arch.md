@@ -33,6 +33,11 @@ revisit_at: M2
 north_stars: [2, 4, 5]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -98,3 +103,7 @@ NS-5 is load-bearing: idempotency enforced via query against the canonical log i
 - Source conversation: `docs/sessions/conversation-materialization-handler-arch/running.md` (side-quest spun 2026-05-17 from `conversation-data-model-rebuild`; parent wrapped permanent commit `17d4995`).
 - Related ADRs: dec-0019 (occurrence-as-item — race-safety moved app-level, this ADR is the app-level resolution); dec-0016 (lineage architecture — handler writes `lifecycle:cloned` per its mode enum); dec-0014 (storage path — uniform `field_set` writes flow through handler when targeting occurrence child).
 - Sprint: M1-S6.7 plan dispatch reads this ADR to scope handler file structure + test surface.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
