@@ -34,6 +34,11 @@ revisit_at: post-M1-S8
 north_stars: [1, 2, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore` (formal authoring). This file was hand-drafted during the `type-behavior-from-stories` walk on 2026-05-11 to capture in-flight locks ahead of the full S6.5 walk-end synthesis. Promoted to accepted at S6.5 walk-end; revisit when UI-facing picker entries land in S6.10+.
 
 ## What's being decided
@@ -108,10 +113,9 @@ Touches NS-1 (one primitive per job, drop redundant catalog rows), NS-2 (don't c
 | `countable` | "Count is meaningful" — UI/reporting/tap-to-count surfaces; orthogonal to per-log-fields |
 | `date-bounded` | Auto-archive when end_date reached (Cluster A) |
 | `count-bounded` | Auto-archive when count_target reached (Cluster A) |
-| `per-log-fields` | **NEW.** Advertises per-event capture form + `optional_properties` for tracker/habit primitives |
-| ~~`loggable`~~ | **DROPPED.** Tap-to-log mechanic is pass-through dispatch over other behaviors; `pd-tap` auto-emit gated by gesture-context (occurrence vs edit vs nav), not by behavior flag |
+| `per-log-fields` | Advertises per-event capture form + `optional_properties` for tracker/habit primitives |
 
-8 behaviors total post-reshape.
+8 behaviors total post-reshape. (`loggable` was dropped here; tap-to-log is now pass-through dispatch over other behaviors and `pd-tap` auto-emit is gated by gesture-context, not a behavior flag — see History.)
 
 ### `intent` property (carried from dec-0015)
 
@@ -160,7 +164,13 @@ Two cleaner anchors instead of one muddy one.
 - Source: `docs/sessions/conversation-type-behavior-from-stories/running.md` (resume on 2026-05-11), `debate-loggable-defend.md` + `debate-loggable-drop.md` (round 1 debate, 2026-05-11).
 - Round 1 of the debate established that some row MUST exist (DAO gesture-dispatch + NFC + derivation `appliesTo` need a lookup key). Round 2 was skipped after user reframed: tap-to-log is pass-through dispatch, not primitive — concession #1 from Agent B (rename to a more accurate label) absorbed into the C decision (drop `loggable`, add `per-log-fields`).
 - Related: dec-0013 (derivations registry — `lastLogged` / `periodCount` / `goalMet` now read pd-tap from any item, no `appliesTo: [loggable]` filter); dec-0014 (write-path invariant — clarify pd-tap auto-emit gate is gesture-context, not behavior); dec-0015 (3-primitive split scope-clean as recurring-event intent split, full picker is broader); dec-0016 (lineage architecture — unchanged by this decision).
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
+
+- **dec-0019 downstream interaction (2026-05-14).** dec-0019 (Occurrence-as-item) reanchored per-occurrence-data storage primitive and superseded W-B's Story 19 per_event pds lock (`pd-occurrence_skip` / `pd-occurrence_note` / `pd-occurrence_actioned_at` DROPPED; replaced by materialized occurrence-item w/ `is_archived` + `pd-notes` + `pd-scheduled_at`). dec-0019 also dropped `property_defs.cardinality` enum in favor of `allowed_kinds[]` + `defaulted_active_kinds[]` JSON cols, and replaced `items.is_template` w/ `items.kind` enum + `templates` side-table. **None of these amendments change dec-0017's locks** — 8-entry picker + 8-behavior catalog + `per-log-fields` ADD + `loggable` DROP all hold. dec-0017 body references to `cardinality=per_event` / `cardinality=per_item` re-read as `allowed_kinds=[occurrence]` / `allowed_kinds=[regular]` post-dec-0019.
+- **Behavior catalog reshape (migration 006).** `loggable` row dropped; `per-log-fields` row added (the "NEW" behavior in the catalog). Tap-to-log mechanic reanchored as pass-through dispatch over composed behaviors; `pd-tap` auto-emit gated by gesture-context (occurrence vs edit vs nav), not by a behavior flag.
 - **Accepted 2026-05-15.** Walk completed 2026-05-12 (stories 11-18 via `review-windowA.md`, stories 19-26 via `handoff-walk-resumed-windowB.md`). All 6 original open_specifics resolved or deferred-by-design: walk-end gate met; per-log-fields default name held (no rename surfaced); intent stays as property (`pd-intent`); To-Do default = completable alone; Reminder voice-intent + Module-install convention deferred M2+ (kept in open_specifics).
 - **affected_files manifest cleanup 2026-05-15.** Original manifest listed `docs/decisions/0013-derivations-registry.md` as needing an amendment (drop `loggable` filter on `lastLogged`/`periodCount`/`goalMet` `appliesTo` refs). Pillar 3 audit found dec-0013 already aligned via its Amendment 2026-05-14 — no `[loggable]` `appliesTo` filter survives; derivations declare generic `appliesTo: BehaviorName[]` mechanic but don't bake `loggable` as a specific target. Manifest entry was over-stated; dropped.
-- **dec-0019 downstream interaction (2026-05-14).** dec-0019 (Occurrence-as-item) reanchored per-occurrence-data storage primitive and superseded W-B's Story 19 per_event pds lock (`pd-occurrence_skip` / `pd-occurrence_note` / `pd-occurrence_actioned_at` DROPPED; replaced by materialized occurrence-item w/ `is_archived` + `pd-notes` + `pd-scheduled_at`). dec-0019 also dropped `property_defs.cardinality` enum in favor of `allowed_kinds[]` + `defaulted_active_kinds[]` JSON cols, and replaced `items.is_template` w/ `items.kind` enum + `templates` side-table. **None of these amendments change dec-0017's locks** — 8-entry picker + 8-behavior catalog + `per-log-fields` ADD + `loggable` DROP all hold. dec-0017 body references to `cardinality=per_event` / `cardinality=per_item` re-read as `allowed_kinds=[occurrence]` / `allowed_kinds=[regular]` post-dec-0019.
 - **2026-05-16 — [dec-0021](0021-notes-as-property-not-behavior.md) re-affirms 8-behavior catalog.** Sidebar debate (Advocate / Skeptic / Judge) walked "should `notes` be a 9th behavior?" Judge ruled B (status quo) high-confidence. Note picker row stays at `(text only) | Title, body | no behaviors needed for v1`. `pd-notes` remains the canonical cross-kind anchor per dec-0014 amend 2026-05-14; "IS a Note" classification (if needed) reuses `pd-intent`-shape or system label, not a behavior row. dec-0021 sets `revisit_at` to dogfood trigger (composition-predicate confusion symptom in `docs/backlog.md` Edge cases to watch). dec-0017 lock #5 holds at 8.
