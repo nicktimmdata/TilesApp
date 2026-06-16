@@ -20,6 +20,11 @@ revisit_at: M1-S4.7
 north_stars: [1, 4]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 ## What's being decided
 
 Whether one NFC sticker maps 1:1 to one item (today), or splits into a tag entity with multiple date-bounded bindings — same shape as `goals`.
@@ -59,3 +64,7 @@ TBD when resolved.
 ## Notes
 
 `handleScan(uid)` rewrite: today writes one `action_log` against the bound `item_id`; with split, loops over bindings and writes N logs. Conflict prompt logic stays per-tag (already in code). Migration moves existing `(tag_uid, item_id)` rows into `nfc_tags` + a single binding row each with `started_at = imported_at`.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
