@@ -36,6 +36,11 @@ revisit_at: dogfood-week-1
 north_stars: [1, 6, 7, 8]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -69,16 +74,25 @@ S6.10 audit (2026-05-17) confirmed M1 trajectory does not slot any sprint for ca
 - **North star fit:** NS-7 ✓ (dogfood end of Xa even ugly). NS-3 ✗ (raw-input UI risks shipping user-language gaps that designed forms would catch).
 - **Tradeoff:** rework cost if the design bundle changes data shape — every form gets double-touched.
 
-### F — Three sprints, foundational → broad → narrow
+### F — Three sprints, foundational → broad → narrow (CHOSEN)
 
-- **App:** S6.11 (Xa) lands the entry layer plus form-row primitives. S6.12 (Xb) ships scheduling forms reusing Xa primitives. S6.13 (Xc) ships quantity/intent forms reusing Xa primitives.
+- **App:** Xa lands the entry layer plus form-row primitives. Xb ships scheduling forms reusing Xa primitives. Xc ships quantity/intent forms reusing Xa primitives.
 - **Data:** same substrate; a form-row primitive library is introduced in Xa as reusable React components.
 - **North star fit:** NS-1 ✓✓ (primitives factor first, reused across Xb/Xc). NS-6 ✓ (each sprint ships a dogfoodable slice). NS-7 ✓ (all nine gaps land before S7). NS-8 ✓ (minimum-depth forms = fastest entry).
 - **Tradeoff:** three sprints pre-S7 instead of two; calendar shift.
 
 ## Decision
 
-Shape F. Three sprints in sequence: S6.11 (Xa Foundation) → S6.12 (Xb Scheduling) → S6.13 (Xc Quantity/Intent), then S7 Goals.
+Shape F: three capture sprints in sequence, then S7 Goals. Final slot assignment (after the Design Foundation insert, see History 2026-05-18):
+
+| Slot | Sprint |
+|---|---|
+| S6.11 | Xa Foundation |
+| S6.12 | Design Foundation (Drawer Direction C + identity slot + footer gear; Landing module-rail) |
+| S6.13 | Xb Scheduling |
+| S6.14 | Xc Quantity/Intent |
+| S6.15+ | Incremental design swaps (ItemDetail / Calendar / Notes / Settings / Pin+Checklist / Views / Builder) |
+| S7 | Goals (Xc→S7 hard-prereq holds per key_lock #6) |
 
 ## Reasoning
 
@@ -86,17 +100,21 @@ NS-1 (reusable, modular) is the deciding factor: factoring form-row primitives i
 
 ## Consequences
 
-**Commits to:** three sprints of capture-UI work before S7 Goals; a form-row primitive library introduced in Xa as the reusable component layer for every later capture surface; a tap dispatcher 4th branch for post-tap field prompting (Amendment to dec-0014); design hand-off bundles delivered one sprint ahead of each capture sprint.
+**Commits to:** three capture sprints (plus a Design Foundation sprint, see History 2026-05-18) before S7 Goals; a form-row primitive library introduced in Xa as the reusable component layer for every later capture surface; a tap dispatcher 4th branch for post-tap field prompting (Amendment to dec-0014); design hand-off on a bundle-gate cadence (one bundle gates each sprint, per key_lock #5).
 
-**Forecloses:** running S7 Goals in parallel with Xc — they share input substrate (intent, count_target). Forecloses single-sprint mega-buildout (Shape A) and scaffold-then-polish (Shape E).
+**Forecloses:** running S7 Goals in parallel with Xc — they share input substrate (intent, count_target). Forecloses single-sprint mega-buildout (Shape A) and scaffold-then-polish (Shape E). Also forecloses Xb/Xc shipping in parallel with the Design Foundation sprint (would re-introduce two-mental-model risk, see History 2026-05-18).
 
-**Leaves open:** Bundle 1 ready-date (the in-flight landing-redesign cadence governs Xa start). Form-row primitive component naming. Whether the in-flight landing-redesign sits in front of the 8-picker or replaces it.
+**Leaves open:** Minimum-depth sufficiency of the text-input forms — revisit at dogfood-week-1 whether they are usable in practice or need a designer pass before more entries (the only remaining `open_specific`).
 
 ## Notes
 
 - Conversation: `docs/sessions/conversation-m1-capture-surfaces-gap/running.md`.
-- Related: dec-0017 (user-facing creation taxonomy — the 8 entries Xa routes to); dec-0015 (intent routine/tracker/habit split — Xc's `pd-intent` picker); dec-0014 (item-property storage — Xc's tap-dispatcher 4th branch is an amendment); dec-0023 (materialization handler — already shipped, Xb's scheduling forms feed it).
+- Related: dec-0017 (user-facing creation taxonomy — the 8 entries Xa routes to); dec-0015 (intent routine/tracker/habit split — `pd-intent` inferred from the Xa entry pick at create, flippable on EditItem; see History 2026-05-19 Xc reframe); dec-0014 (item-property storage — Xc's tap-dispatcher 4th branch is an amendment); dec-0023 (materialization handler — already shipped, Xb's scheduling forms feed it); dec-0025 (custom-field property_defs columns — Xc's log-fields builder writes them).
 - Distinct from dec-0011 (capture-surface parity), which addresses quick-capture entry surfaces (Siri / widget / share-sheet) — different domain.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
 
 ## Amendment — 2026-05-18 (Xa landed)
 
