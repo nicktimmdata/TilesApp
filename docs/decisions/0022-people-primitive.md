@@ -39,6 +39,11 @@ revisit_at: M2-family-mode
 north_stars: [1, 2, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -134,3 +139,7 @@ Touches NS-1 (one identity primitive vs label-string scatter), NS-2 (earn comple
 - Related brainstorm: "Per-person organization + hierarchy + color resolution" — separate brainstorm; this ADR doesn't lock color/org semantics, only identity + role declaration.
 - Related backlog: "Sharing / permissions model — M2 family-mode" (unchanged; M2 ACL builds on this primitive).
 - User stories: US-010 (migraine subject), US-011 (family chores assignee) — both pre-cement subject-of-tracking pattern; backfill in M2.
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
