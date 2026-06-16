@@ -32,6 +32,11 @@ revisit_at: dogfood-week-1
 north_stars: [1, 3]
 ---
 
+<!-- HOW TO READ: current state = everything ABOVE the "HISTORY-BELOW" marker.
+     Cheapest: grep frontmatter (summary / key_locks).
+     Deeper: grep -n HISTORY-BELOW <file>  ->  Read with limit = (markerLine - 1).
+     Below the marker is append-only history; read only for "why did this change". -->
+
 > **Writer:** `/pm-decision-explore`. Don't hand-edit — skill manages frontmatter + status transitions. Direct edits drift the corpus.
 
 ## What's being decided
@@ -81,7 +86,17 @@ NS-1 (reusable, modular) is the deciding factor: B′ preserves a single propert
 
 **Forecloses:** Option A's zero-schema path (we accept the schema cost). Forecloses pure per-item separation (no separate user_property_defs table). Forecloses naming-convention-only scoping.
 
-**Leaves open:** parent-item lifecycle behavior (archive/delete cascade); type picker shape; flip-to-share UI specifics; naming-conflict UX; "similar field exists" suggestion at creation. All listed in `open_specifics`; most lock at S6.13 (Xc) start with design Bundle 3.
+**Leaves open:** parent-item lifecycle behavior (archive/delete cascade); naming-conflict UX; "similar field exists" suggestion at creation. All listed in `open_specifics` with explicit default-leans, revisit_at: dogfood-week-1. (Type picker shape and flip-to-share UX surface are now locked — see key_locks #8/#9 and History 2026-05-19.)
+
+## Notes
+
+- Conversation: `docs/sessions/conversation-m1-capture-surfaces-gap/running.md`.
+- Graduates brainstorm-queue entry "Per-item pd scoping vs global property_defs" (refines option B with a sharing flag → B′).
+- Related: dec-0014 (property_defs as global registry — this ADR amends with new cols); dec-0017 (user-facing creation taxonomy — Tracker is one of the 8 entries that gets the custom-field add UI); dec-0019 (allowed_kinds JSON gate — orthogonal kind-level constraint, B′ adds item-level constraint on top); dec-0020 (pd-ui-* three-tier graduation — same shape as B′'s scoped → shared, applied to UI pds only); dec-0024 (capture-surfaces sequencing — B′ unblocks Xc deliverable #5).
+
+<!-- HISTORY-BELOW :: current state ends above this line -->
+## History
+(append-only, newest last)
 
 ## Amendment — 2026-05-19 (Xc dispatch — type picker + flip-to-share UX locks; deferred specifics)
 
@@ -113,9 +128,3 @@ Surfaced during M1-S6.14 `/pm-sprint-start` Step 2 triage 2026-05-19. Prep doc f
 - M2 module install flow (out of M1 per prior amendments).
 
 **Frontmatter updates this amendment:** 2 new key_locks (#8 type picker + #9 flip-to-share scope); 3 open_specifics gain explicit default-lean text + 2 strikethrough resolutions.
-
-## Notes
-
-- Conversation: `docs/sessions/conversation-m1-capture-surfaces-gap/running.md`.
-- Graduates brainstorm-queue entry "Per-item pd scoping vs global property_defs" (refines option B with a sharing flag → B′).
-- Related: dec-0014 (property_defs as global registry — this ADR amends with new cols); dec-0017 (user-facing creation taxonomy — Tracker is one of the 8 entries that gets the custom-field add UI); dec-0019 (allowed_kinds JSON gate — orthogonal kind-level constraint, B′ adds item-level constraint on top); dec-0020 (pd-ui-* three-tier graduation — same shape as B′'s scoped → shared, applied to UI pds only); dec-0024 (capture-surfaces sequencing — B′ unblocks Xc deliverable #5).
