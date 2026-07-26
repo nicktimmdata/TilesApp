@@ -22,6 +22,46 @@ about to touch a topic listed here, surface the entry in the sprint plan.
 
 ## Needs triage
 
+### `bt-list` seed/spec mismatch — behavior_types row deleted, never restored
+
+**Surfaced:** 2026-07-26 from conversation-consolidation audit (`list-surface-coverage` close-out).
+
+`migration_006_behaviors_reshape.sql:17` runs `DELETE FROM behavior_types WHERE name IN ('recurring_habit', 'checklist', 'list')` and the post-reshape catalog never re-inserts `list`. But [dec-0017](decisions/0017-user-facing-creation-taxonomy.md) locks an 8-behavior catalog *including* `list`, and `src/lib/pickerPresets.ts:23` still writes `behaviors: ['list']`. Unverified whether anything breaks at runtime — `behavior_types` has no non-test reader in `src/` today. Action: decide whether the catalog row is restored (new migration, append-only) or dec-0017's catalog is amended to drop it.
+
+Pointers: `migrations/sqlite/migration_006_behaviors_reshape.sql:17`; `docs/decisions/0017-user-facing-creation-taxonomy.md`; `src/lib/pickerPresets.ts:23`.
+
+---
+
+### Derivations-registry catalog + one end-to-end data-flow trace
+
+**Surfaced:** 2026-07-26 from conversation-consolidation audit (`app-dev-data-flow-tour` close-out).
+
+`src/derivations/` holds 14 modules with no README and no canonical doc describing the registry shape — the largest documentation gap in the data layer. Separately, nothing stitches the layers into a single readable `tap → writePath → derivation → render` trace; `CONTEXT.md` covers migrations/schema, `docs/ui-map.md` covers surfaces, but the seam narrative between them exists nowhere. Action: one derivations catalog blurb for `docs/data-model.md` + one end-to-end trace doc. Safe to write any time — `src/db` (2026-05-31) and `src/derivations` (2026-05-23) are frozen; recent commits are UI-only.
+
+Pointers: `src/derivations/` (14 modules); `docs/decisions/0013-derivations-registry.md`; `docs/data-model.md:496-511`.
+
+---
+
+### ADR for pm-render-companion architecture
+
+**Surfaced:** 2026-07-26 from conversation-consolidation audit (`pm-sprint-start-mock-render-bake` close-out).
+
+The render-companion architecture (scale-based dispatch, consent gate, dual-write to repo + Drive, 5-state promotion) was deliberately left un-ADR'd "until the pattern proves out across 2-3 sprints" (`conversation-pm-sprint-start-mock-render-bake/handoff.md:76`). Four sprints have now used it — M1-S6.11, S7.5, S7.6, S7.8 all carry `## Design mapping` blocks. The deferral condition is met.
+
+Pointers: `.claude/skills/pm-render-companion/SKILL.md`; `docs/visuals-lifecycle.md`; `docs/sessions/M1-S7.8-prep.md:71`.
+
+---
+
+### `docs/milestone-plan.md` drift — missing S6.13/S6.14 ✓ + orphaned S6.15+ swap queue
+
+**Surfaced:** 2026-07-26 from conversation-consolidation audit (`design-rework-plan` close-out).
+
+Two problems in one line. (1) `docs/milestone-plan.md:27` still reads "Next: **M1-S6.13**" with no ✓ entries for S6.13 or S6.14, though both shipped (`f9b2786` 2026-05-19, `1aa78be` 2026-05-20). (2) The S6.15+ incremental design-swap queue — 7 surfaces: ItemDetail / Calendar / Notes / Settings / Pin+Checklist / Views / Builder — is itemized *only* in `conversation-design-rework-plan/running.md`, which is now permanently wrapped. None of the 7 has shipped; the project jumped to S7. The queue needs a live home in the milestone plan or it's lost. Note: Lists is absent from that queue entirely despite being a landing module.
+
+Route: `/pm-sprint-wrap` owns `milestone-plan.md` — fold both fixes into the next wrap rather than hand-editing.
+
+---
+
 ### Dead behaviors — countable / count-bounded / date-bounded (no creation path)
 
 **Surfaced:** 2026-05-31 from foundation/plan audit (`conversation-m1-foundation-audit`).
@@ -321,6 +361,8 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 **Today:** the materialization subsystem (`materializationHandler` + `tapDispatcher` recurring branch + `itemsDao.clone` materialize_occurrence + cascade) is **unreachable in production.** `dispatchTap`'s `isRecurring` gate reads `behavior_config.scheduled.{interval_ms, rule_id, slots}`, but no production writer ever seeds those flat keys — `CreateItem.tsx:234` writes `pd-recurrence` (the RuleObj), which `regenBehaviorConfig` projects to `scheduled.recurrence` only. So `isRecurring` is always false in prod, recurring taps fall through to log-on-parent, and no occurrence is materialized. Tests pass because they hand-seed the keys (`tapDispatcher.test.ts:85`). Marked "S6.7 SHIPPED" in `data-model.md:496` — an overclaim. KNOWN-GAP marker landed in `tapDispatcher.ts` (commit `5afd3e6`).
 
 **Migration path:** make the dispatcher derive `interval_ms` / `rule_id` / `slots` from `scheduled.recurrence` (the event-sourced RuleObj) at read time — inv-001-clean, stores nothing new — OR project the operational keys in `regenBehaviorConfig` (smaller change, stores derived state). Then **bundle Crack C**: add a `kind='regular'` default filter to `itemsDao.listItems` (occurrence clones would otherwise pollute Landing + 4 other `listItems` callers). Then correct the `data-model.md:496` "SHIPPED" line to "shipped-but-unwired." Add a production-path test (real `CreateItem` save → tap → assert an occurrence row exists) so green ≠ lying.
+
+**Slotted:** forward-planned to **M1-S8.2** (Reminder UX) 2026-07-26 — see `docs/sessions/M1-S8.2-prep.md` Forward-plan notes. S8.1 fires reminders off the recurrence rule and needs no occurrence rows; per-slot reminders do. This entry stays as the detail pointer.
 
 **Source:** foundation audit 2026-05-31 — `docs/sessions/conversation-m1-foundation-audit/findings.md` Cracks A + C. Owner aware; deferred consciously.
 
