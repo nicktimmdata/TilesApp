@@ -23,7 +23,7 @@ Side-quest of: `conversation-logging-history-tile` (M1-S7.6 phone smoke)
 **Owed before S7.8 can honestly wrap:**
 - One **physical-device pass** (everything below was emulator-only).
 - Three **unreached sheets**: `GoalEditorSheet`, `FieldDetailSheet`, `LogDetailSheet` edit. All share the `BottomSheet` confirmed working — inference, not proof.
-- **dec-0026 amendment for L1** (drafted, not written; announce-first, `/pm-decision-explore`).
+- **dec-0026 amendment for L1** — not yet written. Announce-first; draft and show before writing. Full recipe in "dec-0026 amendment — ready to write" below, so it needs no re-derivation.
 - Items 2/3 above: sign-off then code, **mock-first** per owner preference.
 
 **Process gates (unchanged, still non-negotiable):**
@@ -58,7 +58,7 @@ Side-quest of: `conversation-logging-history-tile` (M1-S7.6 phone smoke)
 - `docs/dogfooding-log.md` — first two entries (`surface:create`, `surface:settings`)
 - `.claude/skills/pm-render-companion/SKILL.md` + `templates/report-card.html` — verification-report render type
 - `docs/design/handoff-drafts/20260726_0*_bottom-sheet-ux-pattern_*.html` — 4 report versions + 1 single-card trial
-- `src/components/BottomSheet.tsx`, `src/components/forms/FormShell.tsx` — **uncommitted**, carried from 2026-06-09, now verified
+- `src/components/BottomSheet.tsx`, `src/components/forms/FormShell.tsx` — carried from 2026-06-09, verified today, **committed** as `746b312 fix(forms): keyboard-aware Save bar + BottomSheet IME lift` (landed by a parallel agent working the `docs/adr-two-zone-brevity` branch, along with `24d7478 docs(convo): batch-1 smoke record + 3 dogfood findings` and `c21b483 feat(pm-render-companion): report-card template`)
 - Machine config (not in repo): user `ANDROID_HOME`, Android cmdline-tools + system image + NDK + AVD `tiles_pixel`
 
 ## Files to read first (next agent)
@@ -105,6 +105,24 @@ Carried from the S7.8 sprint (still load-bearing) — see appendix for detail: a
 - ✅ `docs/backlog.md` — landed
 
 Totals: **6 landed / 2 missed / 1 partial.** Both misses are benign — one intentional defer, one stale path. Temp wrap = resume queue.
+
+## dec-0026 amendment — ready to write
+
+Everything needed is here; no re-derivation. **Announce-first — draft and show before writing.**
+
+**Format.** dec-0026 is already two-zone (retrofit `4e02460`): marker at `:112`, `## History` at `:113`, HOW TO READ at `:37`, head clean. Head = only what is true now, rewritten in place. `## History` = append-only, newest last. `summary` / `key_locks` / `open_specifics` are live-only. Banned above the marker: `~~strikethrough~~`, the word SUPERSEDED, stacked `## Amendment` headings, inline "Amended…" table cells. Superseded text moves to History; a live bullet may say `(see History YYYY-MM-DD)` but never carries the old value. Self-check before save: grep the head for `~~`, `SUPERSEDED`, `## Amendment` — any hit above the marker moves down.
+
+**Procedure** (from `.claude/skills/pm-decision-explore/SKILL.md`): 1. read the full ADR, find affected live locks/specifics · 2. append ONE `### YYYY-MM-DD — <what changed>` under `## History` with old text, old→new, and why, narrated once · 3. rewrite each changed `key_locks` bullet to current truth (or delete) · 4. delete each resolved `open_specifics` bullet · 5. add a live bullet for any genuinely new lock · 6. rewrite `summary` to current truth (present tense, ≤30 words, no dates, no semicolons) · 7. update `status` / `affected_files` only if changed (status changes = own commit).
+
+**Decisions already taken — apply, don't re-ask:**
+
+1. **Lock 6 splits into two bullets, not one rewrite.** It reads *"Mid-modal + keyboard-aware sheet patterns NOT shipped; deferred to dogfood-signaled need."* The two halves ended differently: **keyboard-aware shipped** (2026-06-09, verified 2026-07-26) and **mid-modal was declined** — L1 aligns pop-ups to the bottom-sheet pattern instead of adopting a centred-modal pattern. Collapsing both into "resolved" hides that one shipped and the other was rejected.
+2. **Clear resolved `open_specifics` in the same pass** (step 4 is not optional). Four resolved at S7.8 impl: trigger gesture = long-press · ring shade = full `T[hue]` · multiline = fixed min-height + internal scroll · hybrid resolver = landed. Verify each against the code before deleting.
+3. **L2 gets a History line only, no head change.** Confirm-on-cancel was reaffirmed, not changed — nothing above the fold moves. The History line records that auto-save-drafts was considered and rejected, so it isn't re-litigated later.
+
+**Also in this edit** (step 7): `affected_files` entry 8 reads `docs/sessions/M1-S8.x-prep.md`; the doc landed at `docs/sessions/M1-S7.8-prep.md`.
+
+**New live lock to add** (step 5): pop-ups are a legitimate third entry shape. The `+ Add → fill in pop-up → save and apply` family collapses to one behaviour; edit-in-place stays its own pattern; this is not a collapse of all entry surfaces. Trigger that fired: Tags "New value" pop-up, 2026-07-26.
 
 ## Drift flags surfaced
 
