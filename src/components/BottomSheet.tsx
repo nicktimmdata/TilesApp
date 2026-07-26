@@ -8,6 +8,7 @@
 
 import { type ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   StyleSheet,
@@ -47,20 +48,29 @@ export function BottomSheet({
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
         />
-        <View
-          style={[
-            styles.sheet,
-            shadow.lg,
-            {
-              backgroundColor: T.surface,
-              borderTopLeftRadius: cornerRadius,
-              borderTopRightRadius: cornerRadius,
-              borderColor: T.border,
-            },
-          ]}
+        {/* Lift the sheet above the keyboard when it holds a text input
+            (GoalEditorSheet, FieldDetailSheet, LogDetailSheet edit, PickerSheet).
+            Inside a Modal the window doesn't resize, so `padding` drives off
+            Keyboard events on both platforms. */}
+        <KeyboardAvoidingView
+          style={styles.kav}
+          behavior="padding"
         >
-          {children}
-        </View>
+          <View
+            style={[
+              styles.sheet,
+              shadow.lg,
+              {
+                backgroundColor: T.surface,
+                borderTopLeftRadius: cornerRadius,
+                borderTopRightRadius: cornerRadius,
+                borderColor: T.border,
+              },
+            ]}
+          >
+            {children}
+          </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -69,10 +79,13 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    justifyContent: 'flex-end',
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+  },
+  kav: {
+    flex: 1,
+    justifyContent: 'flex-end',
   },
   sheet: {
     borderTopWidth: 1,

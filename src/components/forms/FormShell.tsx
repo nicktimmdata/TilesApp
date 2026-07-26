@@ -2,7 +2,12 @@
 // Per-entry layout lives in CreateItem; this is just the frame.
 
 import { type ReactNode } from 'react';
-import { StyleSheet, View, useColorScheme } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  useColorScheme,
+} from 'react-native';
 import { colors } from '../../theme/tokens';
 import { pickerEntry, type EntryId } from '../picker/PickerEntries';
 import { FormHeader } from './FormHeader';
@@ -35,7 +40,14 @@ export function FormShell({
   const entry = pickerEntry(entryId);
 
   return (
-    <View style={[styles.root, { backgroundColor: T.bg }]}>
+    // Edge-to-edge Android (app.json edgeToEdgeEnabled) disables the default
+    // adjustResize, so the SaveBar gets hidden by the keyboard. KeyboardAvoidingView
+    // shrinks the form column above the IME. Android edge-to-edge insets may need
+    // a keyboardVerticalOffset — tune on device.
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: T.bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <FormHeader
         title={`New ${entry.name}`}
         hue={entry.hue}
@@ -52,7 +64,7 @@ export function FormShell({
         onToggleAddAnother={onToggleAddAnother}
         onSave={onSave}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
