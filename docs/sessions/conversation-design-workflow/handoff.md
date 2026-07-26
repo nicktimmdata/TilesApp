@@ -1,8 +1,32 @@
 # Conversation handoff: design-workflow
 
-Wrapped: 2026-05-18 (temp)
+Wrapped: 2026-07-26 (permanent — supersedes 2026-05-18 temp wrap; demoted to backlog)
 Running doc: `docs/sessions/conversation-design-workflow/running.md`
 Side-quest of: design-rework-plan
+
+---
+
+## ⭐ Permanent-wrap audit (2026-07-26)
+
+**Closed because the mechanism question was settled by precedent three days after this thread wrapped.** `docs/visuals-lifecycle.md` landed in `5565e55` (2026-05-21) with a folder map, the `{YYYYMMDD_HHMM}_{convo_slug}_{doc_slug}.html` naming convention, and a 5-state promotion lifecycle — mechanism, owner, and enforcement, for PM-generated renders. Nobody came back to tell this thread.
+
+**The 5 open questions:**
+
+| # | Question | Verdict |
+|---|---|---|
+| 1 | Where does "canonical" get recorded? | PARTIAL — answered for renders (`visuals-lifecycle.md:46-58`); `_incoming/` not covered |
+| 2 | Whose job? | PARTIAL — `/pm-conversation-wrap` + `/pm-sprint-wrap` Pass E own renders; nobody owns bundle drops |
+| 3 | What catches a lapse? | PARTIAL — see enforcement note below |
+| 4 | Must every UI lock spawn an ADR? | **ANSWERED: no.** ADR-backing is 1 of 5 optional states (`visuals-lifecycle.md:53`) |
+| 5 | Worth the friction? | Mooted — the analogous mechanism shipped for renders with no friction complaint |
+
+**Rejected candidates, now stale:** `/explorations/` subfolder, `[FINAL]` filename suffix, per-surface ADR. Precedent picked folder-based promotion; re-litigating is waste. Also stale: "the Claude Design handoff prompt template" as the rule's home — never located across two threads; in-repo surfaces are the practical lever.
+
+**Enforcement gap worth knowing:** `/pm-conversation-wrap` step 2d (visuals triage) fires on **permanent wrap only**, but `CLAUDE.md` defaults every wrap to temp — so it has effectively never run. Evidence: `docs/visuals/` has never been created, meaning no ADR or story promotion has ever happened. `/pm-sprint-wrap` Pass E carries the whole load.
+
+**Residual → `docs/backlog.md` Build-when** ("Design-bundle hygiene"): extend the folder map to cover `_incoming/` + `design/project/`, and add a bundle-triage step to Pass E. The original clutter is intact and measured: `docs/design/_incoming/tilesapp/` holds **78 files, 0 git-tracked**, including `drawer-explorations.jsx`, `nav-directions (archive).jsx`, `Build-a-Tracker v1 (archive).html` — stripped from `design/project/` on 2026-05-18 (`e66a5af`, `14135f0`) but never removed here. `handoff-drafts/` is at 29 files.
+
+Bounded deliverable with a natural trigger (next bundle drop) = backlog shape, not conversation shape.
 
 ---
 

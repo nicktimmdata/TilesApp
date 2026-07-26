@@ -1,7 +1,31 @@
 # Conversation handoff: design-rework-plan
 
-Wrapped: 2026-05-18 (temp)
+Wrapped: 2026-07-26 (permanent — supersedes 2026-05-18 temp wrap)
 Running doc: `docs/sessions/conversation-design-rework-plan/running.md`
+
+---
+
+## ⭐ Permanent-wrap audit (2026-07-26)
+
+All three "What's next" items below are closed or re-homed. 69 days idle since `f7ee6f7` (2026-05-18).
+
+**1. S6.12 dispatch gating — MOOT.** S6.12 shipped 2026-05-18; `docs/milestone-plan.md:26` carries the ✓; child thread `design-foundation-impl` permanently wrapped `eb3b03d` (2026-07-26) with its gate cleared.
+
+**2. `conversation-design-workflow` side-quest — CLOSED SEPARATELY.** Permanently wrapped 2026-07-26; its mechanism question was settled by `docs/visuals-lifecycle.md` three days after it wrapped. Residual filed as a Build-when.
+
+**3. dec-0009 Pillar-3 audit — RESOLVED, 3 landed / 0 missed / 0 partial.** The 3 partials this handoff flagged all closed when Xa shipped (`9be844b`, 2026-05-18); nobody recorded the verify-pass. Recorded now:
+
+| Target (`0009:17-19`) | Verdict | Evidence |
+|---|---|---|
+| `App.tsx` — drop `Alert.alert` "+ New", mount BottomSheet picker | ✅ landed | `App.tsx:37` imports `PickerSheet`; `:563` `<PickerSheet visible={pickerVisible}`; zero `"+ New"` hits (surviving `Alert.alert` at `:215/:238/:251` are NFC flows) |
+| `src/components/picker/` — v2-only picker | ✅ landed | `PickerSheet.tsx:1-2` port note; `PickerCard.tsx:21`; `autoPickFor.ts:10`; no v1 dense-list file on disk |
+| `src/theme/tokens.ts` — verify `R.xl` / `SHADOW.lg` / `T.overlay` | ✅ landed | `tokens.ts:133` `xl: 16`; `:159-163` `shadow.lg`; `:48`+`:81` `overlay` |
+
+**Lock gone stale — flagged, not silently dropped.** This thread locked "BottomSheet stays ad-hoc inside `src/components/picker/`, no primitive extraction" (`handoff.md` below, and `running.md` 2026-05-18). It now lives at `src/components/BottomSheet.tsx` with 6 consumers — `PickerSheet.tsx:21`, `CreateItem.tsx:17`, `LogDetailSheet.tsx:24`, `FieldDetailSheet.tsx:9`, `AddFieldSheet.tsx:7`, `GoalEditorSheet.tsx:14`. The lock's own "extract on third consumer" escape hatch fired long ago; the extraction was correct, the lock text just never caught up.
+
+**S6.15+ swap queue — RE-HOMED TO BACKLOG.** None of the 7 surfaces (ItemDetail / Calendar / Notes / Settings / Pin+Checklist / Views / Builder) shipped; the project jumped S6.13 → S6.14 → S7 → S7.8. This thread's `running.md` held the only itemized list, so it is now filed in `docs/backlog.md` Needs-triage together with the `milestone-plan.md:27` drift (no ✓ for S6.13/S6.14 despite `f9b2786` / `1aa78be`). `/pm-sprint-wrap` owns `milestone-plan.md` — fold both in at the next wrap.
+
+De-facto successor for design-swap work is `conversation-bottom-sheet-ux-pattern`.
 
 ---
 

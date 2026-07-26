@@ -11,7 +11,9 @@ Last resumed: 2026-05-20
 
 Side-quest to rework `/pm-sprint-start` skill to bake in HTML-mock rendering at Step 3 / Step 3.5 — for any planned UI surface lacking an existing design artifact, dispatch a sonnet subagent to render a mock at `docs/design/handoff-drafts/<slug>.html` BEFORE plan locks. User confirmed this pattern after the landing-current.html test render on 2026-05-20 ("literally perfect" quality bar).
 
-**Status:** not started. Conversation doc opened reactively during M1-S7 sprint-start so user can pick up the rework in a fresh chat. Main thread continues w/ S7 implementation using ad-hoc subagent dispatch until this rework lands.
+**Status:** SHIPPED 2026-05-21 in `5565e55` (605 insertions / 9 files) — corrected 2026-07-26 at permanent wrap; this line read "not started" for 66 days after the work landed. See `handoff.md` audit block.
+
+**Original status at open:** not started. Conversation doc opened reactively during M1-S7 sprint-start so user can pick up the rework in a fresh chat. Main thread continues w/ S7 implementation using ad-hoc subagent dispatch until this rework lands.
 
 **Trigger:** 2026-05-20 M1-S7 sprint-start. User asked to bake the pattern into the skill rather than re-explain it every sprint.
 

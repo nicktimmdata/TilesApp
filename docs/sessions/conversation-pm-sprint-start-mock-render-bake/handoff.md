@@ -1,7 +1,26 @@
 # Conversation handoff: pm-sprint-start-mock-render-bake
 
-Wrapped: 2026-05-21 (temp)
+Wrapped: 2026-07-26 (permanent — supersedes 2026-05-21 temp wrap)
 Running doc: `docs/sessions/conversation-pm-sprint-start-mock-render-bake/running.md`
+
+---
+
+## ⭐ Permanent-wrap audit (2026-07-26)
+
+**Closed because the goal shipped — in the same commit that temp-wrapped the thread.** `5565e55` (2026-05-21) both wrapped this thread and landed the entire feature: 605 insertions across 9 files.
+
+`running.md:14` said "**Status:** not started" for 66 days and was simply never updated after the work landed. That stale line caused this thread to be reported as unstarted process work in a 2026-07-26 restart brief. Line corrected at this wrap.
+
+**Verified shipped:**
+- `.claude/skills/pm-sprint-start/SKILL.md:165` — `### Step 3.5 — Map plan to design files` exists; `:204` routes `NO DESIGN` surfaces to `/pm-render-companion` before plan lock. That is verbatim the thread's goal.
+- Exercised in 4 real sprints — `## Design mapping` blocks in `M1-S6.11-prep.md:130`, `M1-S7.5-prep.md:119`, `M1-S7.6-prep.md:114`, `M1-S7.8-prep.md:71`. `M1-S7.8-prep.md:88` records the gate firing *and being declined*, so the protocol works in both directions.
+- All 6 "open work" questions (`running.md:31-36`) are answered inside `pm-render-companion/SKILL.md` — scope/scale `:71`, acceptance gate `:102`, briefing template `:227`, failure fallback `:241`, iteration loop `:248`.
+
+**Routed to backlog at this wrap:**
+- ADR for render-companion architecture — the "defer until 2-3 sprints" condition is met at 4. → Needs-triage.
+- `visuals-lifecycle.md` cross-links from `CLAUDE.md` / `workflow.md` / `design/README.md` — grep returns zero hits in all three. Folded into the design-bundle-hygiene Build-when entry.
+
+**Standing risk (not this thread's to fix):** `PM-SKILL-UPDATE-PLAN.md:56,72` marks Step 3.5 and `pm-render-companion` as **PRESERVE** — a blind template re-render would delete both.
 
 ---
 

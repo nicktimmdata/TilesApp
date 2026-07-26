@@ -354,6 +354,32 @@ Pointers: `docs/user-stories/018-custom-recurrence-intervals.md` (US-018); `docs
 
 ## Build-when items
 
+### `pm-dogfood-triage` — fill stub internals
+
+**Trigger:** `docs/dogfooding-log.md` crosses ~5 entries (the skill's own triage heuristic), OR the first time a real triage run is attempted — whichever lands first. Currently 2 entries.
+
+**Today:** `.claude/skills/pm-dogfood-triage/SKILL.md:10` carries a live `Status: barebones` marker; the skill is a 65-line stub that has never fired. `PM-SKILL-UPDATE-PLAN.md:63` classifies it VOCAB-ONLY against the template — that treatment changes wording, not the missing internals, so the template merge will not fill this gap.
+
+**Migration path:** write the triage flow proper — read the log, cluster by surface, route each cluster (backlog / brainstorm / sprint-prep / drop), stamp `→ triaged` markers back onto log entries. Model on `/pm-dogfood-add`'s shape, which is complete and fired cleanly on 2026-07-26.
+
+This is the sole surviving deliverable of `conversation-skill-refinement-watch` (permanently wrapped 2026-07-26); the other 3 watched skills are dispositioned LEAVE / LEAVE / REBUILD by `PM-SKILL-UPDATE-PLAN.md:66,70,54`.
+
+---
+
+### Design-bundle hygiene — `_incoming/` in the folder map + sprint-wrap bundle triage
+
+**Trigger:** next Claude Design bundle drop into `docs/design/_incoming/`.
+
+**Today:** `docs/design/_incoming/tilesapp/` holds **78 files, 0 git-tracked**, including the exact dead artboards that triggered the original thread — `drawer-explorations.jsx`, `nav-directions (archive).jsx`, `Build-a-Tracker v1 (archive).html`. Those were stripped from `docs/design/project/` on 2026-05-18 (`e66a5af`, `14135f0`) but survive untouched in `_incoming/`. `docs/visuals-lifecycle.md:11-22` governs `handoff-drafts/` → `project/` → `visuals/` → `sessions/*/visuals/` and omits `_incoming/` entirely, so no owner, no triage step, no lapse-catcher.
+
+**Migration path:** (a) extend the `visuals-lifecycle.md` folder map to cover `_incoming/` and `design/project/`; (b) add a bundle-triage step to `/pm-sprint-wrap` Pass E that audits `docs/design/project/CLAUDE.md`'s canonical list against what's on disk. Mechanism is already settled by precedent — folder-based promotion, not `/explorations/` or `[FINAL]` filename suffixes.
+
+Related process gap worth noting: `/pm-conversation-wrap` step 2d (visuals triage) fires on **permanent wrap only**, but every wrap defaults to temp — so it has effectively never run. `docs/visuals/` has never been created. `/pm-sprint-wrap` Pass E is carrying the whole load.
+
+This is the sole surviving deliverable of `conversation-design-workflow` (permanently wrapped 2026-07-26).
+
+---
+
 ### Wire recurrence materialization to the production tap path
 
 **Trigger:** before any per-occurrence / per-slot feature is dogfooded — streaks-per-slot, "did I take the *noon* dose," occurrence-level skip/backfill, occurrence calendar overlay. Also the moment a recurring routine's tap is expected to create occurrence history. Currently nothing depends on it because nothing reaches it.
