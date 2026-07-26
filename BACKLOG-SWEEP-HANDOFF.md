@@ -59,9 +59,29 @@ exact dead artboards that a whole conversation thread (`design-workflow`) was op
 `docs/visuals-lifecycle.md:11-22` defines the folder map for `handoff-drafts/` → `project/` → `visuals/` →
 `sessions/*/visuals/`. **`_incoming/` appears nowhere in it.** No owner, no triage step, no lapse-catcher.
 
-**Your decision:** are the 78 files (a) safe to delete since the winners were already promoted to `design/project/`,
-(b) worth keeping as an untracked local scratch area, or (c) worth archiving somewhere explicit? They're untracked, so
-git won't save you — check before deleting.
+**The decision is smaller than 78 files.** Inventory taken 2026-07-26:
+
+- **55 of 78 are duplicates by filename** of files already in `docs/design/project/`. The promotion happened; the source
+  copies were never cleaned. Safe deletes.
+- **23 are unique**, and they sort into three piles:
+  - **14 chat transcripts** — `chats/chat1.md` … `chat15.md`. Likely the only surviving record of the Claude Design
+    conversations. **This is the actual call to make.**
+  - **7 design artifacts, mostly self-labelled dead** — `Build-a-Tracker v1 (archive).html`,
+    `nav-directions (archive).jsx`, `TilesApp Menus (archive).html`, `drawer-explorations.jsx`, plus three
+    `TilesApp Theming` variants (v1 / standalone / standalone-src).
+  - **2 loose files** — `tilesapp/README.md` (bundle preamble) and `project/builder-screens.jsx`.
+
+**Check `builder-screens.jsx` before deciding anything.** It carries no "(archive)" marker and has no counterpart in
+`design/project/` — so it may be unpromoted work rather than a reject. Everything else in the unique list either names
+itself archive/v1 or is a transcript.
+
+**So the real question is:** keep the 14 transcripts (and if so, where — `docs/design/chats/`? out of the repo?), or drop
+them? The other 64 files sort themselves once that's answered.
+
+Folder counts for reference: `_incoming/tilesapp/` 1 · `chats/` 15 · `project/` 52 · `project/uploads/` 10.
+By type: 30 `.jsx` · 25 `.md` · 17 `.html` · 3 `.js` · 2 `.png` · 1 `.json`.
+
+**Nothing here is tracked by git — deletions are unrecoverable.** Copy anything uncertain out first.
 
 **Do:** whichever you pick, then add `_incoming/` to the `visuals-lifecycle.md` folder map with a one-line rule so the
 next bundle drop has a defined destiny.
@@ -115,11 +135,32 @@ and the S7.8 hybrid prompt resolver all postdate it). Re-derive from the actual 
 
 So the app writes a behavior whose catalog row was deleted.
 
-**Severity: low, unverified.** `behavior_types` has no non-test reader in `src/` today, so nothing is known to break at
-runtime. This is a spec/seed integrity problem, not a live bug — confirm that before spending time on it.
+**What the row actually is.** `behavior_types` is described at `migration_001_init.sql:20` as "canonical metadata
+(defaults, JSON Schema, UI hints) for each behavior," with per-item overrides in `items.behavior_config` merged at read
+time. The deleted row was one line in `migration_002`:
 
-**Your decision:** (a) restore the `bt-list` row via a new append-only migration (migrations are append-only per Critical
-Rule 5 — do NOT edit 006), or (b) amend dec-0017 to drop `list` from the catalog and treat it as a non-catalog behavior.
+```sql
+('bt-list', 'list', 'Container for other items.', '{}', NULL, NULL, ...)
+```
+
+Empty schema, null hints, one description string. So this is a **metadata row, not a feature** — restoring it is cheap.
+
+**It looks like collateral damage, not an intentional retirement.** `migration_006:17` deleted `list` alongside
+`recurring_habit` and `checklist` — but those two were genuinely retired by dec-0017, whereas `list` **stayed in the
+locked catalog**: `dec-0017:14` reads "Post-reshape catalog = 8 behaviors total: scheduled, completable, **list**,
+alertable, countable, date-bounded, count-bounded, per-log-fields."
+
+**Severity: low, unverified.** `behavior_types` has no non-test reader in `src/` today, so the read-time merge path isn't
+wired to anything. The row would only start mattering when something actually reads behavior defaults. Confirm that
+before spending time here.
+
+**Your decision:**
+- **(a) Restore** — new append-only migration re-inserting the one row in the same shape. Migrations are append-only per
+  Critical Rule 5; **do NOT edit 006**. Straightforward, and matches the locked catalog.
+- **(b) Amend dec-0017** to drop `list` from the 8-behavior catalog. Harder to defend: it means arguing lists aren't a
+  behavior while `src/lib/pickerPresets.ts:23` still writes `behaviors: ['list']` on every list created.
+
+Leaning (a) unless you have a reason lists shouldn't carry behavior metadata.
 
 **Done when:** the three sources agree, and whichever way you go is recorded in dec-0017.
 
