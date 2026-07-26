@@ -1,73 +1,88 @@
 # Conversation handoff: logging-history-tile
 
-Wrapped: 2026-05-24 (temp)
+Wrapped: 2026-07-26 (permanent)
 Running doc: `docs/sessions/conversation-logging-history-tile/running.md`
+Child thread: `conversation-bottom-sheet-ux-pattern` (spun off 2026-05-24 from smoke finding #4 — still live)
 
 ---
 
 ## What's done
 
-- Spec'd + designed end-user-friendly logging history surface across 3 UI surfaces — Past Logs tile on ItemDetail body, View-all list (reworked ItemHistory route), Log detail bottom sheet.
-- All 6 review decisions locked: tile content (no fields v1), flat view-all (no day groups), Developer-view toggle name, modal field order (Item→Action→Time→Source→Fields), modal CTAs (Ghost Edit + Ghost Delete), 50/page pagination.
-- v1 + v2 mocks rendered at `docs/design/handoff-drafts/20260523_*` (sync'd to GDrive); v2 approved.
-- S7.6 sprint container opened: `docs/sessions/M1-S7.6-prep.md` (commit `756e027`).
-- S7.6 build shipped via subagent (commits `a4bb868` initial + `194073e` tsc fix + `3a1b2f6` collapse-by-actioned_at v2 fix). 5 src files: `src/lib/collapseLogs.ts` (new), `src/components/LogDetailSheet.tsx` (new), `src/components/ItemDetail/PastLogsTile.tsx` (new), `src/screens/ItemHistory.tsx` (rewrite to dual-mode), `src/screens/ItemDetail.tsx` (mount tile), `App.tsx` (route plumbing).
-- tsc clean. Jest 385/412 — 27 failures are pre-existing TZ-assertion drift (Bucket A) + 2 suite-pollution carry; zero new failures from S7.6.
-- Backlog Build-when entry filed for the TZ test sync (`docs/backlog.md` top of Build-when section).
-- M1-S7.7-prep.md stub created as buffer for S7.6 phone-smoke bug-fix findings.
+- Spec'd + designed end-user-friendly logging history across 3 surfaces — Past Logs tile on ItemDetail body, View-all list (reworked ItemHistory route), Log detail bottom sheet.
+- All 6 review decisions locked: tile content (no fields v1), flat view-all (no day groups), `Developer view` toggle name, modal field order (Item→Action→Time→Source→Fields), modal CTAs (Ghost Edit + Ghost Delete), 50/page pagination.
+- v1 + v2 mocks rendered; v2 approved and drove the build.
+- M1-S7.6 shipped: `a4bb868` (initial) + `194073e` (tsc fix) + `3a1b2f6` (collapse-by-`actioned_at` + header copy).
+- **Phone smoke completed** (batch 1, 2026-05-24) — 4 findings logged to `docs/sessions/M1-S7.7-prep.md`.
+- **Findings 1–3 fixed** in `1d2e7c8` ("S7.6 fix: 12h AM/PM + fields prompt + log detail"): `formatTime12h` / `formatDateTime12h` helpers added at `src/lib/dates.ts:50,60`; ItemDetail tap-to-log now routes through the fields-capture path; LogDetailSheet redundant-rows re-verified.
+- **Finding 4** (bottom-sheet keyboard/textbox friction) spun into child thread `bottom-sheet-ux-pattern` → became M1-S7.8. Not this thread's scope.
+- Backlog Build-when entry filed for TZ test-assertion sync (`docs/backlog.md`).
 
 ## What's next
 
-- **User:** complete S7.6 phone smoke on dev-client APK. Log bugs as found into `docs/sessions/M1-S7.7-prep.md` `## Forward-plan notes` (or `/pm-dogfood-add` then triage).
-- **Resume here** via `/pm-conversation-resume logging-history-tile` when smoke completes — either to (a) wrap permanent if smoke passes, or (b) decide whether bug fixes ship in S7.6 or get punted to S7.7.
+Nothing in this thread. Live work moved to the child:
+
+- **`conversation-bottom-sheet-ux-pattern`** — M1-S7.8 impl complete, **smoke owed** (`777fc23`, `91b2f0c`). Resume via `/pm-conversation-resume bottom-sheet-ux-pattern`.
+- Two drift flags left unactioned (see Drift flags below) — neither blocks anything shipped.
 
 ## Files touched
 
-- `docs/sessions/conversation-logging-history-tile/running.md` — full spec + decision history
+- `docs/sessions/conversation-logging-history-tile/running.md` — full spec + decision history (corpus record)
 - `docs/sessions/M1-S7.6-prep.md` — sprint prep (canonical exec spec)
-- `docs/sessions/M1-S7.7-prep.md` — bug-fix buffer
-- `docs/design/handoff-drafts/20260523_1832_logging-history-tile_past-logs-and-view-all.html` — v1 mock
-- `docs/design/handoff-drafts/20260523_1840_logging-history-tile_cta-style-compare.html` — CTA style aid
-- `docs/design/handoff-drafts/20260523_2203_logging-history-tile_past-logs-and-view-all-v2.html` — v2 mock (approved)
+- `docs/sessions/M1-S7.7-prep.md` — smoke-finding buffer (findings 1–3 now resolved; #4 migrated to S7.8)
+- `docs/design/project/s7.6-past-logs-and-view-all.html` — v2 mock, promoted from staging
 - `docs/backlog.md` — Build-when "Sync tz-sensitive test assertions"
-- `src/lib/collapseLogs.ts`, `src/components/LogDetailSheet.tsx`, `src/components/ItemDetail/PastLogsTile.tsx`, `src/screens/ItemHistory.tsx`, `src/screens/ItemDetail.tsx`, `App.tsx`
+- `src/lib/collapseLogs.ts`, `src/components/LogDetailSheet.tsx`, `src/components/ItemDetail/PastLogsTile.tsx`, `src/screens/ItemHistory.tsx`, `src/screens/ItemDetail.tsx`, `App.tsx`, `src/lib/dates.ts`
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-logging-history-tile/handoff.md` (this file)
-2. `docs/sessions/conversation-logging-history-tile/running.md` (locked decisions)
-3. `docs/sessions/M1-S7.6-prep.md` (sprint exec spec)
-4. `docs/sessions/M1-S7.7-prep.md` (bug-fix buffer — read after user logs findings)
-5. `docs/design/handoff-drafts/20260523_2203_logging-history-tile_past-logs-and-view-all-v2.html` (visual reference)
-6. `src/screens/ItemHistory.tsx` + `src/lib/collapseLogs.ts` (collapse contract)
+1. This handoff
+2. `docs/sessions/conversation-bottom-sheet-ux-pattern/handoff.md` — where the live work went
+3. `docs/design/project/s7.6-past-logs-and-view-all.html` — visual reference for shipped surfaces
+4. `src/lib/collapseLogs.ts` + `src/screens/ItemHistory.tsx` — collapse contract
+5. `docs/sessions/conversation-logging-history-tile/running.md` — decision history if re-litigating
 
 ## Key locked conventions / decisions
 
-- **Collapse contract:** `field_set` rows w/ same `actioned_at` ms = 1 user action. End-user view collapses; Developer view shows raw. Group representative prefers `pd_name === 'pd-tap'`. Source: `src/lib/collapseLogs.ts`.
-- **Dual-mode ItemHistory:** Developer view OFF = readable rows + collapsed; ON = preserves S7.5 debug surface (event_type bullets + filter chips + lifecycle rows).
-- **LogDetailSheet skip-list:** `pd-tap` + `pd-actioned_at` not rendered as Fields rows (already represented by Action + Time rows).
-- **PAGE_SIZE 50** (was 200) in ItemHistory.
-- **Header copy:** `Past logs` not `History`.
+- **Collapse contract** — `field_set` rows sharing an `actioned_at` ms = one user action. End-user view collapses; Developer view shows raw. Group representative prefers `pd_name === 'pd-tap'`. Source: `src/lib/collapseLogs.ts`.
+- **Dual-mode ItemHistory** — Developer view OFF = readable collapsed rows; ON = preserves the S7.5 debug surface (event_type bullets + filter chips + lifecycle rows).
+- **LogDetailSheet skip-list** — `pd-tap` + `pd-actioned_at` not rendered as Fields rows (represented by Action + Time rows). `LogDetailSheet.tsx:111` `SKIP_PD`.
+- **12-hour time is the user-facing default** — via `formatTime12h` / `formatDateTime12h` in `src/lib/dates.ts`. Do not hardcode per surface.
+- **PAGE_SIZE 50** in ItemHistory (was 200).
+- **Header copy:** `Past logs`, not `History`.
 
 ## Out of scope (queued separate)
 
-- `withFields` tile variant (Migraine flavor — designer pattern exists in `itemdetail-modules.jsx:384` `withFields` prop, not wired). Lands when `per-log-fields` item shows up in dogfood w/ complaint.
-- `pd-ui-tiles` per-item persistence (tile arrangement). Deferred per `02-item-detail-tiles.md:75`.
-- HistoryStrip tile (30-day heatmap). Separate tile, separate sprint.
-- Edit / Delete log behavior. CTAs ghost-render in modal but tap = no-op + "Coming soon" toast. Lands in S7.7 or S8.1.
-- Backfill UX (US-016). Deferred to S8.2 per `M1-S8.2-prep.md` forward-plan.
-- Bucket A — TZ test sync. Filed: `docs/backlog.md` Build-when "Sync tz-sensitive test assertions". Trigger: before S8.1 open.
+- `withFields` tile variant (Migraine flavor) — designer pattern at `itemdetail-modules.jsx:384` `withFields`, not wired. Trigger: a `per-log-fields` item shows up in dogfood with a complaint.
+- `pd-ui-tiles` per-item tile-arrangement persistence — deferred per `02-item-detail-tiles.md:75`.
+- HistoryStrip tile (30-day heatmap) — separate tile, separate sprint.
+- **Delete-log CTA** — still ghost-render + no-op. (Edit CTA graduated in S7.8 `3339250`.) `occurrence_id` supersede semantics for edits deferred pending ADR.
+- Backfill UX (US-016) — deferred to S8.2 per `M1-S8.2-prep.md`.
+- TZ test-assertion sync — `docs/backlog.md` Build-when.
 
 ## Affected-files verification (Pillar 3)
 
-No ADRs locked in this thread — all 6 decisions were component-shape choices (UI composition), not architectural decisions. Manifest audit skipped. (Candidate ADR surfaced under Drift flags below — user call.)
+No ADRs locked, amended, or drafted in this thread — all 6 decisions were component-shape choices (UI composition), not architectural. No `affected_files` manifests to audit.
+
+Totals: `0 landed / 0 missed / 0 partial` (N/A).
 
 ## Drift flags surfaced
 
-- `docs/ui-map.md` — Past Logs tile + LogDetailSheet are new ItemDetail surfaces; ItemHistory now dual-mode. Update recommended at next wrap (or fold into S7.7 wrap).
-- `CONTEXT.md` §7 — `collapseByActionedAt()` introduces a new derivation pattern ("group field_set by `actioned_at` for user-perceivable action grouping"). Worth a 2-line convention note. User call.
-- `docs/decisions/` — candidate ADR for "Logging history surface architecture: dual-mode ItemHistory + collapse-by-actioned_at + shared LogDetailSheet". Lean: skip ADR; this is component-shape, not architecture. Surface for redirect if user disagrees.
+Both re-verified as **still open** at wrap (2026-07-26). Neither blocks shipped behavior; recorded rather than fixed.
+
+- `docs/ui-map.md:132` — **factually stale.** Entry still describes ItemHistory as the S7.5 debug-only surface and closes with "the end-user-friendly Past Logs / History Strip tile … is a separate follow-up." Past Logs shipped in S7.6; ItemHistory is now dual-mode. Needs: rewrite that sentence, add PastLogsTile + LogDetailSheet entries. (Note: `4aa1a17` added a Creation-entries section for dec-0026 but did not touch line 132.)
+- `CONTEXT.md` §7 — no convention note for `collapseByActionedAt()`. The "group `field_set` by `actioned_at` for user-perceivable action grouping" derivation pattern is load-bearing across three surfaces but undocumented. Needs: 2-line note. Announce-first before writing.
+- `docs/decisions/` — candidate ADR "Logging history surface architecture" considered and **declined**: component-shape, not architecture. Recorded here so it isn't re-surfaced.
+
+## Visuals
+
+- `20260523_2203_logging-history-tile_past-logs-and-view-all-v2.html` → **promoted to UI** as `docs/design/project/s7.6-past-logs-and-view-all.html`
+- `20260523_1832_logging-history-tile_past-logs-and-view-all.html` → **deleted** (superseded by v2)
+- `20260523_1840_logging-history-tile_cta-style-compare.html` → **deleted** (scratch decision aid; CTA choice locked)
+
+GDrive `Claude/TilesApp/handoff-drafts/` mirror cleared for all three (mirror is in-flight staging only).
+
+Totals: `1 promoted / 0 kept / 2 deleted`.
 
 ## Suggested startup prompt for new chat
 
-> Resume `logging-history-tile` via `/pm-conversation-resume logging-history-tile`. Phone smoke for M1-S7.6 in progress; bug findings should land in `docs/sessions/M1-S7.7-prep.md`. Read handoff first, then decide: wrap permanent (smoke clean) OR fix bugs in S7.6 OR push to S7.7. Source: this handoff.
+> `logging-history-tile` is permanently wrapped — M1-S7.6 shipped, smoked, and its findings fixed. Don't reopen it. Live work is the child thread: `/pm-conversation-resume bottom-sheet-ux-pattern` (M1-S7.8 impl complete, phone smoke owed). Two unactioned drift flags sit in `docs/sessions/conversation-logging-history-tile/handoff.md` — `docs/ui-map.md:132` is factually stale and worth folding into the next doc pass.
