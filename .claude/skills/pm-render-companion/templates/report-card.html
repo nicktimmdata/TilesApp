@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{{REPORT_TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background: #f6f8fa; color: #0e1a26;
+  font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  padding: 24px 16px 56px;
+}
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+/* ---- page header ---- */
+.page-header { padding-bottom: 18px; border-bottom: 1px solid #e2e8ef; margin-bottom: 22px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #6b7a8c; margin-bottom: 6px; }
+.page-header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 10px; }
+.env { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.env span { font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #3a4a5c; background: #eef2f5; border: 1px solid #e2e8ef; border-radius: 5px; padding: 3px 8px; }
+
+/* ---- needs-you strip: cards with Review M/H, hoisted to the top ---- */
+.needsyou { background: #fff; border: 1px solid #e2c9a8; border-left: 3px solid #d9a441; border-radius: 9px; padding: 14px 18px; margin-bottom: 22px; }
+.needsyou .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #8a5a12; margin-bottom: 8px; }
+.needsyou ol { margin: 0; padding-left: 18px; }
+.needsyou li { font-size: 14px; margin-bottom: 5px; }
+.needsyou li:last-child { margin-bottom: 0; }
+.needsyou a { color: #0e1a26; }
+
+/* ---- scoreboard ---- */
+.scoreboard { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.score { font-size: 12.5px; font-family: "JetBrains Mono", monospace; padding: 6px 12px; border-radius: 7px; border: 1px solid #e2e8ef; background: #fff; }
+.score b { font-weight: 600; }
+.score.pass b { color: #1f6f6a; }
+.score.fail b { color: #b84a3e; }
+.score.skip b { color: #6b7a8c; }
+
+/* ---- card ---- */
+.card { background: #fff; border: 1px solid #e2e8ef; border-radius: 12px; box-shadow: 0 1px 2px rgba(14,26,38,0.04); overflow: hidden; margin-bottom: 22px; }
+.card.skipped { background: #fbfcfd; border-style: dashed; }
+.card.skipped .card-head h2 { color: #6b7a8c; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid #eef2f5; }
+.card-head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.1px; }
+.card-head .sub { font-size: 12.5px; color: #6b7a8c; margin-top: 3px; font-family: "JetBrains Mono", monospace; }
+.pills { display: flex; gap: 6px; flex: none; }
+
+.pill { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+.pill.pass    { color: #1f6f6a; background: #dceeed; border: 1px solid #b9dedb; }
+.pill.fail    { color: #b84a3e; background: #f7e0dd; border: 1px solid #eec6c0; }
+.pill.partial { color: #8a5a12; background: #faeeda; border: 1px solid #ecd8b4; }
+.pill.skip    { color: #6b7a8c; background: #eef2f5; border: 1px solid #dde4ec; }
+.pill.needsyou{ color: #8a5a12; background: #fff; border: 1px solid #d9a441; }
+
+.block { padding: 16px 20px; border-bottom: 1px solid #eef2f5; }
+.block:last-child { border-bottom: 0; }
+.block-label { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #6b7a8c; margin-bottom: 9px; }
+
+/* ---- dials: Effort / Reach / Impact / Review ---- */
+.dials { display: flex; flex-wrap: wrap; gap: 8px; }
+.dial { flex: 1 1 250px; min-width: 220px; display: flex; align-items: baseline; gap: 9px; border: 1px solid #e2e8ef; border-radius: 8px; padding: 9px 12px; background: #fbfcfd; }
+.dial.review { border-color: #dde4ec; background: #fff; }
+.dial.review.flag { border-color: #e2c9a8; background: #fdf9f1; }
+.dial .name { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6b7a8c; min-width: 60px; }
+.dial .lvl { font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 5px; }
+.lvl.s { color: #1f6f6a; background: #dceeed; }
+.lvl.m { color: #8a5a12; background: #faeeda; }
+.lvl.l { color: #b84a3e; background: #f7e0dd; }
+.dial .why { font-size: 12.5px; color: #3a4a5c; }
+
+/* ---- criteria ---- */
+ul.crit { list-style: none; }
+ul.crit li { position: relative; padding-left: 26px; margin-bottom: 7px; font-size: 14.5px; }
+ul.crit li:last-child { margin-bottom: 0; }
+ul.crit li::before { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 700; }
+ul.crit li.ok::before { content: "\2713"; color: #2a8c87; }
+ul.crit li.no::before { content: "\2717"; color: #b84a3e; }
+ul.crit li.na::before { content: "\2013"; color: #9aa6b4; }
+ul.crit li .why { color: #6b7a8c; font-size: 13px; display: block; margin-top: 1px; }
+
+p.finding { font-size: 14.5px; margin-bottom: 10px; }
+p.finding:last-child { margin-bottom: 0; }
+code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: #eef2f5; border: 1px solid #e2e8ef; border-radius: 4px; padding: 1px 5px; }
+
+/* ---- forks: the actual review surface ---- */
+.fork { border: 1px solid #e2e8ef; border-left: 3px solid #7a8fa6; background: #f8fafc; padding: 12px 15px; border-radius: 0 8px 8px 0; margin-bottom: 10px; }
+.fork.live { border-left-color: #d9a441; background: #fdf9f1; border-color: #e8dcc6; }
+.fork:last-child { margin-bottom: 0; }
+.fork .q { font-size: 13.5px; font-weight: 600; color: #0e1a26; margin-bottom: 7px; }
+.fork .opts { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.fork .opt { font-size: 12.5px; border: 1px solid #dde4ec; background: #fff; border-radius: 6px; padding: 4px 10px; color: #6b7a8c; }
+.fork .opt.chosen { border-color: #2a8c87; background: #dceeed; color: #1f6f6a; font-weight: 600; }
+.fork .rationale { font-size: 13px; color: #3a4a5c; }
+.fork .ns { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #1f6f6a; background: #dceeed; border-radius: 4px; padding: 1px 6px; margin-left: 5px; }
+
+.note { border-left: 3px solid #d9a441; background: #fdf7ec; padding: 11px 14px; border-radius: 0 7px 7px 0; font-size: 13.5px; color: #3a4a5c; margin-top: 10px; }
+.note strong { color: #0e1a26; }
+
+/* ---- evidence ---- */
+.shots { display: flex; gap: 20px; flex-wrap: wrap; }
+.shot { flex: 1 1 300px; min-width: 260px; }
+.shot .cap { font-size: 12px; color: #6b7a8c; font-family: "JetBrains Mono", monospace; margin-bottom: 8px; }
+.shot .cap b { color: #0e1a26; font-weight: 600; }
+.shot img { width: 100%; max-width: 340px; display: block; border: 1px solid #c9d2dc; border-radius: 12px; box-shadow: 0 10px 26px rgba(14,26,38,0.10); }
+.shot .verdict { font-size: 12.5px; margin-top: 9px; max-width: 340px; color: #3a4a5c; }
+.shot .verdict .hl { color: #1f6f6a; font-weight: 600; }
+
+.foot { font-size: 12px; color: #9aa6b4; font-family: "JetBrains Mono", monospace; padding-top: 6px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="page-header">
+    <div class="eyebrow">{{SHAPE}} &middot; {{CONVO_SLUG}}</div>
+    <h1>{{REPORT_TITLE}}</h1>
+    <div class="env">{{ENV_CHIPS}}</div>
+  </div>
+
+  <!-- NEEDS YOU: include only when >=1 card scores Review M or H. Links to those cards. -->
+  <div class="needsyou">
+    <div class="lbl">Wants your opinion</div>
+    <ol>
+      <li><a href="#card-n">{{ONE_LINE_FORK}}</a></li>
+    </ol>
+  </div>
+
+  <!-- SCOREBOARD: omit unless 3+ cards -->
+  <div class="scoreboard">
+    <div class="score pass"><b>N</b> passed</div>
+    <div class="score fail"><b>N</b> failed</div>
+    <div class="score skip"><b>N</b> not reached</div>
+  </div>
+
+  <!-- ============ CARD ============
+       LOG shape keeps:    card-head, Ask, Dials, Result, Evidence.
+       REVIEW shape adds:  Criteria block, Forks block, Forward note, needsyou pill.
+       Not reached:        class="card skipped" + pill.skip.
+       A card scoring Review M/H MUST carry a Forks block naming the live alternative.
+       A card scoring Review S may omit it entirely.
+  -->
+  <div class="card" id="card-n">
+    <div class="card-head">
+      <div>
+        <h2>{{CARD_TITLE}}</h2>
+        <div class="sub">{{WHERE_IT_LIVES}}</div>
+      </div>
+      <div class="pills">
+        <div class="pill needsyou">Your call</div>
+        <div class="pill pass">Pass</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-label">The ask</div>
+      <p class="finding">{{ONE_LINE_PROBLEM_STATEMENT}}</p>
+    </div>
+
+    <div class="block">
+      <div class="block-label">At a glance</div>
+      <div class="dials">
+        <div class="dial"><span class="name">Effort</span><span class="lvl s">S</span><span class="why">{{WHAT_IT_COST}}</span></div>
+        <div class="dial"><span class="name">Reach</span><span class="lvl m">M</span><span class="why">{{SURFACES_TOUCHED}}</span></div>
+        <div class="dial"><span class="name">Impact</span><span class="lvl l">L</span><span class="why">{{DO_USERS_FEEL_IT}}</span></div>
+        <div class="dial review flag"><span class="name">Review</span><span class="lvl m">M</span><span class="why">{{SUBJECTIVITY}} &middot; {{DOGFOOD_VISIBILITY}} &middot; {{COST_TO_UNDO}}</span></div>
+      </div>
+    </div>
+
+    <!-- REVIEW shape only -->
+    <div class="block">
+      <div class="block-label">Criteria</div>
+      <ul class="crit">
+        <li class="ok"><span class="what">{{CHECK}}</span><span class="why">{{WHY_IT_MATTERS}}</span></li>
+        <li class="na"><span class="what">{{CHECK}}</span><span class="why">{{WHY_NOT_VERIFIED}}</span></li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <div class="block-label">Result</div>
+      <p class="finding">{{WHAT_HAPPENED_IN_PM_LANGUAGE}}</p>
+    </div>
+
+    <!-- REVIEW shape. Required when Review scores M/H. Show the fork, don't just score it. -->
+    <div class="block">
+      <div class="block-label">Your call</div>
+      <div class="fork live">
+        <div class="q">{{THE_QUESTION_THAT_WAS_DECIDED}}</div>
+        <div class="opts">
+          <span class="opt chosen">{{CHOSEN}}</span>
+          <span class="opt">{{ALTERNATIVE}}</span>
+        </div>
+        <div class="rationale">{{WHY_CHOSEN}}<span class="ns">NS-1</span></div>
+      </div>
+      <div class="note"><strong>Forward-looking.</strong> {{WHEN_TO_REVISIT}}</div>
+    </div>
+
+    <div class="block">
+      <div class="block-label">Evidence</div>
+      <div class="shots">
+        <div class="shot">
+          <div class="cap"><b>{{LABEL}}</b> &mdash; {{CONTEXT}}</div>
+          <img alt="{{ALT_TEXT}}" src="data:image/png;base64,{{BASE64}}" />
+          <div class="verdict">{{WHAT_TO_LOOK_AT}}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">{{HOW_VERIFIED}}</div>
+
+</div>
+</body>
+</html>

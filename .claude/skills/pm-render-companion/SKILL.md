@@ -126,6 +126,58 @@ Skill returns to caller:
 
 Caller decides what to do w/ the visual context.
 
+## Render type: verification report
+
+A named render type for "here's what I built / tested, and here's the proof." Distinct from decision aids and mocks: those answer a question *before* work, this reports *after* it. Skeleton lives at `templates/report-card.html` — copy it, fill the `{{SLOTS}}`, strip the blocks the tier doesn't use.
+
+**Audience is a busy PM.** Write at the altitude of principles and outcomes, not implementation. "Chose the reusable component over a one-off because three other sheets need it" — not "swapped `nativeAndroidSetting` 123 to abc." If a sentence only makes sense to someone holding the code, cut it.
+
+### Two tiers
+
+| | Quick | Full |
+|---|---|---|
+| Cards | usually 1 | 1 per test / surface |
+| The ask | 1 line | 1 line |
+| Dials | 4, level only | 4, level + one-line why |
+| Criteria block | omitted | required, **written before the run** |
+| Result | 1-2 sentences | 1-2 sentences |
+| Principles block | only if a real tension existed | required when a tradeoff was made |
+| Evidence | 1 screenshot | before/after per card |
+| Not-reached cards | omitted | required |
+| Render path | inline, ~15s, no subagent | inline or 1 subagent |
+
+Same skeleton both tiers — Full's extra blocks are additive. A Quick report upgrades to Full by filling blocks in, never by rewriting. Keep the tier label in the page-header eyebrow.
+
+### Which tier (don't deliberate — match the first row that fits)
+
+| Signal | Tier |
+|---|---|
+| Compiles-and-obvious, reversible, single file, nothing to see | **none** — one line in chat |
+| Needed a device / emulator / browser to believe it; ≤1 surface; no tradeoff worth recording | **Quick** |
+| Touches multiple surfaces, OR made a tradeoff someone could reverse later, OR closes a sprint / ADR item | **Full** |
+
+Quick tier exists to keep the floor low. If firing a report ever feels expensive enough to skip, the tier was wrong — drop to Quick rather than skipping.
+
+### The four dials
+
+Scored `S` / `M` / `L`, each with a one-line justification in Full.
+
+- **Effort** — what it cost to build. Proxy for "was this worth it."
+- **Reach** — how many layers / surfaces it touches. A storage change is high reach and invisible; a copy tweak is the reverse. Never merge this with Impact.
+- **Impact** — does the user actually feel it.
+- **Risk** — what bites later. Reversibility, schema commitment, blast radius on failure.
+
+### Rules that keep reports honest
+
+- **Criteria before the run.** Draft checks at plan time, fill results after. Criteria fitted to what you happened to observe produce reports that always pass and prove nothing. If a report is retroactive, say so in the footer.
+- **Not-reached gets a card.** `class="card skipped"` + `pill.skip`. Five green cards read as full coverage; silence about untested surfaces is a false claim.
+- **Partial is a verdict.** Use `pill.partial` when it works but a caveat is outstanding. Don't round up to Pass.
+- **Principles cite the North Star.** Tension notes carry an `NS-n` chip. Over time these become the trail of where values were actually traded off — worth more than the test results.
+
+### Naming
+
+`{YYYYMMDD_HHMM}_{convo_slug}_report-{topic}.html` — dual-write to repo staging + Drive per the standard paths. Screenshots embed as base64 data URIs so the file is self-contained and survives being moved or shared.
+
 ## Briefing template (for subagent dispatches)
 
 Every subagent dispatch from this skill includes these 5-7 sections in the prompt:
