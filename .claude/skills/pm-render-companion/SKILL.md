@@ -130,49 +130,95 @@ Caller decides what to do w/ the visual context.
 
 A named render type for "here's what I built / tested, and here's the proof." Distinct from decision aids and mocks: those answer a question *before* work, this reports *after* it. Skeleton lives at `templates/report-card.html` — copy it, fill the `{{SLOTS}}`, strip the blocks the tier doesn't use.
 
-**Audience is a busy PM.** Write at the altitude of principles and outcomes, not implementation. "Chose the reusable component over a one-off because three other sheets need it" — not "swapped `nativeAndroidSetting` 123 to abc." If a sentence only makes sense to someone holding the code, cut it.
+**Audience is a busy PM.** Write at the altitude of principles and outcomes, not implementation. If a sentence only makes sense to someone holding the code, cut it.
 
-### Two tiers
+### Two shapes — split on decisions, not on size
 
-| | Quick | Full |
+The question is not "how big was the work" but **"is there anything here the PM might disagree with."** A large mechanical job produces a smaller artifact than a small contested one.
+
+| | Log | Review |
 |---|---|---|
-| Cards | usually 1 | 1 per test / surface |
+| Means | work happened, no live forks | a call was made you might have made differently |
+| Cards | 1 per unit of work | 1 per test / surface / decision |
 | The ask | 1 line | 1 line |
-| Dials | 4, level only | 4, level + one-line why |
+| Dials | 4, level + why | 4, level + why |
 | Criteria block | omitted | required, **written before the run** |
 | Result | 1-2 sentences | 1-2 sentences |
-| Principles block | only if a real tension existed | required when a tradeoff was made |
+| Forks block | omitted | required on any card scoring Review M/H |
+| Wants-your-opinion strip | omitted | required, hoisted above the fold |
 | Evidence | 1 screenshot | before/after per card |
-| Not-reached cards | omitted | required |
-| Render path | inline, ~15s, no subagent | inline or 1 subagent |
+| Not-reached cards | required | required |
 
-Same skeleton both tiers — Full's extra blocks are additive. A Quick report upgrades to Full by filling blocks in, never by rewriting. Keep the tier label in the page-header eyebrow.
+Same skeleton both shapes — Review's extra blocks are additive. A Log upgrades to Review by filling blocks in, never by rewriting. Shape label goes in the page-header eyebrow.
 
-### Which tier (don't deliberate — match the first row that fits)
+### Which shape (match the first row that fits)
 
-| Signal | Tier |
+| Signal | Shape |
 |---|---|
-| Compiles-and-obvious, reversible, single file, nothing to see | **none** — one line in chat |
-| Needed a device / emulator / browser to believe it; ≤1 surface; no tradeoff worth recording | **Quick** |
-| Touches multiple surfaces, OR made a tradeoff someone could reverse later, OR closes a sprint / ADR item | **Full** |
+| No real fork — any competent agent lands the same place; outcome is not a matter of taste | **none** — one line in chat |
+| Forks existed but options were near-identical, OR the choice is unmissable in dogfooding and cheap to undo | **Log** |
+| Any card scores Review M/H — real options, meaningfully different, and either hidden from dogfooding or costly to undo | **Review** |
 
-Quick tier exists to keep the floor low. If firing a report ever feels expensive enough to skip, the tier was wrong — drop to Quick rather than skipping.
+If firing a report ever feels expensive enough to skip, drop to Log rather than skipping.
 
 ### The four dials
 
-Scored `S` / `M` / `L`, each with a one-line justification in Full.
+Scored `S` / `M` / `L`, each with a one-line justification.
 
 - **Effort** — what it cost to build. Proxy for "was this worth it."
 - **Reach** — how many layers / surfaces it touches. A storage change is high reach and invisible; a copy tweak is the reverse. Never merge this with Impact.
 - **Impact** — does the user actually feel it.
-- **Risk** — what bites later. Reversibility, schema commitment, blast radius on failure.
+- **Review** — *how likely the PM would have chosen differently, and how expensively that surfaces.* Not production risk. See below.
+
+### Review is divergence risk, not stability risk
+
+This is a pre-launch app dogfooded by one person. Crashes get caught. What doesn't get caught is a quiet decision that encodes a vision the PM doesn't share, discovered four sprints later after work was stacked on top of it.
+
+Review composes three inputs, shown as the dial's why-line, `subjectivity · dogfood visibility · cost to undo`:
+
+1. **Subjectivity** — how many real options existed **and how far apart they were**. A genuinely close call between two near-identical options is *low* subjectivity: whichever wins, little changes. Closeness is not consequence.
+2. **Dogfood visibility** — will normal use surface this? Core UI is unmissable. Data-model shape, defaults, naming, and anything behind a rarely-visited screen are not.
+3. **Cost to undo** — cheap to reverse, or will things be built on top of it first?
+
+They compose, they don't add. Highly subjective but unmissable and cheap → **S**. Low chance of disagreement → **S** even if hidden and expensive.
+
+### The estimate is the weak link — so don't rely on it
+
+Scoring "would the PM have disagreed" means estimating their taste. That estimate fails in a correlated way: if the agent has misread the PM's vision, it will also confidently score the odds of misreading as low. The score is therefore fine for triage and untrustworthy as a verdict.
+
+So: **any card scoring Review M/H must show the fork, not just score it** — chosen option, live alternative, one line of rationale. Score triages; the fork is the review surface.
+
+**A fork must be decidable without reading code.** Every option states what the PM would *see or experience* — not how it is built. No component names, no file names, no internal vocabulary, however natural it feels after an hour in the codebase. If an option can't be stated in user-visible terms, it hasn't been understood well enough to put in front of the PM, and a fork the PM can't parse is worse than no fork: it looks answered while quietly deferring the decision back to the agent.
+
+Litmus test before shipping a fork: *could someone who has never opened this repo pick a side?* If not, rewrite it.
+
+### Forks are design questions, not scheduling questions
+
+A fork asks *which answer is right*, never *when should we do it*. "Fix now or log it for later" is a scheduling call — it belongs in the Result line, not dressed up as a decision the PM needs to weigh. Mixing the two makes the report inconsistent in a way the PM will spot immediately: the same widget appearing to ask "which design?" on one card and "what's the priority?" on the next.
+
+If work is being deferred, **say where it went.** "Logged for later" with no destination is an untraceable promise. Name the file or queue: `docs/dogfooding-log.md`, `docs/backlog.md`, a prep doc. The PM should be able to go find it.
+
+### Every reachable card carries a repro path
+
+The PM should be able to confirm any claim on their own device without asking. Taps only, screen names as they appear on screen, ending in an explicit **Expect:** line. No file names, no component names, no "navigate to the create surface."
+
+Cards for work the PM can't reach — environment repair, build tooling, anything with no UI — skip this block rather than inventing one.
+
+The repro path also disciplines the writing: if a result can't be reduced to a tap sequence and an expectation, the card is probably describing implementation rather than behaviour.
+
+### Cards are numbered
+
+Every card carries a visible number in its header, and the wants-your-opinion strip cites those numbers. Reports get discussed asynchronously — "card 5" has to mean something without scrolling.
+
+Corollary: **low dogfood visibility earns more report space, not less** — regardless of how small the work was. This inverts the usual instinct and is the whole point of the dial.
 
 ### Rules that keep reports honest
 
 - **Criteria before the run.** Draft checks at plan time, fill results after. Criteria fitted to what you happened to observe produce reports that always pass and prove nothing. If a report is retroactive, say so in the footer.
 - **Not-reached gets a card.** `class="card skipped"` + `pill.skip`. Five green cards read as full coverage; silence about untested surfaces is a false claim.
 - **Partial is a verdict.** Use `pill.partial` when it works but a caveat is outstanding. Don't round up to Pass.
-- **Principles cite the North Star.** Tension notes carry an `NS-n` chip. Over time these become the trail of where values were actually traded off — worth more than the test results.
+- **Forks cite the North Star.** Each carries an `NS-n` chip. Over time these become the trail of where values were actually traded off — worth more than the test results.
+- **Don't inflate Review to look thorough.** Marking everything M/H trains the PM to ignore the strip. Most mechanical work is genuinely S.
 
 ### Naming
 

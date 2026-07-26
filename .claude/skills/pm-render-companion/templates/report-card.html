@@ -47,6 +47,9 @@ body {
 .card.skipped { background: #fbfcfd; border-style: dashed; }
 .card.skipped .card-head h2 { color: #6b7a8c; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid #eef2f5; }
+.card-head .titles { display: flex; align-items: flex-start; gap: 12px; }
+.card-num { flex: none; font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; color: #6b7a8c; background: #eef2f5; border: 1px solid #dde4ec; border-radius: 6px; padding: 3px 9px; margin-top: 1px; }
+.card.skipped .card-num { background: #f4f7fa; }
 .card-head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.1px; }
 .card-head .sub { font-size: 12.5px; color: #6b7a8c; margin-top: 3px; font-family: "JetBrains Mono", monospace; }
 .pills { display: flex; gap: 6px; flex: none; }
@@ -92,15 +95,27 @@ code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: 
 .fork { border: 1px solid #e2e8ef; border-left: 3px solid #7a8fa6; background: #f8fafc; padding: 12px 15px; border-radius: 0 8px 8px 0; margin-bottom: 10px; }
 .fork.live { border-left-color: #d9a441; background: #fdf9f1; border-color: #e8dcc6; }
 .fork:last-child { margin-bottom: 0; }
-.fork .q { font-size: 13.5px; font-weight: 600; color: #0e1a26; margin-bottom: 7px; }
-.fork .opts { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
-.fork .opt { font-size: 12.5px; border: 1px solid #dde4ec; background: #fff; border-radius: 6px; padding: 4px 10px; color: #6b7a8c; }
-.fork .opt.chosen { border-color: #2a8c87; background: #dceeed; color: #1f6f6a; font-weight: 600; }
+.fork .q { font-size: 13.5px; font-weight: 600; color: #0e1a26; margin-bottom: 9px; }
+.fork .opts { display: flex; flex-direction: column; gap: 7px; margin-bottom: 9px; }
+.fork .opt { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; border: 1px solid #dde4ec; background: #fff; border-radius: 7px; padding: 8px 11px; color: #3a4a5c; }
+.fork .opt .tag { flex: none; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; color: #6b7a8c; text-transform: uppercase; letter-spacing: 0.4px; min-width: 62px; }
+.fork .opt .lead { font-weight: 600; color: #0e1a26; }
+.fork .opt.chosen { border-color: #2a8c87; background: #f2faf9; }
+.fork .opt.chosen .tag { color: #1f6f6a; }
 .fork .rationale { font-size: 13px; color: #3a4a5c; }
 .fork .ns { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #1f6f6a; background: #dceeed; border-radius: 4px; padding: 1px 6px; margin-left: 5px; }
 
 .note { border-left: 3px solid #d9a441; background: #fdf7ec; padding: 11px 14px; border-radius: 0 7px 7px 0; font-size: 13.5px; color: #3a4a5c; margin-top: 10px; }
 .note strong { color: #0e1a26; }
+
+/* ---- see for yourself: PM repro path, plain taps, no jargon ---- */
+.repro { background: #f8fafc; border: 1px solid #e2e8ef; border-radius: 8px; padding: 12px 15px; }
+.repro ol { margin: 0; padding-left: 19px; }
+.repro li { font-size: 13.5px; margin-bottom: 4px; color: #3a4a5c; }
+.repro li:last-child { margin-bottom: 0; }
+.repro li b { color: #0e1a26; font-weight: 600; }
+.repro .expect { margin-top: 9px; padding-top: 9px; border-top: 1px dashed #dde4ec; font-size: 13px; color: #3a4a5c; }
+.repro .expect b { color: #0e1a26; }
 
 /* ---- evidence ---- */
 .shots { display: flex; gap: 20px; flex-wrap: wrap; }
@@ -147,9 +162,12 @@ code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: 
   -->
   <div class="card" id="card-n">
     <div class="card-head">
-      <div>
-        <h2>{{CARD_TITLE}}</h2>
-        <div class="sub">{{WHERE_IT_LIVES}}</div>
+      <div class="titles">
+        <span class="card-num">{{N}}</span>
+        <div>
+          <h2>{{CARD_TITLE}}</h2>
+          <div class="sub">{{WHERE_IT_LIVES}}</div>
+        </div>
       </div>
       <div class="pills">
         <div class="pill needsyou">Your call</div>
@@ -186,16 +204,17 @@ code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: 
       <p class="finding">{{WHAT_HAPPENED_IN_PM_LANGUAGE}}</p>
     </div>
 
-    <!-- REVIEW shape. Required when Review scores M/H. Show the fork, don't just score it. -->
+    <!-- REVIEW shape. Show the fork, don't just score it. -->
     <div class="block">
       <div class="block-label">Your call</div>
+      <!-- Each option: user-visible behaviour only. No component or file names. -->
       <div class="fork live">
-        <div class="q">{{THE_QUESTION_THAT_WAS_DECIDED}}</div>
+        <div class="q">{{THE_QUESTION_IN_PLAIN_LANGUAGE}}</div>
         <div class="opts">
-          <span class="opt chosen">{{CHOSEN}}</span>
-          <span class="opt">{{ALTERNATIVE}}</span>
+          <div class="opt chosen"><span class="tag">Leaning</span><span><span class="lead">{{OPTION_A}}.</span> {{WHAT_YOU_WOULD_SEE}}</span></div>
+          <div class="opt"><span class="tag">Or</span><span><span class="lead">{{OPTION_B}}.</span> {{WHAT_YOU_WOULD_SEE}}</span></div>
         </div>
-        <div class="rationale">{{WHY_CHOSEN}}<span class="ns">NS-1</span></div>
+        <div class="rationale">{{WHY_LEANING_THAT_WAY}}<span class="ns">NS-1</span></div>
       </div>
       <div class="note"><strong>Forward-looking.</strong> {{WHEN_TO_REVISIT}}</div>
     </div>
@@ -208,6 +227,18 @@ code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: 
           <img alt="{{ALT_TEXT}}" src="data:image/png;base64,{{BASE64}}" />
           <div class="verdict">{{WHAT_TO_LOOK_AT}}</div>
         </div>
+      </div>
+    </div>
+
+    <!-- Required on every reachable card. Taps only, no jargon. -->
+    <div class="block">
+      <div class="block-label">See for yourself</div>
+      <div class="repro">
+        <ol>
+          <li>{{TAP}}</li>
+          <li>{{TAP}}</li>
+        </ol>
+        <div class="expect"><b>Expect:</b> {{WHAT_SHOULD_HAPPEN}}</div>
       </div>
     </div>
   </div>
