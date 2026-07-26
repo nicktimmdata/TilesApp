@@ -1,7 +1,7 @@
 # Conversation: bottom-sheet-ux-pattern
 
 Started: 2026-05-24
-Last resumed: 2026-06-09
+Last resumed: 2026-07-26
 Parent: ../conversation-logging-history-tile/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
@@ -70,6 +70,13 @@ Side-quest from `logging-history-tile` (M1-S7.6 phone smoke, 2026-05-24).
 - Checklist "+ Add item" adds a row but doesn't autofocus it — typing lands in the previously-focused field. `[surface:create]`
 - Tags "New value" modal: no autofocus, and it's a plain centered modal (not `BottomSheet`), so it doesn't lift — Cancel/Save clear the IME with no margin. `[surface:settings]`
 - `CreateItem.tsx` has no dirty-confirm on Cancel; dec-0026 locks "Cancel confirms-if-dirty". Unimplemented ADR piece, not a regression. Owed a backlog entry.
+
+**dec-0026 L1 amendment LANDED (2026-07-26).** Written via `/pm-decision-explore`; owner delegated the detail ("don't care, use best judgement"). Head rewritten in place, one `### 2026-07-26` History entry appended, head self-check clean (no `~~` / `SUPERSEDED` / `## Amendment` above the marker). Changes: `summary` rewritten · lock 6 split into two live bullets (keyboard-aware **shipped**, mid-modal **declined** — moved from "held in reserve" to Forecloses) · L1 family lock added as a live bullet · L2 recorded in History only, no head change · **five** open_specifics deleted after code verification, not the four the handoff predicted — `BEHAVIOR_HUE` remap was also already done (`tokens.ts:176-196`) · Delete-affordance location left open · `affected_files[8]` corrected to `docs/sessions/M1-S7.8-prep.md`.
+
+**Smoke rig moved from emulator → physical device (2026-07-26).**
+- **Emulator `tiles_pixel` is not viable on this machine.** Cold-booted fine (~2 min), then SIGSEGV'd the moment Metro started — the N95 can't hold both. Second attempt abandoned by owner call ("stop emulator, it's not working"). Upgrades the handoff's open "emulator feels slow" note to "crashes under concurrent Metro". The `adb`-driven loop itself is sound; the host isn't.
+- **OnePlus 9 (LE2117, Android 13, `8b4dfd6`) connected + authorized** as the standing test device. OxygenOS quirks worth keeping: Build number is under About device → **Version** tile; Developer options live under **Additional settings**, not System. USB mode must be **File Transfer** — owner first selected USB tethering, which does not expose adb.
+- **ABI gotcha — cost a build.** `android/gradle.properties:31` lists all four architectures, but the existing debug APK was built with `-PreactNativeArchitectures=x86_64` for the emulator, so `adb install` failed `INSTALL_FAILED_NO_MATCHING_ABIS` on the arm64 phone. Rebuilt with `-PreactNativeArchitectures=arm64-v8a`. Any future phone install needs the arm64 flag; emulator installs need x86_64. Same APK path, so check `unzip -l ... | grep lib/` before assuming which one is sitting there.
 
 - **Skipped (user call 2026-06-09):** dark mode + Appearance menu. Confirmed safe — `app.json userInterfaceStyle:"light"` forces app light OS-wide, so the 26 module-scope `const T = colors.light` components aren't visually inconsistent. Appearance row = stub (never built), not a regression.
 
