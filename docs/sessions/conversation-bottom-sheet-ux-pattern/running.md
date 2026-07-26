@@ -61,6 +61,11 @@ Side-quest from `logging-history-tile` (M1-S7.6 phone smoke, 2026-05-24).
 - ⚠️ `keyboardVerticalOffset` edge-to-edge tuning **did not reproduce** on this profile. Physical-device pass still owed before calling the ⚠️ closed.
 - Not reached this pass (need item-detail navigation): `GoalEditorSheet`, `FieldDetailSheet`, `LogDetailSheet` edit. All share the same fixed `BottomSheet`.
 
+**Locks (2026-07-26, user review of the smoke report):**
+
+- **L1 — Entry patterns are a family, not one pattern.** Collapsing every text-entry surface onto a single pattern is the wrong target. Some entry belongs *in line with the thing being edited*; some belongs in a pop-up. The family that **does** collapse to one behaviour is **`+ Add` → fill in pop-up → save and apply** (Tags, and anything shaped like it). Other flows may legitimately prioritise something else. Sharpens dec-0026 — which locked full-screen Create as canonical + edit-in-place as the single inline pattern — by naming the *pop-up* family as a third legitimate shape with its own justification, not a deviation to be eliminated. **Wants a dec-0026 amendment** (not a new ADR); text drafted, awaiting confirm before writing to `decisions/`.
+- **L2 — Cancel asks before discarding.** dec-0026's confirm-if-dirty lock reaffirmed on review; the auto-save-draft alternative was considered and rejected. No ADR change — this is an unbuilt piece of an accepted decision. Implementation owed.
+
 **New findings (2026-07-26 smoke → `docs/dogfooding-log.md`):**
 - Checklist "+ Add item" adds a row but doesn't autofocus it — typing lands in the previously-focused field. `[surface:create]`
 - Tags "New value" modal: no autofocus, and it's a plain centered modal (not `BottomSheet`), so it doesn't lift — Cancel/Save clear the IME with no margin. `[surface:settings]`

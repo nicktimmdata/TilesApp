@@ -1,133 +1,142 @@
 # Conversation handoff: bottom-sheet-ux-pattern
 
-Wrapped: 2026-05-27 (temp)
+Wrapped: 2026-07-26 (temp)
 Running doc: `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md`
 Side-quest of: `conversation-logging-history-tile` (M1-S7.6 phone smoke)
 
 ---
 
-## ⭐ START HERE — refreshed 2026-05-31 (post foundation-audit; direct edit)
+## ⭐ START HERE — refreshed 2026-07-26
 
-**This is the #1 thing blocking M1.** The 2026-05-31 foundation audit (`docs/sessions/conversation-m1-foundation-audit/findings.md`) found S7.8 is the only *in-flight* work marked "done" that isn't. Everything else outstanding in M1 is either parked-on-purpose or genuinely un-started (S8 notifications → S10 views).
+**Supersedes the 2026-05-31 block, which is preserved in the appendix.** Next job is **wrap M1-S7.8** — it has been impl-complete-with-smoke-owed since 2026-05-25 (`777fc23`), was never wrapped, is **absent from `docs/milestone-plan.md`**, and is **invisible in `CLAUDE.md` Current Status** (still reads last-completed M1-S7.5 → next M1-S8.1). The 2026-05-31 foundation audit called it the #1 M1 gap; it has sat there two months.
 
-**Status correction:** the old "## What's next #1 — phone-smoke gate" already happened. Verdict was **"messy"** (see `running.md` ## Held). So the job is NOT "run a smoke" — it's **fix what the smoke exposed, then re-smoke.**
+**The 2026-05-31 fix list, current status:**
 
-**Concrete fixes owed (from `running.md` ## Held):**
-1. **CreateItem Save hidden by keyboard** — SaveBar sits at the bottom; the keyboard covers it on text fields. Move to header-Save (like EditItem already does) or make SaveBar keyboard-aware. *(The literal symptom the owner flagged when starting this review.)*
-2. **DateTimePicker friction** — combined date+time modal is heavy. Optional time (date-only default) OR separate date / time pickers.
-3. **TrackerCadence free-text** — needs a pick-list, not free text.
-4. **Appearance menu broken** + dark-mode untested this smoke.
-5. **Audit bottom-anchored surfaces** — dec-0026 says full-screen Create is canonical, but the smoke showed lots still bottom-modal. List every surface still bottom-anchored vs converted; finish the conversion.
+| # | Item | Status |
+|---|---|---|
+| 1 | CreateItem Save hidden by keyboard | ✅ **fixed + verified 2026-07-26** — `FormShell` KeyboardAvoidingView. This was the literal symptom that opened the thread. |
+| 2 | DateTimePicker friction (date-only default + optional time) | ⏳ mocks rendered `20260618_1752_*`, **awaiting sign-off**, no code |
+| 3 | TrackerCadence free-text → pick-list | ⏳ same mock bundle, awaiting sign-off, no code |
+| 4 | Appearance menu + dark mode | ⛔ **skipped by owner call 2026-06-09.** Safe: `app.json userInterfaceStyle:"light"` forces light OS-wide, so the 26 module-scope `const T = colors.light` components aren't inconsistent. Appearance row is an unbuilt stub, not a regression. |
+| 5 | Audit bottom-anchored surfaces still not converted | 🔶 partial — one found (Tags "New value", card 5 of the v4 report). No systematic sweep yet. |
 
-**Process gates (non-negotiable this time):**
-- **MOCK-FIRST.** Non-trivial UI → HTML mock to `docs/design/handoff-drafts/` → `SendUserFile` → wait for owner sign-off → *then* code. (Owner memory pref.)
-- **DONE = SMOKED.** Do NOT mark complete / `/pm-sprint-wrap` until the owner has phone-verified on the device. "Impl complete, smoke owed" is the exact trap that produced this.
+**Owed before S7.8 can honestly wrap:**
+- One **physical-device pass** (everything below was emulator-only).
+- Three **unreached sheets**: `GoalEditorSheet`, `FieldDetailSheet`, `LogDetailSheet` edit. All share the `BottomSheet` confirmed working — inference, not proof.
+- **dec-0026 amendment for L1** (drafted, not written; announce-first, `/pm-decision-explore`).
+- Items 2/3 above: sign-off then code, **mock-first** per owner preference.
 
-**Then:** `/pm-sprint-wrap` — only after a green phone-smoke.
-
-The sections below are the original 2026-05-27 temp-wrap (code-inventory + locks). Still accurate as a code map; just read them *after* the fix-list above.
+**Process gates (unchanged, still non-negotiable):**
+- **MOCK-FIRST** for non-trivial UI → `docs/design/handoff-drafts/` → `SendUserFile` → owner sign-off → *then* code.
+- **DONE = SMOKED** (Critical Rule 15). "Impl complete, smoke owed" is precisely the trap that produced this two-month gap.
 
 ---
 
-## What's done
+## What's done (2026-07-26 session)
 
-- M1-S7.8 impl complete (code-only). 25-task plan executed via `superpowers:executing-plans`; 14 commits on `dev` (`6c8afba` → `4aa1a17`).
-- Foundations (Phase 1) — pure helpers `fieldConfigFor`, `isDirty`, `resolvePromptSurface` w/ 22 jest tests, all green.
-- Architecture (Phase 2) — `CreateItemScreen` route wrapper; App.tsx `create-item` + `edit-item` slots both push it. `FormHeader` upgraded w/ optional `onSave` so EditItem gets header-Save (dec-0026 lock 3) while CreateItem keeps SaveBar (preserves "Add another" toggle).
-- Variants (Phase 3) — `EDRowField` primitive; To-do/Habit/Event/Tracker render w/ native shapes; `CommaListRow` retired from Create (kept for `FieldDetailSheet:97` only).
-- Edit-existing (Phase 4) — `EditItem` dark-mode fix via `useMemo(makeStyles(T))` pattern; header upgraded to `FormHeader` w/ item name + hue chip + dirty-Save; `TrackerCadenceField` extracted to own file; `CommaListRow` retired from EditItem.
-- Inline edits (Phase 5) — `InlineEditRow` primitive + ItemDetail rename via long-press. Checklist row edit deferred (no surface).
-- Hybrid capture (Phase 6) — `LogCaptureRenderer` + `useLogCaptureValues` extracted from `PerLogFieldsSheet` body; `LogCaptureScreen` (full-screen route slot `log-capture`) + `InlineLogCapture` (ItemDetail expand-under-row) built; App.tsx `promptForFields` rewired to push route; ItemDetail self-overrides w/ inline-mount resolver.
-- Log-row edit (Phase 7) — `LogDetailSheet:229` stub graduated to inline-in-sheet edit w/ real pd configs via `resolveLogFields` + `actioned_at` editor via `EDRowField` → `DateTimePickerSheet`. Event-sourced (NS-4 upheld) — `occurrence_id` "supersede" deferred (ADR-silent).
-- Cleanup (Phase 8) — `PerLogFieldsSheet.tsx` deleted; `docs/ui-map.md` Creation entries section added.
-- Type-check clean; jest 407/434 (22 new + baseline preserved; 27 fails = pre-existing TZ-drift per CLAUDE.md date-normalization audit).
-- Render companion: `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — smoke checklist + plan-deviations matrix + forward-planning summary. Mirrored to Drive Desktop.
+- **Batch 1 keyboard fixes verified — smoke debt from 2026-06-09 cleared.** `FormShell` KeyboardAvoidingView (Save stays above the IME) and `BottomSheet` keyboard-aware lift both confirmed. The `⚠️ keyboardVerticalOffset` edge-to-edge concern did **not** reproduce on a Pixel-6 profile.
+- **An emulator loop now exists — this is the structural change.** AVD `tiles_pixel` (API 36, x86_64, 1080×2400) driven over `adb`: screenshot, tap, type, scroll, logcat. Claude can see and operate the app directly rather than relying on relayed smoke reports. Everything else this session followed from it.
+- **Three pre-existing environment bugs fixed**, all silently blocking local Android builds and all invisible from a phone-only loop:
+  - `ANDROID_HOME` (user-level) contained **literal quote characters** in its value — fixed.
+  - `ndk/27.1.12297006/` was an **empty stub** left by a failed install on 2026-05-03 — reinstalled.
+  - `NoDefaultCurrentDirectoryInExePath=1` blocks `cmd` resolving `gradlew.bat` from cwd — worked around with absolute paths, **not** changed.
+  - First successful local build on this machine: **14m15s cold**. Cloud builds no longer required for routine work; CR13's two-strikes escalation rule was written while local builds were silently broken and is worth revisiting.
+- **Two locks taken** — L1 (entry-pattern family) and L2 (confirm-on-cancel). See Key locks.
+- **Three findings** — two written to `docs/dogfooding-log.md` (its first entries), one is an unbuilt dec-0026 piece.
+- **New render type: verification report.** Spec + template added to `/pm-render-companion`. Four report versions rendered; **v4 is current**.
 
 ## What's next
 
-1. **Phone-smoke gate (T9 + final acceptance)** — 11-row matrix in render companion. Critical Rule #8. Until run, sprint can't wrap.
-2. **`/pm-sprint-wrap`** after phone-smoke green — milestone-plan.md S7.8 entry, CLAUDE.md Current Status, sprint commit, decisions revisit_at bumps.
-3. **Backlog entry owed:** checklist row edit-in-place when surface lands (via `/pm-backlog-add` Build-when). Carry forward — currently parked in running doc.
-4. **ADR Q for sprint-wrap or dogfood:** `occurrence_id` semantics for log-row edit. Pick one: (a) accept N rows per edit + collapseLogs grouping rule, (b) extend `recordAction` w/ `occurrence_id` param, (c) other. Need dogfood signal first ("does the edit-row noise actually show up?").
+1. Physical-device pass + three unreached sheets → then `/pm-sprint-wrap` for S7.8.
+2. That wrap owes: `milestone-plan.md` S7.8 entry, `CLAUDE.md` Current Status, decisions `revisit_at` bumps.
+3. dec-0026 amendment for L1.
+4. Batch 2 sign-off (fix-list items 2 and 3).
 
-## Files touched
+## Files touched (this session)
 
-- `App.tsx` — `log-capture` route slot; hybrid `promptForFields` (pushes route); removed `PerLogFieldsSheet` mount + state.
-- `src/screens/CreateItemScreen.tsx` — NEW (wrapper, two modes).
-- `src/screens/CreateItem.tsx` — `EDRowField` + native `ChecklistField` + `TrackerCadenceField`; `CommaListRow` import dropped.
-- `src/screens/EditItem.tsx` — `useColorScheme` + `makeStyles(T)` pattern (dark-mode fix); `FormHeader` mount; `TrackerCadenceField` swap; `CommaListRow` import dropped.
-- `src/screens/ItemDetail.tsx` — `InlineEditRow` rename (long-press); `InlineLogCapture` inline mount; `itemDetailPromptForFields` override.
-- `src/screens/ItemHistory.tsx` — `LogDetailSheet onEdited` wire + refreshKey.
-- `src/screens/LogCaptureScreen.tsx` — NEW (full-screen capture).
-- `src/components/LogDetailSheet.tsx` — inline-in-sheet edit (real pd configs, actioned_at edit, recordAction write).
-- `src/components/forms/InlineEditRow.tsx` — NEW (edit-in-place primitive).
-- `src/components/forms/InlineLogCapture.tsx` — NEW (ItemDetail inline capture).
-- `src/components/forms/LogCaptureRenderer.tsx` — NEW (shared body, lifted from PerLogFieldsSheet).
-- `src/components/forms/TrackerCadenceField.tsx` — NEW (extracted from CreateItem).
-- `src/components/forms/EDRowField.tsx` — NEW (tappable picker row).
-- `src/components/forms/FormHeader.tsx` — accepts title/hue/onSave; Note variant chip-less.
-- `src/components/forms/FormShell.tsx` — passes title+hue (not onSave).
-- `src/components/forms/PerLogFieldsSheet.tsx` — DELETED.
-- `src/lib/fieldConfigFor.ts` + tests — NEW (pure helper).
-- `src/lib/createItemDirty.ts` + tests — NEW (pure helper).
-- `src/lib/promptForFieldsResolve.ts` + tests — NEW (pure helper).
-- `docs/ui-map.md` — Creation entries section added; PerLogFieldsSheet marked retired.
-- `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — render companion.
-- `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — Parked entry added (T17 checklist edit).
+- `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — smoke results, locks L1/L2, three findings
+- `docs/dogfooding-log.md` — first two entries (`surface:create`, `surface:settings`)
+- `.claude/skills/pm-render-companion/SKILL.md` + `templates/report-card.html` — verification-report render type
+- `docs/design/handoff-drafts/20260726_0*_bottom-sheet-ux-pattern_*.html` — 4 report versions + 1 single-card trial
+- `src/components/BottomSheet.tsx`, `src/components/forms/FormShell.tsx` — **uncommitted**, carried from 2026-06-09, now verified
+- Machine config (not in repo): user `ANDROID_HOME`, Android cmdline-tools + system image + NDK + AVD `tiles_pixel`
 
 ## Files to read first (next agent)
 
-1. `docs/sessions/conversation-bottom-sheet-ux-pattern/handoff.md` — THIS FILE.
-2. `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — full convo state + audit findings.
-3. `docs/superpowers/plans/2026-05-25-m1-s7-8-bottom-sheet-ux.md` — 25-task plan as executed (cross-ref deviations).
-4. `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — smoke + deviations companion (mobile-friendly).
-5. `docs/decisions/0026-text-entry-pattern.md` — locks + Amendment 2026-05-25 + open_specifics resolved at impl.
-6. `git log dev --oneline 6c8afba..4aa1a17` — 14 sprint commits.
+1. This file — the START HERE block above
+2. `docs/sessions/M1-S7.8-prep.md` — the sprint being wrapped; note "Not in milestone-plan.md yet — add at `/pm-sprint-wrap`"
+3. `docs/sessions/conversation-bottom-sheet-ux-pattern/running.md` — full state, locks, findings
+4. `docs/design/handoff-drafts/20260726_0345_bottom-sheet-ux-pattern_report-batch1-smoke-v4.html` — evidence + repro paths
+5. `docs/decisions/0026-text-entry-pattern.md` — locks, Amendment 2026-05-25, the deferred branch L1 fires
+6. `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html` — 11-row smoke matrix from the original sprint
 
 ## Key locked conventions / decisions
 
-- **dec-0026 all 7 locks held.** Full-screen Create canonical, single CreateItemScreen, Cancel·chip+title·Save header, behavior-hue drives chrome, edit-in-place inline (single pattern, no flag), mid-modal deferred, LogDetailSheet Edit graduated.
-- **Amendment 2026-05-25 hybrid resolver shipped.** Non-detail surfaces → `LogCaptureScreen` route; ItemDetail → `InlineLogCapture` inline.
-- **Resolve-at-impl defaults applied:** long-press trigger gesture, More-options Danger zone for Delete (deferred — kept current location), full `T[hue]` ring shade, fixed min-height multiline, inline-in-sheet LogDetail edit, Note variant no chip + title-only.
-- **`useMemo(() => makeStyles(T), [T])` pattern banked** for any future module-scope `const T = colors.light` dark-mode bug.
-- **`FormHeader onSave?` optional** — screens choose header-Save (EditItem) or bottom SaveBar canonical (CreateItem).
-- **InlineLogCapture Log button = slate** (per-log-fields behavior hue per dec-0017 BEHAVIOR_HUE map). Plan said teal — wrong; corrected at impl.
-- **Log-row edit is event-sourced** — new `action_logs` row at edited `actioned_at`; `item_properties` UPSERT reflects latest. NS-4 / Critical Rule #4 upheld. `occurrence_id` supersede deferred.
+New this session:
+
+- **L1 — Entry patterns are a family, not one pattern.** Some entry belongs in line with the thing being edited; some belongs in a pop-up. The family that collapses to one behaviour is **`+ Add` → fill in pop-up → save and apply**. Editing-in-place stays its own pattern. **Not** a collapse of all entry surfaces. Sharpens dec-0026 by naming the pop-up family as a legitimate third shape rather than a deviation to eliminate — wants an amendment, not a new ADR. dec-0026 lock 6 deferred mid-modal/keyboard-aware "to dogfood signal"; the Tags pop-up **is** that signal, fired 2026-07-26.
+- **L2 — Cancel asks before discarding.** dec-0026's confirm-if-dirty lock reaffirmed on review; auto-save-draft considered and rejected. No ADR change — an unbuilt piece of an accepted decision.
+- **Report convention — Review is divergence risk, not stability risk.** How likely the owner would have chosen differently, and how expensively that surfaces. Composed of subjectivity (options × distance apart) · dogfood visibility · cost to undo. Cards scoring M/H must **show the fork in user-visible terms**, never just score it.
+
+Carried from the S7.8 sprint (still load-bearing) — see appendix for detail: all 7 dec-0026 locks held; Amendment 2026-05-25 hybrid resolver shipped; `useMemo(() => makeStyles(T), [T])` dark-mode pattern; `FormHeader onSave?` optional; log-row edit is event-sourced.
 
 ## Out of scope (queued separate)
 
-- **Phone-smoke pass** — owed before sprint-wrap (Critical Rule #8). See render companion for 11-item matrix.
-- **`GoalEditorSheet` migration** — defer per dec-0026 Amendment scope; dogfood-signal driven.
-- **Mid-modal + keyboard-aware pattern** — reserved for dogfood-week-1 revisit (dec-0026 lock 6).
-- **`occurrence_id` supersede ADR** — needs dogfood signal first (do edit rows clutter history feed?).
-- **Checklist row edit-in-place** — backlog entry owed when surface lands (currently in `## Parked`).
-- **Date-normalization audit** — separate convo per CLAUDE.md Current Status. 27 jest fails (TZ drift) carry as P0 follow-up unrelated to this thread.
+- **Batch 2** — DateTimePicker + TrackerCadence. Mocks await sign-off; no code.
+- **Checklist autofocus** and **Tags pop-up** friction → `docs/dogfooding-log.md`, triaged via `/pm-dogfood-triage`.
+- **Emulator performance** — owner reported it feeling slow; never diagnosed. Open.
+- **`occurrence_id` supersede ADR** — needs dogfood signal first.
+- **Checklist row edit-in-place** — backlog entry owed when the surface lands (in `## Parked`).
+- **Date-normalization audit** — separate convo. 27 jest TZ-drift fails carry as P0, unrelated to this thread.
+- **A `Build-when` backlog entry was created and reverted** this session: its trigger had already fired (so `Build-when` was the wrong section) and its content duplicated L1. Recorded so it isn't re-created.
 
 ## Affected-files verification (Pillar 3)
 
-`dec-0026` affected_files manifest grep (temp wrap = informational; permanent wrap blocked on `❌ missed`):
+**No code changed this session** (only the two uncommitted 2026-06-09 files, now verified), so the 2026-05-27 audit stands unchanged:
 
-- ✅ `src/screens/CreateItem.tsx` — landed (native ChecklistField + TrackerCadenceField + EDRowField across variants; CommaListRow dropped)
-- ⚠️ `src/screens/EditItem.tsx` — partial. Header upgrade + dark-mode fix + TrackerCadenceField swap landed. NOT a full merge into `CreateItemScreen`'s field-config-driven render path; EditItem still owns its own body. Manifest expected "reuse CreateItemScreen w/ existing-item header variant" — wrapper exists but bodies remain separate. Defer full merge to follow-up sprint if/when needed.
-- ✅ `src/components/LogDetailSheet.tsx` — landed (Edit stub at L229 → inline-in-sheet log-row edit w/ real pd configs)
-- ✅ `src/components/forms/CommaListRow.tsx` — landed (retired from CreateItem + EditItem; kept alive for `FieldDetailSheet:97` per scope)
-- ❌ `src/components/forms/GoalEditorSheet.tsx` — informational/deferred (Amendment did NOT pull in; OK per scope)
+- ✅ `src/screens/CreateItem.tsx` — landed
+- ⚠️ `src/screens/EditItem.tsx` — partial. Wrapper exists (`CreateItemScreen` routes both), but bodies remain separate; manifest expected a fuller merge. Deferred to a follow-up sprint if ever needed.
+- ✅ `src/components/LogDetailSheet.tsx` — landed (L229 stub → inline-in-sheet log-row edit)
+- ✅ `src/components/forms/CommaListRow.tsx` — landed (retired from CreateItem + EditItem; alive only for `FieldDetailSheet:97`)
+- ❌ `src/components/forms/GoalEditorSheet.tsx` — intentional defer; manifest carries it as forward-plan
 - ✅ `src/components/forms/PerLogFieldsSheet.tsx` — landed (deleted; body lifted to `LogCaptureRenderer`)
 - ✅ `docs/ui-map.md` — landed (Creation entries section)
-- ❌ `docs/sessions/M1-S8.x-prep.md` — missed. Sprint slot resolved to **M1-S7.8** not M1-S8.x; prep doc lives at `docs/sessions/M1-S7.8-prep.md` instead. Manifest stale — update at next ADR amendment OR drop entry at ADR cleanup.
-- ✅ `docs/backlog.md` — landed (Needs-triage graduated to dec-0026 at sprint-start)
+- ❌ `docs/sessions/M1-S8.x-prep.md` — **manifest stale.** Slot resolved to M1-S7.8; doc lives at `docs/sessions/M1-S7.8-prep.md`. Fix at next ADR amendment (the L1 amendment is a natural moment).
+- ✅ `docs/backlog.md` — landed
 
-Totals: **6 landed / 2 missed / 1 partial**. Temp wrap = resume queue. Missed = (a) GoalEditorSheet (intentional defer — manifest carries forward-plan), (b) sprint-prep doc path (manifest stale, slot was 7.8). Partial = EditItem body-merge (deferred to follow-up if needed).
+Totals: **6 landed / 2 missed / 1 partial.** Both misses are benign — one intentional defer, one stale path. Temp wrap = resume queue.
 
 ## Drift flags surfaced
 
-- **`docs/backlog.md`** — owe entry: "checklist row edit-in-place via InlineEditRow when surface lands" (currently in running doc Parked). Route via `/pm-backlog-add` Build-when at sprint-wrap or now.
-- **`CLAUDE.md` Current Status** — needs S7.8 update entry. Announce-first required (workflow rule). Sprint-wrap territory; not this thread.
-- **`docs/milestone-plan.md`** — needs S7.8 sprint entry. Sprint-wrap territory.
-- **`docs/decisions/0026-text-entry-pattern.md`** — `open_specifics` list has resolved items now (trigger gesture = long-press, ring shade = full hue, multiline = fixed-min-height + scroll, hybrid resolver routing landed). `revisit_at: dogfood-week-1` carries forward. Amendment for "occurrence_id supersede" Q owed before that decision is final.
-- **No `data-model.md` drift** — zero schema change this sprint.
-- **No `NORTHSTAR.md` tension** — NS-1/2/3/6 referenced in dec-0026 still hold.
+- **`docs/milestone-plan.md`** — M1-S7.8 absent entirely. Sprint-wrap territory.
+- **`CLAUDE.md`** — Current Status skips S7.8. Separately: says "six values" in two places but `docs/NORTHSTAR.md` has **eight** (NS-7 don't-ship-gaps, NS-8 speed-and-ease-of-data-entry). NS-8 is the value this entire thread serves. Announce-first doc — surfaced, not edited.
+- **`docs/decisions/0026-text-entry-pattern.md`** — wants the L1 amendment; `open_specifics` has resolved items to retire; `affected_files` entry 8 stale.
+- **`docs/ui-map.md`** — once L1 lands, the pop-up family wants describing as a named entry shape.
+- **No `data-model.md` drift** — zero schema change.
 
 ## Suggested startup prompt for new chat
 
-> Resume conversation `bottom-sheet-ux-pattern`. **Read the "⭐ START HERE — refreshed 2026-05-31" block at the top of this handoff first — it supersedes the older sections.** M1-S7.8 code shipped (14 commits, `6c8afba`..`4aa1a17`) but the phone-smoke verdict was "messy" — this is the #1 M1 gap. Fix the 5 owed items (Save-hidden-by-keyboard first), **mock-first with owner sign-off before coding**, and **don't `/pm-sprint-wrap` until the owner phone-verifies**. Smoke checklist + deviations: `docs/design/handoff-drafts/20260525_1451_bottom-sheet-ux-pattern_s7-8-deviations-smoke.html`. Carry-forward follow-ups: backlog entry for checklist-row edit-in-place; ADR Q for `occurrence_id` supersede semantics (dogfood-signal first).
+> Resuming `bottom-sheet-ux-pattern` to wrap M1-S7.8. Read the ⭐ START HERE block at the top of `docs/sessions/conversation-bottom-sheet-ux-pattern/handoff.md`, then `docs/sessions/M1-S7.8-prep.md`. S7.8 has been impl-complete-with-smoke-owed since 2026-05-25 and was never wrapped — it's missing from `milestone-plan.md` and from `CLAUDE.md` Current Status. The 2026-07-26 emulator pass cleared the keyboard items; still owed are a physical-device pass, three unreached sheets, the dec-0026 L1 amendment, and Batch 2 sign-off. An `adb`-driven Android emulator (`tiles_pixel`) is set up and working — use it to smoke rather than asking the owner to relay results.
+
+---
+
+# Appendix — M1-S7.8 implementation inventory (2026-05-27 wrap)
+
+Preserved as the code map for the sprint being wrapped. Superseded as *guidance* by the START HERE block, still accurate as a *record*.
+
+**Shipped:** 25-task plan via `superpowers:executing-plans`; 14 commits on `dev` (`6c8afba` → `4aa1a17`). Type-check clean; jest 407/434 (22 new; 27 fails = pre-existing TZ drift).
+
+- **Phase 1 foundations** — pure helpers `fieldConfigFor`, `isDirty`, `resolvePromptSurface` + 22 tests
+- **Phase 2 architecture** — `CreateItemScreen` route wrapper; `App.tsx` `create-item` + `edit-item` both push it. `FormHeader` gained optional `onSave` so EditItem gets header-Save (dec-0026 lock 3) while CreateItem keeps SaveBar (preserves "Add another")
+- **Phase 3 variants** — `EDRowField` primitive; To-do / Habit / Event / Tracker render native shapes; `CommaListRow` retired from Create
+- **Phase 4 edit-existing** — EditItem dark-mode fix via `useMemo(makeStyles(T))`; `FormHeader` w/ item name + hue chip + dirty-Save; `TrackerCadenceField` extracted
+- **Phase 5 inline edits** — `InlineEditRow` primitive + ItemDetail rename via long-press. Checklist row deferred (no surface)
+- **Phase 6 hybrid capture** — `LogCaptureRenderer` + `useLogCaptureValues` lifted from `PerLogFieldsSheet`; `LogCaptureScreen` route + `InlineLogCapture` (ItemDetail expand-under-row); `promptForFields` rewired
+- **Phase 7 log-row edit** — `LogDetailSheet:229` stub → inline-in-sheet edit w/ real pd configs via `resolveLogFields` + `actioned_at` editor. Event-sourced, NS-4 upheld
+- **Phase 8 cleanup** — `PerLogFieldsSheet.tsx` deleted; `docs/ui-map.md` Creation entries added
+
+**New files:** `CreateItemScreen.tsx`, `LogCaptureScreen.tsx`, `InlineEditRow.tsx`, `InlineLogCapture.tsx`, `LogCaptureRenderer.tsx`, `TrackerCadenceField.tsx`, `EDRowField.tsx`, `src/lib/fieldConfigFor.ts`, `src/lib/createItemDirty.ts`, `src/lib/promptForFieldsResolve.ts` (last three + tests).
+
+**Resolve-at-impl defaults applied:** long-press trigger gesture; Delete kept in current location (More-options Danger zone deferred); full `T[hue]` ring shade; fixed min-height multiline; inline-in-sheet LogDetail edit; Note variant chip-less title-only. `InlineLogCapture` Log button is **slate** (per-log-fields hue per dec-0017) — plan said teal, corrected at impl.
+
+**Cross-refs:** `docs/superpowers/plans/2026-05-25-m1-s7-8-bottom-sheet-ux.md` (25-task plan as executed); `git log dev --oneline 6c8afba..4aa1a17`.
