@@ -1,7 +1,7 @@
 # Conversation: bottom-sheet-ux-pattern
 
 Started: 2026-05-24
-Last resumed: 2026-05-31
+Last resumed: 2026-06-09
 Parent: ../conversation-logging-history-tile/running.md
 
 > **Writers:** `/pm-conversation-start` (scaffold) · `/pm-conversation-resume` (Last resumed line) · `/pm-conversation-wrap` (writes companion `handoff.md`) · `/pm-hold-this` (`## Held` buffer). The five sections below mutate naturally during a thread — direct edits to `## State` / `## Parked` / `## Drafts` / `## Working artifact` are expected as the conversation evolves.
@@ -52,6 +52,22 @@ Side-quest from `logging-history-tile` (M1-S7.6 phone smoke, 2026-05-24).
 
 **Backlog entry:** `docs/backlog.md` Needs-triage (pinned 2026-05-24) → graduated to dec-0026.
 
+**Fix-batch resume (2026-06-09):** smoke verdict "messy / too many to count". 2 parallel investigators enumerated actionable set = 8 issues → 2 batches by gate.
+- **Batch 1 (DONE, tsc clean, smoke owed) — keyboard blockers, behavior-only no mock:** (1) `FormShell.tsx` KeyboardAvoidingView → CreateItem Save no longer hidden. (2) `BottomSheet.tsx` keyboard-aware → all 4 text-input sheets lift (GoalEditorSheet / FieldDetailSheet / LogDetailSheet-edit / PickerSheet). Root cause = `app.json edgeToEdgeEnabled:true` kills Android auto-adjustResize. ⚠️ edge-to-edge insets may need `keyboardVerticalOffset` tuning on device.
+- **Batch 2 (mock-first → sign-off → code):** DateTimePicker (date-only default + optional time), TrackerCadence (free-text → pick-list).
+**Batch 1 smoke (2026-07-26, Android emulator) — PASS.** Smoke debt from 2026-06-09 cleared. Verified by driving the app over `adb` on a new `tiles_pixel` AVD (Android 16, 1080x2400), screenshots at each step:
+- `FormShell` KeyboardAvoidingView — CreateItem "New To-Do", focused the bottom-most field (Notes) w/ IME up: Save sits directly above the keyboard, fully visible + tappable. Sticky header intact.
+- `BottomSheet` keyboard-aware — "New…" quick-create sheet lifts clear of the IME, all 8 type cards + "Register NFC tag" still visible, nothing clipped.
+- ⚠️ `keyboardVerticalOffset` edge-to-edge tuning **did not reproduce** on this profile. Physical-device pass still owed before calling the ⚠️ closed.
+- Not reached this pass (need item-detail navigation): `GoalEditorSheet`, `FieldDetailSheet`, `LogDetailSheet` edit. All share the same fixed `BottomSheet`.
+
+**New findings (2026-07-26 smoke → `docs/dogfooding-log.md`):**
+- Checklist "+ Add item" adds a row but doesn't autofocus it — typing lands in the previously-focused field. `[surface:create]`
+- Tags "New value" modal: no autofocus, and it's a plain centered modal (not `BottomSheet`), so it doesn't lift — Cancel/Save clear the IME with no margin. `[surface:settings]`
+- `CreateItem.tsx` has no dirty-confirm on Cancel; dec-0026 locks "Cancel confirms-if-dirty". Unimplemented ADR piece, not a regression. Owed a backlog entry.
+
+- **Skipped (user call 2026-06-09):** dark mode + Appearance menu. Confirmed safe — `app.json userInterfaceStyle:"light"` forces app light OS-wide, so the 26 module-scope `const T = colors.light` components aren't visually inconsistent. Appearance row = stub (never built), not a regression.
+
 ---
 
 ## Parked
@@ -74,8 +90,4 @@ _(none)_
 
 ## Held
 
-- **CreateItem Save button hidden by keyboard** — Save still at bottom (SaveBar), text entry covers it. Header-Save (a la EditItem) or keyboard-aware SaveBar needed.
-- **DateTimePicker friction** — combined date+time modal heavy. Consider optional time (date-only default) OR separate date / time pickers.
-- **TrackerCadence free-text** — needs pick-list, not free text input.
-- **Appearance menu broken** — doesn't work; dark-mode untested this smoke.
-- **Overall smoke verdict: messy** — not worst, but lots still bottom-modal; bottom Save blocked by keyboard for text fields. S7.8 didn't kill bottom-sheet pattern as broadly as dec-0026 implies. Audit which surfaces still bottom-anchored vs canonical full-screen.
+_(cleared 2026-06-09 — fragments triaged into the fix batches below)_

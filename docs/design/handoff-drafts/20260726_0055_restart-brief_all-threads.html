@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TilesApp — Restart Brief (2026-07-26)</title>
+<style>
+  :root{
+    --bg:#faf9f7; --card:#ffffff; --ink:#1b1a18; --muted:#6b6660; --line:#e4e0da;
+    --hot:#c2410c; --warm:#b45309; --cool:#0f766e; --dim:#64748b; --code:#f2efea;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141311; --card:#1d1b19; --ink:#ecE8e2; --muted:#a19a91; --line:#33302c;
+      --hot:#fb923c; --warm:#fbbf24; --cool:#5eead4; --dim:#94a3b8; --code:#252220; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:20px 16px 64px;}
+  .wrap{max-width:820px;margin:0 auto}
+  h1{font-size:24px;line-height:1.2;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+  h2{font-size:17px;margin:32px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
+  pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;margin:0 0 12px}
+  .card h3{margin:0 0 2px;font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;
+    border-radius:6px;background:var(--code);color:var(--muted);font-size:13px;font-weight:700;padding:0 6px}
+  .tag{font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;
+    padding:2px 7px;border-radius:20px;border:1px solid currentColor}
+  .t-hot{color:var(--hot)} .t-warm{color:var(--warm)} .t-cool{color:var(--cool)} .t-dim{color:var(--dim)}
+  .card p{margin:8px 0 0;font-size:14.5px}
+  .lbl{color:var(--muted);font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+  ul{margin:8px 0 0;padding-left:20px;font-size:14.5px} li{margin:3px 0}
+  .path{color:var(--muted);font-size:12.5px;margin-top:8px;word-break:break-all}
+  .banner{border-left:3px solid var(--hot);background:var(--card);border-radius:0 10px 10px 0;
+    padding:12px 16px;margin:0 0 20px}
+  .banner strong{color:var(--hot)}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>TilesApp — Restart Brief</h1>
+<p class="sub">Generated 2026-07-26 · last commit 2026-06-16 · last app code 2026-06-01 · 9 open threads</p>
+
+<div class="banner">
+<strong>Where you left off:</strong> M1-S7.8 (create/edit screen rewrite) shipped as code but the phone smoke came back
+<em>"messy / too many to count."</em> You split the fixes into 2 batches. <strong>Batch 1 is written but uncommitted and never
+smoked</strong> (the keyboard-covers-Save fix). <strong>Batch 2 mocks were rendered 2026-06-18 and are sitting unreviewed.</strong>
+That's the UI/UX friction you remember.
+</div>
+
+<h2>Repo state — read before touching code</h2>
+<div class="card">
+<ul>
+  <li><strong>You are on a detached HEAD</strong> at <code>4e02460</code>. That commit is also the tip of branch
+      <code>docs/adr-two-zone-brevity</code> — so nothing is lost, but new commits would dangle.</li>
+  <li><strong>That branch has everything:</strong> it is <code>dev</code> + 27 ADR-cleanup commits. <code>main</code> is far
+      behind (last real merge 2026-05-04) and is missing ~417 commits.</li>
+  <li><strong>4 files modified, uncommitted:</strong> <code>src/components/BottomSheet.tsx</code>,
+      <code>src/components/forms/FormShell.tsx</code> (= Batch 1 keyboard fixes), plus <code>CLAUDE.md</code> and the
+      bottom-sheet <code>running.md</code>.</li>
+  <li><strong>4 untracked:</strong> 2 Batch-2 mocks (<code>…batch2-datetime-cadence.html</code> + <code>-v2</code>),
+      <code>ADR-FRONTMATTER-CLEANUP-HANDOFF.md</code>, <code>PM-SKILL-UPDATE-PLAN.md</code>.</li>
+  <li><strong>CLAUDE.md Current Status is stale</strong> — says "last completed M1-S7.5". Reality: S7.6, S7.8 shipped;
+      <code>dev</code> tip is literally <em>"8.2 mid sprint."</em> Don't trust it as a status source.</li>
+</ul>
+<p class="lbl" style="margin-top:12px">First 3 commands</p>
+<pre>git switch docs/adr-two-zone-brevity     # get off detached HEAD (same commit)
+git status                               # confirm the 4 modified files survive
+git stash list                           # check nothing else is parked</pre>
+</div>
+
+<h2>Suggested order</h2>
+<div class="scroll">
+<table>
+<tr><th>#</th><th>Thread</th><th>Why now</th></tr>
+<tr><td>1</td><td>bottom-sheet-ux-pattern</td><td>The #1 M1 blocker. Also the work in your working tree.</td></tr>
+<tr><td>2</td><td>logging-history-tile</td><td>Parent thread — closes for free once S7.8 smoke is green.</td></tr>
+<tr><td>3</td><td>design-foundation-impl</td><td>Shipped 2026-05-18, never wrapped. 10-min close.</td></tr>
+<tr><td>4</td><td>m1-foundation-audit</td><td>Verdict already delivered; reopen only to confirm its #1 got done.</td></tr>
+<tr><td>5</td><td>ADR frontmatter + PM-skill plans</td><td>Tooling debt. Do between sprints, not mid-UI-work.</td></tr>
+<tr><td>6</td><td>list-surface-coverage</td><td>Design decision thread — needed before any list sprint.</td></tr>
+<tr><td>7</td><td>pm-sprint-start mock bake</td><td>Process improvement; pays off on the next sprint start.</td></tr>
+<tr><td>8</td><td>design-rework-plan / design-workflow</td><td>Dormant since May; unblocks S6.15+ surface swaps.</td></tr>
+<tr><td>9</td><td>skill-refinement-watch · app-dev-data-flow-tour</td><td>Passive / optional.</td></tr>
+</table>
+</div>
+
+<h2>The threads</h2>
+
+<div class="card">
+<h3><span class="num">1</span> bottom-sheet-ux-pattern <span class="tag t-hot">blocker</span></h3>
+<p><span class="lbl">What</span> Text-entry redesign (ADR 0026): full-screen Create replaces bottom-sheet Create;
+edit-in-place inline rows; LogDetailSheet Edit stub graduated. Shipped as M1-S7.8, 14 commits.</p>
+<p><span class="lbl">Where it stalled</span> Phone smoke verdict "messy." 8 issues found, split into 2 batches.
+<strong>Batch 1</strong> (done, uncommitted, unsmoked): <code>FormShell</code> KeyboardAvoidingView so Save isn't hidden;
+<code>BottomSheet</code> keyboard-aware so all 4 text-input sheets lift. Root cause was
+<code>app.json edgeToEdgeEnabled:true</code> killing Android auto-adjustResize — may still need
+<code>keyboardVerticalOffset</code> tuning on device. <strong>Batch 2</strong> (mocks rendered 2026-06-18, awaiting your
+sign-off): DateTimePicker → date-only default + optional time; TrackerCadence → pick-list instead of free text.
+Also owed: audit which surfaces are still bottom-anchored vs converted. Dark mode / Appearance menu were consciously
+skipped (app is forced light via <code>userInterfaceStyle:"light"</code>).</p>
+<p><span class="lbl">Next</span> Open the 2 Batch-2 mocks → sign off or redline → code → phone-smoke Batch 1 + 2 together →
+<code>/pm-sprint-wrap</code>. Gates: mock-first, and done = phone-smoked (CR15).</p>
+<p class="path">docs/sessions/conversation-bottom-sheet-ux-pattern/handoff.md (⭐ START HERE block) ·
+docs/design/handoff-drafts/20260618_1752_…batch2-datetime-cadence-v2.html<br>
+<code>/pm-conversation-resume bottom-sheet-ux-pattern</code></p>
+</div>
+
+<div class="card">
+<h3><span class="num">2</span> logging-history-tile <span class="tag t-warm">paused</span></h3>
+<p><span class="lbl">What</span> End-user-friendly log history: Past Logs tile on ItemDetail, full-screen view-all,
+log-detail sheet. Shipped as M1-S7.6, all 6 review decisions locked, v2 mock approved.</p>
+<p><span class="lbl">Where it stalled</span> Waiting on your S7.6 phone smoke. That smoke is what spawned thread #1 —
+so it half-happened and the findings went into <code>M1-S7.7-prep.md</code>.</p>
+<p><span class="lbl">Next</span> Once #1 smokes green, decide: wrap permanent, or fold leftover S7.6 deltas into the S7.7
+bug-fix sweep.</p>
+<p class="path">docs/sessions/conversation-logging-history-tile/handoff.md · docs/sessions/M1-S7.7-prep.md</p>
+</div>
+
+<div class="card">
+<h3><span class="num">3</span> design-foundation-impl <span class="tag t-cool">done, unwrapped</span></h3>
+<p><span class="lbl">What</span> M1-S6.12 RN port of the locked design shell — Direction C drawer + 6-tile landing
+module-rail. SHIPPED 2026-05-18: 11 files added, Dashboard.tsx deleted, 287/287 tests, phone-smoked OK.</p>
+<p><span class="lbl">Next</span> Nothing to build. Just <code>/pm-conversation-wrap</code> permanent so it stops showing
+up as in-flight.</p>
+<p class="path">docs/sessions/conversation-design-foundation-impl/running.md</p>
+</div>
+
+<div class="card">
+<h3><span class="num">4</span> m1-foundation-audit <span class="tag t-warm">paused</span></h3>
+<p><span class="lbl">What</span> 7-invariant audit of the data model + event sourcing before M1 ship (2026-05-31).
+Verdict: <strong>foundation is sound</strong>; the quality problem is the UI layer plus a "declare-done-without-verifying"
+habit. Produced CR15 (done = phone-smoked). Fixed migration_018 replay-safety; filed materialization-unreachable-in-prod
+as Build-when (recurring taps log on the parent today — no occurrences created).</p>
+<p><span class="lbl">Next</span> Its own #1 was "finish the create/edit screens" = thread #1. Reopen this only to confirm
+that landed, then wrap permanent. Standing rule from it: freeze new foundation work until dogfood proves need.</p>
+<p class="path">docs/sessions/conversation-m1-foundation-audit/{handoff,findings}.md</p>
+</div>
+
+<div class="card">
+<h3><span class="num">5</span> ADR frontmatter cleanup + PM-skill update <span class="tag t-dim">tooling debt</span></h3>
+<p><span class="lbl">What</span> Two untracked plan docs at repo root, both written for a fresh executor session.
+<em>ADR cleanup:</em> the 26 ADRs got a two-zone body retrofit (that's the 27 commits on your current branch); the YAML
+frontmatter (<code>summary</code>/<code>key_locks</code>/<code>open_specifics</code>) is still bloated and needs the
+mirror pass — frontmatter only, body byte-identical. <em>PM-skill update:</em> re-sync TilesApp's 19 installed
+<code>pm-*</code> skills against the newer <code>claude-project-template</code> — explicitly a hand-merge, since several
+installed skills have local features the template lacks, and the template is behind on others.</p>
+<p><span class="lbl">Next</span> Both are safe to defer. Neither should be run mid-UI-work; both want a clean tree and
+their own branch.</p>
+<p class="path">ADR-FRONTMATTER-CLEANUP-HANDOFF.md · PM-SKILL-UPDATE-PLAN.md (both untracked — commit or they're one
+<code>git clean</code> from gone)</p>
+</div>
+
+<div class="card">
+<h3><span class="num">6</span> list-surface-coverage <span class="tag t-cool">active</span></h3>
+<p><span class="lbl">What</span> Walks the still-open list behaviors before the M1 schema for
+<code>item_memberships</code> + <code>behavior_config.list</code> locks: reorder/sort, cascade-complete, "cannot complete"
+from a nested list, hierarchy + circular references. Spun off the drift audit; the parent brainstorm entry has been
+<code>exploring</code> since 2026-05-08 and is pinned.</p>
+<p><span class="lbl">Next</span> Only worth resuming when a list-touching sprint is next. It gates schema, so don't build
+lists before it.</p>
+<p class="path">docs/sessions/conversation-list-surface-coverage/running.md · docs/brainstorm-queue.md:196</p>
+</div>
+
+<div class="card">
+<h3><span class="num">7</span> pm-sprint-start-mock-render-bake <span class="tag t-dim">not started</span></h3>
+<p><span class="lbl">What</span> Bake HTML-mock rendering into <code>/pm-sprint-start</code> Step 3/3.5 — any planned UI
+surface without an existing design artifact gets a mock rendered before the plan locks. Opened after the landing-page
+test render hit your quality bar.</p>
+<p><span class="lbl">Next</span> Pure process work. Highest value right before the <em>next</em> sprint start — and it's
+the systemic version of the mock-first gate thread #1 keeps re-learning by hand.</p>
+<p class="path">docs/sessions/conversation-pm-sprint-start-mock-render-bake/running.md</p>
+</div>
+
+<div class="card">
+<h3><span class="num">8</span> design-rework-plan + design-workflow <span class="tag t-warm">paused</span></h3>
+<p><span class="lbl">What</span> <em>Parent:</em> the holistic design rework — all 5 locks captured (picker v2, Drawer
+Direction C, Builder stack, Dashboard D2), sequencing operationalized via dec-0024 Amendment, sprint slots reassigned
+(S6.12 Foundation, S6.15+ = one surface swap per sprint). <em>Child:</em> a hygiene rule so Claude Design bundles mark
+which variant won and delete the rejects — 5 open questions, mechanism never picked.</p>
+<p><span class="lbl">Next</span> Parent is mostly spent; its remaining item is the S6.15+ incremental surface swaps
+(ItemDetail, Calendar, Notes, Settings, Views, Builder). Child is 30 minutes of decision whenever design files pile up
+again.</p>
+<p class="path">docs/sessions/conversation-design-rework-plan/handoff.md · conversation-design-workflow/handoff.md</p>
+</div>
+
+<div class="card">
+<h3><span class="num">9</span> skill-refinement-watch · app-dev-data-flow-tour <span class="tag t-dim">passive</span></h3>
+<p><span class="lbl">What</span> <em>Watch thread:</em> 4 PM skills flagged as barebones/never-exercised — capture
+friction the next time each fires for real, then tighten. No action until one fires. <em>Tour:</em> a guided walkthrough
+of data flow end-to-end (migrations → schema → DAOs → derivations → UI). Scope undefined; never run.</p>
+<p><span class="lbl">Next</span> Watch thread: leave open, it's doing its job. Tour: genuinely useful re-orientation if
+the codebase feels cold after 6 weeks away — cheap to run, no dependencies.</p>
+<p class="path">docs/sessions/conversation-skill-refinement-watch/running.md ·
+conversation-app-dev-data-flow-tour/running.md</p>
+</div>
+
+<h2>Also open (not conversations)</h2>
+<div class="card">
+<ul>
+  <li><strong>5 pending ADRs:</strong> 0007 archive-ux · 0008 nfc-tag-binding-cardinality · 0010 route-stack-strategy ·
+      0011 capture-surface-parity · 0018 notification-trigger-architecture (0018 gates the S8.1 notification sprint).</li>
+  <li><strong>Backlog:</strong> 24 Needs-triage entries. <strong>Brainstorm queue:</strong> 1 exploring (list behavior),
+      7 untouched.</li>
+  <li><strong>User stories:</strong> 19 shaped and un-sprinted (US-009…US-028).</li>
+  <li><strong>Known P0 carry:</strong> date-normalization / TZ drift — 27 pre-existing jest failures, and 10:30pm EDT logs
+      landing in tomorrow's UTC window. Own thread, unstarted.</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>

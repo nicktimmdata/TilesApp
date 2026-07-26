@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Batch 2 mocks v2 — one-row DateTime + scroll-row Cadence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background: #f6f8fa;
+  color: #0e1a26;
+  font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased;
+  padding: 24px 16px 56px;
+}
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+.page-header { max-width: 1180px; margin: 0 auto 28px; padding-bottom: 18px; border-bottom: 1px solid #e2e8ef; }
+.page-header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; margin-bottom: 4px; }
+.page-header .meta { font-size: 12px; color: #6b7a8c; font-family: "JetBrains Mono", monospace; margin-bottom: 12px; }
+.page-header .changelog { font-size: 12.5px; color: #3a4a5c; background: #eef2f5; border: 1px solid #e2e8ef; border-radius: 6px; padding: 10px 14px; max-width: 720px; line-height: 1.5; }
+.page-header .changelog strong { display:block; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color:#0e1a26; margin-bottom: 5px; }
+
+.section { max-width: 1180px; margin: 0 auto 38px; }
+.section-title { font-size: 15px; font-weight: 700; letter-spacing: -0.1px; margin-bottom: 4px; }
+.section-sub { font-size: 12.5px; color: #6b7a8c; margin-bottom: 16px; }
+
+.cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.col { flex: 1 1 320px; min-width: 300px; }
+.col-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px; display: inline-block; padding: 2px 8px; border-radius: 4px; }
+.tag-current { color: #b84a3e; background: #f7e0dd; }
+.tag-proposed { color: #2a8c87; background: #dceeed; }
+
+.phone { background: #f6f8fa; border: 1px solid #c9d2dc; border-radius: 16px; padding: 14px; box-shadow: 0 12px 32px rgba(14,26,38,0.10); }
+.field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #6b7a8c; margin: 4px 2px 8px; }
+.field-label .opt { color: #9aa6b4; font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+.row { background: #ffffff; border: 1px solid #e2e8ef; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.row .val { font-size: 15px; }
+.row .val.placeholder { color: #9aa6b4; }
+.row .chev { color: #9aa6b4; font-size: 18px; }
+
+/* one-row date+time: two tap segments */
+.dtrow { background:#ffffff; border:1px solid #e2e8ef; border-radius:10px; display:flex; align-items:stretch; overflow:hidden; margin-bottom: 8px; }
+.dtseg { padding: 12px 14px; display:flex; align-items:center; gap:8px; font-size:15px; }
+.dtseg.date { flex: 1; }
+.dtseg.time { border-left:1px dashed #e2e8ef; color:#0e1a26; }
+.dtseg.time.add { color:#b8731a; font-weight:600; }
+.dtseg.time .x { color:#9aa6b4; font-size:13px; margin-left:2px; }
+.dtcal { color:#6b7a8c; font-size: 13px; }
+
+/* native modal mimic */
+.native { margin-top: 6px; background: #ffffff; border: 1px solid #c9d2dc; border-radius: 10px; padding: 12px; text-align: center; color: #3a4a5c; font-size: 12.5px; }
+.native .stage { font-weight: 600; color: #0e1a26; }
+.arrow { text-align:center; color:#9aa6b4; font-size: 18px; margin: 2px 0; }
+
+/* horizontal-scroll chip row */
+.scrollrow { position: relative; }
+.scrollrow .track { display:flex; gap:8px; overflow-x:auto; padding: 2px 24px 8px 2px; scrollbar-width: thin; }
+.scrollrow .track::-webkit-scrollbar { height: 5px; }
+.scrollrow .track::-webkit-scrollbar-thumb { background:#c9d2dc; border-radius: 3px; }
+.scrollrow .fade { position:absolute; top:0; right:0; bottom:8px; width:36px; pointer-events:none; background:linear-gradient(to right, rgba(246,248,250,0), #f6f8fa); }
+.scrollrow .fade .cue { position:absolute; right:2px; top:8px; color:#9aa6b4; font-size:16px; }
+.chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; border: 1px solid #c9d2dc; background: #ffffff; color: #3a4a5c; white-space: nowrap; }
+.chip.sel-olive { background: #6b8a3a; border-color: #6b8a3a; color: #fff; }
+.chip.customval { background: #e3ebd0; border-color: #6b8a3a; color: #3a4a5c; }
+.chip.custom { border-style: dashed; color: #6b8a3a; }
+.chip .x { opacity: 0.7; margin-left: 6px; }
+
+.note { font-size: 12px; color: #6b7a8c; margin-top: 10px; line-height: 1.5; }
+.note b { color: #b84a3e; }
+.substate { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; color: #6b8a3a; text-transform: uppercase; margin: 12px 2px 6px; }
+.substate.first { margin-top: 2px; }
+
+.decide { max-width: 1180px; margin: 0 auto; background: #ffffff; border: 1px solid #c9d2dc; border-radius: 10px; padding: 16px 20px; }
+.decide h2 { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6b7a8c; margin-bottom: 12px; }
+.decide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 9px; }
+.decide li { font-size: 13.5px; color: #3a4a5c; line-height: 1.5; }
+.decide li b { color: #0e1a26; }
+.decide .q { color: #4a5cc7; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Batch 2 mocks — v2 (one-row compaction)</h1>
+  <div class="meta">bottom-sheet-ux-pattern · 2026-06-18 · v2 · sign off before code</div>
+  <div class="changelog">
+    <strong>v2 changes (your redlines)</strong>
+    • DateTime → <b>single row</b>, date + time as two tap-segments (was stacked date + “add time”).<br>
+    • Cadence → <b>horizontal scroll row</b>, slide L/R (was wrapping grid). Stays one row tall.
+  </div>
+</div>
+
+<!-- ── SECTION 1 — DateTime one row ───────────────────────────── -->
+<div class="section">
+  <div class="section-title">1 · DateTime — one row, date + time segments</div>
+  <div class="section-sub">Tap the date half → date wheel. Tap the time half → time wheel. Date-only by default; time stays optional.</div>
+
+  <div class="cols">
+    <div class="col">
+      <span class="col-tag tag-current">Current — 4 taps, 2 stacked modals</span>
+      <div class="phone">
+        <div class="field-label">Starts</div>
+        <div class="row"><span class="val placeholder">Tap to set date &amp; time</span><span class="chev">›</span></div>
+        <div class="native"><span class="stage">Step 1 — Date</span></div>
+        <div class="arrow">↓</div>
+        <div class="native"><span class="stage">Step 2 — Time</span></div>
+        <div class="note"><b>Friction:</b> two modals every time; time mandatory even for day-only.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <span class="col-tag tag-proposed">Proposed — one row</span>
+      <div class="phone">
+        <div class="substate first">A · date only (default)</div>
+        <div class="field-label">Starts</div>
+        <div class="dtrow">
+          <span class="dtseg date"><span class="dtcal">📅</span> Thu, Jun 18</span>
+          <span class="dtseg time add">+ time</span>
+        </div>
+
+        <div class="substate">B · time added (tap “+ time”)</div>
+        <div class="field-label">Starts</div>
+        <div class="dtrow">
+          <span class="dtseg date"><span class="dtcal">📅</span> Thu, Jun 18</span>
+          <span class="dtseg time">9:30 AM <span class="x">✕</span></span>
+        </div>
+
+        <div class="note">One row, two targets. Left = date (1 wheel). Right = time (opt-in, ✕ clears back to date-only).</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SECTION 2 — Cadence scroll row ─────────────────────────── -->
+<div class="section">
+  <div class="section-title">2 · Cadence — horizontal scroll chip row</div>
+  <div class="section-sub">One row tall, slide L/R for more. Tap to toggle (multi-select). Stored as <span class="mono">string[]</span> on <span class="mono">pd-tracker_cadences</span>. Hue: Habit=teal, Tracker=olive.</div>
+
+  <div class="cols">
+    <div class="col">
+      <span class="col-tag tag-current">Current — free-text rows</span>
+      <div class="phone">
+        <div class="field-label">Cadence <span class="opt">optional</span></div>
+        <div class="row"><span class="val">daily</span><span class="chev">✕</span></div>
+        <div class="row"><span class="val placeholder">e.g. daily</span><span class="chev">✕</span></div>
+        <div class="row" style="border-style:dashed;justify-content:center;color:#6b8a3a;font-weight:600;">+ Add cadence</div>
+        <div class="note"><b>Friction:</b> re-typed labels, typos, casing drift, grows vertically.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <span class="col-tag tag-proposed">Proposed — scroll row (slide →)</span>
+      <div class="phone">
+        <div class="field-label">Cadence <span class="opt">optional</span></div>
+        <div class="scrollrow">
+          <div class="track">
+            <span class="chip sel-olive">Daily ✓</span>
+            <span class="chip">Weekly</span>
+            <span class="chip sel-olive">Weekdays ✓</span>
+            <span class="chip">Weekends</span>
+            <span class="chip">Monthly</span>
+            <span class="chip customval">2× / week <span class="x">✕</span></span>
+            <span class="chip custom">+ Custom</span>
+          </div>
+          <div class="fade"><span class="cue">›</span></div>
+        </div>
+        <div class="note">Filled = selected = in the array. Slide right for Monthly / Custom. “+ Custom” still adds a free label. Same <span class="mono">string[]</span>, no migration.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="decide">
+  <h2>Confirm before I code</h2>
+  <ul>
+    <li><span class="q">DateTime —</span> <b>Date-only default, time opt-in via the right segment?</b> (Event End can force time later if wanted.)</li>
+    <li><span class="q">DateTime —</span> date-only reuses <span class="mono">todayLocalMidnightISO()</span>; full TZ-norm = separate thread.</li>
+    <li><span class="q">Cadence —</span> preset order: <b>Daily · Weekly · Weekdays · Weekends · Monthly · +Custom.</b> Add/drop/reorder?</li>
+    <li><span class="q">Cadence —</span> multi-select + “+ Custom” free label — confirm.</li>
+  </ul>
+</div>
+
+</body>
+</html>

@@ -20,4 +20,5 @@ Tags: `surface:{screen}` · `flow:{action}` · `widget:{name}` · `general`.
 
 ## Log
 
-_(empty — first capture pending)_
+- [2026-07-26] [surface:create] Checklist "+ Add item" adds an empty row but doesn't focus it — keyboard stays on the last-touched field, so typing lands in the wrong place. Costs an extra tap per checklist item.
+- [2026-07-26] [surface:settings] Tags "New value" modal doesn't focus the name field on open, and the modal doesn't lift for the keyboard — Cancel/Save clear the IME by a hair on this screen size, with no margin for a taller keyboard.

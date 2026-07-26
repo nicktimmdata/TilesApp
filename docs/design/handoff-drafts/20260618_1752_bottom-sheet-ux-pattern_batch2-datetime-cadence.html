@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Batch 2 mocks — DateTimePicker + TrackerCadence (current vs proposed)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background: #f6f8fa;
+  color: #0e1a26;
+  font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  padding: 24px 16px 56px;
+}
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+.page-header { max-width: 1180px; margin: 0 auto 28px; padding-bottom: 18px; border-bottom: 1px solid #e2e8ef; }
+.page-header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; margin-bottom: 4px; }
+.page-header .meta { font-size: 12px; color: #6b7a8c; font-family: "JetBrains Mono", monospace; margin-bottom: 12px; }
+.page-header .context { font-size: 13px; color: #3a4a5c; line-height: 1.55; max-width: 720px; }
+.page-header .context b { color: #0e1a26; }
+
+.section { max-width: 1180px; margin: 0 auto 38px; }
+.section-title { font-size: 15px; font-weight: 700; letter-spacing: -0.1px; margin-bottom: 4px; }
+.section-sub { font-size: 12.5px; color: #6b7a8c; margin-bottom: 16px; }
+
+.cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.col { flex: 1 1 320px; min-width: 300px; }
+.col-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px; display: inline-block; padding: 2px 8px; border-radius: 4px; }
+.tag-current { color: #b84a3e; background: #f7e0dd; }
+.tag-proposed { color: #2a8c87; background: #dceeed; }
+
+/* phone frame */
+.phone { background: #f6f8fa; border: 1px solid #c9d2dc; border-radius: 16px; padding: 14px; box-shadow: 0 12px 32px rgba(14,26,38,0.10); }
+.field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #6b7a8c; margin: 4px 2px 8px; }
+.field-label .opt { color: #9aa6b4; font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+/* a tappable row (EDRowField look) */
+.row { background: #ffffff; border: 1px solid #e2e8ef; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.row .val { font-size: 15px; }
+.row .val.placeholder { color: #9aa6b4; }
+.row .chev { color: #9aa6b4; font-size: 18px; }
+.row.input { font-family: inherit; }
+
+/* native modal mimic */
+.native { margin-top: 6px; background: #ffffff; border: 1px solid #c9d2dc; border-radius: 10px; padding: 12px; text-align: center; color: #3a4a5c; font-size: 12.5px; }
+.native .stage { font-weight: 600; color: #0e1a26; }
+.arrow { text-align:center; color:#9aa6b4; font-size: 18px; margin: 2px 0; }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; border: 1px solid #c9d2dc; background: #ffffff; color: #3a4a5c; }
+.chip.sel-olive { background: #6b8a3a; border-color: #6b8a3a; color: #fff; }
+.chip.sel-teal { background: #2a8c87; border-color: #2a8c87; color: #fff; }
+.chip.custom { border-style: dashed; color: #6b8a3a; }
+.chip.customval { background: #e3ebd0; border-color: #6b8a3a; color: #3a4a5c; }
+.chip .x { opacity: 0.7; margin-left: 6px; }
+
+/* add-time inline */
+.addtime { margin-top: 2px; padding: 6px 2px; font-size: 13.5px; font-weight: 600; color: #b8731a; }
+.timechip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #f3e4cb; border: 1px solid #b8731a; color: #3a4a5c; font-size: 13.5px; margin-top: 6px; }
+
+.note { font-size: 12px; color: #6b7a8c; margin-top: 10px; line-height: 1.5; }
+.note b { color: #b84a3e; }
+
+.substate { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; color: #6b8a3a; text-transform: uppercase; margin: 12px 2px 6px; }
+.substate.first { margin-top: 2px; }
+
+/* decisions */
+.decide { max-width: 1180px; margin: 0 auto; background: #ffffff; border: 1px solid #c9d2dc; border-radius: 10px; padding: 16px 20px; }
+.decide h2 { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6b7a8c; margin-bottom: 12px; }
+.decide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 9px; }
+.decide li { font-size: 13.5px; color: #3a4a5c; line-height: 1.5; }
+.decide li b { color: #0e1a26; }
+.decide .q { color: #4a5cc7; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Batch 2 mocks — DateTimePicker &amp; TrackerCadence</h1>
+  <div class="meta">bottom-sheet-ux-pattern · 2026-06-18 · current → proposed · sign off before code</div>
+  <div class="context">
+    Two redesigns from the "messy" S7.8 smoke. <b>Mock-first gate</b> — confirm direction, then I code.
+    Neither touches the data model: DateTimePicker still emits one ISO; TrackerCadence still emits <span class="mono">string[]</span>.
+    Decisions to confirm are listed at the bottom.
+  </div>
+</div>
+
+<!-- ── SECTION 1 — DateTimePicker ─────────────────────────────── -->
+<div class="section">
+  <div class="section-title">1 · DateTimePicker — date-only default, time opt-in</div>
+  <div class="section-sub">Used by: event Starts/Ends · to-do Due · reminder Starts. Today every one forces a time.</div>
+
+  <div class="cols">
+    <!-- CURRENT -->
+    <div class="col">
+      <span class="col-tag tag-current">Current — 4 taps</span>
+      <div class="phone">
+        <div class="field-label">Starts</div>
+        <div class="row"><span class="val placeholder">Tap to set date &amp; time</span><span class="chev">›</span></div>
+        <div class="native"><span class="stage">Step 1 — Date</span><br>native calendar wheel</div>
+        <div class="arrow">↓ auto-advances</div>
+        <div class="native"><span class="stage">Step 2 — Time</span><br>native clock wheel</div>
+        <div class="note"><b>Friction:</b> two native modals every time. Time is mandatory even when you only care about the day. Dismissing stage 2 loses the date.</div>
+      </div>
+    </div>
+
+    <!-- PROPOSED -->
+    <div class="col">
+      <span class="col-tag tag-proposed">Proposed — 2 taps, time optional</span>
+      <div class="phone">
+        <div class="substate first">A · date only (default)</div>
+        <div class="field-label">Starts</div>
+        <div class="row"><span class="val">Thu, Jun 18</span><span class="chev">›</span></div>
+        <div class="addtime">+ Add time</div>
+
+        <div class="substate">B · time added (tap “+ Add time”)</div>
+        <div class="field-label">Starts</div>
+        <div class="row"><span class="val">Thu, Jun 18</span><span class="chev">›</span></div>
+        <div class="timechip">9:30 AM <span class="x">✕</span></div>
+
+        <div class="note">Tap the row → one date wheel (2 taps, done). Time is a separate opt-in that appears as a removable chip. Event end can still default-require time if we want.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SECTION 2 — TrackerCadence ─────────────────────────────── -->
+<div class="section">
+  <div class="section-title">2 · TrackerCadence — preset chips, not free text</div>
+  <div class="section-sub">Habit + Tracker “Cadence” field. Stored as <span class="mono">string[]</span> on <span class="mono">pd-tracker_cadences</span>. Hue: Habit = teal, Tracker = olive.</div>
+
+  <div class="cols">
+    <!-- CURRENT -->
+    <div class="col">
+      <span class="col-tag tag-current">Current — free text</span>
+      <div class="phone">
+        <div class="field-label">Cadence <span class="opt">optional</span></div>
+        <div class="row input"><span class="val">daily</span><span class="chev">✕</span></div>
+        <div class="row input"><span class="val placeholder">e.g. daily</span><span class="chev">✕</span></div>
+        <div class="row" style="border-style:dashed;justify-content:center;color:#6b8a3a;font-weight:600;">+ Add cadence</div>
+        <div class="note"><b>Friction:</b> every habit re-types labels. Typos (“dialy”), casing drift (“Daily” vs “daily”), no consistency across items, nothing to tap.</div>
+      </div>
+    </div>
+
+    <!-- PROPOSED -->
+    <div class="col">
+      <span class="col-tag tag-proposed">Proposed — pick-list (multi-select) + custom</span>
+      <div class="phone">
+        <div class="field-label">Cadence <span class="opt">optional</span></div>
+        <div class="chips">
+          <span class="chip sel-olive">Daily ✓</span>
+          <span class="chip">Weekly</span>
+          <span class="chip sel-olive">Weekdays ✓</span>
+          <span class="chip">Weekends</span>
+          <span class="chip">Monthly</span>
+          <span class="chip customval">2× / week <span class="x">✕</span></span>
+          <span class="chip custom">+ Custom</span>
+        </div>
+        <div class="note">Tap to toggle presets (filled = selected = goes in the array). “+ Custom” still allows a free label for the rare case — so we kill typing friction without losing flexibility. Same <span class="mono">string[]</span> shape, no migration.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DECISIONS ──────────────────────────────────────────────── -->
+<div class="decide">
+  <h2>Confirm before I code</h2>
+  <ul>
+    <li><span class="q">DateTimePicker —</span> <b>Date-only default everywhere, time opt-in?</b> Or keep time mandatory on some fields (e.g. event Start/End where time matters, but to-do Due is date-enough)?</li>
+    <li><span class="q">DateTimePicker —</span> date-only storage will reuse the existing <span class="mono">todayLocalMidnightISO()</span> helper to avoid making the known TZ-drift worse. <b>Full TZ-normalization stays out of scope</b> (separate thread per CLAUDE.md).</li>
+    <li><span class="q">TrackerCadence —</span> <b>Preset list right?</b> Proposed: Daily · Weekly · Weekdays · Weekends · Monthly. Add/drop any?</li>
+    <li><span class="q">TrackerCadence —</span> <b>Multi-select</b> (a habit can have several cadences, e.g. morning + evening) — confirm vs single-select.</li>
+    <li><span class="q">TrackerCadence —</span> keep <b>“+ Custom”</b> free-label escape hatch, or presets only?</li>
+  </ul>
+</div>
+
+</body>
+</html>
