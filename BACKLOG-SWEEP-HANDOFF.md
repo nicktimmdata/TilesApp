@@ -172,5 +172,9 @@ only touches wording — it will **not** fill these internals. The two efforts d
   hand-editing — `milestone-plan.md` → `/pm-sprint-wrap`, `docs/decisions/` → `/pm-decision-explore`,
   `docs/backlog.md` → `/pm-backlog-add`.
 - **Migrations are append-only** (Critical Rule 5). Relevant to #4.
-- **Remove the entry from `docs/backlog.md` when you finish it** — otherwise the next sweep re-reports it as open. That
-  is precisely the failure mode the consolidation sweep just cleaned up.
+- **Mark the entry shipped in place — do NOT delete it.** The convention is a dated status line on the existing entry,
+  e.g. `**Status (2026-05-24): graduated to dec-0026** (docs/decisions/0026-text-entry-pattern.md)` at `backlog.md:79`,
+  or `**Status (2026-05-21): resolved — light decision, see M1-S7.5-prep.md**` at `:105` and `:124`. Deleting destroys the
+  "why we decided this" trail; the dated status line is what stops the next sweep re-reporting it as open. Adding a status
+  line to an existing entry is a direct edit — the `**Writers:**` block permits that; `/pm-backlog-add` is for *new*
+  entries only.
