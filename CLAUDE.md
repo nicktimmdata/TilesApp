@@ -152,6 +152,8 @@ Operational rules + full skill catalog in **[docs/workflow.md](docs/workflow.md)
 14. **UI artifacts (surfaces, modes, arrangements) are `objects`, not `items`.** Dashboards, modes, schemes, widgets = rows in `objects` with free-text `type`. Items are "things in user's life"; objects are "the app's arrangements of those things." Per-(surface × item) UI overrides live in `object_settings` with NULLable scope cols. `objects` + `object_settings` are direct-mutation, NOT event-sourced ([dec-0020](docs/decisions/0020-ui-object-storage.md) NS-4 carve-out; see [docs/invariants.md](docs/invariants.md) inv-001 carve-out). Setting keys are dev-controlled and registered in a resolver-side `PRECEDENCE` const; no catalog tables in Phase 1.
 
 15. **"Done" = phone-smoked, not "impl complete."** Nothing is marked done / committed-as-complete / `/pm-sprint-wrap`'d until verified working on the device. Passing tests ≠ works in the app; "impl complete, smoke owed" is not done. (Sharpens CR8; learned the hard way in the 2026-05-31 foundation audit.)
+16. **2-strikes debugging** — after 2 failed fixes for the same bug with no confirmed root cause, stop iterating. Spawn a fresh-context subagent to isolate root cause before making further edits.
+17. **Confirm target before building** — before implementing a feature, state the target file/component/location. If placement is ambiguous, ask one clarifying question before proceeding.
 
 ## Design
 
