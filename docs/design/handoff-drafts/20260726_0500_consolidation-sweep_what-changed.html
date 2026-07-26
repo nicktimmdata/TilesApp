@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consolidation Sweep — What Changed (2026-07-26)</title>
+<style>
+  :root{
+    --bg:#faf9f7; --card:#fff; --ink:#1b1a18; --muted:#6b6660; --line:#e4e0da;
+    --ok:#0f766e; --warn:#b45309; --hot:#c2410c; --dim:#64748b; --code:#f2efea;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141311; --card:#1d1b19; --ink:#ece8e2; --muted:#a19a91; --line:#33302c;
+      --ok:#5eead4; --warn:#fbbf24; --hot:#fb923c; --dim:#94a3b8; --code:#252220; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px 16px 64px}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font-size:24px;line-height:1.2;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  h2{font-size:17px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
+  pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0;line-height:1.5}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+  .card h3{margin:0 0 6px;font-size:15.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+  .tag{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;
+    padding:2px 7px;border-radius:20px;border:1px solid currentColor;white-space:nowrap}
+  .t-ok{color:var(--ok)} .t-warn{color:var(--warn)} .t-dim{color:var(--dim)} .t-hot{color:var(--hot)}
+  .card p{margin:6px 0 0;font-size:14.5px}
+  .lbl{color:var(--muted);font-weight:700;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase}
+  ul{margin:6px 0 0;padding-left:20px;font-size:14.5px} li{margin:3px 0}
+  .hero{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 22px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;flex:1;min-width:130px}
+  .stat .n{font-size:26px;font-weight:700;line-height:1.1}
+  .stat .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+  .scroll{overflow-x:auto}
+  .banner{border-left:3px solid var(--ok);background:var(--card);border-radius:0 10px 10px 0;padding:12px 16px;margin:0 0 20px}
+  .rev{border-left:3px solid var(--hot)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Consolidation Sweep — What Changed</h1>
+<p class="sub">2026-07-26 · 6 threads closed by this session · 3 more closed by the bottom-sheet session · everything committed and pushed</p>
+
+<div class="hero">
+  <div class="stat"><div class="n">10 → 1</div><div class="k">open threads</div></div>
+  <div class="stat"><div class="n">6</div><div class="k">backlog entries filed</div></div>
+  <div class="stat"><div class="n">0</div><div class="k">work discarded</div></div>
+</div>
+
+<div class="banner">
+<strong>The finding behind all of it:</strong> not one of the six threads was blocked on a decision. Every single one had
+<em>already been resolved elsewhere</em> — and nobody closed the loop. Two were duplicates of a brainstorm entry and a
+lifecycle doc. Two were finished work with stale status lines. Two were scaffolds that never held a session.
+</div>
+
+<h2>The six verdicts</h2>
+
+<div class="card">
+<h3>pm-sprint-start-mock-render-bake <span class="tag t-ok">wrapped</span></h3>
+<p><span class="lbl">Was</span> "Status: not started" — for 66 days.</p>
+<p><span class="lbl">Actually</span> It shipped in <code>5565e55</code> on 2026-05-21 — the <em>same commit</em> that
+temp-wrapped the thread. 605 insertions, 9 files. <code>pm-sprint-start/SKILL.md:165</code> has the Step 3.5 it was
+asking for; <code>:204</code> routes to <code>/pm-render-companion</code>. Exercised in 4 real sprints. My restart brief
+repeated the stale line — that's where that error came from.</p>
+<p><span class="lbl">Fixed</span> <code>running.md:14</code> corrected so the next <code>/pm-in-flight</code> doesn't
+resurrect it.</p>
+</div>
+
+<div class="card">
+<h3>design-rework-plan <span class="tag t-ok">wrapped</span></h3>
+<p><span class="lbl">Best find</span> Its dangling dec-0009 Pillar-3 audit: <strong>3 landed / 0 missed</strong>. All three
+closed when Xa shipped (<code>9be844b</code>, 2026-05-18) — nobody ever recorded the verify-pass. Evidence now in the
+handoff (<code>App.tsx:563</code>, <code>PickerSheet.tsx:1-2</code>, <code>tokens.ts:133/159/48</code>).</p>
+<p><span class="lbl">Stale lock, flagged not dropped</span> It locked "BottomSheet stays ad-hoc in
+<code>src/components/picker/</code>, no primitive extraction." It now lives at <code>src/components/BottomSheet.tsx</code>
+with <strong>6 consumers</strong>. The lock's own "extract on third consumer" hatch fired long ago — extraction was right,
+the lock text just never caught up.</p>
+</div>
+
+<div class="card">
+<h3>design-workflow <span class="tag t-warn">wrapped → backlog</span></h3>
+<p><span class="lbl">Answered by</span> <code>docs/visuals-lifecycle.md</code>, which landed <strong>3 days after this
+thread wrapped</strong> and settled mechanism, owner, and enforcement for renders. Q4 answered outright: no, not every UI
+lock needs an ADR.</p>
+<p><span class="lbl">Real residual</span> <code>docs/design/_incoming/</code> holds <strong>78 files, 0 git-tracked</strong>,
+including the exact dead artboards this thread was about — stripped from <code>design/project/</code> on 2026-05-18, never
+removed here. Not in any folder map, no owner.</p>
+<p><span class="lbl">Process bug found</span> <code>/pm-conversation-wrap</code> step 2d (visuals triage) fires on
+<em>permanent wrap only</em> — but every wrap defaults to temp, so it has effectively never run. Proof:
+<code>docs/visuals/</code> has never been created.</p>
+</div>
+
+<div class="card">
+<h3>app-dev-data-flow-tour <span class="tag t-ok">wrapped</span></h3>
+<p><span class="lbl">Was</span> Bare scaffold. 10 weeks, zero turns, all sections <code>_(none)_</code>.</p>
+<p><span class="lbl">Why closed</span> 2 of 5 tour legs are over-covered already — schema by
+<code>data-model.md:54-520</code>, migrations by <code>CONTEXT.md:253-259</code>. What's left is a writing task, not a
+conversation: <code>src/derivations/</code> has 14 modules and no README, and nothing stitches the layers into one
+<code>tap → writePath → derivation → render</code> trace.</p>
+<p><span class="lbl">Good timing</span> The data layer is frozen — <code>src/db</code> last moved 2026-05-31,
+<code>src/derivations</code> 2026-05-23. 8 weeks of UI-only commits. Written now, it won't rot.</p>
+</div>
+
+<div class="card">
+<h3>list-surface-coverage <span class="tag t-ok">wrapped</span></h3>
+<p><span class="lbl">Why closed</span> Near-verbatim duplicate of <code>docs/brainstorm-queue.md:196-281</code>, which
+stays <code>exploring</code> and remains the canonical home. Same 10 questions, same Tier 1/Tier 2 addendum.</p>
+<p><span class="lbl">Most resolved while it sat</span> Q8 moot (<code>migration_001:34-41</code> shipped both
+<code>sort_order</code> and <code>display_config</code> on day one) · Q1 by dec-0020 · Q4 by
+<code>src/lib/cycleCheck.ts</code> · Q5 by dec-0016 · Q9/Q10 by dec-0016.</p>
+<p><span class="lbl">Bug surfaced</span> <code>migration_006:17</code> DELETEs the <code>list</code> behavior_type and never
+restores it, but dec-0017 locks an 8-behavior catalog including it and <code>pickerPresets.ts:23</code> still writes it.
+Low urgency — no non-test reader — but filed.</p>
+</div>
+
+<div class="card">
+<h3>skill-refinement-watch <span class="tag t-warn">wrapped → backlog</span></h3>
+<p><span class="lbl">Why closed</span> Wrap condition ("all four skills refined") became unreachable:
+<code>PM-SKILL-UPDATE-PLAN.md</code> dispositions all four — <code>:66</code> LEAVE, <code>:70</code> LEAVE,
+<code>:54</code> REBUILD, <code>:63</code> VOCAB-ONLY.</p>
+<p><span class="lbl">The damning bit</span> <code>pm-dogfood-add</code> fired for real on 2026-07-26 (<code>24d7478</code>)
+and the friction log still read <code>_(none yet)_</code>. A passive doc nobody reads at invocation time doesn't trigger.
+That's the argument for closing it, not resuming it.</p>
+</div>
+
+<h2>Backlog entries filed (6)</h2>
+<div class="card">
+<div class="scroll">
+<table>
+<tr><th>Entry</th><th>Section</th><th>Trigger</th></tr>
+<tr><td><code>bt-list</code> seed/spec mismatch</td><td>Needs triage</td><td>—</td></tr>
+<tr><td>Derivations catalog + end-to-end trace</td><td>Needs triage</td><td>—</td></tr>
+<tr><td>ADR for pm-render-companion</td><td>Needs triage</td><td>deferral condition met at 4 sprints</td></tr>
+<tr><td>milestone-plan drift + S6.15+ swap queue</td><td>Needs triage</td><td>next <code>/pm-sprint-wrap</code></td></tr>
+<tr><td><code>pm-dogfood-triage</code> stub internals</td><td>Build-when</td><td>dogfood log hits ~5 entries (now 2)</td></tr>
+<tr><td>Design-bundle hygiene / <code>_incoming/</code></td><td>Build-when</td><td>next Claude Design bundle drop</td></tr>
+</table>
+</div>
+<p style="margin-top:10px"><span class="lbl">Note</span> <code>milestone-plan.md</code> is owned by
+<code>/pm-sprint-wrap</code>, so its two fixes (missing ✓ for S6.13/S6.14; re-homing the orphaned 7-surface swap queue)
+were <strong>filed, not hand-edited</strong>. Fold them in at the next wrap.</p>
+</div>
+
+<h2 style="color:var(--hot)">Revert playbook</h2>
+
+<div class="card rev">
+<p><span class="lbl">Commit trail (newest first)</span></p>
+<pre>f955904  dec-0026 L1 amendment    ← other session's work, split out
+ee1fed3  consolidation sweep      ← THIS sweep: 6 wraps + 6 backlog entries
+47fa81b  logging-history-tile permanent wrap   ← other session
+eb3b03d  design-foundation-impl permanent wrap ← earlier today</pre>
+
+<p><span class="lbl">Undo just the sweep, keep everything else</span></p>
+<pre>git revert --no-commit ee1fed3
+git commit -m "revert: consolidation sweep"</pre>
+<p>Safe: <code>ee1fed3</code> touches only handoff docs + <code>backlog.md</code>. No source files, no ADRs.</p>
+
+<p style="margin-top:14px"><span class="lbl">Undo one thread's wrap only</span></p>
+<pre>git checkout ee1fed3~1 -- docs/sessions/conversation-&lt;slug&gt;/</pre>
+
+<p style="margin-top:14px"><span class="lbl">Undo just the backlog entries</span></p>
+<pre>git checkout ee1fed3~1 -- docs/backlog.md</pre>
+
+<p style="margin-top:14px"><span class="lbl">See exactly what the sweep did</span></p>
+<pre>git show ee1fed3 --stat
+git show ee1fed3 -- docs/backlog.md</pre>
+</div>
+
+<div class="card">
+<h3>One thing you should know <span class="tag t-hot">disclosure</span></h3>
+<p>My first commit used <code>git add -A</code> and swallowed the other session's finished dec-0026 L1 amendment under my
+commit message. I split it into its own commit (<code>f955904</code>) with correct attribution and force-pushed. No content
+was changed or lost — but if you compare against a copy you pulled in the last few minutes, the SHAs moved.</p>
+</div>
+
+<h2>What's actually left</h2>
+<div class="card">
+<p><strong>One thread: <code>bottom-sheet-ux-pattern</code></strong> — temp-wrapped 2026-07-26, live in your other chat.
+Owed: physical-device smoke pass (emulator passed), and the S7.8 sprint wrap.</p>
+<p style="margin-top:10px"><span class="lbl">Unchanged elsewhere</span></p>
+<ul>
+  <li>5 open ADRs — 0007, 0008, 0010, 0011, 0018 (0018 gates the S8.1 notification sprint)</li>
+  <li>Backlog: 28 Needs-triage (was 24, +4 today) · 19 shaped user stories, un-sprinted</li>
+  <li>P0 carry: date-normalization / TZ drift — 27 pre-existing jest failures, own thread, unstarted</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>
